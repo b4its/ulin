@@ -59,15 +59,21 @@ class TicketApiController extends Controller
                 'supporting_attachment' => $ticket->supporting_attachment ? asset($ticket->supporting_attachment) : null,
                 'sla' => $sla,
                 'sla_due_at' => $ticket->sla_due_at?->format('d M Y H:i'),
-                'evidences' => $ticket->evidences->map(fn ($e): array => [
-                    'id' => $e->id,
-                    'file_name' => basename($e->file_path),
-                    'file_url' => asset($e->file_path),
-                    'file_type' => $e->file_type,
-                    'notes' => $e->notes,
-                    'uploader' => $e->uploader?->name,
-                    'created_at' => $e->created_at?->format('d M Y H:i'),
-                ])->values()->all(),
+                'evidences' => $ticket->evidences->map(function ($e): array {
+                    $path = $e->file_path === 'uploads/evidences/sample-hepa-lab.pdf'
+                        ? 'samples/sample-hepa-lab.pdf'
+                        : $e->file_path;
+
+                    return [
+                        'id' => $e->id,
+                        'file_name' => basename($path),
+                        'file_url' => asset($path),
+                        'file_type' => $e->file_type,
+                        'notes' => $e->notes,
+                        'uploader' => $e->uploader?->name,
+                        'created_at' => $e->created_at?->format('d M Y H:i'),
+                    ];
+                })->values()->all(),
                 'logs' => $ticket->logs->map(fn ($l): array => [
                     'id' => $l->id,
                     'action' => UlinPrdService::humanAction($l->action),

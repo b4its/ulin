@@ -71,14 +71,19 @@
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Rincian Permohonan</h2>
                 <p class="text-sm text-slate-800 dark:text-slate-200">{{ $ticket->description }}</p>
                 <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>{{ $ticket->location }}</p>
-                @if ($ticket->supporting_attachment && file_exists(public_path($ticket->supporting_attachment)))
+                @if ($ticket->supporting_attachment)
+                    @php
+                        $attPath = $ticket->supporting_attachment === 'uploads/evidences/sample-hepa-lab.pdf'
+                            ? 'samples/sample-hepa-lab.pdf'
+                            : $ticket->supporting_attachment;
+                    @endphp
                     <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
                         <span class="font-semibold text-slate-700 dark:text-slate-200">
                             <i class="fa-solid fa-paperclip mr-1 text-blue-600"></i>
-                            Lampiran Pendukung: {{ basename($ticket->supporting_attachment) }}
+                            Lampiran Pendukung: {{ basename($attPath) }}
                         </span>
                         <button type="button"
-                                onclick="window.openUlinDocPreview('{{ asset($ticket->supporting_attachment) }}', '{{ basename($ticket->supporting_attachment) }}')"
+                                onclick="window.openUlinDocPreview('{{ asset($attPath) }}', '{{ basename($attPath) }}')"
                                 class="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
                             <i class="fa-solid fa-eye mr-1"></i> Pratinjau Dokumen
                         </button>
@@ -102,18 +107,21 @@
                 </h2>
 
                 @forelse ($ticket->evidences as $ev)
+                    @php
+                        $evPath = $ev->file_path === 'uploads/evidences/sample-hepa-lab.pdf'
+                            ? 'samples/sample-hepa-lab.pdf'
+                            : $ev->file_path;
+                    @endphp
                     <div class="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/60 sm:flex-row sm:items-center sm:justify-between">
                         <div class="space-y-1 text-xs">
-                            <p class="font-bold text-slate-900 dark:text-slate-100">{{ basename($ev->file_path) }}</p>
+                            <p class="font-bold text-slate-900 dark:text-slate-100">{{ basename($evPath) }}</p>
                             <p class="text-slate-600 dark:text-slate-300">{{ $ev->notes }}</p>
                             <p class="text-[11px] text-slate-500">{{ $ev->uploader?->name }} · {{ $ev->created_at?->format('d M Y H:i') }}</p>
                         </div>
-                        @if (file_exists(public_path($ev->file_path)))
-                            <button type="button" onclick="openProofLightbox('{{ asset($ev->file_path) }}', '{{ $ev->file_type }}')"
-                                    class="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 cursor-pointer">
-                                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Pratinjau
-                            </button>
-                        @endif
+                        <button type="button" onclick="window.openUlinDocPreview('{{ asset($evPath) }}', '{{ basename($evPath) }}')"
+                                class="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                            <i class="fa-solid fa-eye mr-1"></i> Pratinjau Dokumen
+                        </button>
                     </div>
                 @empty
                     <p class="text-xs text-slate-500">Belum ada bukti penyelesaian yang diunggah.</p>

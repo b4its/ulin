@@ -102,8 +102,14 @@
 
                         <div>
                             <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lampiran Kondisi Terdampak (Hanya Gambar JPG/PNG/WEBP atau Dokumen PDF, maks 5MB)</label>
-                            <input type="file" name="supporting_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf"
+                            <input type="file" name="supporting_attachment" id="pengajuan-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf"
                                    class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-ulin-sand dark:text-ulin-espresso/75">
+                            <div id="pengajuan-file-preview" class="hidden mt-2 flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs dark:border-white/10 dark:bg-ulin-sand/50">
+                                <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso"></span>
+                                <button type="button" id="pengajuan-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                    <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                                </button>
+                            </div>
                         </div>
 
                         <label class="flex items-center gap-2 text-xs text-ulin-muted dark:text-ulin-espresso/75">
@@ -152,3 +158,28 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('pengajuan-file-input');
+    const box = document.getElementById('pengajuan-file-preview');
+    const nameEl = document.getElementById('pengajuan-file-name');
+    const btn = document.getElementById('pengajuan-file-preview-btn');
+    let objUrl = null;
+
+    input?.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) { box?.classList.add('hidden'); return; }
+        if (objUrl) URL.revokeObjectURL(objUrl);
+        objUrl = URL.createObjectURL(file);
+        if (nameEl) nameEl.textContent = file.name;
+        box?.classList.remove('hidden');
+    });
+
+    btn?.addEventListener('click', () => {
+        if (objUrl) window.openUlinDocPreview(objUrl, nameEl?.textContent || '');
+    });
+});
+</script>
+@endpush
