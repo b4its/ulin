@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Support\UlinAuthService;
 use App\Support\UlinWorkflowStore;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,6 +30,12 @@ class PengajuanController extends Controller
             'deadline' => ['required', 'string', 'max:100'],
             'description' => ['required', 'string', 'max:1000'],
         ]);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/', $validated['deadline'])) {
+            $validated['deadline'] = Carbon::parse($validated['deadline'])
+                ->locale('id')
+                ->translatedFormat('d F Y · H.i').' WIB';
+        }
 
         $created = UlinWorkflowStore::createRequest($validated, UlinAuthService::activeUser());
 

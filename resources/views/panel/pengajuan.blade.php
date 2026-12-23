@@ -60,11 +60,10 @@
                     </div>
 
                     <div class="space-y-1.5">
-                        <label for="deadline" class="block text-xs font-semibold text-ulin-espresso">Batas pemenuhan</label>
-                        <input id="deadline" name="deadline" type="text" required
-                               value="{{ old('deadline', $mode === 'tinjau' ? $demo['deadline'] : '') }}"
-                               placeholder="Pilih tanggal dan waktu"
-                               class="w-full rounded-xl border border-ulin-espresso/35 bg-ulin-cream/50 px-4 py-2.5 text-sm text-ulin-espresso placeholder:text-ulin-muted/65 focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                        <label for="deadline" class="block text-xs font-semibold text-ulin-espresso">Batas pemenuhan (Tanggal &amp; Jam)</label>
+                        <input id="deadline" name="deadline" type="datetime-local" required
+                               value="{{ old('deadline', $mode === 'tinjau' ? '2026-12-15T13:30' : '') }}"
+                               class="w-full rounded-xl border border-ulin-espresso/35 bg-ulin-cream/50 px-4 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
                     </div>
                 </div>
 
@@ -129,7 +128,7 @@
         document.getElementById('unit').value = demoData.unit;
         document.getElementById('location').value = demoData.location;
         document.getElementById('priority').value = demoData.priority_detail;
-        document.getElementById('deadline').value = demoData.deadline;
+        document.getElementById('deadline').value = '2026-12-15T13:30';
         document.getElementById('description').value = demoData.description;
     };
 
