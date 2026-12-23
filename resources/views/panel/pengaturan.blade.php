@@ -116,35 +116,128 @@
                 </div>
 
                 <div class="pt-2 border-t border-ulin-border flex flex-wrap items-center justify-between gap-3">
-                    <p class="text-xs text-ulin-muted">Semua pengunjung &amp; role akan melihat tampilan yang disimpan.</p>
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-ulin-espresso cursor-pointer select-none">
+                        <input type="checkbox" id="live-page-preview-toggle" checked class="rounded border-ulin-border text-ulin-amber focus:ring-ulin-amber">
+                        <span>Pratinjau langsung sebelum disimpan</span>
+                    </label>
                     <button type="submit"
                             class="px-7 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2">
                         <i class="fa-solid fa-floppy-disk"></i>
-                        <span>Simpan Desain Global</span>
+                        <span>Simpan Desain</span>
                     </button>
                 </div>
             </form>
         </div>
 
-        {{-- Brand Identity Preview Card --}}
-        <aside class="lg:col-span-4 rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-4">
-            <div class="flex items-center gap-3">
-                <img src="{{ asset('assets/logo/no_bg/primary_warna_no_bg.png') }}" alt="Logo Ulin" class="h-9 w-auto object-contain dark:hidden">
-                <span class="hidden dark:inline-flex items-center gap-2.5">
-                    <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-8 w-auto object-contain">
-                    <span class="font-editorial text-2xl text-ulin-espresso">ULin</span>
-                </span>
-            </div>
-            <h3 class="font-editorial text-2xl text-ulin-espresso">ULin: Unit Layanan Insiden dan Notifikasi</h3>
-            <p class="text-xs sm:text-sm text-ulin-muted leading-relaxed">
-                Pengaturan font, skala teks, warna aksen, tema default, dan tata letak di halaman ini tersimpan terpusat di database sehingga konsisten di semua perangkat.
-            </p>
-            <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-4 space-y-1.5 text-xs">
-                <p class="font-semibold text-ulin-espresso">Status Konfigurasi Aktif</p>
-                <p class="text-ulin-muted">Skala Font: <strong class="text-ulin-espresso">{{ $design['font_scale'] }}%</strong></p>
-                <p class="text-ulin-muted">Tema Default: <strong class="text-ulin-espresso">{{ ucfirst($design['default_theme']) }}</strong></p>
-                <p class="text-ulin-muted">Kerapatan: <strong class="text-ulin-espresso">{{ ucfirst($design['layout_density']) }}</strong></p>
+        {{-- Real-Time Interactive Preview Card --}}
+        <aside class="lg:col-span-4 space-y-5">
+            <div id="design-live-preview"
+                 class="rounded-2xl bg-ulin-card border border-ulin-border p-5 sm:p-6 space-y-4 transition-all duration-200 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] uppercase tracking-widest font-bold text-ulin-amber">Pratinjau Real-Time</span>
+                    <span id="preview-meta-badge" class="px-2.5 py-0.5 rounded-full bg-ulin-sand text-[10px] font-semibold text-ulin-espresso">
+                        {{ $design['font_scale'] }}% · {{ $design['border_radius'] }}px
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <img src="{{ asset('assets/logo/no_bg/primary_warna_no_bg.png') }}" alt="Logo Ulin" class="h-8 w-auto object-contain dark:hidden">
+                    <span class="hidden dark:inline-flex items-center gap-2">
+                        <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-7 w-auto object-contain">
+                        <span class="font-editorial text-xl text-ulin-espresso">ULin</span>
+                    </span>
+                </div>
+
+                <div id="preview-sample-box" class="rounded-2xl border border-ulin-border bg-ulin-cream/70 p-4 space-y-2.5 transition-all duration-200">
+                    <h3 id="preview-sample-title" class="font-editorial text-xl text-ulin-espresso leading-snug">
+                        Siaga Saat Dibutuhkan.
+                    </h3>
+                    <p id="preview-sample-text" class="text-xs text-ulin-muted leading-relaxed">
+                        Contoh tampilan kartu permohonan darurat ULin: Unit Layanan Insiden dan Notifikasi sebelum Anda menekan Simpan Desain.
+                    </p>
+                    <div class="pt-1 flex flex-wrap items-center gap-2">
+                        <span id="preview-sample-btn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[#FAF6F0] text-xs font-semibold" style="background-color: {{ $design['accent_color'] }}">
+                            <i class="fa-solid fa-check text-[10px]"></i>
+                            <span>Tombol Aksen</span>
+                        </span>
+                        <span class="px-3 py-1 rounded-full bg-ulin-sand text-[11px] font-medium text-ulin-espresso">
+                            {{ ucfirst($design['layout_density']) }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-1 text-xs">
+                    <p class="font-semibold text-ulin-espresso">Konfigurasi Tersimpan Saat Ini</p>
+                    <p class="text-ulin-muted">Skala: <strong class="text-ulin-espresso">{{ $design['font_scale'] }}%</strong> · Tema: <strong class="text-ulin-espresso">{{ ucfirst($design['default_theme']) }}</strong></p>
+                </div>
             </div>
         </aside>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const fontMap = {
+            plus_jakarta: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
+            system_ui: "ui-sans-serif, system-ui, -apple-system, sans-serif",
+            editorial_serif: "'DM Serif Display', Georgia, Cambria, serif",
+            monospace: "ui-monospace, SFMono-Regular, Menlo, monospace",
+        };
+
+        const previewCard = document.getElementById('design-live-preview');
+        const sampleBox = document.getElementById('preview-sample-box');
+        const sampleBtn = document.getElementById('preview-sample-btn');
+        const metaBadge = document.getElementById('preview-meta-badge');
+        const pagePreviewToggle = document.getElementById('live-page-preview-toggle');
+
+        const fontSelect = document.getElementById('font_family');
+        const radiusSelect = document.getElementById('border_radius');
+        const densitySelect = document.getElementById('layout_density');
+        const themeSelect = document.getElementById('default_theme');
+
+        const applyLivePreview = () => {
+            const fontKey = fontSelect?.value || 'plus_jakarta';
+            const scale = document.querySelector('input[name="font_scale"]:checked')?.value || '100';
+            const accent = document.querySelector('input[name="accent_color"]:checked')?.value || '#9E5A28';
+            const radius = radiusSelect?.value || '16';
+            const density = densitySelect?.value || 'comfortable';
+            const theme = themeSelect?.value || 'system';
+            const fontStack = fontMap[fontKey] || fontMap.plus_jakarta;
+
+            if (previewCard) {
+                previewCard.style.fontFamily = fontStack;
+                previewCard.style.borderRadius = `${radius}px`;
+            }
+            if (sampleBox) {
+                sampleBox.style.borderRadius = `${Math.max(6, parseInt(radius, 10) - 4)}px`;
+                sampleBox.style.padding = density === 'compact' ? '0.75rem' : (density === 'spacious' ? '1.35rem' : '1rem');
+            }
+            if (sampleBtn) {
+                sampleBtn.style.backgroundColor = accent;
+            }
+            if (metaBadge) {
+                metaBadge.textContent = `${scale}% · ${radius}px`;
+            }
+
+            if (pagePreviewToggle?.checked) {
+                document.documentElement.style.fontSize = `${scale}%`;
+                document.documentElement.style.setProperty('--font-sans', fontStack);
+                document.documentElement.style.setProperty('--color-ulin-amber', accent);
+                if (theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                } else if (theme === 'light') {
+                    document.documentElement.classList.remove('dark');
+                }
+            }
+        };
+
+        [fontSelect, radiusSelect, densitySelect, themeSelect, pagePreviewToggle].forEach((el) => {
+            el?.addEventListener('change', applyLivePreview);
+        });
+        document.querySelectorAll('input[name="font_scale"], input[name="accent_color"]').forEach((el) => {
+            el.addEventListener('change', applyLivePreview);
+        });
+    });
+</script>
+@endpush
