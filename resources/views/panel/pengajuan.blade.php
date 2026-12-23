@@ -58,7 +58,7 @@
                                         <option value="{{ $cat->id }}"
                                                 data-unit="{{ $cat->defaultUnit?->name }}"
                                                 @selected(($editTicket?->service_category_id ?? old('service_category_id')) == $cat->id)>
-                                            {{ $cat->name }} -> {{ $cat->defaultUnit?->name }}
+                                            {{ $cat->name }} · {{ $cat->defaultUnit?->name }}
                                         </option>
                                     @endforeach
                                 </select>

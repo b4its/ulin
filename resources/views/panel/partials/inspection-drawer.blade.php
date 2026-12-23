@@ -256,7 +256,11 @@
                     <span class="font-bold text-slate-900 dark:text-slate-100">${l.action}</span>
                     <span class="tabular-nums text-slate-500">${l.created_at || ''}</span>
                 </div>
-                <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">${l.from_status} -> ${l.to_status}</p>
+                <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                    <span>${l.from_status}</span>
+                    <i class="fa-solid fa-arrow-right text-[10px] opacity-75"></i>
+                    <span>${l.to_status}</span>
+                </p>
                 <p class="mt-0.5 text-slate-700 dark:text-slate-300">${l.note || '-'}</p>
                 <p class="text-[10px] text-slate-500">Oleh: ${l.actor}</p>
             </div>

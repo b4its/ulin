@@ -55,6 +55,13 @@
                         <span class="text-ulin-muted">{{ $row['time'] }} WIB</span>
                     </div>
                     <p class="text-sm font-bold text-ulin-espresso">{{ $row['activity'] }}</p>
+                    @if (! empty($row['to_label']))
+                        <p class="text-[11px] font-semibold text-ulin-amber flex items-center flex-wrap gap-1.5">
+                            <span>{{ $row['from_label'] }}</span>
+                            <i class="fa-solid fa-arrow-right text-[10px] opacity-75"></i>
+                            <span>{{ $row['to_label'] }}</span>
+                        </p>
+                    @endif
                     <p class="text-xs text-ulin-espresso/85">Petugas: {{ $row['actor'] }}</p>
                     <p class="text-xs text-ulin-muted">{{ $row['note'] }}</p>
                 </div>
@@ -84,7 +91,16 @@
                                     {{ $row['reference'] }}
                                 </a>
                             </td>
-                            <td class="py-3.5 px-4 font-bold">{{ $row['activity'] }}</td>
+                            <td class="py-3.5 px-4 font-bold">
+                                <span>{{ $row['activity'] }}</span>
+                                @if (! empty($row['to_label']))
+                                    <div class="mt-0.5 text-[11px] font-medium text-ulin-amber flex items-center gap-1.5">
+                                        <span>{{ $row['from_label'] }}</span>
+                                        <i class="fa-solid fa-arrow-right text-[10px] opacity-75"></i>
+                                        <span>{{ $row['to_label'] }}</span>
+                                    </div>
+                                @endif
+                            </td>
                             <td class="py-3.5 px-4">{{ $row['actor'] }}</td>
                             <td class="py-3.5 px-4 text-ulin-muted">{{ $row['note'] }}</td>
                         </tr>

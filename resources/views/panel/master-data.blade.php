@@ -51,8 +51,9 @@
                             <p class="text-sm font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $cat->name }}</p>
                             <p class="text-xs text-ulin-muted dark:text-ulin-espresso/65">{{ $cat->description }}</p>
                         </div>
-                        <span class="shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                            -> {{ $cat->defaultUnit?->name }}
+                        <span class="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            <span>{{ $cat->defaultUnit?->name }}</span>
                         </span>
                     </div>
                 @endforeach

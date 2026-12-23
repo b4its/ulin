@@ -143,8 +143,10 @@
                                 <span class="font-bold text-slate-900 dark:text-slate-100">{{ \App\Support\UlinPrdService::humanAction($log->action) }}</span>
                                 <span class="tabular-nums text-slate-500">{{ $log->created_at?->format('d M Y H:i') }}</span>
                             </div>
-                            <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-                                {{ $log->from_status ? \App\Support\UlinPrdService::statusLabel($log->from_status) : 'Baru' }} -> {{ \App\Support\UlinPrdService::statusLabel($log->to_status) }}
+                            <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                                <span>{{ $log->from_status ? \App\Support\UlinPrdService::statusLabel($log->from_status) : 'Baru' }}</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] opacity-75"></i>
+                                <span>{{ \App\Support\UlinPrdService::statusLabel($log->to_status) }}</span>
                             </p>
                             <p class="mt-0.5 text-xs text-slate-700 dark:text-slate-300">{{ $log->note }}</p>
                             <p class="text-[10px] text-slate-500">Oleh: {{ $log->actor?->name ?? 'Sistem' }}</p>
