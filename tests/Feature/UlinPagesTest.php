@@ -162,11 +162,15 @@ test('audit trail renders logs and filtered view', function () {
     $this->get('/panel/audit-trail')
         ->assertStatus(200)
         ->assertSee('Audit Trail')
+        ->assertSee('TANGGAL')
+        ->assertSee('JAM · WIB')
+        ->assertSee('Lihat Selengkapnya')
+        ->assertSee('audit-detail-modal')
         ->assertSee('Dina Pratiwi');
 
     $this->get('/panel/audit-trail?filter=keputusan_bukti')
         ->assertStatus(200)
-        ->assertSee('Audit Trail · UL-0151')
+        ->assertSee('Audit Trail Sistem')
         ->assertSee('Ibu Ratna');
 });
 
