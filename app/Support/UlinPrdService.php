@@ -922,6 +922,44 @@ class UlinPrdService
         ]);
     }
 
+    /**
+     * Auto-close RESOLVED tickets that have been waiting without complaint for >= 48 hours.
+     */
+    public static function autoCloseStaleResolved(): int
+    {
+        $cutoff = now()->subHours(48);
+        $stale = Ticket::query()
+            ->where('status', 'RESOLVED')
+            ->whereNotNull('resolved_at')
+            ->get()
+            ->filter(fn (Ticket $t): bool => $t->resolved_at !== null && $t->resolved_at->lessThanOrEqualTo($cutoff));
+
+        foreach ($stale as $ticket) {
+            $ticket->update([
+                'status' => 'CLOSED',
+                'closed_at' => now(),
+            ]);
+            self::logTicket(
+                $ticket,
+                null,
+                'RESOLVED',
+                'CLOSED',
+                'AUTO_CLOSE_48H',
+                'Tiket ditutup otomatis oleh sistem setelah 48 jam berstatus RESOLVED tanpa komplain.'
+            );
+            self::notifyUser(
+                $ticket->requester_id,
+                'STATUS_CHANGED',
+                "{$ticket->ticket_code} ditutup otomatis",
+                'Tiket dikonfirmasi selesai otomatis setelah 48 jam tanpa komplain.',
+                $ticket->id,
+                $ticket->incident_id
+            );
+        }
+
+        return $stale->count();
+    }
+
     public static function broadcastIncident(Incident $incident, ?User $actor = null): void
     {
         $title = "Siaga Insiden {$incident->severity_level}: {$incident->title}";

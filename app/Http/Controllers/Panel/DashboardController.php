@@ -17,6 +17,7 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         UlinPrdService::ensureSeeded();
+        UlinPrdService::autoCloseStaleResolved();
         $user = UlinAuthService::activeUser();
         $incidents = Incident::query()->orderByDesc('id')->get();
         $incidentId = $request->query('incident_id');

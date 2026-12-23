@@ -15,6 +15,7 @@ class PelacakanController extends Controller
     public function index(Request $request): View
     {
         UlinPrdService::ensureSeeded();
+        UlinPrdService::autoCloseStaleResolved();
         $user = UlinAuthService::activeUser();
         $q = trim((string) $request->query('q', ''));
         $statusFilter = trim((string) $request->query('status', ''));
