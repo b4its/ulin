@@ -41,7 +41,7 @@
 
             items.forEach((item, index) => {
                 const isCritical = item.priority === 'Kritis';
-                const markerColor = isCritical ? '#9E5A28' : '#D4AD7A';
+                const markerColor = isCritical ? '#9E5A28' : (item.priority === 'Tinggi' ? '#D4AD7A' : '#2E1E16');
                 const markerHtml = `
                     <div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px rgba(158,90,40,0.32);"></div>
                 `;

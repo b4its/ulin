@@ -15,7 +15,12 @@
                 </a>
             @endforeach
         </div>
-        <span class="text-xs text-ulin-muted">Menampilkan {{ count($requests) }} titik lokasi aktif</span>
+        <div class="flex items-center gap-3">
+            <span class="text-xs text-ulin-muted">Menampilkan {{ count($requests) }} titik lokasi aktif</span>
+            <button type="button" data-open-full-map class="px-3.5 py-1.5 rounded-full bg-ulin-espresso text-[#FAF6F0] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">
+                Buka peta penuh ↗
+            </button>
+        </div>
     </div>
 
     <div class="grid lg:grid-cols-12 gap-5 items-start">
@@ -44,4 +49,6 @@
             @endforeach
         </div>
     </div>
+
+    @include('panel.partials.full-map-modal', ['requests' => $allRequests])
 @endsection

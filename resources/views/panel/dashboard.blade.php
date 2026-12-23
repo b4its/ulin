@@ -49,7 +49,11 @@
             <div class="rounded-2xl bg-ulin-card border border-ulin-border p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="font-editorial text-xl text-ulin-espresso">Antrean prioritas</h2>
-                    <a href="{{ route('panel.peta') }}" class="text-xs font-semibold text-ulin-amber hover:underline">Buka peta penuh →</a>
+                    <button type="button"
+                            data-open-full-map
+                            class="text-xs font-semibold text-ulin-amber hover:underline cursor-pointer">
+                        Buka peta penuh →
+                    </button>
                 </div>
 
                 <div class="space-y-2.5">
@@ -159,4 +163,6 @@
             </div>
         </aside>
     </section>
+
+    @include('panel.partials.full-map-modal', ['requests' => $requests])
 @endsection
