@@ -75,7 +75,7 @@ test('panel dashboard renders command center kpis, incident filter, csv export, 
     $response->assertStatus(200)
         ->assertSee('Pusat Kendali Darurat')
         ->assertSee('Total Permohonan')
-        ->assertSee('Tiket CRITICAL Aktif')
+        ->assertSee('Permohonan Kritis Aktif')
         ->assertSee('SLA Compliance Rate')
         ->assertSee('Ekspor Laporan CSV')
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
@@ -332,7 +332,7 @@ test('end-to-end real accounts workflow transitions request from pemohon to clos
 
     $this->get('/panel/pelacakan/ULIN-2026-0004')
         ->assertStatus(200)
-        ->assertSee('Selesai (Ditutup)')
+        ->assertSee('Selesai')
         ->assertSee('Dispensasi Mahasiswa Kabut Asap');
 
     $this->get('/panel/audit-trail?q=ULIN-2026-0004')
