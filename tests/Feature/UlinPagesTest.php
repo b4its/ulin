@@ -10,7 +10,7 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
         ->assertSee('sticky top-0', false)
         ->assertSee('Alur Kerja Terstruktur')
         ->assertSee('<footer', false)
-        ->assertSee('data-theme-toggle', false)
+        ->assertSee('data-theme-switch', false)
         ->assertSee('assets/logo/no_bg/primary_warna_no_bg.png')
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
         ->assertSee('/panel/login');
@@ -55,7 +55,7 @@ test('panel dashboard renders kpis, free osm leaflet map, light sidebar logo, si
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
         ->assertSee('desktop-sidebar-toggle')
         ->assertSee('ulin-toast-container')
-        ->assertSee('data-theme-toggle', false)
+        ->assertSee('data-theme-switch', false)
         ->assertSee('data-open-full-map', false)
         ->assertSee('ulin-full-map-modal')
         ->assertSee('Legenda Peta')
