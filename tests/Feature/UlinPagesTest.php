@@ -340,25 +340,72 @@ test('pimpinan can manage role access permissions and non-pimpinan cannot access
         ->post('/panel/manajemen-akses', [])
         ->assertStatus(403);
 
-    // Pimpinan can view and update Manajemen Akses
+    // Pimpinan can view and update Manajemen Akses (role-only matrix, no personal names)
     $this->withSession(['ulin_role' => 'pimpinan'])
         ->get('/panel/manajemen-akses')
         ->assertStatus(200)
-        ->assertSee('Matriks Hak Akses Peran');
+        ->assertSee('Matriks Hak Akses Role')
+        ->assertDontSee('Dina Pratiwi');
 
     $this->withSession(['ulin_role' => 'pimpinan'])
         ->post('/panel/manajemen-akses', [
             'permissions' => [
                 'pemohon' => ['pengajuan', 'pelacakan'],
-                'verifikator' => ['persetujuan', 'pelacakan'],
+                'verifikator' => ['persetujuan', 'pelacakan', 'notifikasi'],
                 'kepala_unit' => ['persetujuan', 'pelacakan'],
                 'petugas' => ['tindak_lanjut', 'pelacakan'],
             ],
         ])
         ->assertRedirect('/panel/manajemen-akses');
+});
 
-    // Verify Pemohon is now restricted from Peta Respons too
-    $this->withSession(['ulin_role' => 'pemohon', 'ulin_role_permissions' => session('ulin_role_permissions')])
-        ->get('/panel/peta-respons')
-        ->assertStatus(200);
+test('pimpinan can manage users and broadcast filtered notifications to selected roles', function () {
+    // Pemohon cannot access Manajemen User or Buat Notifikasi by default
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->get('/panel/users')
+        ->assertRedirect('/panel/dashboard');
+
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->get('/panel/notifikasi')
+        ->assertRedirect('/panel/dashboard');
+
+    // Pimpinan adds a new user
+    $this->withSession(['ulin_role' => 'pimpinan'])
+        ->get('/panel/users')
+        ->assertStatus(200)
+        ->assertSee('Daftar User Sistem');
+
+    $this->withSession(['ulin_role' => 'pimpinan'])
+        ->post('/panel/users', [
+            'name' => 'Budi Santoso',
+            'email' => 'budi@ulin.b4its.cloud',
+            'unit' => 'Unit Kesehatan Kampus',
+            'role_key' => 'petugas',
+            'password' => 'BudiPetugas2026!',
+        ])
+        ->assertRedirect('/panel/users');
+
+    // New user can log in with real credentials
+    $this->post('/panel/login', [
+        'email' => 'budi@ulin.b4its.cloud',
+        'password' => 'BudiPetugas2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    // Pimpinan broadcasts a role-filtered notification
+    $this->withSession(['ulin_role' => 'pimpinan'])
+        ->post('/panel/notifikasi', [
+            'title' => 'Siaga Kabut Asap Level Tinggi',
+            'detail' => 'Gunakan masker N95 di area terbuka.',
+            'target_roles' => ['pemohon', 'petugas'],
+        ])
+        ->assertRedirect('/panel/notifikasi');
+
+    // Pemohon & Petugas receive it; Verifikator does not
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->get('/panel/dashboard')
+        ->assertSee('Siaga Kabut Asap Level Tinggi');
+
+    $this->withSession(['ulin_role' => 'verifikator'])
+        ->get('/panel/dashboard')
+        ->assertDontSee('Siaga Kabut Asap Level Tinggi');
 });
