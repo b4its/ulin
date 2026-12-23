@@ -185,7 +185,7 @@
                             </div>
 
                             <x-theme-toggle class="hidden lg:inline-flex !bg-[#1E140E]/55 !text-[#FAF6F0] !border-[#D4AD7A]/35 hover:!border-[#D4AD7A]" />
-                            <a href="{{ route('panel.pengaturan') }}" class="inline-flex flex-col px-4 py-2 rounded-xl border border-[#D4AD7A]/35 bg-[#1E140E]/45 hover:bg-[#1E140E]/65 transition-colors text-left min-w-[140px]">
+                            <a href="{{ $activeUser['role_key'] === 'pimpinan' ? route('panel.pengaturan') : route('panel.profil') }}" class="inline-flex flex-col px-4 py-2 rounded-xl border border-[#D4AD7A]/35 bg-[#1E140E]/45 hover:bg-[#1E140E]/65 transition-colors text-left min-w-[140px]">
                                 <span class="text-xs font-semibold text-[#FAF6F0]">{{ $activeUser['name'] }}</span>
                                 <span class="text-[11px] text-[#F6EFE6]/75">{{ $activeUser['role'] }}</span>
                             </a>

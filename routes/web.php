@@ -72,9 +72,11 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::post('/users/reset', [ManajemenUserController::class, 'reset'])->name('users.reset');
     });
 
-    Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
-    Route::post('/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
-    Route::post('/pengaturan/reset', [PengaturanController::class, 'reset'])->name('pengaturan.reset');
+    Route::middleware(EnsureUlinRoleAccess::class.':pengaturan')->group(function (): void {
+        Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
+        Route::post('/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+        Route::post('/pengaturan/reset', [PengaturanController::class, 'reset'])->name('pengaturan.reset');
+    });
 
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil');
     Route::post('/profil', [ProfilController::class, 'update'])->name('profil.update');
