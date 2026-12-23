@@ -169,17 +169,76 @@ class UlinAuthService
                 'active' => request()->routeIs('panel.pengaturan*'),
                 'icon' => '<circle cx="12" cy="12" r="3" stroke-width="1.75"/><path stroke-linecap="round" stroke-width="1.75" d="M12 3v3m0 12v3m9-9h-3M6 12H3"/>',
             ],
+            'manajemen_akses' => [
+                'label' => 'Manajemen Akses',
+                'route' => 'panel.manajemen-akses',
+                'active' => request()->routeIs('panel.manajemen-akses*'),
+                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9.5 12l2 2 3.5-3.5"/>',
+            ],
         ];
 
-        $keysByRole = match ($roleKey) {
+        $matrix = self::permissionsMatrix();
+        $keysByRole = $matrix[$roleKey] ?? $matrix['pimpinan'];
+
+        return array_values(array_intersect_key($allItems, array_flip($keysByRole)));
+    }
+
+    /**
+     * Default module permissions per role.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function defaultPermissionsMatrix(): array
+    {
+        return [
             'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
             'verifikator' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
             'kepala_unit' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
+            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'manajemen_akses', 'pengaturan'],
             'petugas' => ['dashboard', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
-            default => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
-        };
+        ];
+    }
 
-        return array_values(array_intersect_key($allItems, array_flip($keysByRole)));
+    /**
+     * Active module permissions matrix (customizable by Pimpinan).
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function permissionsMatrix(): array
+    {
+        $defaults = self::defaultPermissionsMatrix();
+        $saved = session('ulin_role_permissions');
+
+        if (! is_array($saved)) {
+            return $defaults;
+        }
+
+        return array_merge($defaults, $saved);
+    }
+
+    /**
+     * Save updated permissions for manageable roles (called by Pimpinan).
+     *
+     * @param  array<string, array<int, string>>  $newPermissions
+     */
+    public static function savePermissionsMatrix(array $newPermissions): void
+    {
+        $defaults = self::defaultPermissionsMatrix();
+        $updated = $defaults;
+
+        foreach (['pemohon', 'verifikator', 'kepala_unit', 'petugas'] as $role) {
+            if (array_key_exists($role, $newPermissions)) {
+                $modules = array_values(array_unique(array_merge(['dashboard', 'pengaturan'], $newPermissions[$role])));
+                $updated[$role] = $modules;
+            }
+        }
+
+        session(['ulin_role_permissions' => $updated]);
+    }
+
+    public static function resetPermissionsMatrix(): void
+    {
+        session()->forget('ulin_role_permissions');
     }
 
     /**
@@ -187,14 +246,8 @@ class UlinAuthService
      */
     public static function canAccess(string $roleKey, string $module): bool
     {
-        $permissions = [
-            'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
-            'verifikator' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
-            'kepala_unit' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
-            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
-            'petugas' => ['dashboard', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
-        ];
+        $matrix = self::permissionsMatrix();
 
-        return in_array($module, $permissions[$roleKey] ?? [], true);
+        return in_array($module, $matrix[$roleKey] ?? [], true);
     }
 }

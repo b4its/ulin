@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Panel\AuditTrailController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Panel\ManajemenAksesController;
 use App\Http\Controllers\Panel\PelacakanController;
 use App\Http\Controllers\Panel\PengajuanController;
 use App\Http\Controllers\Panel\PengaturanController;
@@ -45,6 +46,12 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::get('/pelacakan/{code}', [PelacakanController::class, 'show'])->name('pelacakan.detail');
 
     Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
+
+    Route::middleware(EnsureUlinRoleAccess::class.':manajemen_akses')->group(function (): void {
+        Route::get('/manajemen-akses', [ManajemenAksesController::class, 'index'])->name('manajemen-akses');
+        Route::post('/manajemen-akses', [ManajemenAksesController::class, 'update'])->name('manajemen-akses.update');
+        Route::post('/manajemen-akses/reset', [ManajemenAksesController::class, 'reset'])->name('manajemen-akses.reset');
+    });
 
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
     Route::post('/pengaturan/role', [PengaturanController::class, 'updateRole'])->name('pengaturan.role');
