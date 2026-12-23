@@ -875,3 +875,49 @@ test('prd in-place revision keeps approval_step and drawer api enforces requeste
     $this->post('/panel/login', ['email' => $other->email, 'password' => 'Secret123!']);
     $this->getJson('/panel/api/tickets/ULIN-2026-0001')->assertStatus(403);
 });
+
+test('prd document upload allows only pdf or image and supports universal document preview', function () {
+    UlinPrdService::ensureSeeded();
+
+    // 1. Pemohon cannot upload non-image/non-pdf attachment (.txt) -> HTTP 422
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $badFile = UploadedFile::fake()->create('script.txt', 10, 'text/plain');
+    $this->postJson('/panel/pengajuan', [
+        'title' => 'Tes Upload Invalid',
+        'location' => 'Gedung A',
+        'urgency_level' => 'HIGH',
+        'description' => 'Mencoba upload txt.',
+        'supporting_attachment' => $badFile,
+    ])->assertStatus(422)->assertJsonValidationErrors(['supporting_attachment']);
+
+    // 2. Pemohon can upload PDF attachment -> stored and previewable
+    $pdfFile = UploadedFile::fake()->create('kondisi-asap.pdf', 50, 'application/pdf');
+    $this->post('/panel/pengajuan', [
+        'title' => 'Tes Upload PDF Valid',
+        'location' => 'Gedung A',
+        'urgency_level' => 'HIGH',
+        'description' => 'Upload PDF valid.',
+        'supporting_attachment' => $pdfFile,
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    $this->get('/panel/pelacakan/ULIN-2026-0004')
+        ->assertStatus(200)
+        ->assertSee('Pratinjau Dokumen')
+        ->assertSee('ulin-doc-preview-modal');
+
+    // 3. Executor cannot upload non-image/non-pdf proof (.txt) -> HTTP 422
+    $this->post('/panel/login', [
+        'email' => 'arif@ulin.b4its.cloud',
+        'password' => 'UlinPetugas2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->postJson('/panel/tindak-lanjut/complete', [
+        'ticket_code' => 'ULIN-2026-0002',
+        'proof_file' => $badFile,
+        'notes' => 'Mencoba upload txt.',
+    ])->assertStatus(422)->assertJsonValidationErrors(['proof_file']);
+});
