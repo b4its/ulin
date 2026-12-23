@@ -47,8 +47,8 @@ test('login page renders with password eye toggle and real role account cards', 
     $response->assertStatus(200)
         ->assertSee('Selamat Datang Kembali')
         ->assertSee('data-password-toggle="password"', false)
-        ->assertSee('data-eye-open', false)
-        ->assertSee('data-eye-closed', false)
+        ->assertSee('data-password-icon', false)
+        ->assertDontSee('data-eye-closed', false)
         ->assertSee('Akun Riil Simulasi Alur Nyata')
         ->assertSee('dina@ulin.b4its.cloud')
         ->assertSee('ratna@ulin.b4its.cloud');
