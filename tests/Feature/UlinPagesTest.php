@@ -197,13 +197,15 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->assertSee('Pratinjau Real-Time')
         ->assertSee('Simpan Desain')
         ->assertSee('border-emerald-600')
+        ->assertSee('accent-wheel-modal')
+        ->assertSee('accent-prev-btn')
         ->assertDontSee('Simpan Desain Global')
         ->assertDontSee('Ganti peran demo aktif');
 
     $this->post('/panel/pengaturan', [
         'font_family' => 'editorial_serif',
         'font_scale' => '110',
-        'accent_color' => '#C8755B',
+        'accent_color' => '#2563EB',
         'border_radius' => '24',
         'default_theme' => 'dark',
         'layout_density' => 'spacious',
@@ -213,7 +215,7 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
     $this->get('/')
         ->assertStatus(200)
         ->assertSee('font-size: 110%', false)
-        ->assertSee('#C8755B', false);
+        ->assertSee('#2563EB', false);
 });
 
 test('asisten ulin chat widget renders on all public and panel pages', function (string $uri, string $role) {
