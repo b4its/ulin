@@ -37,18 +37,14 @@
                         data-notif-toggle
                         aria-label="Notifikasi peran"
                         class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-[#3E2A20] text-[#F6EFE6] cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0"/>
-                    </svg>
+                    <i class="fa-solid fa-bell text-sm"></i>
                     @if (count($roleNotifications) > 0)
                         <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center">{{ count($roleNotifications) }}</span>
                     @endif
                 </button>
                 <x-theme-toggle class="!bg-[#3E2A20] !text-[#F6EFE6] !border-white/15" />
                 <button type="button" id="mobile-sidebar-toggle" class="p-2 rounded-lg border border-white/15 text-[#F6EFE6] hover:bg-white/10 cursor-pointer" aria-label="Buka atau tutup menu navigasi">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                    </svg>
+                    <i class="fa-solid fa-bars text-sm"></i>
                 </button>
             </div>
         </div>
@@ -71,7 +67,7 @@
                     <button type="button" id="mobile-sidebar-close"
                             class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 text-[#F6EFE6]/80 hover:text-[#F6EFE6] hover:bg-white/10 cursor-pointer shrink-0"
                             aria-label="Tutup menu navigasi">
-                        ✕
+                        <i class="fa-solid fa-xmark text-sm"></i>
                     </button>
                 </div>
 
@@ -80,9 +76,7 @@
                         <a href="{{ route($item['route']) }}"
                            title="{{ $item['label'] }}"
                            class="sidebar-nav-link flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-colors {{ $item['active'] ? 'bg-[#9E5A28] text-[#FAF6F0] shadow-sm' : 'text-[#F6EFE6]/85 hover:bg-white/10 hover:text-[#F6EFE6]' }}">
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                {!! $item['icon'] !!}
-                            </svg>
+                            <i class="{{ $item['icon_class'] }} w-4 text-center shrink-0"></i>
                             <span class="sidebar-label truncate">{{ $item['label'] }}</span>
                         </a>
                     @endforeach
@@ -93,9 +87,7 @@
                 <form method="POST" action="{{ route('panel.logout') }}">
                     @csrf
                     <button type="submit" title="Keluar" class="sidebar-nav-link w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-[#F6EFE6]/80 hover:bg-white/10 hover:text-[#F6EFE6] transition-colors cursor-pointer">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 19l-7-7 7-7"/>
-                        </svg>
+                        <i class="fa-solid fa-right-from-bracket w-4 text-center shrink-0"></i>
                         <span class="sidebar-label">Keluar</span>
                     </button>
                 </form>
@@ -113,9 +105,7 @@
                                     class="hidden lg:inline-flex items-center justify-center w-9 h-9 mt-0.5 rounded-xl border border-[#D4AD7A]/35 bg-[#1E140E]/45 text-[#FAF6F0] hover:bg-[#1E140E]/75 hover:border-[#D4AD7A] transition-colors cursor-pointer shrink-0"
                                     aria-label="Buka atau tutup sidebar"
                                     title="Buka / Tutup Sidebar">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h10M4 18h16"/>
-                                </svg>
+                                <i class="fa-solid fa-bars text-sm"></i>
                             </button>
                             <div class="space-y-1">
                                 @hasSection('header_kicker')
@@ -138,9 +128,7 @@
                                         aria-label="Notifikasi peran"
                                         title="Notifikasi {{ $activeUser['role'] }}"
                                         class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#D4AD7A]/35 bg-[#1E140E]/55 text-[#FAF6F0] hover:border-[#D4AD7A] transition-colors cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0"/>
-                                    </svg>
+                                    <i class="fa-solid fa-bell text-sm"></i>
                                     @if (count($roleNotifications) > 0)
                                         <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center">{{ count($roleNotifications) }}</span>
                                     @endif
@@ -173,7 +161,7 @@
                 <p class="text-xs font-bold">Notifikasi {{ $activeUser['role'] }}</p>
                 <p class="text-[10px] text-[#D4AD7A]">Informasi terbaru untuk peran Anda</p>
             </div>
-            <button type="button" id="ulin-notif-close" class="w-7 h-7 rounded-full hover:bg-white/10 text-xs flex items-center justify-center cursor-pointer" aria-label="Tutup notifikasi">✕</button>
+            <button type="button" id="ulin-notif-close" class="w-7 h-7 rounded-full hover:bg-white/10 text-xs flex items-center justify-center cursor-pointer" aria-label="Tutup notifikasi"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="max-h-72 overflow-y-auto divide-y divide-ulin-border">
             @forelse ($roleNotifications as $notif)
@@ -190,6 +178,14 @@
                 </div>
             @endforelse
         </div>
+        @if (\App\Support\UlinAuthService::canAccess($activeUser['role_key'], 'notifikasi'))
+            <div class="px-4 py-2.5 border-t border-ulin-border bg-ulin-sand/40">
+                <a href="{{ route('panel.notifikasi') }}" class="flex items-center justify-center gap-2 text-xs font-semibold text-ulin-amber hover:underline">
+                    <i class="fa-solid fa-bullhorn text-[11px]"></i>
+                    <span>Buat Notifikasi Baru</span>
+                </a>
+            </div>
+        @endif
     </div>
 
     <script>

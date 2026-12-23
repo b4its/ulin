@@ -1,0 +1,102 @@
+@extends('layouts.panel')
+
+@section('title', 'Buat Notifikasi · ULin')
+@section('header_kicker', 'ULIN / NOTIFIKASI')
+@section('header_title', 'Buat Notifikasi')
+@section('header_subtitle', 'Kirim pemberitahuan darurat dan filter siapa saja role yang menerimanya.')
+
+@section('content')
+    <div class="grid lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 rounded-2xl bg-ulin-card border border-ulin-border p-5 sm:p-7 space-y-5">
+            <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-xl bg-ulin-amber/15 text-ulin-amber flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-bullhorn text-base"></i>
+                </span>
+                <div>
+                    <h2 class="font-editorial text-2xl text-ulin-espresso">Kirim Pemberitahuan Role</h2>
+                    <p class="text-xs text-ulin-muted mt-0.5">Notifikasi bersifat informasional dan langsung muncul pada ikon lonceng role target.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('panel.notifikasi.store') }}" class="space-y-4">
+                @csrf
+
+                <div class="space-y-1.5">
+                    <label for="notif-title" class="block text-xs font-semibold text-ulin-espresso">Judul Pemberitahuan</label>
+                    <input id="notif-title" name="title" type="text" required
+                           placeholder="Contoh: Siaga Kabut Asap Level Tinggi"
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-4 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="notif-detail" class="block text-xs font-semibold text-ulin-espresso">Isi Pesan Notifikasi</label>
+                    <textarea id="notif-detail" name="detail" rows="3" required
+                              placeholder="Tuliskan instruksi atau pemberitahuan singkat untuk role penerima..."
+                              class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-4 py-3 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber"></textarea>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-ulin-espresso">Filter Role Penerima Notifikasi</span>
+                        <button type="button" id="select-all-roles-btn" class="text-[11px] font-semibold text-ulin-amber hover:underline cursor-pointer">
+                            Pilih Semua Role
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        @foreach ($roles as $rKey => $rMeta)
+                            <label class="flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/55 px-3.5 py-2.5 text-xs font-medium text-ulin-espresso cursor-pointer hover:border-ulin-amber transition-colors">
+                                <span class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-full bg-ulin-espresso text-ulin-cream text-[10px] font-bold flex items-center justify-center">
+                                        {{ $rMeta['initials'] }}
+                                    </span>
+                                    <span>{{ $rMeta['label'] }}</span>
+                                </span>
+                                <input type="checkbox"
+                                       name="target_roles[]"
+                                       value="{{ $rKey }}"
+                                       @checked($rKey === 'pemohon' || $rKey === 'petugas')
+                                       class="role-target-checkbox w-4 h-4 rounded border-ulin-border text-ulin-amber focus:ring-ulin-amber">
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit"
+                            class="px-7 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Kirim Notifikasi</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <aside class="lg:col-span-5 rounded-2xl bg-ulin-card border border-ulin-border p-5 sm:p-6 space-y-4">
+            <h3 class="font-editorial text-xl text-ulin-espresso">Notifikasi Aktif Anda</h3>
+            <div class="space-y-2.5 max-h-96 overflow-y-auto">
+                @forelse ($myNotifications as $notif)
+                    <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
+                            <span class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
+                        </div>
+                        <p class="text-xs text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
+                    </div>
+                @empty
+                    <p class="text-xs text-ulin-muted">Belum ada notifikasi.</p>
+                @endforelse
+            </div>
+        </aside>
+    </div>
+@endsection
+
+@push('scripts')
+<script>
+    document.getElementById('select-all-roles-btn')?.addEventListener('click', () => {
+        document.querySelectorAll('.role-target-checkbox').forEach((cb) => {
+            cb.checked = true;
+        });
+    });
+</script>
+@endpush

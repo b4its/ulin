@@ -4,6 +4,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Panel\AuditTrailController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\ManajemenAksesController;
+use App\Http\Controllers\Panel\ManajemenUserController;
+use App\Http\Controllers\Panel\NotifikasiController;
 use App\Http\Controllers\Panel\PelacakanController;
 use App\Http\Controllers\Panel\PengajuanController;
 use App\Http\Controllers\Panel\PengaturanController;
@@ -47,10 +49,23 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
     Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
 
+    Route::middleware(EnsureUlinRoleAccess::class.':notifikasi')->group(function (): void {
+        Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');
+        Route::post('/notifikasi', [NotifikasiController::class, 'store'])->name('notifikasi.store');
+    });
+
     Route::middleware(EnsureUlinRoleAccess::class.':manajemen_akses')->group(function (): void {
         Route::get('/manajemen-akses', [ManajemenAksesController::class, 'index'])->name('manajemen-akses');
         Route::post('/manajemen-akses', [ManajemenAksesController::class, 'update'])->name('manajemen-akses.update');
         Route::post('/manajemen-akses/reset', [ManajemenAksesController::class, 'reset'])->name('manajemen-akses.reset');
+    });
+
+    Route::middleware(EnsureUlinRoleAccess::class.':users')->group(function (): void {
+        Route::get('/users', [ManajemenUserController::class, 'index'])->name('users');
+        Route::post('/users', [ManajemenUserController::class, 'store'])->name('users.store');
+        Route::post('/users/{id}/role', [ManajemenUserController::class, 'updateRole'])->name('users.update-role');
+        Route::delete('/users/{id}', [ManajemenUserController::class, 'destroy'])->name('users.destroy');
+        Route::post('/users/reset', [ManajemenUserController::class, 'reset'])->name('users.reset');
     });
 
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');

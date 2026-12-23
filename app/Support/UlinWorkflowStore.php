@@ -61,6 +61,33 @@ class UlinWorkflowStore
     }
 
     /**
+     * Broadcast a custom notification to selected target roles (e.g., by Pimpinan).
+     *
+     * @param  array<int, string>  $targetRoles
+     * @param  array<string, string>  $actor
+     */
+    public static function broadcastNotification(string $title, string $detail, array $targetRoles, array $actor): void
+    {
+        $validRoles = array_keys(UlinAuthService::roleDefinitions());
+        $targets = array_values(array_intersect($targetRoles, $validRoles));
+
+        if ($targets === []) {
+            $targets = $validRoles;
+        }
+
+        foreach ($targets as $roleKey) {
+            self::pushNotification($roleKey, $title, $detail);
+        }
+
+        $targetLabels = implode(', ', array_map(
+            fn (string $r): string => UlinAuthService::roleDefinitions()[$r]['label'] ?? $r,
+            $targets
+        ));
+
+        self::recordAudit('INFO', 'Siaran notifikasi', $actor['name'], "{$title} (Target: {$targetLabels})", 'notifikasi');
+    }
+
+    /**
      * Get all requests from session store (initialized from dummy seed).
      *
      * @return array<int, array<string, mixed>>
