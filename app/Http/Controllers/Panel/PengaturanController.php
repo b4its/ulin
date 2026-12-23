@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinAuthService;
-use App\Support\UlinWorkflowStore;
+use App\Support\UlinDesignSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,33 +13,32 @@ class PengaturanController extends Controller
     public function index(): View
     {
         return view('panel.pengaturan', [
-            'users' => UlinAuthService::accounts(),
-            'activeRole' => session('ulin_role', 'pimpinan'),
+            'design' => UlinDesignSettings::current(),
         ]);
     }
 
-    public function updateRole(Request $request): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'role' => ['required', 'in:pimpinan,pemohon,verifikator,kepala_unit,petugas'],
+            'font_family' => ['required', 'in:plus_jakarta,system_ui,editorial_serif,monospace'],
+            'font_scale' => ['required', 'in:90,100,110,120'],
+            'accent_color' => ['required', 'in:#9E5A28,#C8755B,#15803D,#334155'],
+            'border_radius' => ['required', 'in:8,16,24'],
+            'default_theme' => ['required', 'in:system,light,dark'],
+            'layout_density' => ['required', 'in:compact,comfortable,spacious'],
         ]);
 
-        session([
-            'ulin_authenticated' => true,
-            'ulin_role' => $validated['role'],
-        ]);
-
-        $user = UlinAuthService::activeUser($validated['role']);
+        UlinDesignSettings::save($validated);
 
         return redirect()->route('panel.pengaturan')
-            ->with('status', "Peran aktif diubah menjadi {$user['name']} ({$user['role']}).");
+            ->with('status', 'Pengaturan desain halaman disimpan secara global untuk semua pengguna.');
     }
 
-    public function resetDemo(): RedirectResponse
+    public function reset(): RedirectResponse
     {
-        UlinWorkflowStore::reset();
+        UlinDesignSettings::reset();
 
-        return redirect()->route('panel.dashboard')
-            ->with('status', 'Data simulasi alur darurat dikembalikan ke kondisi awal.');
+        return redirect()->route('panel.pengaturan')
+            ->with('status', 'Pengaturan desain halaman dikembalikan ke standar awal.');
     }
 }

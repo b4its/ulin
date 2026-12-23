@@ -2,6 +2,7 @@
     $activeUser = $activeUser ?? \App\Support\UlinAuthService::activeUser();
     $navItems = \App\Support\UlinAuthService::menuForRole($activeUser['role_key']);
     $roleNotifications = \App\Support\UlinWorkflowStore::notificationsForRole($activeUser['role_key']);
+    $globalDesign = \App\Support\UlinDesignSettings::current();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -11,11 +12,16 @@
     <title>@yield('title', 'ULin · Unit Layanan Insiden dan Notifikasi')</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/logo/no_bg/symbol_no_bg.png') }}">
     <script>
-        if (localStorage.getItem('ulin-theme') === 'dark') {
-            document.documentElement.classList.add('dark');
-        }
+        (function () {
+            var saved = localStorage.getItem('ulin-theme');
+            var def = @json($globalDesign['default_theme']);
+            if (saved === 'dark' || (!saved && def === 'dark')) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>{!! \App\Support\UlinDesignSettings::cssVariables() !!}</style>
     @stack('styles')
 </head>
 <body class="bg-ulin-cream text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">

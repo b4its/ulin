@@ -72,8 +72,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     });
 
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
-    Route::post('/pengaturan/role', [PengaturanController::class, 'updateRole'])->name('pengaturan.role');
-    Route::post('/pengaturan/reset', [PengaturanController::class, 'resetDemo'])->name('pengaturan.reset');
+    Route::post('/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
+    Route::post('/pengaturan/reset', [PengaturanController::class, 'reset'])->name('pengaturan.reset');
 
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil');
     Route::post('/profil', [ProfilController::class, 'update'])->name('profil.update');
