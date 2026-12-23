@@ -231,7 +231,10 @@ test('peralatan ulin unified launcher with asisten ulin and accessibility render
         ->assertSee('Lewati ke konten utama')
         ->assertSee('id="main-content"', false)
         ->assertSee('Aksesibilitas')
-        ->assertSee('ulin-a11y-panel');
+        ->assertSee('ulin-a11y-panel')
+        ->assertSee('1. Penglihatan (Visual)')
+        ->assertSee('2. Pendengaran (Audio)')
+        ->assertSee('4. Kognitif');
 })->with([
     ['/', 'pimpinan'],
     ['/panel/login', 'pimpinan'],
