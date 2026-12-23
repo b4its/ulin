@@ -1,6 +1,7 @@
 @php
     $activeUser = $activeUser ?? \App\Support\UlinAuthService::activeUser();
     $navItems = \App\Support\UlinAuthService::menuForRole($activeUser['role_key']);
+    $roleNotifications = \App\Support\UlinWorkflowStore::notificationsForRole($activeUser['role_key']);
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -32,6 +33,17 @@
                 <span class="font-semibold text-base tracking-tight">Ulin</span>
             </a>
             <div class="flex items-center gap-2">
+                <button type="button"
+                        data-notif-toggle
+                        aria-label="Notifikasi peran"
+                        class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-[#3E2A20] text-[#F6EFE6] cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0"/>
+                    </svg>
+                    @if (count($roleNotifications) > 0)
+                        <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center">{{ count($roleNotifications) }}</span>
+                    @endif
+                </button>
                 <x-theme-toggle class="!bg-[#3E2A20] !text-[#F6EFE6] !border-white/15" />
                 <button type="button" id="mobile-sidebar-toggle" class="p-2 rounded-lg border border-white/15 text-[#F6EFE6] hover:bg-white/10 cursor-pointer" aria-label="Buka atau tutup menu navigasi">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -118,7 +130,23 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-3 self-start sm:self-center">
+                        <div class="flex items-center gap-2.5 sm:gap-3 self-start sm:self-center">
+                            {{-- Role-Specific Read-Only Notification Bell --}}
+                            <div class="relative hidden lg:block">
+                                <button type="button"
+                                        data-notif-toggle
+                                        aria-label="Notifikasi peran"
+                                        title="Notifikasi {{ $activeUser['role'] }}"
+                                        class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#D4AD7A]/35 bg-[#1E140E]/55 text-[#FAF6F0] hover:border-[#D4AD7A] transition-colors cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0"/>
+                                    </svg>
+                                    @if (count($roleNotifications) > 0)
+                                        <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center">{{ count($roleNotifications) }}</span>
+                                    @endif
+                                </button>
+                            </div>
+
                             <x-theme-toggle class="hidden lg:inline-flex !bg-[#1E140E]/55 !text-[#FAF6F0] !border-[#D4AD7A]/35 hover:!border-[#D4AD7A]" />
                             <a href="{{ route('panel.pengaturan') }}" class="inline-flex flex-col px-4 py-2 rounded-xl border border-[#D4AD7A]/35 bg-[#1E140E]/45 hover:bg-[#1E140E]/65 transition-colors text-left min-w-[140px]">
                                 <span class="text-xs font-semibold text-[#FAF6F0]">{{ $activeUser['name'] }}</span>
@@ -134,6 +162,35 @@
     </div>
 
     <x-asisten-ulin-chat />
+
+    {{-- Responsive Read-Only Role Notification Popover --}}
+    <div id="ulin-notif-popover"
+         role="region"
+         aria-label="Notifikasi peran {{ $activeUser['role'] }}"
+         class="hidden fixed top-16 right-4 sm:top-20 sm:right-8 z-[9992] w-[calc(100vw-2rem)] sm:w-80 rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden">
+        <div class="px-4 py-3 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-2">
+            <div>
+                <p class="text-xs font-bold">Notifikasi {{ $activeUser['role'] }}</p>
+                <p class="text-[10px] text-[#D4AD7A]">Informasi terbaru untuk peran Anda</p>
+            </div>
+            <button type="button" id="ulin-notif-close" class="w-7 h-7 rounded-full hover:bg-white/10 text-xs flex items-center justify-center cursor-pointer" aria-label="Tutup notifikasi">✕</button>
+        </div>
+        <div class="max-h-72 overflow-y-auto divide-y divide-ulin-border">
+            @forelse ($roleNotifications as $notif)
+                <div class="px-4 py-3 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-ulin-espresso">{{ $notif['title'] }}</p>
+                        <span class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
+                    </div>
+                    <p class="text-[11px] text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
+                </div>
+            @empty
+                <div class="px-4 py-6 text-center text-xs text-ulin-muted">
+                    Belum ada notifikasi baru untuk peran {{ $activeUser['role'] }}.
+                </div>
+            @endforelse
+        </div>
+    </div>
 
     <script>
         (() => {
@@ -153,6 +210,21 @@
             openBtn?.addEventListener('click', () => setMobileDrawer(true));
             closeBtn?.addEventListener('click', () => setMobileDrawer(false));
             backdrop?.addEventListener('click', () => setMobileDrawer(false));
+
+            const notifPopover = document.getElementById('ulin-notif-popover');
+            const notifClose = document.getElementById('ulin-notif-close');
+            document.querySelectorAll('[data-notif-toggle]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    notifPopover?.classList.toggle('hidden');
+                });
+            });
+            notifClose?.addEventListener('click', () => notifPopover?.classList.add('hidden'));
+            document.addEventListener('click', (e) => {
+                if (notifPopover && !notifPopover.classList.contains('hidden') && !notifPopover.contains(e.target)) {
+                    notifPopover.classList.add('hidden');
+                }
+            });
         })();
     </script>
     @stack('scripts')
