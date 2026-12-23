@@ -9,6 +9,7 @@ use App\Http\Controllers\Panel\PengaturanController;
 use App\Http\Controllers\Panel\PersetujuanController;
 use App\Http\Controllers\Panel\TindakLanjutController;
 use App\Http\Controllers\PublicController;
+use App\Http\Middleware\EnsureUlinRoleAccess;
 use Illuminate\Support\Facades\Route;
 
 // Beranda Publik pada root "/"
@@ -25,14 +26,20 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/peta-respons', [DashboardController::class, 'map'])->name('peta');
 
-    Route::get('/pengajuan', [PengajuanController::class, 'index'])->name('pengajuan');
-    Route::post('/pengajuan', [PengajuanController::class, 'store'])->name('pengajuan.store');
+    Route::middleware(EnsureUlinRoleAccess::class.':pengajuan')->group(function (): void {
+        Route::get('/pengajuan', [PengajuanController::class, 'index'])->name('pengajuan');
+        Route::post('/pengajuan', [PengajuanController::class, 'store'])->name('pengajuan.store');
+    });
 
-    Route::get('/persetujuan', [PersetujuanController::class, 'index'])->name('persetujuan');
-    Route::post('/persetujuan', [PersetujuanController::class, 'decide'])->name('persetujuan.decide');
+    Route::middleware(EnsureUlinRoleAccess::class.':persetujuan')->group(function (): void {
+        Route::get('/persetujuan', [PersetujuanController::class, 'index'])->name('persetujuan');
+        Route::post('/persetujuan', [PersetujuanController::class, 'decide'])->name('persetujuan.decide');
+    });
 
-    Route::get('/tindak-lanjut', [TindakLanjutController::class, 'index'])->name('tindak-lanjut');
-    Route::post('/tindak-lanjut/complete', [TindakLanjutController::class, 'complete'])->name('tindak-lanjut.complete');
+    Route::middleware(EnsureUlinRoleAccess::class.':tindak_lanjut')->group(function (): void {
+        Route::get('/tindak-lanjut', [TindakLanjutController::class, 'index'])->name('tindak-lanjut');
+        Route::post('/tindak-lanjut/complete', [TindakLanjutController::class, 'complete'])->name('tindak-lanjut.complete');
+    });
 
     Route::get('/pelacakan', [PelacakanController::class, 'index'])->name('pelacakan');
     Route::get('/pelacakan/{code}', [PelacakanController::class, 'show'])->name('pelacakan.detail');

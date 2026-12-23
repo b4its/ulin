@@ -112,4 +112,89 @@ class UlinAuthService
 
         return $user;
     }
+
+    /**
+     * Sidebar navigation items tailored to each role's real responsibilities.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function menuForRole(string $roleKey): array
+    {
+        $allItems = [
+            'dashboard' => [
+                'label' => 'Dashboard',
+                'route' => 'panel.dashboard',
+                'active' => request()->routeIs('panel.dashboard'),
+                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>',
+            ],
+            'pengajuan' => [
+                'label' => 'Pengajuan',
+                'route' => 'panel.pengajuan',
+                'active' => request()->routeIs('panel.pengajuan*'),
+                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm7 1v4h4M9 13h6M9 17h4"/>',
+            ],
+            'persetujuan' => [
+                'label' => 'Persetujuan',
+                'route' => 'panel.persetujuan',
+                'active' => request()->routeIs('panel.persetujuan*'),
+                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M5 12.5l4.5 4.5L19 7.5"/>',
+            ],
+            'peta' => [
+                'label' => 'Peta Respons',
+                'route' => 'panel.peta',
+                'active' => request()->routeIs('panel.peta*'),
+                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 4l6 2 5-2v14l-5 2-6-2-5 2V6l5-2zm0 0v14m6-12v14"/>',
+            ],
+            'tindak_lanjut' => [
+                'label' => 'Tindak Lanjut',
+                'route' => 'panel.tindak-lanjut',
+                'active' => request()->routeIs('panel.tindak-lanjut*'),
+                'icon' => '<circle cx="12" cy="12" r="8.5" stroke-width="1.75"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 7.5V12l3 2"/>',
+            ],
+            'pelacakan' => [
+                'label' => 'Pelacakan Permohonan',
+                'route' => 'panel.pelacakan',
+                'active' => request()->routeIs('panel.pelacakan*'),
+                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 19v-6m6 6V5m6 14v-9"/>',
+            ],
+            'audit' => [
+                'label' => 'Audit Trail',
+                'route' => 'panel.audit-trail',
+                'active' => request()->routeIs('panel.audit-trail*'),
+                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 7h16M4 12h12M4 17h8"/>',
+            ],
+            'pengaturan' => [
+                'label' => 'Pengaturan',
+                'route' => 'panel.pengaturan',
+                'active' => request()->routeIs('panel.pengaturan*'),
+                'icon' => '<circle cx="12" cy="12" r="3" stroke-width="1.75"/><path stroke-linecap="round" stroke-width="1.75" d="M12 3v3m0 12v3m9-9h-3M6 12H3"/>',
+            ],
+        ];
+
+        $keysByRole = match ($roleKey) {
+            'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
+            'verifikator' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
+            'kepala_unit' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
+            'petugas' => ['dashboard', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
+            default => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
+        };
+
+        return array_values(array_intersect_key($allItems, array_flip($keysByRole)));
+    }
+
+    /**
+     * Check if a role is allowed to access a given panel module.
+     */
+    public static function canAccess(string $roleKey, string $module): bool
+    {
+        $permissions = [
+            'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
+            'verifikator' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
+            'kepala_unit' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
+            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
+            'petugas' => ['dashboard', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
+        ];
+
+        return in_array($module, $permissions[$roleKey] ?? [], true);
+    }
 }
