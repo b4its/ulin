@@ -24,7 +24,7 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
         ->assertSee('<footer', false)
         ->assertSee('data-theme-toggle', false)
         ->assertSee('assets/logo/no_bg/primary_warna_no_bg.png')
-        ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
+        ->assertSee('assets/logo/symbol/logo_light.png')
         ->assertSee('Get Started')
         ->assertSee('/panel/login');
 
@@ -78,7 +78,7 @@ test('panel dashboard renders command center kpis, incident filter, csv export, 
         ->assertSee('Permohonan Kritis Aktif')
         ->assertSee('Tingkat Kepatuhan Batas Waktu')
         ->assertSee('Ekspor Laporan CSV')
-        ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
+        ->assertSee('assets/logo/symbol/logo_light.png')
         ->assertSee('desktop-sidebar-toggle')
         ->assertSee('ulin-toast-container')
         ->assertSee('data-theme-toggle', false);
