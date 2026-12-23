@@ -1,0 +1,123 @@
+@extends('layouts.panel')
+
+@section('title', 'Manajemen Insiden')
+
+@section('content')
+<div class="space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-ulin-gold">Pusat Kendali Darurat</p>
+            <h1 class="mt-1 font-display text-2xl text-ulin-ink dark:text-ulin-surface sm:text-3xl">Manajemen Event Insiden</h1>
+            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-surface/70">Kelola insiden aktif sebagai konteks utama seluruh permohonan layanan dan siaran notifikasi darurat.</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {{-- Form Buat Insiden Baru --}}
+        <div class="xl:col-span-5">
+            <div class="rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60 sm:p-6">
+                <h2 class="flex items-center gap-2 text-base font-bold text-ulin-ink dark:text-ulin-surface">
+                    <i class="fa-solid fa-triangle-exclamation text-ulin-gold"></i>
+                    Buka / Aktifkan Insiden Baru
+                </h2>
+
+                <form method="POST" action="{{ route('panel.insiden.store') }}" class="mt-4 space-y-4">
+                    @csrf
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Judul Insiden *</label>
+                        <input type="text" name="title" required placeholder="Contoh: Kabut Asap Pekat Kampus"
+                               class="w-full rounded-xl border border-ulin-line bg-ulin-canvas px-3.5 py-2.5 text-sm text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface">
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Jenis Darurat *</label>
+                            <select name="type" required class="w-full rounded-xl border border-ulin-line bg-ulin-canvas px-3 py-2.5 text-sm text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface">
+                                <option value="Kabut Asap">Kabut Asap</option>
+                                <option value="Banjir">Banjir</option>
+                                <option value="Gempa Bumi">Gempa Bumi</option>
+                                <option value="Gangguan Operasional">Gangguan Operasional</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Tingkat Siaga *</label>
+                            <select name="severity_level" required class="w-full rounded-xl border border-ulin-line bg-ulin-canvas px-3 py-2.5 text-sm text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface">
+                                <option value="CRITICAL">CRITICAL (Darurat Penuh)</option>
+                                <option value="HIGH" selected>HIGH (Siaga Tinggi)</option>
+                                <option value="MEDIUM">MEDIUM (Waspada)</option>
+                                <option value="LOW">LOW (Pemantauan)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Status Awal *</label>
+                        <select name="status" required class="w-full rounded-xl border border-ulin-line bg-ulin-canvas px-3 py-2.5 text-sm text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface">
+                            <option value="ACTIVE" selected>ACTIVE (Terima Pengajuan Layanan)</option>
+                            <option value="MONITORING">MONITORING (Pemantauan)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Deskripsi & Arahan Posko *</label>
+                        <textarea name="description" rows="3" required placeholder="Instruksi penanganan, area terdampak, dan panduan layanan..."
+                                  class="w-full rounded-xl border border-ulin-line bg-ulin-canvas px-3.5 py-2.5 text-sm text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface"></textarea>
+                    </div>
+
+                    <label class="flex items-center gap-2.5 text-xs text-ulin-ink dark:text-ulin-surface/85">
+                        <input type="checkbox" name="broadcast" value="1" checked class="h-4 w-4 rounded border-ulin-line text-ulin-gold focus:ring-ulin-gold">
+                        Kirim notifikasi broadcast ke seluruh pengguna saat insiden diaktifkan
+                    </label>
+
+                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ulin-gold px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ulin-amber">
+                        <i class="fa-solid fa-bullhorn"></i>
+                        Aktifkan Event Insiden
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {{-- Daftar Insiden --}}
+        <div class="xl:col-span-7 space-y-4">
+            @foreach ($incidents as $incident)
+                @php
+                    $badgeClass = match ($incident->status) {
+                        'ACTIVE' => 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+                        'MONITORING' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+                        default => 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300',
+                    };
+                @endphp
+                <div class="rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $badgeClass }}">{{ $incident->status }}</span>
+                                <span class="rounded-full bg-ulin-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ulin-ink dark:bg-white/10 dark:text-ulin-surface">{{ $incident->type }}</span>
+                                <span class="rounded-full bg-ulin-gold/15 px-2.5 py-0.5 text-[11px] font-semibold text-ulin-gold">Siaga: {{ $incident->severity_level }}</span>
+                            </div>
+                            <h3 class="text-base font-bold text-ulin-ink dark:text-ulin-surface">{{ $incident->title }}</h3>
+                            <p class="text-xs leading-relaxed text-ulin-muted dark:text-ulin-surface/75">{{ $incident->description }}</p>
+                            <div class="flex flex-wrap gap-4 pt-1 text-[11px] text-ulin-muted dark:text-ulin-surface/60">
+                                <span><i class="fa-regular fa-clock mr-1"></i> Mulai: {{ $incident->started_at?->format('d M Y H:i') ?? '-' }}</span>
+                                <span><i class="fa-solid fa-ticket mr-1"></i> {{ $incident->tickets_count }} Tiket Terkait</span>
+                            </div>
+                        </div>
+
+                        <form method="POST" action="{{ route('panel.insiden.status', $incident->id) }}" class="flex shrink-0 flex-wrap items-center gap-2">
+                            @csrf
+                            <select name="status" class="rounded-lg border border-ulin-line bg-ulin-canvas px-2.5 py-1.5 text-xs font-medium text-ulin-ink dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface">
+                                <option value="ACTIVE" @selected($incident->status === 'ACTIVE')>ACTIVE</option>
+                                <option value="MONITORING" @selected($incident->status === 'MONITORING')>MONITORING</option>
+                                <option value="CLOSED" @selected($incident->status === 'CLOSED')>CLOSED</option>
+                            </select>
+                            <button type="submit" class="rounded-lg bg-ulin-ink px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-ulin-gold dark:bg-ulin-gold dark:hover:bg-ulin-amber">
+                                Perbarui
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+@endsection

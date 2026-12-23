@@ -1,186 +1,137 @@
 @extends('layouts.panel')
 
-@section('title', 'Persetujuan · Ulin')
-@section('header_kicker', 'ULIN / PERSETUJUAN')
-
-@php
-    $headerTitle = match (true) {
-        $aksi === 'setujui' => 'Catatan persetujuan',
-        $aksi === 'revisi' => 'Catatan revisi',
-        $aksi === 'tolak' => 'Alasan penolakan',
-        $tahap === 'verifikasi' => 'Verifikasi pengajuan',
-        $tahap === 'tingkat1' => 'Persetujuan tingkat 1',
-        default => 'Persetujuan',
-    };
-
-    $headerSubtitle = match (true) {
-        in_array($aksi, ['setujui', 'revisi', 'tolak']) => "Tinjau catatan keputusan untuk {$item['code']} sebelum melanjutkan.",
-        $tahap === 'verifikasi' => 'Periksa kebutuhan dan kelengkapan permohonan.',
-        $tahap === 'tingkat1' => 'Kepala Unit menilai kesiapan sumber daya.',
-        default => 'Tinjau permohonan darurat yang menunggu keputusan Anda.',
-    };
-@endphp
-
-@section('header_title', $headerTitle)
-@section('header_subtitle', $headerSubtitle)
+@section('title', 'Triase & Persetujuan Berjenjang')
 
 @section('content')
-    @php
-        $roleKey = \App\Support\UlinAuthService::activeUser()['role_key'];
-    @endphp
-    {{-- Role-Aware Stage Switcher --}}
-    <div class="flex flex-wrap items-center gap-2">
-        @if (in_array($roleKey, ['verifikator', 'pimpinan'], true))
-            <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'verifikasi']) }}"
-               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'verifikasi' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
-                1. Verifikasi
-            </a>
-        @endif
-        @if (in_array($roleKey, ['kepala_unit', 'pimpinan'], true))
-            <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'tingkat1']) }}"
-               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'tingkat1' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
-                2. Persetujuan Tingkat 1
-            </a>
-        @endif
-        @if ($roleKey === 'pimpinan')
-            <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'keputusan']) }}"
-               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'keputusan' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
-                3. Keputusan Pimpinan
-            </a>
-        @endif
+<div class="space-y-6">
+    <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-ulin-gold">Priority Queue (Urgensi &amp; SLA Terdekat)</p>
+        <h1 class="mt-1 font-display text-2xl text-ulin-ink dark:text-ulin-surface sm:text-3xl">Triase &amp; Persetujuan Berjenjang</h1>
+        <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-surface/70">Antrean diurutkan otomatis berdasarkan prioritas tertinggi (CRITICAL) lalu tenggat SLA terdekat.</p>
     </div>
 
-    <div class="grid lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8 space-y-5">
-            {{-- Request Header Card --}}
-            <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-2">
-                <p class="text-xs text-ulin-muted">{{ $item['code'] }} / {{ $item['unit'] }} / {{ $item['location'] }}</p>
-                <h2 class="font-editorial text-2xl sm:text-3xl text-ulin-espresso">{{ $item['title'] }}</h2>
-                <p class="text-sm text-ulin-muted leading-relaxed">{{ $item['description'] }}</p>
-            </div>
-
-            {{-- Stage / Action Card --}}
-            @if (in_array($aksi, ['setujui', 'revisi', 'tolak']))
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {{-- Priority Queue List --}}
+        <div class="xl:col-span-5 space-y-3">
+            @forelse ($queue as $qItem)
                 @php
-                    $defaultNote = match ($aksi) {
-                        'setujui' => 'Setujui 2 ruang aman dan distribusi 200 masker N95. Prioritaskan kelompok rentan.',
-                        'revisi' => 'Perbarui denah ruang dan konfirmasi jadwal distribusi masker sebelum diajukan kembali.',
-                        'tolak' => 'Permohonan ditolak karena ruang yang diusulkan belum lolos pemeriksaan kesiapan.',
-                    };
-                    $submitLabel = match ($aksi) {
-                        'setujui' => 'Setujui dan teruskan',
-                        'revisi' => 'Kirim permintaan revisi',
-                        'tolak' => 'Konfirmasi penolakan',
+                    $sla = \App\Support\UlinPrdService::slaMeta($qItem);
+                    $isSelected = $selected && $selected->id === $qItem->id;
+                    $urgencyBadge = match ($qItem->urgency_level) {
+                        'CRITICAL' => 'bg-rose-600 text-white',
+                        'HIGH' => 'bg-orange-500 text-white',
+                        'MEDIUM' => 'bg-amber-400 text-slate-900',
+                        default => 'bg-slate-200 text-slate-800',
                     };
                 @endphp
-                <form method="POST" action="{{ route('panel.persetujuan.decide') }}" class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    @csrf
-                    <input type="hidden" name="code" value="{{ $item['code'] }}">
-                    <input type="hidden" name="decision" value="{{ $aksi }}">
-
-                    <div class="rounded-xl bg-ulin-sand/70 border border-ulin-border p-4 space-y-2">
-                        <label for="decision-note" class="block text-[11px] uppercase tracking-wider font-semibold text-ulin-muted">CATATAN CONTOH</label>
-                        <textarea id="decision-note" name="note" rows="3" class="w-full bg-transparent text-sm text-ulin-espresso focus:outline-none resize-none">{{ $defaultNote }}</textarea>
+                <a href="{{ route('panel.persetujuan', ['kode' => $qItem->ticket_code]) }}"
+                   class="block rounded-2xl border p-4 transition {{ $isSelected ? 'border-ulin-gold bg-ulin-gold/5 ring-2 ring-ulin-gold/25 dark:bg-ulin-gold/10' : 'border-ulin-line bg-white hover:border-ulin-gold/50 dark:border-white/10 dark:bg-ulin-ink/60' }}">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ $urgencyBadge }}">{{ $qItem->urgency_level }}</span>
+                            <span class="text-xs font-bold text-ulin-ink dark:text-ulin-surface">{{ $qItem->ticket_code }}</span>
+                        </div>
+                        <span class="text-[11px] font-semibold {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
+                            {{ $sla['label'] }}
+                        </span>
                     </div>
-
-                    <div class="flex flex-wrap items-center gap-5">
-                        <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors cursor-pointer">
-                            {{ $submitLabel }}
-                        </button>
-                        <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'keputusan']) }}" class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">
-                            Batalkan
-                        </a>
+                    <h3 class="mt-2 text-sm font-bold text-ulin-ink dark:text-ulin-surface">{{ $qItem->title }}</h3>
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ulin-muted dark:text-ulin-surface/65">
+                        <span><i class="fa-solid fa-building mr-1"></i>{{ $qItem->assignedUnit?->name }}</span>
+                        <span class="rounded-full bg-ulin-canvas px-2 py-0.5 font-semibold text-ulin-ink dark:bg-white/10 dark:text-ulin-surface">{{ \App\Support\UlinPrdService::statusLabel($qItem->status) }}</span>
                     </div>
-                </form>
-            @elseif ($tahap === 'verifikasi')
-                <form method="POST" action="{{ route('panel.persetujuan.decide') }}" class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    @csrf
-                    <input type="hidden" name="code" value="{{ $item['code'] }}">
-                    <input type="hidden" name="decision" value="verifikasi">
+                </a>
+            @empty
+                <div class="rounded-2xl border border-ulin-line bg-white p-6 text-center text-sm text-ulin-muted dark:border-white/10 dark:bg-ulin-ink/60">
+                    Tidak ada tiket pada antrean persetujuan saat ini.
+                </div>
+            @endforelse
+        </div>
 
-                    <div>
-                        <h3 class="font-editorial text-2xl text-ulin-espresso">Daftar periksa verifikasi</h3>
-                        <p class="text-xs text-ulin-muted mt-1">Cocokkan lokasi, jumlah penerima, dan kebutuhan dengan pengajuan unit.</p>
-                    </div>
-
-                    <ul class="space-y-2.5 text-sm text-ulin-espresso">
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> Lokasi dan unit pemohon</li>
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> Rincian kebutuhan dan penerima</li>
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> Target operasional dan prioritas</li>
-                    </ul>
-
-                    <div class="space-y-3 pt-1">
-                        <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors cursor-pointer">
-                            Verifikasi dan teruskan
-                        </button>
+        {{-- Detail & Action Panel --}}
+        <div class="xl:col-span-7">
+            @if ($selected)
+                @php $selectedSla = \App\Support\UlinPrdService::slaMeta($selected); @endphp
+                <div class="rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60 sm:p-6 space-y-5">
+                    <div class="flex flex-col gap-2 border-b border-ulin-line pb-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <a href="{{ route('panel.pelacakan.detail', $item['code']) }}" class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">Lihat pelacakan</a>
+                            <span class="text-xs font-bold text-ulin-gold">{{ $selected->ticket_code }} · {{ $selected->incident?->title }}</span>
+                            <h2 class="mt-1 text-lg font-bold text-ulin-ink dark:text-ulin-surface">{{ $selected->title }}</h2>
+                        </div>
+                        <span class="inline-flex w-fit items-center rounded-full bg-ulin-gold/15 px-3 py-1 text-xs font-bold text-ulin-gold">
+                            {{ \App\Support\UlinPrdService::statusLabel($selected->status) }}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                        <div class="rounded-xl bg-ulin-canvas/70 p-3 dark:bg-ulin-espresso/50">
+                            <p class="text-ulin-muted dark:text-ulin-surface/60">Pemohon &amp; Lokasi</p>
+                            <p class="mt-0.5 font-semibold text-ulin-ink dark:text-ulin-surface">{{ $selected->requester?->name }} — {{ $selected->location }}</p>
+                        </div>
+                        <div class="rounded-xl bg-ulin-canvas/70 p-3 dark:bg-ulin-espresso/50">
+                            <p class="text-ulin-muted dark:text-ulin-surface/60">Unit Tujuan &amp; SLA</p>
+                            <p class="mt-0.5 font-semibold text-ulin-ink dark:text-ulin-surface">{{ $selected->assignedUnit?->name }} ({{ $selectedSla['label'] }})</p>
                         </div>
                     </div>
-                </form>
-            @elseif ($tahap === 'tingkat1')
-                <form method="POST" action="{{ route('panel.persetujuan.decide') }}" class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    @csrf
-                    <input type="hidden" name="code" value="{{ $item['code'] }}">
-                    <input type="hidden" name="decision" value="tingkat1">
 
-                    <div>
-                        <h3 class="font-editorial text-2xl text-ulin-espresso">Pertimbangan Kepala Unit</h3>
-                        <p class="text-xs text-ulin-muted mt-1">Pastikan ruang cadangan dan stok peralatan siap dialokasikan.</p>
-                    </div>
+                    <p class="text-sm leading-relaxed text-ulin-ink dark:text-ulin-surface/85">{{ $selected->description }}</p>
 
-                    <ul class="space-y-2.5 text-sm text-ulin-espresso">
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> Ruang B-201 dan B-203 tersedia</li>
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> 200 masker N95 tersedia di gudang</li>
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> Petugas dan jadwal pelaksanaan dikonfirmasi</li>
-                    </ul>
-
-                    <div class="space-y-3 pt-1">
-                        <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors cursor-pointer">
-                            Setujui tingkat 1
-                        </button>
-                        <div>
-                            <a href="{{ route('panel.pelacakan.detail', $item['code']) }}" class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">Lihat pelacakan</a>
+                    {{-- Dispatcher Triage Form --}}
+                    @if (in_array($user['role_key'], ['verifikator', 'pimpinan'], true))
+                        <div class="rounded-xl border border-ulin-line bg-ulin-canvas/60 p-4 dark:border-white/10 dark:bg-ulin-espresso/40">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-ink dark:text-ulin-surface">
+                                <i class="fa-solid fa-route mr-1 text-ulin-gold"></i> Triase Dispatcher (Validasi Urgensi &amp; Re-Routing Unit)
+                            </h3>
+                            <form method="POST" action="{{ route('panel.persetujuan.triage') }}" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                @csrf
+                                <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
+                                <select name="urgency_level" class="rounded-xl border border-ulin-line bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-ulin-ink dark:text-ulin-surface">
+                                    @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $urg)
+                                        <option value="{{ $urg }}" @selected($selected->urgency_level === $urg)>{{ $urg }}</option>
+                                    @endforeach
+                                </select>
+                                <select name="assigned_unit_id" class="rounded-xl border border-ulin-line bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-ulin-ink dark:text-ulin-surface">
+                                    @foreach ($units as $unit)
+                                        <option value="{{ $unit->id }}" @selected($selected->assigned_unit_id === $unit->id)>{{ $unit->name }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="rounded-xl bg-ulin-ink px-3 py-2 text-xs font-semibold text-white hover:bg-ulin-gold dark:bg-ulin-gold">
+                                    Simpan Triase &amp; Teruskan
+                                </button>
+                                <input type="text" name="note" placeholder="Catatan triase (opsional)" class="rounded-xl border border-ulin-line bg-white px-3 py-2 text-xs sm:col-span-3 dark:border-white/15 dark:bg-ulin-ink dark:text-ulin-surface">
+                            </form>
                         </div>
-                    </div>
-                </form>
-            @else
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    <div>
-                        <h3 class="font-editorial text-2xl text-ulin-espresso">Keputusan pimpinan</h3>
-                        <p class="text-xs text-ulin-muted mt-1">Verifikasi dan persetujuan Kepala Unit telah tercatat.</p>
-                    </div>
+                    @endif
 
-                    <ul class="space-y-2.5 text-sm text-ulin-espresso">
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> Diverifikasi oleh Rina Mahendra</li>
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> Disetujui oleh Bapak Satria · Kepala Unit</li>
-                        <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-amber"></span> Menunggu keputusan Ibu Ratna · Pimpinan</li>
-                    </ul>
-
-                    <div class="flex flex-wrap items-center gap-3 pt-1">
-                        <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'keputusan', 'aksi' => 'setujui']) }}"
-                           class="px-7 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors">
-                            Setujui
-                        </a>
-                        <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'keputusan', 'aksi' => 'revisi']) }}"
-                           class="px-6 py-2.5 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso text-xs font-semibold transition-colors">
-                            Minta revisi
-                        </a>
-                        <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'keputusan', 'aksi' => 'tolak']) }}"
-                           class="px-4 py-2 text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">
-                            Tolak
-                        </a>
-                    </div>
-
-                    <div>
-                        <a href="{{ route('panel.pelacakan.detail', $item['code']) }}" class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">Lihat pelacakan</a>
-                    </div>
+                    {{-- Approval Decision Form --}}
+                    @if (in_array($selected->status, ['PENDING_APPROVAL_L1', 'PENDING_APPROVAL_L2'], true) && in_array($user['role_key'], ['kepala_unit', 'pimpinan'], true))
+                        <form method="POST" action="{{ route('panel.persetujuan.decide') }}" class="space-y-3 border-t border-ulin-line pt-4 dark:border-white/10">
+                            @csrf
+                            <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Catatan / Alasan Keputusan (Wajib diisi jika Revisi atau Tolak)</label>
+                                <textarea name="note" rows="2" placeholder="Tuliskan catatan persetujuan, arahan revisi, atau alasan penolakan..."
+                                          class="w-full rounded-xl border border-ulin-line bg-ulin-canvas px-3.5 py-2 text-sm text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface"></textarea>
+                            </div>
+                            <div class="flex flex-col gap-2.5 sm:flex-row">
+                                <button type="submit" name="action" value="APPROVE"
+                                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                                    <i class="fa-solid fa-check"></i> Setujui ({{ $selected->status === 'PENDING_APPROVAL_L1' ? 'L1' : 'L2' }})
+                                </button>
+                                <button type="submit" name="action" value="REQUEST_REVISION"
+                                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-semibold text-white hover:bg-amber-600">
+                                    <i class="fa-solid fa-rotate-left"></i> Minta Revisi
+                                </button>
+                                <button type="submit" name="action" value="REJECT"
+                                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-700">
+                                    <i class="fa-solid fa-xmark"></i> Tolak Final
+                                </button>
+                            </div>
+                        </form>
+                    @endif
                 </div>
             @endif
         </div>
-
-        <div class="lg:col-span-4">
-            @include('panel.partials.request-summary', ['item' => $item])
-        </div>
     </div>
+</div>
 @endsection

@@ -1,54 +1,49 @@
 @extends('layouts.panel')
 
-@section('title', 'Peta Respons · Ulin')
-@section('header_kicker', 'ULIN / PETA RESPONS')
-@section('header_title', 'Peta Respons Kampus')
-@section('header_subtitle', 'Pantau sebaran titik kebutuhan darurat dan sisa waktu penanganan secara langsung.')
+@section('title', 'Peta Respons Darurat')
 
 @section('content')
-    <div class="rounded-2xl bg-ulin-card border border-ulin-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-            @foreach (['semua' => 'Semua Prioritas', 'Kritis' => 'Kritis', 'Tinggi' => 'Tinggi', 'Sedang' => 'Sedang'] as $key => $label)
+<div class="space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-ulin-gold">Visualisasi Geospasial</p>
+            <h1 class="mt-1 font-display text-2xl text-ulin-ink dark:text-ulin-surface sm:text-3xl">Peta Respons Kampus</h1>
+            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-surface/70">Sebaran titik permohonan layanan berdasarkan urgensi (Kritis, Tinggi, Sedang, Rendah).</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            @foreach (['SEMUA' => 'Semua', 'CRITICAL' => 'Kritis', 'HIGH' => 'Tinggi', 'MEDIUM' => 'Sedang', 'LOW' => 'Rendah'] as $key => $label)
                 <a href="{{ route('panel.peta', ['prioritas' => $key]) }}"
-                   class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ strtolower($selectedPriority) === strtolower($key) ? 'bg-ulin-amber text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
+                   class="rounded-xl px-3 py-1.5 text-xs font-semibold transition {{ $selectedPriority === $key ? 'bg-ulin-gold text-white' : 'border border-ulin-line bg-white text-ulin-ink hover:bg-ulin-canvas dark:border-white/15 dark:bg-ulin-ink dark:text-ulin-surface' }}">
                     {{ $label }}
                 </a>
             @endforeach
         </div>
-        <div class="flex items-center gap-3">
-            <span class="text-xs text-ulin-muted">Menampilkan {{ count($requests) }} titik lokasi aktif</span>
-            <button type="button" data-open-full-map class="px-3.5 py-1.5 rounded-full bg-ulin-espresso text-[#FAF6F0] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">
-                Buka peta penuh ↗
+    </div>
+
+    <div class="rounded-2xl border border-ulin-line bg-white p-4 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60">
+        <div class="mb-3 flex justify-end">
+            <button type="button" data-open-full-map class="inline-flex items-center gap-2 rounded-xl border border-ulin-line bg-ulin-canvas px-3 py-1.5 text-xs font-semibold text-ulin-ink hover:border-ulin-gold dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface">
+                <i class="fa-solid fa-expand"></i> Buka Peta Penuh
             </button>
         </div>
+        @include('panel.partials.leaflet-map', ['requests' => $mapPoints, 'mapId' => 'ulin-response-map', 'heightClass' => 'h-[360px] sm:h-[460px]'])
     </div>
 
-    <div class="grid lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8">
-            @include('panel.partials.leaflet-map', [
-                'mapId' => 'full-response-leaflet-map',
-                'requests' => $requests,
-                'heightClass' => 'h-[440px]',
-                'showBadge' => true,
-            ])
-        </div>
+    @include('panel.partials.full-map-modal', ['requests' => $mapPoints])
 
-        <div class="lg:col-span-4 space-y-3">
-            @foreach ($requests as $item)
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-4 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-semibold text-ulin-amber">{{ $item['code'] }} · {{ $item['priority'] }}</span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-ulin-gold/45 text-[10px] font-semibold text-ulin-espresso">{{ $item['remaining'] }}</span>
-                    </div>
-                    <h3 class="font-editorial text-lg text-ulin-espresso">{{ $item['title'] }}</h3>
-                    <p class="text-xs text-ulin-muted">{{ $item['location'] }} · {{ $item['unit'] }}</p>
-                    <div class="pt-1 flex items-center gap-3">
-                        <a href="{{ route('panel.pelacakan.detail', $item['code']) }}" class="text-xs font-semibold text-ulin-amber hover:underline">Detail permohonan →</a>
-                    </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        @foreach ($tickets as $t)
+            <a href="{{ route('panel.pelacakan.detail', $t->ticket_code) }}"
+               class="rounded-2xl border border-ulin-line bg-white p-4 shadow-sm transition hover:border-ulin-gold dark:border-white/10 dark:bg-ulin-ink/60">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-ulin-gold">{{ $t->ticket_code }}</span>
+                    <span class="font-semibold">{{ $t->urgency_level }}</span>
                 </div>
-            @endforeach
-        </div>
+                <p class="mt-1.5 text-sm font-bold text-ulin-ink dark:text-ulin-surface">{{ $t->title }}</p>
+                <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-surface/70">{{ $t->location }} · {{ $t->assignedUnit?->name }}</p>
+            </a>
+        @endforeach
     </div>
-
-    @include('panel.partials.full-map-modal', ['requests' => $allRequests])
+</div>
 @endsection

@@ -1,179 +1,110 @@
 @extends('layouts.panel')
 
-@section('title', 'Tindak Lanjut · Ulin')
-@section('header_kicker', 'ULIN / TINDAK LANJUT')
-
-@php
-    $headerTitle = match ($tahap) {
-        'unggah' => 'Unggah bukti pemenuhan',
-        'tinjau' => 'Tinjau bukti pemenuhan',
-        'tersimpan' => 'Bukti tersimpan',
-        'selesai' => 'Pemenuhan selesai',
-        'menunggu' => 'Status tindak lanjut',
-        default => 'Tindak Lanjut',
-    };
-
-    $headerSubtitle = match ($tahap) {
-        'unggah' => "Pilih dokumentasi kegiatan untuk {$item['code']}.",
-        'tinjau' => 'Periksa berkas sebelum menyimpan bukti.',
-        'tersimpan' => "Konfirmasi pemenuhan untuk menutup permohonan {$item['code']}.",
-        'selesai' => 'Pelaksanaan dan dokumentasi telah dicatat.',
-        'menunggu' => 'Pelaksanaan hanya tersedia setelah permohonan disetujui.',
-        default => 'Catat pelaksanaan dan bukti pemenuhan di lapangan.',
-    };
-@endphp
-
-@section('header_title', $headerTitle)
-@section('header_subtitle', $headerSubtitle)
+@section('title', 'Tindak Lanjut & Bukti Penyelesaian')
 
 @section('content')
-    {{-- Quick Stage Switcher for Demo --}}
-    <div class="flex flex-wrap items-center gap-2">
-        @foreach ([
-            'pelaksanaan' => 'Pelaksanaan',
-            'unggah' => 'Unggah Bukti',
-            'tinjau' => 'Tinjau Bukti',
-            'tersimpan' => 'Bukti Tersimpan',
-            'selesai' => 'Selesai',
-            'menunggu' => 'Menunggu Keputusan',
-        ] as $key => $label)
-            <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => $key]) }}"
-               class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === $key ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
-                {{ $label }}
-            </a>
-        @endforeach
+<div class="space-y-6">
+    <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-ulin-gold">Antrean Executor (Priority Queue)</p>
+        <h1 class="mt-1 font-display text-2xl text-ulin-ink dark:text-ulin-surface sm:text-3xl">Tindak Lanjut Lapangan</h1>
+        <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-surface/70">Klaim tiket yang telah disetujui dan unggah bukti penyelesaian wajib (JPG/PNG/PDF + catatan realisasi) untuk menandai tiket sebagai RESOLVED.</p>
     </div>
 
-    <div class="grid lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8 space-y-5">
-            <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-2">
-                <p class="text-xs text-ulin-muted">{{ $item['code'] }} / {{ $item['unit'] }} / {{ $item['location'] }}</p>
-                <h2 class="font-editorial text-2xl sm:text-3xl text-ulin-espresso">{{ $item['title'] }}</h2>
-                <p class="text-sm text-ulin-muted leading-relaxed">{{ $item['description'] }}</p>
-            </div>
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {{-- Priority Queue --}}
+        <div class="xl:col-span-5 space-y-3">
+            @forelse ($queue as $qItem)
+                @php
+                    $sla = \App\Support\UlinPrdService::slaMeta($qItem);
+                    $isSelected = $selected && $selected->id === $qItem->id;
+                @endphp
+                <a href="{{ route('panel.tindak-lanjut', ['kode' => $qItem->ticket_code]) }}"
+                   class="block rounded-2xl border p-4 transition {{ $isSelected ? 'border-ulin-gold bg-ulin-gold/5 ring-2 ring-ulin-gold/25 dark:bg-ulin-gold/10' : 'border-ulin-line bg-white hover:border-ulin-gold/50 dark:border-white/10 dark:bg-ulin-ink/60' }}">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="rounded-md bg-ulin-gold/15 px-2 py-0.5 text-[10px] font-bold text-ulin-gold">{{ $qItem->urgency_level }}</span>
+                        <span class="text-xs font-bold text-ulin-ink dark:text-ulin-surface">{{ $qItem->ticket_code }}</span>
+                    </div>
+                    <h3 class="mt-2 text-sm font-bold text-ulin-ink dark:text-ulin-surface">{{ $qItem->title }}</h3>
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ulin-muted dark:text-ulin-surface/65">
+                        <span>{{ $qItem->location }}</span>
+                        <span class="font-semibold {{ $sla['breached'] ? 'text-rose-600' : 'text-emerald-600' }}">{{ \App\Support\UlinPrdService::statusLabel($qItem->status) }}</span>
+                    </div>
+                </a>
+            @empty
+                <div class="rounded-2xl border border-ulin-line bg-white p-6 text-center text-sm text-ulin-muted dark:border-white/10 dark:bg-ulin-ink/60">
+                    Belum ada tiket yang siap dieksekusi saat ini.
+                </div>
+            @endforelse
+        </div>
 
-            @if ($tahap === 'unggah')
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    <h3 class="font-editorial text-2xl text-ulin-espresso">Dokumentasi pemenuhan</h3>
-                    <label class="block rounded-xl border-2 border-dashed border-ulin-espresso/30 bg-ulin-cream/50 p-6 cursor-pointer hover:border-ulin-amber transition-colors">
-                        <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="window.location='{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'tinjau']) }}'">
-                        <p class="text-sm font-semibold text-ulin-espresso">Pilih berkas contoh</p>
-                        <p class="text-xs text-ulin-muted mt-1">PDF, JPG, atau PNG · Maksimum 10 MB</p>
-                    </label>
-                    <div class="flex flex-wrap items-center gap-4">
-                        <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'tinjau']) }}"
-                           class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors">
-                            Pilih berkas contoh
-                        </a>
-                        <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'pelaksanaan']) }}"
-                           class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">
-                            Batal
-                        </a>
-                    </div>
-                </div>
-            @elseif ($tahap === 'tinjau')
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    <h3 class="font-editorial text-2xl text-ulin-espresso">Dokumentasi pemenuhan</h3>
-                    <div class="rounded-xl border-2 border-dashed border-ulin-espresso/30 bg-ulin-cream/50 p-5">
-                        <p class="text-sm font-semibold text-ulin-espresso">bukti-pemenuhan-{{ $item['code'] }}.pdf</p>
-                        <p class="text-xs text-ulin-muted mt-1">PDF · 2,4 MB · Berita acara, foto ruang, dan daftar distribusi</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-4">
-                        <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'tersimpan']) }}"
-                           class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors">
-                            Simpan bukti
-                        </a>
-                        <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'pelaksanaan']) }}"
-                           class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">
-                            Batal
-                        </a>
-                        <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'unggah']) }}"
-                           class="px-5 py-2 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso text-xs font-semibold transition-colors">
-                            Ganti berkas
-                        </a>
-                    </div>
-                </div>
-            @elseif ($tahap === 'tersimpan')
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    <div>
-                        <p class="text-sm font-semibold text-ulin-espresso flex items-center gap-2">
-                            <span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span>
-                            bukti-pemenuhan-{{ $item['code'] }}.pdf
-                        </p>
-                        <p class="text-xs text-ulin-muted mt-1 pl-3.5">PDF · 2,4 MB · Berita acara, foto ruang, dan daftar distribusi</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-5">
-                        <form method="POST" action="{{ route('panel.tindak-lanjut.complete') }}">
-                            @csrf
-                            <input type="hidden" name="code" value="{{ $item['code'] }}">
-                            <input type="hidden" name="proof_file" value="bukti-pemenuhan-{{ $item['code'] }}.pdf">
-                            <button type="submit"
-                                    class="px-7 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors cursor-pointer">
-                                Tandai selesai
-                            </button>
-                        </form>
-                        <a href="{{ route('panel.pelacakan.detail', $item['code']) }}"
-                           class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">
-                            Lihat pelacakan
-                        </a>
-                    </div>
-                </div>
-            @elseif ($tahap === 'selesai')
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    <h3 class="font-editorial text-2xl text-ulin-espresso">Pelaksanaan di lapangan</h3>
-                    <ul class="space-y-2.5 text-sm text-ulin-espresso">
-                        @foreach ($item['field_tasks'] as $task)
-                            <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> {{ $task }}</li>
-                        @endforeach
-                        <li class="flex items-center gap-2.5 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-ulin-amber"></span> bukti-pemenuhan-{{ $item['code'] }}.pdf</li>
-                    </ul>
-                    <div>
-                        <a href="{{ route('panel.audit-trail') }}"
-                           class="inline-flex px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors">
-                            Lihat Audit Trail
-                        </a>
-                    </div>
-                </div>
-            @elseif ($tahap === 'menunggu')
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-4">
-                    <h3 class="font-editorial text-2xl text-ulin-espresso">Permohonan belum dapat diproses</h3>
-                    <div>
-                        <span class="inline-block px-4 py-1.5 rounded-full bg-ulin-gold/55 text-xs font-semibold text-ulin-espresso">
-                            {{ $item['status'] }}
+        {{-- Detail & Proof Upload Guardrail --}}
+        <div class="xl:col-span-7">
+            @if ($selected)
+                <div class="rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60 sm:p-6 space-y-5">
+                    <div class="flex flex-col gap-2 border-b border-ulin-line pb-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <span class="text-xs font-bold text-ulin-gold">{{ $selected->ticket_code }} · {{ $selected->assignedUnit?->name }}</span>
+                            <h2 class="mt-1 text-lg font-bold text-ulin-ink dark:text-ulin-surface">{{ $selected->title }}</h2>
+                        </div>
+                        <span class="inline-flex w-fit rounded-full bg-ulin-gold/15 px-3 py-1 text-xs font-bold text-ulin-gold">
+                            {{ \App\Support\UlinPrdService::statusLabel($selected->status) }}
                         </span>
                     </div>
-                    <p class="text-xs text-ulin-muted">Periksa progres sebelum memulai pelaksanaan.</p>
-                    <div>
-                        <a href="{{ route('panel.pelacakan', ['q' => $item['code']]) }}"
-                           class="inline-flex px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors">
-                            Lacak permohonan
-                        </a>
-                    </div>
-                </div>
-            @else
-                <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-5">
-                    <h3 class="font-editorial text-2xl text-ulin-espresso">Pelaksanaan di lapangan</h3>
-                    <ul class="space-y-2.5 text-sm text-ulin-espresso">
-                        @foreach ($item['field_tasks'] as $task)
-                            <li class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-ulin-espresso"></span> {{ $task }}</li>
-                        @endforeach
-                    </ul>
-                    <div class="flex flex-wrap items-center gap-5 pt-1">
-                        <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'unggah']) }}"
-                           class="px-7 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors">
-                            Unggah bukti
-                        </a>
-                        <a href="{{ route('panel.pelacakan.detail', $item['code']) }}"
-                           class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">
-                            Lacak permohonan
-                        </a>
-                    </div>
+
+                    <p class="text-sm text-ulin-ink dark:text-ulin-surface/85">{{ $selected->description }}</p>
+
+                    @if (in_array($selected->status, ['APPROVED', 'REOPENED'], true))
+                        <form method="POST" action="{{ route('panel.tindak-lanjut.start') }}" class="rounded-xl border border-ulin-line bg-ulin-canvas/60 p-4 dark:border-white/10 dark:bg-ulin-espresso/40 space-y-3">
+                            @csrf
+                            <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
+                            <input type="text" name="note" placeholder="Catatan awal mulai pengerjaan (opsional)"
+                                   class="w-full rounded-xl border border-ulin-line bg-white px-3.5 py-2 text-xs dark:border-white/15 dark:bg-ulin-ink dark:text-ulin-surface">
+                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ulin-ink px-4 py-2.5 text-xs font-semibold text-white hover:bg-ulin-gold dark:bg-ulin-gold">
+                                <i class="fa-solid fa-play"></i> Klaim &amp; Mulai Eksekusi (IN_PROGRESS)
+                            </button>
+                        </form>
+                    @endif
+
+                    @if (in_array($selected->status, ['APPROVED', 'IN_PROGRESS', 'REOPENED'], true))
+                        <form method="POST" action="{{ route('panel.tindak-lanjut.complete') }}" enctype="multipart/form-data" class="space-y-4 border-t border-ulin-line pt-4 dark:border-white/10">
+                            @csrf
+                            <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
+
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Unggah Bukti Penyelesaian (JPG, PNG, PDF) *</label>
+                                <input type="file" name="proof_file" required accept=".jpg,.jpeg,.png,.pdf"
+                                       class="w-full rounded-xl border border-dashed border-ulin-line bg-ulin-canvas px-3.5 py-2.5 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-gold file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-ulin-espresso dark:text-ulin-surface/75">
+                            </div>
+
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-ink dark:text-ulin-surface">Catatan Realisasi Lapangan *</label>
+                                <textarea name="notes" rows="3" required placeholder="Contoh: 300 masker N95 dan 2 tabung oksigen telah diserahkan kepada koordinator lokasi..."
+                                          class="w-full rounded-xl border border-ulin-line bg-ulin-canvas px-3.5 py-2 text-sm text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-espresso dark:text-ulin-surface"></textarea>
+                            </div>
+
+                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                Unggah Bukti &amp; Tandai RESOLVED
+                            </button>
+                        </form>
+                    @endif
+
+                    @if ($selected->evidences->isNotEmpty())
+                        <div class="border-t border-ulin-line pt-4 dark:border-white/10">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-muted dark:text-ulin-surface/65">Riwayat Bukti Terunggah</h3>
+                            <div class="mt-2 space-y-2">
+                                @foreach ($selected->evidences as $ev)
+                                    <div class="rounded-xl bg-ulin-canvas/70 p-3 text-xs dark:bg-ulin-espresso/50">
+                                        <p class="font-semibold text-ulin-ink dark:text-ulin-surface">{{ basename($ev->file_path) }}</p>
+                                        <p class="mt-0.5 text-ulin-muted dark:text-ulin-surface/70">{{ $ev->notes }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
             @endif
         </div>
-
-        <div class="lg:col-span-4">
-            @include('panel.partials.request-summary', ['item' => $item])
-        </div>
     </div>
+</div>
 @endsection

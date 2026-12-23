@@ -1,168 +1,123 @@
 @extends('layouts.panel')
 
-@php
-    $activeUser = \App\Support\UlinAuthService::activeUser();
-    $roleKey = $activeUser['role_key'];
-
-    $dashboardHeadline = match ($roleKey) {
-        'pemohon' => 'Pantau permohonan darurat Anda',
-        'verifikator' => 'Berkas menunggu verifikasi & routing',
-        'kepala_unit' => 'Kesiapan unit menunggu persetujuan',
-        'petugas' => 'Tugas lapangan siap dilaksanakan',
-        default => '3 keputusan menunggu Anda',
-    };
-@endphp
-
-@section('title', 'Dashboard · ULin')
-@section('header_kicker', 'ULIN / DASHBOARD')
-@section('header_title', $dashboardHeadline)
-@section('header_subtitle', 'Siaga kabut asap, Selasa 15 Desember 2026. Data operasional.')
+@section('title', 'Command Center Dashboard')
 
 @section('content')
-    {{-- KPI Cards (1 col mobile, 2 cols tablet, 4 cols desktop) --}}
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Ringkasan statistik">
-        @foreach ($kpis as $kpi)
-            @php
-                $isHighlight = ($kpi['highlight'] ?? false) === 'true';
-            @endphp
-            <div class="rounded-2xl border px-5 py-4 flex items-center justify-between gap-3 shadow-xs {{ $isHighlight ? 'bg-ulin-sand/70 border-ulin-amber/40' : 'bg-ulin-card border-ulin-border' }}">
-                <div class="flex items-center gap-3.5">
-                    <span class="font-editorial text-3xl text-ulin-espresso">{{ $kpi['value'] }}</span>
-                    <span class="text-xs sm:text-sm text-ulin-espresso/85 leading-snug max-w-[140px]">{{ $kpi['label'] }}</span>
-                </div>
-                <span class="w-1 h-7 rounded-full {{ $kpi['accent'] }}"></span>
-            </div>
-        @endforeach
-    </section>
+<div class="space-y-6">
+    {{-- Header + Incident Filter + Export CSV --}}
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-ulin-gold">ULin Command Center</p>
+            <h1 class="mt-1 font-display text-2xl text-ulin-ink dark:text-ulin-surface sm:text-3xl">Pusat Kendali Darurat &amp; SLA</h1>
+            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-surface/70">Pantau beban unit kerja, kepatuhan SLA, dan antrean prioritas berdasarkan insiden aktif.</p>
+        </div>
 
-    {{-- Map & Right Role-Aware Action Card --}}
-    <section class="grid lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8 space-y-5">
-            @include('panel.partials.leaflet-map', [
-                'mapId' => 'dashboard-leaflet-map',
-                'requests' => $requests,
-                'heightClass' => 'h-[260px] sm:h-[340px] lg:h-[360px]',
-                'showBadge' => true,
-            ])
-
-            {{-- Priority Queue --}}
-            <div class="rounded-2xl bg-ulin-card border border-ulin-border p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="font-editorial text-xl text-ulin-espresso">Antrean prioritas</h2>
-                    <button type="button"
-                            data-open-full-map
-                            class="text-xs font-semibold text-ulin-amber hover:underline cursor-pointer">
-                        Buka peta penuh →
-                    </button>
-                </div>
-
-                <div class="space-y-2.5">
-                    @foreach ($requests as $item)
-                        @php
-                            $itemTarget = match ($roleKey) {
-                                'pemohon' => route('panel.pelacakan.detail', $item['code']),
-                                'petugas' => route('panel.tindak-lanjut', ['kode' => $item['code']]),
-                                default => route('panel.persetujuan', ['kode' => $item['code']]),
-                            };
-                        @endphp
-                        <a href="{{ $itemTarget }}"
-                           class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 rounded-xl border border-ulin-border bg-ulin-sand/45 hover:bg-ulin-sand/80 px-4 py-3 transition-colors group">
-                            <div>
-                                <p class="text-sm font-semibold text-ulin-espresso group-hover:text-ulin-amber transition-colors">{{ $item['title'] }}</p>
-                                <p class="text-xs text-ulin-muted">{{ $item['location'] }} · {{ $item['code'] }} · {{ $item['current_handler'] }}</p>
-                            </div>
-                            <span class="text-xs font-medium text-ulin-espresso whitespace-nowrap">
-                                {{ $item['remaining'] }} <span aria-hidden="true" class="ml-1">→</span>
-                            </span>
-                        </a>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <form method="GET" action="{{ route('panel.dashboard') }}" class="flex items-center gap-2">
+                <select name="incident_id" onchange="this.form.submit()"
+                        class="rounded-xl border border-ulin-line bg-white px-3 py-2 text-xs font-semibold text-ulin-ink focus:border-ulin-gold focus:outline-none dark:border-white/15 dark:bg-ulin-ink dark:text-ulin-surface">
+                    <option value="">Semua Event Insiden</option>
+                    @foreach ($incidents as $inc)
+                        <option value="{{ $inc->id }}" @selected((string) $selectedIncidentId === (string) $inc->id)>
+                            {{ $inc->title }} ({{ $inc->status }})
+                        </option>
                     @endforeach
-                </div>
+                </select>
+            </form>
+
+            <a href="{{ route('panel.dashboard.export', ['incident_id' => $selectedIncidentId]) }}"
+               class="inline-flex items-center gap-2 rounded-xl bg-ulin-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-ulin-gold dark:bg-ulin-gold dark:hover:bg-ulin-amber">
+                <i class="fa-solid fa-file-csv"></i> Ekspor Laporan CSV
+            </a>
+        </div>
+    </div>
+
+    {{-- KPI Cards --}}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60">
+            <p class="text-xs font-semibold text-ulin-muted dark:text-ulin-surface/65">Total Permohonan</p>
+            <p class="mt-2 font-display text-3xl text-ulin-ink dark:text-ulin-surface">{{ $total }}</p>
+            <p class="mt-1 text-[11px] text-ulin-muted dark:text-ulin-surface/60">{{ $inProgressCount }} aktif diproses · {{ $completedCount }} selesai</p>
+        </div>
+
+        <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-5 shadow-sm dark:border-rose-500/25 dark:bg-rose-500/10">
+            <p class="text-xs font-semibold text-rose-700 dark:text-rose-300">Tiket CRITICAL Aktif</p>
+            <p class="mt-2 font-display text-3xl text-rose-700 dark:text-rose-300">{{ $criticalActive }}</p>
+            <p class="mt-1 text-[11px] text-rose-600/80 dark:text-rose-200/75">Prioritas tertinggi di antrean</p>
+        </div>
+
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10">
+            <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">SLA Compliance Rate</p>
+            <p class="mt-2 font-display text-3xl text-emerald-700 dark:text-emerald-300">{{ $slaComplianceRate }}%</p>
+            <p class="mt-1 text-[11px] text-emerald-600/80 dark:text-emerald-200/75">Tiket selesai tepat waktu</p>
+        </div>
+
+        <div class="rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60">
+            <p class="text-xs font-semibold text-ulin-muted dark:text-ulin-surface/65">Rata-rata Waktu Selesai</p>
+            <p class="mt-2 font-display text-3xl text-ulin-ink dark:text-ulin-surface">{{ $avgResolutionHours }} <span class="text-base font-normal">jam</span></p>
+            <p class="mt-1 text-[11px] text-ulin-muted dark:text-ulin-surface/60">Sejak pengajuan hingga RESOLVED</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {{-- Unit Workload & Bottleneck --}}
+        <div class="xl:col-span-5 rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60">
+            <h2 class="flex items-center gap-2 text-base font-bold text-ulin-ink dark:text-ulin-surface">
+                <i class="fa-solid fa-chart-column text-ulin-gold"></i>
+                Distribusi Beban &amp; Bottleneck Unit Kerja
+            </h2>
+            <div class="mt-4 space-y-3">
+                @foreach ($unitWorkload as $uw)
+                    <div class="rounded-xl bg-ulin-canvas/70 p-3.5 dark:bg-ulin-espresso/50">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-ulin-ink dark:text-ulin-surface">{{ $uw['name'] }} ({{ $uw['code'] }})</span>
+                            <span class="text-ulin-muted dark:text-ulin-surface/70">{{ $uw['active'] }} aktif / {{ $uw['total'] }} total</span>
+                        </div>
+                        @if ($uw['breached'] > 0)
+                            <p class="mt-1 text-[11px] font-semibold text-rose-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ $uw['breached'] }} tiket melewati SLA</p>
+                        @endif
+                    </div>
+                @endforeach
             </div>
         </div>
 
-        {{-- Right Role-Aware Action Card --}}
-        <aside class="lg:col-span-4 rounded-2xl bg-ulin-card border border-ulin-border p-5 sm:p-6 space-y-5">
-            <div class="space-y-2">
-                <span class="inline-block px-3 py-1 rounded-full bg-ulin-sand text-[11px] font-semibold text-ulin-espresso">
-                    Alur permohonan, {{ $featured['code'] }}
-                </span>
-                <h2 class="font-editorial text-2xl text-ulin-espresso leading-snug">{{ $featured['title'] }}</h2>
-                <p class="text-xs text-ulin-muted">Penanggung jawab: <strong class="text-ulin-espresso">{{ $featured['current_handler'] }}</strong></p>
+        {{-- Priority Queue Overview --}}
+        <div class="xl:col-span-7 rounded-2xl border border-ulin-line bg-white p-5 shadow-sm dark:border-white/10 dark:bg-ulin-ink/60">
+            <div class="flex items-center justify-between">
+                <h2 class="flex items-center gap-2 text-base font-bold text-ulin-ink dark:text-ulin-surface">
+                    <i class="fa-solid fa-bolt text-ulin-gold"></i>
+                    Antrean Prioritas Teratas
+                </h2>
+                <a href="{{ route('panel.pelacakan') }}" class="text-xs font-semibold text-ulin-gold hover:underline">Lihat Semua</a>
             </div>
 
-            <ol class="space-y-4">
-                @foreach (array_slice($featured['progress'], 0, 4) as $step)
-                    <li class="flex items-start gap-3">
-                        @if ($step['done'])
-                            <span class="w-3.5 h-3.5 mt-1 rounded-full bg-ulin-espresso shrink-0"></span>
-                        @elseif ($step['active'])
-                            <span class="w-3.5 h-3.5 mt-1 rounded-full border-2 border-ulin-amber shrink-0"></span>
-                        @else
-                            <span class="w-3.5 h-3.5 mt-1 rounded-full border-2 border-ulin-gold shrink-0"></span>
-                        @endif
-                        <div>
-                            <p class="text-xs font-bold text-ulin-espresso">{{ $step['title'] }}</p>
-                            <p class="text-xs text-ulin-muted">{{ $step['subtitle'] }}</p>
-                        </div>
-                    </li>
-                @endforeach
-            </ol>
-
-            {{-- Role-Specific Action Buttons --}}
-            <div class="space-y-2.5 pt-2">
-                @if ($roleKey === 'pemohon')
-                    <a href="{{ route('panel.pengajuan') }}"
-                       class="block w-full text-center py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors">
-                        Buat Pengajuan Darurat
-                    </a>
-                    <a href="{{ route('panel.pelacakan.detail', $featured['code']) }}"
-                       class="block w-full text-center py-2.5 rounded-full border border-ulin-espresso/40 hover:bg-ulin-sand/60 text-ulin-espresso text-xs font-semibold transition-colors">
-                        Lacak Permohonan
-                    </a>
-                @elseif ($roleKey === 'verifikator')
-                    <a href="{{ route('panel.persetujuan', ['kode' => $featured['code'], 'tahap' => 'verifikasi']) }}"
-                       class="block w-full text-center py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors">
-                        Verifikasi &amp; Teruskan
-                    </a>
-                    <a href="{{ route('panel.pelacakan.detail', $featured['code']) }}"
-                       class="block w-full text-center py-2.5 rounded-full border border-ulin-espresso/40 hover:bg-ulin-sand/60 text-ulin-espresso text-xs font-semibold transition-colors">
-                        Lihat Detail
-                    </a>
-                @elseif ($roleKey === 'kepala_unit')
-                    <a href="{{ route('panel.persetujuan', ['kode' => $featured['code'], 'tahap' => 'tingkat1']) }}"
-                       class="block w-full text-center py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors">
-                        Tinjau Persetujuan Tingkat 1
-                    </a>
-                    <a href="{{ route('panel.pelacakan.detail', $featured['code']) }}"
-                       class="block w-full text-center py-2.5 rounded-full border border-ulin-espresso/40 hover:bg-ulin-sand/60 text-ulin-espresso text-xs font-semibold transition-colors">
-                        Lihat Detail
-                    </a>
-                @elseif ($roleKey === 'petugas')
-                    <a href="{{ route('panel.tindak-lanjut', ['kode' => $featured['code']]) }}"
-                       class="block w-full text-center py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors">
-                        Buka Tindak Lanjut
-                    </a>
-                    <a href="{{ route('panel.pelacakan.detail', $featured['code']) }}"
-                       class="block w-full text-center py-2.5 rounded-full border border-ulin-espresso/40 hover:bg-ulin-sand/60 text-ulin-espresso text-xs font-semibold transition-colors">
-                        Lihat Detail
-                    </a>
-                @else
-                    <a href="{{ route('panel.persetujuan', ['kode' => $featured['code'], 'tahap' => 'keputusan', 'aksi' => 'setujui']) }}"
-                       class="block w-full text-center py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors">
-                        Setujui
-                    </a>
-                    <a href="{{ route('panel.persetujuan', ['kode' => $featured['code'], 'tahap' => 'keputusan', 'aksi' => 'revisi']) }}"
-                       class="block w-full text-center py-2.5 rounded-full border border-ulin-espresso/40 hover:bg-ulin-sand/60 text-ulin-espresso text-xs font-semibold transition-colors">
-                        Minta revisi
-                    </a>
-                    <a href="{{ route('panel.persetujuan', ['kode' => $featured['code'], 'tahap' => 'keputusan', 'aksi' => 'tolak']) }}"
-                       class="block w-full text-center py-1.5 text-xs font-semibold text-ulin-espresso underline underline-offset-4 hover:text-ulin-amber">
-                        Tolak
-                    </a>
-                @endif
+            <div class="mt-4 overflow-x-auto">
+                <table class="min-w-full divide-y divide-ulin-line text-left text-xs dark:divide-white/10">
+                    <thead>
+                        <tr class="text-[11px] uppercase tracking-wider text-ulin-muted dark:text-ulin-surface/65">
+                            <th class="py-2 pr-3">Kode</th>
+                            <th class="py-2 pr-3">Permohonan</th>
+                            <th class="py-2 pr-3">Urgensi</th>
+                            <th class="py-2 pr-3">Unit</th>
+                            <th class="py-2">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-ulin-line/60 dark:divide-white/5">
+                        @foreach ($priorityQueue as $pq)
+                            <tr>
+                                <td class="py-2.5 pr-3 font-bold text-ulin-gold">
+                                    <a href="{{ route('panel.pelacakan.detail', $pq->ticket_code) }}" class="hover:underline">{{ $pq->ticket_code }}</a>
+                                </td>
+                                <td class="py-2.5 pr-3 font-medium text-ulin-ink dark:text-ulin-surface">{{ $pq->title }}</td>
+                                <td class="py-2.5 pr-3 font-bold">{{ $pq->urgency_level }}</td>
+                                <td class="py-2.5 pr-3 text-ulin-muted dark:text-ulin-surface/70">{{ $pq->assignedUnit?->code }}</td>
+                                <td class="py-2.5">{{ \App\Support\UlinPrdService::statusLabel($pq->status) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-        </aside>
-    </section>
-
-    @include('panel.partials.full-map-modal', ['requests' => $requests])
+        </div>
+    </div>
+</div>
 @endsection
