@@ -219,7 +219,21 @@
                     </div>
                 </header>
 
-                @yield('content')
+                {{-- Initial Assets & Page Skeleton (hidden automatically once loaded) --}}
+                <div id="ulin-page-skeleton" class="space-y-4 animate-pulse" aria-hidden="true">
+                    <div class="h-10 rounded-xl bg-ulin-sand/70"></div>
+                    <div class="h-28 rounded-2xl bg-ulin-sand/60"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                        <div class="h-24 rounded-xl bg-ulin-sand/60"></div>
+                        <div class="h-24 rounded-xl bg-ulin-sand/60"></div>
+                        <div class="h-24 rounded-xl bg-ulin-sand/60"></div>
+                        <div class="h-24 rounded-xl bg-ulin-sand/60"></div>
+                    </div>
+                </div>
+
+                <div id="ulin-page-ready" class="hidden space-y-5">
+                    @yield('content')
+                </div>
             </div>
         </main>
     </div>
@@ -328,6 +342,22 @@
         })();
     </script>
     @include('panel.partials.inspection-drawer')
+    <script>
+        (function () {
+            function revealPage() {
+                var sk = document.getElementById('ulin-page-skeleton');
+                var rd = document.getElementById('ulin-page-ready');
+                if (sk) sk.classList.add('hidden');
+                if (rd) rd.classList.remove('hidden');
+            }
+            if (document.readyState === 'complete') {
+                revealPage();
+            } else {
+                window.addEventListener('load', revealPage, { once: true });
+                document.addEventListener('DOMContentLoaded', function () { setTimeout(revealPage, 120); });
+            }
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

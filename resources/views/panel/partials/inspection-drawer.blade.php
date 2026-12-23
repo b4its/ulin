@@ -32,7 +32,18 @@
     </div>
 
     {{-- Drawer Body --}}
-    <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-ulin-espresso ">
+    <div id="drawer-skeleton" class="hidden flex-1 p-5 space-y-4 animate-pulse">
+        <div class="grid grid-cols-2 gap-3">
+            <div class="h-16 rounded-lg bg-ulin-sand/70"></div>
+            <div class="h-16 rounded-lg bg-ulin-sand/70"></div>
+            <div class="h-16 rounded-lg bg-ulin-sand/70"></div>
+            <div class="h-16 rounded-lg bg-ulin-sand/70"></div>
+        </div>
+        <div class="h-24 rounded-lg bg-ulin-sand/60"></div>
+        <div class="h-20 rounded-lg bg-ulin-sand/60"></div>
+    </div>
+
+    <div id="drawer-body-content" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-ulin-espresso">
         <div id="drawer-tab-summary" class="drawer-tab-panel space-y-4">
             <div class="grid grid-cols-2 gap-3">
                 <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
@@ -110,7 +121,7 @@
             </button>
         </div>
     </div>
-    <div id="ulin-doc-preview-body" class="flex-1 overflow-y-auto flex items-center justify-center bg-ulin-cream/80 dark:bg-ulin-charcoal p-4"></div>
+    <div id="ulin-doc-preview-body" class="flex-1 overflow-y-auto flex flex-col items-center justify-center bg-ulin-cream/80 dark:bg-ulin-charcoal p-4"></div>
 </aside>
 
 <script>
@@ -129,9 +140,25 @@ window.openUlinDocPreview = function (url, nameOrType) {
     if (titleEl) titleEl.textContent = label;
     if (dlEl) dlEl.href = url;
 
-    bodyEl.innerHTML = isPdf
-        ? `<iframe src="${url}" class="h-full min-h-[75vh] w-full rounded-lg border border-ulin-border bg-ulin-card"></iframe>`
-        : `<img src="${url}" alt="${label}" class="max-h-[82vh] max-w-full rounded-lg object-contain">`;
+    bodyEl.innerHTML = `
+        <div id="ulin-doc-skeleton" class="w-full space-y-3 animate-pulse p-2">
+            <div class="h-[60vh] w-full rounded-xl bg-ulin-sand/70"></div>
+        </div>
+    `;
+
+    const el = isPdf ? document.createElement('iframe') : document.createElement('img');
+    el.src = url;
+    if (isPdf) {
+        el.className = 'hidden h-full min-h-[75vh] w-full rounded-lg border border-ulin-border bg-ulin-card';
+    } else {
+        el.alt = label;
+        el.className = 'hidden max-h-[82vh] max-w-full rounded-lg object-contain';
+    }
+    el.addEventListener('load', () => {
+        document.getElementById('ulin-doc-skeleton')?.remove();
+        el.classList.remove('hidden');
+    });
+    bodyEl.appendChild(el);
 
     modal.classList.remove('translate-x-full');
     modal.setAttribute('aria-hidden', 'false');
@@ -220,17 +247,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.openUlinDrawer = async function (ticketCode) {
+        const sk = document.getElementById('drawer-skeleton');
+        const bodyContent = document.getElementById('drawer-body-content');
+        sk?.classList.remove('hidden');
+        bodyContent?.classList.add('hidden');
+
         drawer.classList.remove('translate-x-full');
         drawer.setAttribute('aria-hidden', 'false');
         backdrop.classList.remove('hidden');
 
         const res = await fetch('/panel/api/tickets/' + encodeURIComponent(ticketCode), { headers: { 'Accept': 'application/json' } });
         if (!res.ok) {
+            sk?.classList.add('hidden');
+            bodyContent?.classList.remove('hidden');
             showToast('Gagal memuat detail tiket (HTTP ' + res.status + ').', true);
             closeDrawer();
             return;
         }
         const { ticket } = await res.json();
+        sk?.classList.add('hidden');
+        bodyContent?.classList.remove('hidden');
 
         document.getElementById('drawer-ticket-code').textContent = ticket.ticket_code;
         document.getElementById('drawer-ticket-title').textContent = ticket.title;
