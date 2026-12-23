@@ -40,7 +40,11 @@
 
         <aside class="lg:col-span-5 rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-4">
             <div class="flex items-center gap-3">
-                <img src="{{ asset('assets/logo/no_bg/primary_warna_no_bg.png') }}" alt="Logo Ulin" class="h-9 w-auto object-contain">
+                <img src="{{ asset('assets/logo/no_bg/primary_warna_no_bg.png') }}" alt="Logo Ulin" class="h-9 w-auto object-contain dark:hidden">
+                <span class="hidden dark:inline-flex items-center gap-2.5">
+                    <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-8 w-auto object-contain">
+                    <span class="font-editorial text-2xl text-ulin-espresso">Ulin</span>
+                </span>
             </div>
             <h3 class="font-editorial text-2xl text-ulin-espresso">Identitas Sistem Ulin</h3>
             <p class="text-xs sm:text-sm text-ulin-muted leading-relaxed">

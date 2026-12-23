@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -24,6 +26,21 @@
     --color-ulin-border: #D9CBB9;
 }
 
+.dark {
+    --color-ulin-cream: #18110D;
+    --color-ulin-card: #221813;
+    --color-ulin-sand: #2C2019;
+    --color-ulin-sand-deep: #382920;
+    --color-ulin-espresso: #F5EDE4;
+    --color-ulin-espresso-light: #E8DDD0;
+    --color-ulin-charcoal: #120C09;
+    --color-ulin-amber: #B96C34;
+    --color-ulin-amber-hover: #9E5A28;
+    --color-ulin-gold: #D4AD7A;
+    --color-ulin-muted: #B9A698;
+    --color-ulin-border: #3E2D23;
+}
+
 @layer base {
     html {
         scroll-behavior: smooth;
@@ -34,6 +51,7 @@
         color: var(--color-ulin-espresso);
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;
+        transition: background-color 0.25s ease, color 0.25s ease;
     }
 }
 
@@ -44,6 +62,10 @@
 /* Custom Leaflet Ulin Styling */
 .ulin-leaflet-map {
     z-index: 1;
+}
+
+.dark .ulin-leaflet-map .leaflet-tile-pane {
+    filter: brightness(0.82) invert(1) contrast(1.05) hue-rotate(180deg) saturate(0.75);
 }
 
 .ulin-leaflet-map .leaflet-popup-content-wrapper {
@@ -64,4 +86,29 @@
     color: #6E5B4F !important;
     font-size: 10px !important;
     border-top-left-radius: 8px;
+}
+
+/* Sidebar collapsed state */
+@media (min-width: 1024px) {
+    #panel-sidebar.is-collapsed {
+        width: 5rem;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    #panel-sidebar.is-collapsed .sidebar-label {
+        display: none;
+    }
+
+    #panel-sidebar.is-collapsed .sidebar-nav-link {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    #panel-sidebar.is-collapsed .sidebar-brand {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
 }
