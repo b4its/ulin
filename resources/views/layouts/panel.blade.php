@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ULin · Unit Layanan Insiden dan Notifikasi')</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/logo/no_bg/symbol_no_bg.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('assets/logo/symbol/logo_light.png') }}">
     <script>
         (function () {
             var saved = localStorage.getItem('ulin-theme');
@@ -39,7 +39,7 @@
         {{-- Mobile Top Bar --}}
         <div class="lg:hidden flex items-center justify-between px-5 py-3.5 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] border-b border-white/10">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-7 w-auto object-contain">
+                <img src="{{ asset('assets/logo/symbol/logo_light.png') }}" alt="Logo Ulin" class="h-7 w-7 rounded-lg object-contain">
                 <span class="font-semibold text-base tracking-tight">Ulin</span>
             </a>
             <div class="flex items-center gap-2">
@@ -65,7 +65,7 @@
             <div>
                 <div class="flex items-center justify-between lg:justify-start gap-2 mb-7 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
-                        <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-8 w-auto shrink-0 object-contain transition-transform group-hover:scale-105">
+                        <img src="{{ asset('assets/logo/symbol/logo_light.png') }}" alt="Logo Ulin" class="h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105">
                         <div class="sidebar-label flex flex-col truncate">
                             <span class="font-bold text-lg tracking-tight leading-none text-[#F6EFE6]">ULin</span>
                             <span class="text-[10px] uppercase tracking-wider text-[#D4AD7A] mt-1 truncate">Unit Layanan Insiden</span>
@@ -157,17 +157,17 @@
                 @endphp
                 @if ($activeIncidentBar)
                     {{-- Persistent Incident Bar (40px strip) --}}
-                    <div id="persistent-incident-bar" class="min-h-[40px] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs shadow-xs dark:border-slate-700 dark:bg-slate-900">
+                    <div id="persistent-incident-bar" class="min-h-[40px] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-4 py-1.5 text-xs shadow-xs">
                         <div class="flex flex-wrap items-center gap-2.5 min-w-0">
-                            <span class="inline-flex items-center gap-1.5 rounded bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                            <span class="inline-flex items-center gap-1.5 rounded-md border border-rose-300/70 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200">
                                 <i class="fa-solid fa-circle-dot"></i> Siaga {{ \App\Support\UlinPrdService::humanUrgency($activeIncidentBar->severity_level) }}
                             </span>
-                            <span class="font-semibold text-slate-900 dark:text-slate-100 truncate">{{ $activeIncidentBar->title }}</span>
-                            <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-rose-700 dark:bg-slate-800 dark:text-rose-400">
+                            <span class="font-semibold text-ulin-espresso truncate">{{ $activeIncidentBar->title }}</span>
+                            <span class="rounded-md bg-ulin-sand/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-rose-800 dark:text-rose-300">
                                 {{ $openCriticalCount }} Kritis Terbuka
                             </span>
                         </div>
-                        <a href="{{ route('panel.pengajuan') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 dark:hover:bg-blue-500">
+                        <a href="{{ route('panel.pengajuan') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber px-3 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover transition-colors">
                             <i class="fa-solid fa-plus"></i> Ajukan Layanan
                         </a>
                     </div>
@@ -225,40 +225,40 @@
     <x-peralatan-ulin />
 
     {{-- Right Slide-Over Role Notification Drawer --}}
-    <div id="ulin-notif-backdrop" class="hidden fixed inset-0 z-[9970] bg-slate-900/40 backdrop-blur-[1px] transition-opacity"></div>
+    <div id="ulin-notif-backdrop" class="hidden fixed inset-0 z-[9970] bg-black/40 backdrop-blur-[1px] transition-opacity"></div>
     <aside id="ulin-notif-popover"
            role="region"
            aria-hidden="true"
            aria-label="Notifikasi peran {{ $activeUser['role'] }}"
-           class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[440px] max-w-full translate-x-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-2xl transition-transform duration-200 flex flex-col">
-        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-2">
+           class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[440px] max-w-full translate-x-full bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
+        <div class="px-5 py-3.5 border-b border-ulin-border bg-ulin-sand/50 flex items-center justify-between gap-2">
             <div>
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Pusat Pemberitahuan</p>
-                <p class="text-sm font-bold text-slate-900 dark:text-slate-100">Notifikasi {{ $activeUser['role'] }}</p>
-                <p class="text-[10px] text-slate-500">Maksimal 5 terbaru (maks. 2 minggu)</p>
+                <p class="text-sm font-bold text-ulin-espresso">Notifikasi {{ $activeUser['role'] }}</p>
+                <p class="text-[10px] text-ulin-muted">Maksimal 5 terbaru (maks. 2 minggu)</p>
             </div>
-            <button type="button" id="ulin-notif-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup notifikasi">
+            <button type="button" id="ulin-notif-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ulin-border bg-ulin-cream text-ulin-espresso hover:bg-ulin-sand cursor-pointer" aria-label="Tutup notifikasi">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
         </div>
-        <div id="ulin-notif-list" data-poll-url="{{ route('panel.api.notifications') }}" class="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700 p-2 space-y-1">
+        <div id="ulin-notif-list" data-poll-url="{{ route('panel.api.notifications') }}" class="flex-1 overflow-y-auto divide-y divide-ulin-border p-2 space-y-1">
             @forelse ($roleNotifications as $notif)
-                <div class="px-3.5 py-3 space-y-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <div class="px-3.5 py-3 space-y-1 rounded-lg hover:bg-ulin-sand/40 transition-colors">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $notif['title'] }}</p>
-                        <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] tabular-nums text-slate-500 whitespace-nowrap">{{ $notif['time'] }}</span>
+                        <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
+                        <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] tabular-nums text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
                     </div>
-                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{{ $notif['detail'] }}</p>
+                    <p class="text-xs text-ulin-muted leading-relaxed">{{ $notif['detail'] }}</p>
                 </div>
             @empty
-                <div class="px-4 py-10 text-center text-xs text-slate-500">
+                <div class="px-4 py-10 text-center text-xs text-ulin-muted">
                     Belum ada notifikasi baru untuk peran {{ $activeUser['role'] }}.
                 </div>
             @endforelse
         </div>
         @if (\App\Support\UlinAuthService::canAccess($activeUser['role_key'], 'notifikasi'))
-            <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
-                <a href="{{ route('panel.notifikasi') }}" class="flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-blue-600">
+            <div class="px-5 py-3.5 border-t border-ulin-border bg-ulin-sand/40">
+                <a href="{{ route('panel.notifikasi') }}" class="flex items-center justify-center gap-2 rounded-lg bg-ulin-amber px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover transition-colors">
                     <i class="fa-solid fa-bullhorn text-[11px]"></i>
                     <span>Buat Notifikasi Baru</span>
                 </a>
