@@ -2,60 +2,60 @@
 <div id="ulin-drawer-backdrop" class="hidden fixed inset-0 z-[9970] bg-slate-900/40 backdrop-blur-[1px] transition-opacity"></div>
 <aside id="ulin-inspection-drawer"
        aria-hidden="true"
-       class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[520px] max-w-full translate-x-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-2xl transition-transform duration-200 flex flex-col">
+       class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[520px] max-w-full translate-x-full bg-ulin-card  border-l border-ulin-border  shadow-2xl transition-transform duration-200 flex flex-col">
     {{-- Drawer Header --}}
-    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-ulin-border  bg-ulin-cream/80 ">
         <div class="min-w-0">
             <div class="flex items-center gap-2">
-                <span id="drawer-ticket-code" class="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">ULIN-...</span>
+                <span id="drawer-ticket-code" class="font-mono text-xs font-bold tabular-nums text-ulin-espresso ">ULIN-...</span>
                 <span id="drawer-urgency-badge" class="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"></span>
                 <span id="drawer-escalated-badge" class="hidden rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">ESCALATED</span>
             </div>
-            <h2 id="drawer-ticket-title" class="mt-1 truncate text-sm font-bold text-slate-900 dark:text-slate-100">Memuat tiket...</h2>
+            <h2 id="drawer-ticket-title" class="mt-1 truncate text-sm font-bold text-ulin-espresso ">Memuat tiket...</h2>
         </div>
-        <button type="button" id="drawer-close-btn" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup panel">
+        <button type="button" id="drawer-close-btn" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ulin-border bg-ulin-card text-ulin-muted hover:bg-ulin-sand/70  cursor-pointer" aria-label="Tutup panel">
             <i class="fa-solid fa-xmark text-sm"></i>
         </button>
     </div>
 
     {{-- 3 Tabs --}}
-    <div class="flex border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 text-xs font-semibold">
-        <button type="button" data-drawer-tab="summary" class="drawer-tab-btn border-b-2 border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100 py-2.5 px-3 cursor-pointer">
+    <div class="flex border-b border-ulin-border  bg-ulin-card  px-5 text-xs font-semibold">
+        <button type="button" data-drawer-tab="summary" class="drawer-tab-btn border-b-2 border-slate-900 dark:border-slate-100 text-ulin-espresso  py-2.5 px-3 cursor-pointer">
             <i class="fa-solid fa-sliders mr-1.5"></i>Ringkasan &amp; Aksi
         </button>
-        <button type="button" data-drawer-tab="evidences" class="drawer-tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 py-2.5 px-3 cursor-pointer">
+        <button type="button" data-drawer-tab="evidences" class="drawer-tab-btn border-b-2 border-transparent text-ulin-muted hover:text-ulin-espresso  py-2.5 px-3 cursor-pointer">
             <i class="fa-solid fa-paperclip mr-1.5"></i>Bukti &amp; Lampiran
         </button>
-        <button type="button" data-drawer-tab="timeline" class="drawer-tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 py-2.5 px-3 cursor-pointer">
+        <button type="button" data-drawer-tab="timeline" class="drawer-tab-btn border-b-2 border-transparent text-ulin-muted hover:text-ulin-espresso  py-2.5 px-3 cursor-pointer">
             <i class="fa-solid fa-timeline mr-1.5"></i>Linimasa Riwayat
         </button>
     </div>
 
     {{-- Drawer Body --}}
-    <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-slate-700 dark:text-slate-300">
+    <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-ulin-espresso ">
         <div id="drawer-tab-summary" class="drawer-tab-panel space-y-4">
             <div class="grid grid-cols-2 gap-3">
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Status</p>
-                    <p id="drawer-status-label" class="mt-0.5 font-bold text-slate-900 dark:text-slate-100">-</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] uppercase tracking-wider text-ulin-muted">Status</p>
+                    <p id="drawer-status-label" class="mt-0.5 font-bold text-ulin-espresso ">-</p>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Sisa Waktu Penanganan</p>
-                    <p id="drawer-sla-label" class="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-100">-</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] uppercase tracking-wider text-ulin-muted">Sisa Waktu Penanganan</p>
+                    <p id="drawer-sla-label" class="mt-0.5 font-bold tabular-nums text-ulin-espresso ">-</p>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Unit &amp; Lokasi</p>
-                    <p id="drawer-unit-loc" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] uppercase tracking-wider text-ulin-muted">Unit &amp; Lokasi</p>
+                    <p id="drawer-unit-loc" class="mt-0.5 font-semibold text-ulin-espresso ">-</p>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Pemohon / Penanggung Jawab</p>
-                    <p id="drawer-pic" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] uppercase tracking-wider text-ulin-muted">Pemohon / Penanggung Jawab</p>
+                    <p id="drawer-pic" class="mt-0.5 font-semibold text-ulin-espresso ">-</p>
                 </div>
             </div>
 
-            <div class="rounded-lg border border-slate-200 p-3.5 dark:border-slate-700">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Deskripsi</p>
-                <p id="drawer-description" class="mt-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200">-</p>
+            <div class="rounded-lg border border-ulin-border p-3.5 ">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Deskripsi</p>
+                <p id="drawer-description" class="mt-1 text-xs leading-relaxed text-ulin-espresso ">-</p>
             </div>
 
             <div id="drawer-revision-banner" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
@@ -64,9 +64,9 @@
             </div>
 
             {{-- Inline Action Area --}}
-            <div id="drawer-actions-box" class="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+            <div id="drawer-actions-box" class="space-y-3 border-t border-ulin-border pt-4 ">
                 <textarea id="drawer-action-note" rows="2" placeholder="Catatan / alasan keputusan (wajib untuk Revisi, Tolak, Sanggah, atau Eskalasi Override)..."
-                          class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-slate-400 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"></textarea>
+                          class="w-full rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs text-ulin-espresso focus:border-slate-400 focus:outline-none "></textarea>
                 <div id="drawer-action-buttons" class="flex flex-wrap gap-2"></div>
             </div>
 
@@ -92,22 +92,22 @@
 <div id="ulin-doc-preview-backdrop" class="hidden fixed inset-0 z-[9990] bg-slate-900/50 backdrop-blur-[1px] transition-opacity"></div>
 <aside id="ulin-doc-preview-modal"
        aria-hidden="true"
-       class="fixed inset-y-0 right-0 z-[9995] w-full sm:w-[560px] max-w-full translate-x-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-2xl transition-transform duration-200 flex flex-col">
-    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+       class="fixed inset-y-0 right-0 z-[9995] w-full sm:w-[560px] max-w-full translate-x-full bg-ulin-card  border-l border-ulin-border  shadow-2xl transition-transform duration-200 flex flex-col">
+    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-ulin-border  bg-ulin-cream/80 ">
         <div class="min-w-0">
             <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Pratinjau Dokumen</p>
-            <h3 id="ulin-doc-preview-title" class="truncate text-sm font-bold text-slate-900 dark:text-slate-100">Pratinjau Dokumen</h3>
+            <h3 id="ulin-doc-preview-title" class="truncate text-sm font-bold text-ulin-espresso ">Pratinjau Dokumen</h3>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-            <a id="ulin-doc-preview-download" href="#" target="_blank" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+            <a id="ulin-doc-preview-download" href="#" target="_blank" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/70 ">
                 <i class="fa-solid fa-download mr-1"></i> Unduh
             </a>
-            <button type="button" id="ulin-doc-preview-close" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup pratinjau">
+            <button type="button" id="ulin-doc-preview-close" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ulin-border bg-ulin-card text-ulin-muted hover:bg-ulin-sand/70  cursor-pointer" aria-label="Tutup pratinjau">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
         </div>
     </div>
-    <div id="ulin-doc-preview-body" class="flex-1 overflow-y-auto flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4"></div>
+    <div id="ulin-doc-preview-body" class="flex-1 overflow-y-auto flex items-center justify-center bg-ulin-cream/80 dark:bg-ulin-charcoal p-4"></div>
 </aside>
 
 <script>
@@ -127,7 +127,7 @@ window.openUlinDocPreview = function (url, nameOrType) {
     if (dlEl) dlEl.href = url;
 
     bodyEl.innerHTML = isPdf
-        ? `<iframe src="${url}" class="h-full min-h-[75vh] w-full rounded-lg border border-slate-200 bg-white"></iframe>`
+        ? `<iframe src="${url}" class="h-full min-h-[75vh] w-full rounded-lg border border-ulin-border bg-ulin-card"></iframe>`
         : `<img src="${url}" alt="${label}" class="max-h-[82vh] max-w-full rounded-lg object-contain">`;
 
     modal.classList.remove('translate-x-full');
@@ -175,11 +175,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => {
             const tab = btn.getAttribute('data-drawer-tab');
             document.querySelectorAll('.drawer-tab-btn').forEach((b) => {
-                b.classList.remove('border-slate-900', 'dark:border-slate-100', 'text-slate-900', 'dark:text-slate-100');
-                b.classList.add('border-transparent', 'text-slate-500');
+                b.classList.remove('border-slate-900', 'dark:border-slate-100', 'text-ulin-espresso', '');
+                b.classList.add('border-transparent', 'text-ulin-muted');
             });
-            btn.classList.add('border-slate-900', 'dark:border-slate-100', 'text-slate-900', 'dark:text-slate-100');
-            btn.classList.remove('border-transparent', 'text-slate-500');
+            btn.classList.add('border-slate-900', 'dark:border-slate-100', 'text-ulin-espresso', '');
+            btn.classList.remove('border-transparent', 'text-ulin-muted');
             document.querySelectorAll('.drawer-tab-panel').forEach((p) => p.classList.add('hidden'));
             document.getElementById('drawer-tab-' + tab)?.classList.remove('hidden');
         });
@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const container = document.getElementById('ulin-toast-container');
         if (!container) return;
         const el = document.createElement('div');
-        el.className = `pointer-events-auto rounded-lg px-4 py-2.5 text-xs font-semibold shadow-lg transition-opacity ${isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'}`;
+        el.className = `pointer-events-auto rounded-lg px-4 py-2.5 text-xs font-semibold shadow-lg transition-opacity ${isError ? 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200' : 'bg-ulin-amber text-[#FAF6F0]'}`;
         el.textContent = msg;
         container.appendChild(el);
         setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
@@ -234,9 +234,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const urgEl = document.getElementById('drawer-urgency-badge');
         urgEl.textContent = ticket.urgency_label || ticket.urgency_level;
         urgEl.className = 'rounded px-1.5 py-0.5 text-[10px] font-bold ' + (
-            ticket.urgency_level === 'CRITICAL' ? 'bg-rose-600 text-white' :
-            ticket.urgency_level === 'HIGH' ? 'bg-amber-500 text-white' :
-            ticket.urgency_level === 'MEDIUM' ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-800'
+            ticket.urgency_level === 'CRITICAL' ? 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200' :
+            ticket.urgency_level === 'HIGH' ? 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200' :
+            ticket.urgency_level === 'MEDIUM' ? 'border border-sky-300/70 bg-sky-500/15 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200' : 'bg-slate-200 text-ulin-espresso'
         );
 
         const escEl = document.getElementById('drawer-escalated-badge');
@@ -275,10 +275,10 @@ document.addEventListener('DOMContentLoaded', () => {
             addBtn(`Setujui (Tahap ${ticket.approval_step})`, 'bg-emerald-600 text-white hover:bg-emerald-700', () =>
                 postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'APPROVE', note: getNote() })
             );
-            addBtn('Minta Revisi', 'bg-amber-500 text-white hover:bg-amber-600', () =>
+            addBtn('Minta Revisi', 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200 hover:bg-amber-600', () =>
                 postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REQUEST_REVISION', note: getNote() })
             );
-            addBtn('Tolak', 'bg-rose-600 text-white hover:bg-rose-700', () =>
+            addBtn('Tolak', 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200 hover:bg-rose-700', () =>
                 postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REJECT', note: getNote() })
             );
         }
@@ -290,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (ticket.status === 'QUEUED' && ['executor', 'approver_l2', 'super_admin'].includes(userRole)) {
-            addBtn('Klaim & Kerjakan', 'bg-blue-600 text-white hover:bg-blue-700', () =>
+            addBtn('Klaim & Kerjakan', 'border border-sky-300/70 bg-sky-500/15 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200 hover:bg-blue-700', () =>
                 postDrawerAction('{{ route('panel.tindak-lanjut.start') }}', { ticket_code: ticket.ticket_code, note: getNote() })
             );
         }
@@ -302,11 +302,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const attUrl = ticket.supporting_attachment;
                 const attName = attUrl.split('/').pop() || 'Lampiran Pendukung';
                 attBox.innerHTML = `
-                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Lampiran Kondisi Terdampak</p>
+                    <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Lampiran Kondisi Terdampak</p>
                         <div class="mt-1.5 flex items-center justify-between gap-2">
-                            <span class="truncate font-semibold text-slate-900 dark:text-slate-100">${attName}</span>
-                            <button type="button" onclick="window.openUlinDocPreview('${attUrl}', '${attName}')" class="shrink-0 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                            <span class="truncate font-semibold text-ulin-espresso ">${attName}</span>
+                            <button type="button" onclick="window.openUlinDocPreview('${attUrl}', '${attName}')" class="shrink-0 rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
                                 <i class="fa-solid fa-eye mr-1"></i> Pratinjau
                             </button>
                         </div>
@@ -320,14 +320,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const evWrap = document.getElementById('drawer-evidences-list');
         evWrap.innerHTML = ticket.evidences.length
             ? ticket.evidences.map(e => `
-                <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700 space-y-2">
+                <div class="rounded-lg border border-ulin-border p-3  space-y-2">
                     <div class="flex items-center justify-between font-semibold">
                         <span class="truncate">${e.file_name}</span>
-                        <span class="text-[10px] text-slate-500 shrink-0">${e.created_at || ''}</span>
+                        <span class="text-[10px] text-ulin-muted shrink-0">${e.created_at || ''}</span>
                     </div>
-                    <p class="text-slate-600 dark:text-slate-300">${e.notes}</p>
+                    <p class="text-ulin-muted ">${e.notes}</p>
                     <div class="flex items-center gap-2 pt-1">
-                        <button type="button" onclick="window.openUlinDocPreview('${e.file_url}', '${e.file_name}')" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                        <button type="button" onclick="window.openUlinDocPreview('${e.file_url}', '${e.file_name}')" class="inline-flex items-center gap-1 rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
                             <i class="fa-solid fa-eye"></i> Pratinjau Dokumen
                         </button>
                         <a href="${e.file_url}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline">
@@ -336,23 +336,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
             `).join('')
-            : '<p class="text-slate-500">Belum ada bukti penyelesaian.</p>';
+            : '<p class="text-ulin-muted">Belum ada bukti penyelesaian.</p>';
 
         // Timeline Tab
         const tlWrap = document.getElementById('drawer-timeline-list');
         tlWrap.innerHTML = ticket.logs.map(l => `
-            <div class="border-l-2 border-slate-300 dark:border-slate-600 pl-3">
+            <div class="border-l-2 border-ulin-border  pl-3">
                 <div class="flex items-center justify-between text-[11px]">
-                    <span class="font-bold text-slate-900 dark:text-slate-100">${l.action}</span>
-                    <span class="tabular-nums text-slate-500">${l.created_at || ''}</span>
+                    <span class="font-bold text-ulin-espresso ">${l.action}</span>
+                    <span class="tabular-nums text-ulin-muted">${l.created_at || ''}</span>
                 </div>
                 <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                     <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">${l.from_status}</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                    <i class="fa-solid fa-arrow-right text-[10px] text-ulin-muted"></i>
                     <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">${l.to_status}</span>
                 </div>
-                <p class="mt-0.5 text-slate-700 dark:text-slate-300">${l.note || '-'}</p>
-                <p class="text-[10px] text-slate-500">Oleh: ${l.actor}</p>
+                <p class="mt-0.5 text-ulin-espresso ">${l.note || '-'}</p>
+                <p class="text-[10px] text-ulin-muted">Oleh: ${l.actor}</p>
             </div>
         `).join('');
     };

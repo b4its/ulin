@@ -84,28 +84,28 @@ class UlinPrdService
     public static function statusBadgeClass(string $status, bool $needsRevision = false): string
     {
         if ($needsRevision) {
-            return 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300';
+            return 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200';
         }
 
         return match ($status) {
-            'OPEN' => 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-            'IN_APPROVAL' => 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300',
-            'QUEUED' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300',
-            'IN_PROGRESS' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
-            'VERIFICATION' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
-            'CLOSED' => 'bg-emerald-600 text-white',
-            'REJECTED' => 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300',
-            default => 'bg-slate-100 text-slate-700',
+            'OPEN' => 'border border-ulin-border bg-ulin-sand/70 text-ulin-espresso',
+            'IN_APPROVAL' => 'border border-sky-300/70 bg-sky-500/12 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200',
+            'QUEUED' => 'border border-indigo-300/70 bg-indigo-500/12 text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/20 dark:text-indigo-200',
+            'IN_PROGRESS' => 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200',
+            'VERIFICATION' => 'border border-emerald-300/70 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-200',
+            'CLOSED' => 'border border-emerald-400/60 bg-emerald-600/15 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-200',
+            'REJECTED' => 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200',
+            default => 'border border-ulin-border bg-ulin-sand/70 text-ulin-espresso',
         };
     }
 
     public static function urgencyBadgeClass(string $urgency): string
     {
         return match (strtoupper($urgency)) {
-            'CRITICAL' => 'bg-rose-600 text-white',
-            'HIGH' => 'bg-amber-500 text-white',
-            'MEDIUM' => 'bg-blue-600 text-white',
-            default => 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200',
+            'CRITICAL' => 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200',
+            'HIGH' => 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200',
+            'MEDIUM' => 'border border-sky-300/70 bg-sky-500/12 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200',
+            default => 'border border-ulin-border bg-ulin-sand/70 text-ulin-espresso',
         };
     }
 

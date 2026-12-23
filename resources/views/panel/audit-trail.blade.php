@@ -56,7 +56,7 @@
                     @if (! empty($row['to_label']))
                         <div class="text-[11px] font-semibold flex items-center flex-wrap gap-1.5">
                             <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">{{ $row['from_label'] }}</span>
-                            <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                            <i class="fa-solid fa-arrow-right text-[10px] text-ulin-muted"></i>
                             <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ $row['to_label'] }}</span>
                         </div>
                     @endif
@@ -64,7 +64,7 @@
                     <p class="text-xs text-ulin-muted line-clamp-2">{{ $row['note'] }}</p>
                     <button type="button"
                             data-audit-detail='@json($row)'
-                            class="audit-detail-btn mt-1 inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-white px-3 py-1.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand dark:bg-slate-800 dark:text-slate-100 cursor-pointer">
+                            class="audit-detail-btn mt-1 inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand   cursor-pointer">
                         <i class="fa-solid fa-circle-info text-ulin-amber"></i> Lihat Selengkapnya
                     </button>
                 </div>
@@ -102,7 +102,7 @@
                                 @if (! empty($row['to_label']))
                                     <div class="mt-1 text-[11px] font-semibold flex items-center gap-1.5 whitespace-nowrap">
                                         <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">{{ $row['from_label'] }}</span>
-                                        <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                                        <i class="fa-solid fa-arrow-right text-[10px] text-ulin-muted"></i>
                                         <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ $row['to_label'] }}</span>
                                     </div>
                                 @endif
@@ -133,33 +133,33 @@
     <div id="audit-drawer-backdrop" class="hidden fixed inset-0 z-[9970] bg-slate-900/40 backdrop-blur-[1px] transition-opacity"></div>
     <aside id="audit-detail-modal"
            aria-hidden="true"
-           class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[520px] max-w-full translate-x-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-2xl transition-transform duration-200 flex flex-col">
-        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+           class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[520px] max-w-full translate-x-full bg-ulin-card  border-l border-ulin-border  shadow-2xl transition-transform duration-200 flex flex-col">
+        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-ulin-border  bg-ulin-cream/80 ">
             <div class="min-w-0">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Detail Catatan Audit</p>
-                <h2 id="audit-modal-activity" class="mt-0.5 truncate text-sm font-bold text-slate-900 dark:text-slate-100">-</h2>
+                <h2 id="audit-modal-activity" class="mt-0.5 truncate text-sm font-bold text-ulin-espresso ">-</h2>
             </div>
-            <button type="button" id="audit-modal-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup panel">
+            <button type="button" id="audit-modal-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ulin-border bg-ulin-card text-ulin-muted hover:bg-ulin-sand/70  cursor-pointer" aria-label="Tutup panel">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-slate-700 dark:text-slate-300">
+        <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-ulin-espresso ">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tanggal &amp; Jam</p>
-                    <p id="audit-modal-time" class="mt-0.5 font-semibold tabular-nums text-slate-900 dark:text-slate-100">-</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Tanggal &amp; Jam</p>
+                    <p id="audit-modal-time" class="mt-0.5 font-semibold tabular-nums text-ulin-espresso ">-</p>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sumber / Asal</p>
-                    <p id="audit-modal-source" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Sumber / Asal</p>
+                    <p id="audit-modal-source" class="mt-0.5 font-semibold text-ulin-espresso ">-</p>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Petugas / Pelaku</p>
-                    <p id="audit-modal-actor" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Petugas / Pelaku</p>
+                    <p id="audit-modal-actor" class="mt-0.5 font-semibold text-ulin-espresso ">-</p>
                 </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Konteks Insiden</p>
+                <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Konteks Insiden</p>
                     <a id="audit-modal-incident-link" href="{{ route('panel.dashboard') }}" class="mt-0.5 inline-flex items-center gap-1.5 font-semibold text-ulin-amber hover:underline">
                         <span id="audit-modal-incident">-</span>
                         <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
@@ -167,26 +167,26 @@
                 </div>
             </div>
 
-            <div id="audit-modal-transition-wrap" class="hidden rounded-lg border border-slate-200 p-3.5 dark:border-slate-700">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Perubahan Status</p>
+            <div id="audit-modal-transition-wrap" class="hidden rounded-lg border border-ulin-border p-3.5 ">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted mb-2">Perubahan Status</p>
                 <div class="flex flex-wrap items-center gap-2 font-semibold">
                     <span id="audit-modal-from" class="rounded-md bg-orange-100 px-2.5 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"></span>
-                    <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                    <i class="fa-solid fa-arrow-right text-[10px] text-ulin-muted"></i>
                     <span id="audit-modal-to" class="rounded-md bg-emerald-100 px-2.5 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"></span>
                 </div>
             </div>
 
-            <div class="rounded-lg border border-slate-200 p-3.5 dark:border-slate-700">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Keterangan &amp; Catatan Lengkap</p>
-                <p id="audit-modal-title" class="mt-1 font-semibold text-slate-900 dark:text-slate-100"></p>
-                <p id="audit-modal-note" class="mt-1 leading-relaxed text-slate-700 dark:text-slate-300"></p>
+            <div class="rounded-lg border border-ulin-border p-3.5 ">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Keterangan &amp; Catatan Lengkap</p>
+                <p id="audit-modal-title" class="mt-1 font-semibold text-ulin-espresso "></p>
+                <p id="audit-modal-note" class="mt-1 leading-relaxed text-ulin-espresso "></p>
             </div>
 
-            <div class="pt-1 flex items-center justify-between border-t border-slate-200 dark:border-slate-700">
+            <div class="pt-1 flex items-center justify-between border-t border-ulin-border ">
                 <a id="audit-modal-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ulin-amber hover:underline">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Detail Permohonan
                 </a>
-                <button type="button" id="audit-modal-done" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                <button type="button" id="audit-modal-done" class="rounded-lg bg-ulin-amber px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
                     Tutup
                 </button>
             </div>
