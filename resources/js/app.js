@@ -39,48 +39,29 @@ window.ulinToast = (message, duration = 4000) => {
 };
 
 /**
- * Apply & toggle segmented light / dark theme switch.
+ * Apply & toggle single-icon light / dark theme button.
  */
-const syncThemeSwitch = (isDark) => {
-    document.querySelectorAll('[data-theme-switch]').forEach((sw) => {
-        const lightBtn = sw.querySelector('[data-theme-set="light"]');
-        const darkBtn = sw.querySelector('[data-theme-set="dark"]');
-        if (!lightBtn || !darkBtn) return;
+const syncThemeIcon = (isDark) => {
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        const icon = btn.querySelector('[data-theme-icon]');
+        if (!icon) return;
 
-        const activeClasses = ['bg-ulin-amber', 'text-[#FAF6F0]', 'shadow-xs'];
-        const inactiveClasses = ['text-ulin-muted', 'hover:text-ulin-espresso'];
-
-        if (isDark) {
-            lightBtn.classList.remove(...activeClasses);
-            lightBtn.classList.add(...inactiveClasses);
-            lightBtn.setAttribute('aria-pressed', 'false');
-
-            darkBtn.classList.add(...activeClasses);
-            darkBtn.classList.remove(...inactiveClasses);
-            darkBtn.setAttribute('aria-pressed', 'true');
-        } else {
-            darkBtn.classList.remove(...activeClasses);
-            darkBtn.classList.add(...inactiveClasses);
-            darkBtn.setAttribute('aria-pressed', 'false');
-
-            lightBtn.classList.add(...activeClasses);
-            lightBtn.classList.remove(...inactiveClasses);
-            lightBtn.setAttribute('aria-pressed', 'true');
-        }
+        icon.classList.toggle('fa-sun', !isDark);
+        icon.classList.toggle('fa-moon', isDark);
+        btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        btn.setAttribute('title', isDark ? 'Mode Gelap (Klik untuk Mode Terang)' : 'Mode Terang (Klik untuk Mode Gelap)');
     });
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Theme switch
-    syncThemeSwitch(document.documentElement.classList.contains('dark'));
+    // 1. Single-icon Theme Toggle
+    syncThemeIcon(document.documentElement.classList.contains('dark'));
 
-    document.querySelectorAll('[data-theme-set]').forEach((btn) => {
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const mode = btn.getAttribute('data-theme-set');
-            const isDark = mode === 'dark';
-            document.documentElement.classList.toggle('dark', isDark);
+            const isDark = document.documentElement.classList.toggle('dark');
             localStorage.setItem('ulin-theme', isDark ? 'dark' : 'light');
-            syncThemeSwitch(isDark);
+            syncThemeIcon(isDark);
         });
     });
 
