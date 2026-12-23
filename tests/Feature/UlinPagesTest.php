@@ -6,6 +6,7 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
     $response->assertStatus(200)
         ->assertSee('Siaga Saat')
         ->assertSee('Dibutuhkan.')
+        ->assertSee('Unit Layanan Insiden dan Notifikasi')
         ->assertSee('sticky top-0', false)
         ->assertSee('Alur Kerja Terstruktur')
         ->assertSee('<footer', false)

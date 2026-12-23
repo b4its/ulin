@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Ulin · Platform Tata Kelola Darurat')</title>
+    <title>@yield('title', 'ULin · Unit Layanan Insiden dan Notifikasi')</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/logo/no_bg/symbol_no_bg.png') }}">
     <script>
         if (localStorage.getItem('ulin-theme') === 'dark') {

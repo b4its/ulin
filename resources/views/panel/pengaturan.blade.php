@@ -46,7 +46,7 @@
                     <span class="font-editorial text-2xl text-ulin-espresso">Ulin</span>
                 </span>
             </div>
-            <h3 class="font-editorial text-2xl text-ulin-espresso">Identitas Sistem Ulin</h3>
+            <h3 class="font-editorial text-2xl text-ulin-espresso">ULin: Unit Layanan Insiden dan Notifikasi</h3>
             <p class="text-xs sm:text-sm text-ulin-muted leading-relaxed">
                 Seluruh warna antarmuka diselaraskan dengan palet kayu ulin pada logo resmi, dipadukan dengan peta interaktif Leaflet dan data contoh untuk pengujian alur kerja darurat.
             </p>

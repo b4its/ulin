@@ -56,7 +56,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Ulin · Panel Tata Kelola Darurat')</title>
+    <title>@yield('title', 'ULin · Unit Layanan Insiden dan Notifikasi')</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/logo/no_bg/symbol_no_bg.png') }}">
     <script>
         if (localStorage.getItem('ulin-theme') === 'dark') {
@@ -97,8 +97,8 @@
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
                         <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-8 w-auto shrink-0 object-contain transition-transform group-hover:scale-105">
                         <div class="sidebar-label flex flex-col truncate">
-                            <span class="font-bold text-lg tracking-tight leading-none text-[#F6EFE6]">Ulin</span>
-                            <span class="text-[10px] uppercase tracking-widest text-[#D4AD7A] mt-1">Tata Kelola Darurat</span>
+                            <span class="font-bold text-lg tracking-tight leading-none text-[#F6EFE6]">ULin</span>
+                            <span class="text-[10px] uppercase tracking-wider text-[#D4AD7A] mt-1 truncate">Unit Layanan Insiden</span>
                         </div>
                     </a>
 

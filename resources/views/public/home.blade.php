@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Ulin · Platform Tata Kelola Darurat')
+@section('title', 'ULin · Unit Layanan Insiden dan Notifikasi')
 
 @section('content')
 <div class="relative bg-ulin-cream">
@@ -45,7 +45,7 @@
                 <div class="lg:col-span-5 space-y-6">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-ulin-sand border border-ulin-border text-xs font-medium text-ulin-espresso">
                         <span class="w-2 h-2 rounded-full bg-ulin-amber"></span>
-                        <span>Platform Tata Kelola Darurat</span>
+                        <span>ULin · Unit Layanan Insiden dan Notifikasi</span>
                     </div>
 
                     <h1 class="font-editorial text-5xl sm:text-6xl leading-[1.03] tracking-tight text-ulin-espresso">
@@ -341,7 +341,7 @@
                     <span class="font-editorial text-2xl text-[#FAF6F0]">Ulin</span>
                 </div>
                 <p class="text-xs sm:text-sm text-[#F6EFE6]/75 leading-relaxed max-w-sm">
-                    Platform tata kelola darurat organisasi untuk pengajuan cepat, persetujuan berjenjang, pemetaan respons spasial, dan rekam jejak audit yang akuntabel.
+                    <strong>ULin: Unit Layanan Insiden dan Notifikasi</strong> — platform tata kelola darurat organisasi untuk pengajuan cepat, persetujuan berjenjang, pemetaan respons spasial, dan rekam jejak audit yang akuntabel.
                 </p>
             </div>
 
@@ -368,7 +368,7 @@
 
         <div class="border-t border-white/10">
             <div class="max-w-7xl mx-auto px-6 sm:px-10 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#F6EFE6]/65">
-                <p>&copy; {{ date('Y') }} Ulin · Platform Tata Kelola Darurat.</p>
+                <p>&copy; {{ date('Y') }} ULin · Unit Layanan Insiden dan Notifikasi.</p>
                 <p>Dibangun dengan Tailwind CSS &amp; Leaflet OpenStreetMap.</p>
             </div>
         </div>
