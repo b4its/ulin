@@ -25,20 +25,29 @@
 @section('header_subtitle', $headerSubtitle)
 
 @section('content')
-    {{-- Stage Switcher --}}
+    @php
+        $roleKey = \App\Support\UlinAuthService::activeUser()['role_key'];
+    @endphp
+    {{-- Role-Aware Stage Switcher --}}
     <div class="flex flex-wrap items-center gap-2">
-        <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'verifikasi']) }}"
-           class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'verifikasi' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
-            1. Verifikasi
-        </a>
-        <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'tingkat1']) }}"
-           class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'tingkat1' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
-            2. Persetujuan Tingkat 1
-        </a>
-        <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'keputusan']) }}"
-           class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'keputusan' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
-            3. Keputusan Pimpinan
-        </a>
+        @if (in_array($roleKey, ['verifikator', 'pimpinan'], true))
+            <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'verifikasi']) }}"
+               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'verifikasi' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
+                1. Verifikasi
+            </a>
+        @endif
+        @if (in_array($roleKey, ['kepala_unit', 'pimpinan'], true))
+            <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'tingkat1']) }}"
+               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'tingkat1' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
+                2. Persetujuan Tingkat 1
+            </a>
+        @endif
+        @if ($roleKey === 'pimpinan')
+            <a href="{{ route('panel.persetujuan', ['kode' => $item['code'], 'tahap' => 'keputusan']) }}"
+               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors {{ $tahap === 'keputusan' && !$aksi ? 'bg-ulin-espresso text-ulin-cream' : 'bg-ulin-sand text-ulin-espresso hover:bg-ulin-sand-deep' }}">
+                3. Keputusan Pimpinan
+            </a>
+        @endif
     </div>
 
     <div class="grid lg:grid-cols-12 gap-5 items-start">

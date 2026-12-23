@@ -1,55 +1,6 @@
 @php
-    $activeUser = $activeUser ?? \App\Support\UlinDummyData::activeUser();
-    $navItems = [
-        [
-            'label' => 'Dashboard',
-            'route' => 'panel.dashboard',
-            'active' => request()->routeIs('panel.dashboard'),
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>',
-        ],
-        [
-            'label' => 'Pengajuan',
-            'route' => 'panel.pengajuan',
-            'active' => request()->routeIs('panel.pengajuan*'),
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm7 1v4h4M9 13h6M9 17h4"/>',
-        ],
-        [
-            'label' => 'Persetujuan',
-            'route' => 'panel.persetujuan',
-            'active' => request()->routeIs('panel.persetujuan*'),
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M5 12.5l4.5 4.5L19 7.5"/>',
-        ],
-        [
-            'label' => 'Peta Respons',
-            'route' => 'panel.peta',
-            'active' => request()->routeIs('panel.peta*'),
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 4l6 2 5-2v14l-5 2-6-2-5 2V6l5-2zm0 0v14m6-12v14"/>',
-        ],
-        [
-            'label' => 'Tindak Lanjut',
-            'route' => 'panel.tindak-lanjut',
-            'active' => request()->routeIs('panel.tindak-lanjut*'),
-            'icon' => '<circle cx="12" cy="12" r="8.5" stroke-width="1.75"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 7.5V12l3 2"/>',
-        ],
-        [
-            'label' => 'Pelacakan Permohonan',
-            'route' => 'panel.pelacakan',
-            'active' => request()->routeIs('panel.pelacakan*'),
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 19v-6m6 6V5m6 14v-9"/>',
-        ],
-        [
-            'label' => 'Audit Trail',
-            'route' => 'panel.audit-trail',
-            'active' => request()->routeIs('panel.audit-trail*'),
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 7h16M4 12h12M4 17h8"/>',
-        ],
-        [
-            'label' => 'Pengaturan',
-            'route' => 'panel.pengaturan',
-            'active' => request()->routeIs('panel.pengaturan*'),
-            'icon' => '<circle cx="12" cy="12" r="3" stroke-width="1.75"/><path stroke-linecap="round" stroke-width="1.75" d="M12 3v3m0 12v3m9-9h-3M6 12H3"/>',
-        ],
-    ];
+    $activeUser = $activeUser ?? \App\Support\UlinAuthService::activeUser();
+    $navItems = \App\Support\UlinAuthService::menuForRole($activeUser['role_key']);
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -90,8 +41,11 @@
             </div>
         </div>
 
+        {{-- Mobile Drawer Backdrop --}}
+        <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"></div>
+
         {{-- Dark Espresso Sidebar (always uses light/white Ulin symbol for crisp contrast) --}}
-        <aside id="panel-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200">
+        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-50 w-72 lg:static lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200 overflow-y-auto">
             <div>
                 <div class="flex items-center justify-between gap-2 mb-7 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
@@ -101,6 +55,12 @@
                             <span class="text-[10px] uppercase tracking-wider text-[#D4AD7A] mt-1 truncate">Unit Layanan Insiden</span>
                         </div>
                     </a>
+
+                    <button type="button" id="mobile-sidebar-close"
+                            class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 text-[#F6EFE6]/80 hover:text-[#F6EFE6] hover:bg-white/10 cursor-pointer shrink-0"
+                            aria-label="Tutup menu navigasi">
+                        ✕
+                    </button>
 
                     <button type="button" id="desktop-sidebar-toggle"
                             class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 text-[#F6EFE6]/80 hover:text-[#F6EFE6] hover:bg-white/10 transition-colors cursor-pointer shrink-0"
@@ -175,12 +135,24 @@
     <x-asisten-ulin-chat />
 
     <script>
-        document.getElementById('mobile-sidebar-toggle')?.addEventListener('click', () => {
+        (() => {
             const sidebar = document.getElementById('panel-sidebar');
-            sidebar?.classList.toggle('hidden');
-            sidebar?.classList.toggle('flex');
-            sidebar?.classList.toggle('flex-col');
-        });
+            const backdrop = document.getElementById('mobile-sidebar-backdrop');
+            const openBtn = document.getElementById('mobile-sidebar-toggle');
+            const closeBtn = document.getElementById('mobile-sidebar-close');
+
+            const setMobileDrawer = (open) => {
+                if (!sidebar || !backdrop) return;
+                sidebar.classList.toggle('hidden', !open);
+                sidebar.classList.toggle('flex', open);
+                sidebar.classList.toggle('flex-col', open);
+                backdrop.classList.toggle('hidden', !open);
+            };
+
+            openBtn?.addEventListener('click', () => setMobileDrawer(true));
+            closeBtn?.addEventListener('click', () => setMobileDrawer(false));
+            backdrop?.addEventListener('click', () => setMobileDrawer(false));
+        })();
     </script>
     @stack('scripts')
 </body>

@@ -13,8 +13,15 @@ class PersetujuanController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = UlinAuthService::activeUser();
+        $defaultStage = match ($user['role_key']) {
+            'verifikator' => 'verifikasi',
+            'kepala_unit' => 'tingkat1',
+            default => 'keputusan',
+        };
+
         $kode = $request->query('kode', 'UL-0151');
-        $tahap = $request->query('tahap', 'keputusan');
+        $tahap = $request->query('tahap', $defaultStage);
         $aksi = $request->query('aksi');
 
         return view('panel.persetujuan', [
