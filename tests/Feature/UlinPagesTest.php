@@ -71,7 +71,12 @@ test('peta respons page renders leaflet map and priority filter', function () {
         ->assertSee('Menampilkan 1 titik lokasi aktif');
 });
 
-test('pengajuan page renders form, review mode, and handles submission', function () {
+test('pengajuan page renders form, review mode, and handles submission for pemohon', function () {
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
     $this->get('/panel/pengajuan')
         ->assertStatus(200)
         ->assertSee('Permohonan darurat')
@@ -179,25 +184,58 @@ test('pengaturan page renders and switches active demo role', function () {
         ->assertRedirect('/panel/pengaturan');
 });
 
-test('asisten ulin chat widget renders on all public and panel pages', function (string $uri) {
-    $this->get($uri)
+test('asisten ulin chat widget renders on all public and panel pages', function (string $uri, string $role) {
+    $this->withSession(['ulin_role' => $role])
+        ->get($uri)
         ->assertStatus(200)
         ->assertSee('Asisten Ulin')
         ->assertSee('asisten-ulin-toggle')
         ->assertSee('asisten-ulin-panel');
 })->with([
-    '/',
-    '/panel/login',
-    '/panel/dashboard',
-    '/panel/pengajuan',
-    '/panel/persetujuan',
-    '/panel/peta-respons',
-    '/panel/tindak-lanjut',
-    '/panel/pelacakan',
-    '/panel/pelacakan/UL-0151',
-    '/panel/audit-trail',
-    '/panel/pengaturan',
+    ['/', 'pimpinan'],
+    ['/panel/login', 'pimpinan'],
+    ['/panel/dashboard', 'pimpinan'],
+    ['/panel/pengajuan', 'pemohon'],
+    ['/panel/persetujuan', 'pimpinan'],
+    ['/panel/peta-respons', 'pimpinan'],
+    ['/panel/tindak-lanjut', 'petugas'],
+    ['/panel/pelacakan', 'pimpinan'],
+    ['/panel/pelacakan/UL-0151', 'pimpinan'],
+    ['/panel/audit-trail', 'pimpinan'],
+    ['/panel/pengaturan', 'pimpinan'],
 ]);
+
+test('role-based sidebar and access boundaries restrict unauthorized modules', function () {
+    // Pemohon: sees Pengajuan, does NOT see Persetujuan or Tindak Lanjut, blocked from Persetujuan
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('Buat Pengajuan Darurat')
+        ->assertDontSee('href="'.route('panel.persetujuan').'"', false)
+        ->assertDontSee('href="'.route('panel.tindak-lanjut').'"', false);
+
+    $this->get('/panel/persetujuan')->assertRedirect('/panel/dashboard');
+    $this->post('/panel/persetujuan', ['code' => 'UL-0151', 'decision' => 'setujui'])->assertStatus(403);
+
+    // Petugas: sees Tindak Lanjut, does NOT see Pengajuan or Persetujuan
+    $this->post('/panel/login', [
+        'email' => 'arif@ulin.b4its.cloud',
+        'password' => 'UlinPetugas2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('Buka Tindak Lanjut')
+        ->assertDontSee('href="'.route('panel.pengajuan').'"', false)
+        ->assertDontSee('href="'.route('panel.persetujuan').'"', false);
+
+    $this->get('/panel/pengajuan')->assertRedirect('/panel/dashboard');
+    $this->post('/panel/pengajuan', ['title' => 'Test'])->assertStatus(403);
+});
 
 test('end-to-end real accounts workflow transitions request from pemohon to selesai', function () {
     // 1. Pemohon logs in and creates emergency request
