@@ -677,3 +677,98 @@ test('prd dispatcher can create incident with broadcast and master data can be m
 
     $this->get('/panel/master-data')->assertStatus(200)->assertSee('Matriks Approval Berjenjang');
 });
+
+test('prd dynamic approval matrix: dispensasi LOW skips L2 and goes straight to APPROVED after L1', function () {
+    UlinPrdService::ensureSeeded();
+
+    $dispensasi = ServiceCategory::query()->where('name', 'like', '%Dispensasi%')->first();
+    $incident = Incident::query()->where('status', 'ACTIVE')->first();
+
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/pengajuan', [
+        'incident_id' => $incident->id,
+        'service_category_id' => $dispensasi->id,
+        'urgency_level' => 'LOW',
+        'title' => 'Dispensasi Ringan',
+        'location' => 'Prodi Informatika',
+        'description' => 'Izin keterlambatan presensi 1 hari.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    $this->post('/panel/login', [
+        'email' => 'satria@ulin.b4its.cloud',
+        'password' => 'UlinKepala2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'APPROVE',
+        'note' => 'Disetujui L1 tanpa perlu L2.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    $this->assertDatabaseHas('tickets', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'status' => 'APPROVED',
+    ]);
+});
+
+test('prd requester reopen transitions RESOLVED to REOPENED then IN_PROGRESS and auto-close closes after 48h', function () {
+    UlinPrdService::ensureSeeded();
+
+    $ticket = Ticket::query()->where('ticket_code', 'ULIN-2026-0002')->first();
+    $ticket->update([
+        'status' => 'RESOLVED',
+        'resolved_at' => now(),
+    ]);
+
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    // Empty note fails validation
+    $this->postJson('/panel/pelacakan/ULIN-2026-0002/confirm', [
+        'action' => 'REQUEST_REOPEN',
+        'note' => '',
+    ])->assertStatus(422)->assertJsonValidationErrors(['note']);
+
+    // Valid reason reopens and returns to IN_PROGRESS
+    $this->post('/panel/pelacakan/ULIN-2026-0002/confirm', [
+        'action' => 'REQUEST_REOPEN',
+        'note' => 'Jumlah masker baru 150 pcs, kurang 150 pcs.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0002');
+
+    $this->assertDatabaseHas('tickets', ['ticket_code' => 'ULIN-2026-0002', 'status' => 'IN_PROGRESS']);
+    $this->assertDatabaseHas('ticket_logs', ['ticket_id' => $ticket->id, 'to_status' => 'REOPENED']);
+
+    // Simulate RESOLVED > 48h ago -> auto-close
+    $ticket->refresh();
+    $ticket->update([
+        'status' => 'RESOLVED',
+        'resolved_at' => now()->subHours(49),
+    ]);
+
+    $closedCount = UlinPrdService::autoCloseStaleResolved();
+    expect($closedCount)->toBe(1);
+    $this->assertDatabaseHas('tickets', ['ticket_code' => 'ULIN-2026-0002', 'status' => 'CLOSED']);
+});
+
+test('prd sla engine triggers warning notification at >= 75 percent elapsed', function () {
+    UlinPrdService::ensureSeeded();
+
+    $ticket = Ticket::query()->where('ticket_code', 'ULIN-2026-0001')->first();
+    $ticket->created_at = now()->subHours(5);
+    $ticket->sla_due_at = now()->addHour();
+    $ticket->sla_warning_sent = false;
+    $ticket->save();
+
+    $meta = UlinPrdService::slaMeta($ticket->fresh());
+    expect($meta['warning'])->toBeTrue();
+    $this->assertDatabaseHas('notifications', [
+        'ticket_id' => $ticket->id,
+        'type' => 'SLA_WARNING',
+    ]);
+});
