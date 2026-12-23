@@ -22,13 +22,19 @@
     @stack('styles')
 </head>
 <body class="bg-ulin-cream text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#2E1E16] focus:text-[#FAF6F0] focus:text-xs focus:font-semibold focus:shadow-lg">
+        Lewati ke konten utama
+    </a>
     {{-- Top-right Fade-in / Fade-out Toast Container --}}
     <div id="ulin-toast-container" class="pointer-events-none fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 items-end"></div>
     @if (session('status'))
         <div id="ulin-flash-message" data-message="{{ session('status') }}" class="hidden"></div>
     @endif
 
-    @yield('content')
+    <main id="main-content" tabindex="-1" class="outline-none">
+        @yield('content')
+    </main>
+    <x-accessibility-widget />
     <x-asisten-ulin-chat />
     @stack('scripts')
 </body>

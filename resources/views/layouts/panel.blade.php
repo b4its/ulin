@@ -25,6 +25,9 @@
     @stack('styles')
 </head>
 <body class="bg-ulin-cream text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#2E1E16] focus:text-[#FAF6F0] focus:text-xs focus:font-semibold focus:shadow-lg">
+        Lewati ke konten utama
+    </a>
     {{-- Top-right Fade-in / Fade-out Toast Container --}}
     <div id="ulin-toast-container" class="pointer-events-none fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 items-end"></div>
     @if (session('status'))
@@ -143,7 +146,7 @@
         </aside>
 
         {{-- Main Content --}}
-        <main class="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabindex="-1" class="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 outline-none">
             <div class="max-w-6xl mx-auto space-y-5">
                 {{-- Top Editorial Header Banner --}}
                 <header class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2E1E16] via-[#3E2A20] to-[#9E5A28]/90 dark:from-[#140E0A] dark:via-[#221813] dark:to-[#83471D] text-[#F6EFE6] px-5 py-5 sm:px-8 sm:py-6 shadow-sm">
@@ -195,6 +198,7 @@
         </main>
     </div>
 
+    <x-accessibility-widget />
     <x-asisten-ulin-chat />
 
     {{-- Responsive Read-Only Role Notification Popover --}}
