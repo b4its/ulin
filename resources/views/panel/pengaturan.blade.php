@@ -30,12 +30,22 @@
                     </label>
                 @endforeach
 
-                <div class="pt-2">
-                    <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors cursor-pointer">
+                <div class="pt-2 flex flex-wrap items-center gap-3">
+                    <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors cursor-pointer">
                         Simpan peran aktif
                     </button>
                 </div>
             </form>
+
+            <div class="pt-4 border-t border-ulin-border flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-ulin-muted">Kembalikan daftar permohonan &amp; audit trail ke kondisi awal.</p>
+                <form method="POST" action="{{ route('panel.pengaturan.reset') }}">
+                    @csrf
+                    <button type="submit" class="px-4 py-2 rounded-full border border-ulin-border bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso text-xs font-semibold transition-colors cursor-pointer">
+                        Reset Data Simulasi
+                    </button>
+                </form>
+            </div>
         </div>
 
         <aside class="lg:col-span-5 rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-4">

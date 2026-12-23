@@ -129,20 +129,30 @@
                 </button>
             </form>
 
-            <div class="text-center space-y-3 pt-1">
-                <p class="text-xs text-ulin-espresso">
-                    Belum punya akun?
-                    <button type="button" id="register-info-btn" class="font-semibold text-ulin-amber hover:underline cursor-pointer">Daftar</button>
-                </p>
-
-                <div>
-                    <button type="button" id="fill-demo-btn" class="text-xs text-ulin-muted hover:text-ulin-espresso underline underline-offset-4 cursor-pointer">
-                        Isi akun demo
-                    </button>
-                    <p id="demo-status-text" class="hidden text-xs text-ulin-amber font-medium mt-1.5">
-                        Akun demo terisi · Pilih Masuk untuk melanjutkan
-                    </p>
+            <div class="space-y-4 pt-2 border-t border-ulin-border">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold text-ulin-espresso">Akun Riil Simulasi Alur Nyata</p>
+                    <span class="text-[11px] text-ulin-muted">Klik peran untuk isi otomatis</span>
                 </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    @foreach ($accounts as $roleKey => $acc)
+                        <button type="button"
+                                data-fill-account
+                                data-email="{{ $acc['email'] }}"
+                                data-password="{{ $acc['password_plain'] }}"
+                                data-role="{{ $acc['name'] }} ({{ $acc['role'] }})"
+                                class="text-left rounded-xl border border-ulin-border bg-ulin-card hover:border-ulin-amber px-3 py-2 transition-colors cursor-pointer">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-ulin-espresso">{{ $acc['role'] }}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-ulin-sand text-ulin-espresso font-semibold">{{ $acc['initials'] }}</span>
+                            </div>
+                            <p class="text-[11px] text-ulin-muted truncate mt-0.5">{{ $acc['email'] }}</p>
+                        </button>
+                    @endforeach
+                </div>
+
+                <p id="demo-status-text" class="hidden text-xs text-ulin-amber font-medium text-center"></p>
             </div>
         </div>
     </div>
@@ -151,25 +161,27 @@
 
 @push('scripts')
 <script>
-    document.getElementById('fill-demo-btn')?.addEventListener('click', () => {
-        const emailInput = document.getElementById('email');
-        const passwordInput = document.getElementById('password');
-        const statusText = document.getElementById('demo-status-text');
+    document.querySelectorAll('[data-fill-account]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const statusText = document.getElementById('demo-status-text');
+            const roleLabel = btn.getAttribute('data-role');
 
-        if (emailInput && passwordInput) {
-            emailInput.value = 'ratna@kampus.ac.id';
-            passwordInput.value = 'ulin-demo-2026';
-            statusText?.classList.remove('hidden');
-            window.ulinToast?.('Akun demo terisi. Klik Masuk untuk melanjutkan.');
-        }
+            if (emailInput && passwordInput) {
+                emailInput.value = btn.getAttribute('data-email') || '';
+                passwordInput.value = btn.getAttribute('data-password') || '';
+                if (statusText) {
+                    statusText.textContent = `Akun ${roleLabel} terisi · Pilih Masuk untuk melanjutkan`;
+                    statusText.classList.remove('hidden');
+                }
+                window.ulinToast?.(`Kredensial ${roleLabel} terisi.`);
+            }
+        });
     });
 
     document.getElementById('forgot-password-btn')?.addEventListener('click', () => {
-        window.ulinToast?.('Hubungi administrator unit atau gunakan "Isi akun demo" untuk masuk.');
-    });
-
-    document.getElementById('register-info-btn')?.addEventListener('click', () => {
-        window.ulinToast?.('Pendaftaran akun institusi dikelola melalui admin organisasi Ulin.');
+        window.ulinToast?.('Pilih salah satu kartu Akun Riil di bawah formulir untuk masuk.');
     });
 </script>
 @endpush

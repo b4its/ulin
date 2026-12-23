@@ -103,10 +103,15 @@
                         <p class="text-xs text-ulin-muted mt-1 pl-3.5">PDF · 2,4 MB · Berita acara, foto ruang, dan daftar distribusi</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-5">
-                        <a href="{{ route('panel.tindak-lanjut', ['kode' => $item['code'], 'tahap' => 'selesai']) }}"
-                           class="px-7 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-ulin-cream text-xs font-semibold transition-colors">
-                            Tandai selesai
-                        </a>
+                        <form method="POST" action="{{ route('panel.tindak-lanjut.complete') }}">
+                            @csrf
+                            <input type="hidden" name="code" value="{{ $item['code'] }}">
+                            <input type="hidden" name="proof_file" value="bukti-pemenuhan-{{ $item['code'] }}.pdf">
+                            <button type="submit"
+                                    class="px-7 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors cursor-pointer">
+                                Tandai selesai
+                            </button>
+                        </form>
                         <a href="{{ route('panel.pelacakan.detail', $item['code']) }}"
                            class="text-xs font-semibold text-ulin-espresso hover:text-ulin-amber">
                             Lihat pelacakan

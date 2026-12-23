@@ -12,10 +12,15 @@
                 <p class="text-xs text-ulin-muted">{{ $item['code'] }} / {{ $item['unit'] }} / {{ $item['location'] }}</p>
                 <h2 class="font-editorial text-2xl sm:text-3xl text-ulin-espresso">{{ $item['title'] }}</h2>
                 <p class="text-sm text-ulin-muted leading-relaxed">{{ $item['description'] }}</p>
-                <div class="pt-1">
+                <div class="pt-1 flex flex-wrap items-center gap-2.5">
                     <span class="inline-block px-4 py-1.5 rounded-full bg-ulin-gold/55 text-xs font-semibold text-ulin-espresso">
                         {{ $item['status'] }}
                     </span>
+                    @if (!empty($item['current_handler']))
+                        <span class="inline-block px-3.5 py-1.5 rounded-full bg-ulin-sand text-xs font-medium text-ulin-espresso">
+                            Penanggung jawab: <strong>{{ $item['current_handler'] }}</strong>
+                        </span>
+                    @endif
                 </div>
             </div>
 

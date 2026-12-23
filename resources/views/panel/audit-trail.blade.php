@@ -44,7 +44,27 @@
             @endif
         </div>
 
-        <div class="overflow-x-auto">
+        {{-- Mobile Cards (320px - 639px) --}}
+        <div class="sm:hidden space-y-3">
+            @forelse ($logs as $row)
+                <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-4 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <a href="{{ route('panel.pelacakan.detail', $row['reference']) }}" class="font-bold text-ulin-amber hover:underline">
+                            {{ $row['reference'] }}
+                        </a>
+                        <span class="text-ulin-muted">{{ $row['time'] }} WIB</span>
+                    </div>
+                    <p class="text-sm font-bold text-ulin-espresso">{{ $row['activity'] }}</p>
+                    <p class="text-xs text-ulin-espresso/85">Petugas: {{ $row['actor'] }}</p>
+                    <p class="text-xs text-ulin-muted">{{ $row['note'] }}</p>
+                </div>
+            @empty
+                <p class="py-6 text-center text-xs text-ulin-muted">Tidak ada catatan audit yang sesuai dengan filter saat ini.</p>
+            @endforelse
+        </div>
+
+        {{-- Desktop Table --}}
+        <div class="hidden sm:block overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-ulin-sand/85 text-[11px] uppercase tracking-wider text-ulin-muted">

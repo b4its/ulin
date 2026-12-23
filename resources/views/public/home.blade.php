@@ -48,7 +48,7 @@
                         <span>ULin · Unit Layanan Insiden dan Notifikasi</span>
                     </div>
 
-                    <h1 class="font-editorial text-5xl sm:text-6xl leading-[1.03] tracking-tight text-ulin-espresso">
+                    <h1 class="font-editorial text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tight text-ulin-espresso">
                         Siaga Saat<br>
                         <span class="italic text-ulin-amber">Dibutuhkan.</span>
                     </h1>
@@ -256,6 +256,34 @@
                     <p class="text-xs sm:text-sm text-ulin-muted leading-snug">{{ $stat['label'] }}</p>
                 </div>
             @endforeach
+        </div>
+    </section>
+
+    {{-- SDGs Alignment Section --}}
+    <section class="py-14 px-6 sm:px-10 bg-ulin-card border-t border-ulin-border">
+        <div class="max-w-7xl mx-auto space-y-8">
+            <div class="max-w-2xl space-y-2">
+                <p class="text-xs uppercase tracking-widest text-ulin-amber font-semibold">Selaras dengan SDGs</p>
+                <h2 class="font-editorial text-3xl sm:text-4xl text-ulin-espresso">Ketahanan institusi berkelanjutan.</h2>
+                <p class="text-sm text-ulin-muted leading-relaxed">
+                    ULin mendukung pencapaian Tujuan Pembangunan Berkelanjutan (SDGs) melalui tata kelola layanan darurat yang cepat, terukur, dan transparan.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                @foreach ([
+                    ['sdg' => 'SDG 4', 'title' => 'Pendidikan Berkualitas', 'desc' => 'Menjamin keberlangsungan belajar dengan dispensasi dan ruang aman saat kondisi darurat kampus.'],
+                    ['sdg' => 'SDG 11', 'title' => 'Ketahanan Komunitas', 'desc' => 'Memperkuat kesiapsiagaan unit sarana, kesehatan, dan penghuni lingkungan institusi.'],
+                    ['sdg' => 'SDG 13', 'title' => 'Aksi Iklim', 'desc' => 'Merespons dampak kabut asap, banjir, dan bencana iklim dengan koordinasi logistik terarah.'],
+                    ['sdg' => 'SDG 16', 'title' => 'Tata Kelola Transparan', 'desc' => 'Setiap permohonan memiliki penanggung jawab jelas, persetujuan berjenjang, dan jejak audit.'],
+                ] as $goal)
+                    <div class="rounded-2xl bg-ulin-cream border border-ulin-border p-5 space-y-2">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-ulin-amber/15 text-ulin-amber text-[11px] font-bold">{{ $goal['sdg'] }}</span>
+                        <h3 class="font-editorial text-xl text-ulin-espresso">{{ $goal['title'] }}</h3>
+                        <p class="text-xs text-ulin-muted leading-relaxed">{{ $goal['desc'] }}</p>
+                    </div>
+                @endforeach
+            </div>
         </div>
     </section>
 
