@@ -170,3 +170,23 @@ test('pengaturan page renders and switches active demo role', function () {
     $this->post('/panel/pengaturan/role', ['role' => 'petugas'])
         ->assertRedirect('/panel/pengaturan');
 });
+
+test('asisten ulin chat widget renders on all public and panel pages', function (string $uri) {
+    $this->get($uri)
+        ->assertStatus(200)
+        ->assertSee('Asisten Ulin')
+        ->assertSee('asisten-ulin-toggle')
+        ->assertSee('asisten-ulin-panel');
+})->with([
+    '/',
+    '/panel/login',
+    '/panel/dashboard',
+    '/panel/pengajuan',
+    '/panel/persetujuan',
+    '/panel/peta-respons',
+    '/panel/tindak-lanjut',
+    '/panel/pelacakan',
+    '/panel/pelacakan/UL-0151',
+    '/panel/audit-trail',
+    '/panel/pengaturan',
+]);
