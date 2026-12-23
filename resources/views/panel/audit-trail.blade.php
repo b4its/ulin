@@ -1,58 +1,56 @@
 @extends('layouts.panel')
 
-@section('title', 'Audit Trail · Ulin')
-@section('header_kicker', 'ULIN / AUDIT TRAIL')
-@section('header_title', $filter === 'keputusan_bukti' ? 'Audit Trail · UL-0151' : 'Audit Trail')
-@section('header_subtitle', $filter === 'keputusan_bukti' ? 'Filter aktif: keputusan dan bukti pemenuhan.' : 'Telusuri perubahan status, petugas, dan catatan keputusan.')
+@section('title', 'Audit Trail · ULin')
+@section('header_kicker', $query !== '' ? 'ULIN / AUDIT TRAIL · ' . strtoupper($query) : 'ULIN / AUDIT TRAIL')
+@section('header_title', $query !== '' ? 'Audit Trail · ' . strtoupper($query) : 'Audit Trail Sistem')
+@section('header_subtitle', 'Riwayat kronologis lengkap setiap pengajuan, persetujuan, dan bukti penyelesaian.')
 
 @section('content')
-    {{-- Search & Filter Bar --}}
-    <div class="rounded-2xl bg-ulin-card border border-ulin-border p-5 flex flex-wrap items-end justify-between gap-4">
-        <form method="GET" action="{{ route('panel.audit-trail') }}" class="flex flex-wrap items-end gap-3 flex-1">
-            <div class="flex-1 min-w-[220px] max-w-md space-y-1.5">
-                <label for="audit-search" class="block text-xs font-semibold text-ulin-espresso">Cari riwayat</label>
-                <input id="audit-search" name="q" type="text" value="{{ $query }}"
-                       placeholder="Pencarian riwayat demo: UL-0151"
-                       class="w-full rounded-xl border border-ulin-espresso/35 bg-ulin-cream/50 px-4 py-2.5 text-sm text-ulin-espresso placeholder:text-ulin-muted/65 focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+    <div class="rounded-2xl bg-ulin-card border border-ulin-border p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('panel.audit-trail', array_filter(['q' => $query])) }}"
+                   class="px-3.5 py-2 rounded-full text-xs font-semibold transition-colors {{ $filter === '' ? 'bg-ulin-espresso text-ulin-cream' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:bg-ulin-sand' }}">
+                    Semua ({{ count($logs) }})
+                </a>
+                <a href="{{ route('panel.audit-trail', array_filter(['q' => $query, 'filter' => 'keputusan_bukti'])) }}"
+                   class="px-3.5 py-2 rounded-full text-xs font-semibold transition-colors {{ $filter === 'keputusan_bukti' ? 'bg-ulin-espresso text-ulin-cream' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:bg-ulin-sand' }}">
+                    Keputusan &amp; Bukti
+                </a>
+                @if ($query !== '')
+                    <a href="{{ route('panel.audit-trail') }}"
+                       class="px-3.5 py-2 rounded-full border border-ulin-border bg-ulin-cream text-xs font-medium text-ulin-muted hover:text-ulin-espresso">
+                        Hapus Filter ({{ strtoupper($query) }})
+                    </a>
+                @endif
             </div>
 
-            @if ($filter === 'keputusan_bukti' || $query !== '')
-                <a href="{{ route('panel.audit-trail') }}"
-                   class="px-5 py-2.5 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso text-xs font-semibold transition-colors">
-                    Hapus filter
-                </a>
-            @else
-                <a href="{{ route('panel.audit-trail', ['filter' => 'keputusan_bukti']) }}"
-                   class="px-5 py-2.5 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso text-xs font-semibold transition-colors">
-                    Filter keputusan &amp; bukti
-                </a>
-            @endif
-        </form>
-
-        <a href="{{ route('panel.pelacakan.detail', 'UL-0151') }}"
-           class="px-5 py-2.5 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso text-xs font-semibold transition-colors">
-            Detail UL-0151
-        </a>
-    </div>
-
-    {{-- Audit Table --}}
-    <div class="rounded-2xl bg-ulin-card border border-ulin-border p-6 space-y-4">
-        <div>
-            <h2 class="font-editorial text-2xl text-ulin-espresso">Riwayat perubahan · 15 Desember 2026</h2>
-            @if ($filter === 'keputusan_bukti')
-                <p class="text-xs text-ulin-muted mt-1">Menampilkan riwayat keputusan pimpinan dan bukti pemenuhan yang tercatat.</p>
-            @endif
+            <form method="GET" action="{{ route('panel.audit-trail') }}" class="flex items-center gap-2">
+                @if ($filter !== '')
+                    <input type="hidden" name="filter" value="{{ $filter }}">
+                @endif
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ $query }}"
+                    placeholder="Cari kode atau petugas..."
+                    class="rounded-full border border-ulin-border bg-ulin-cream px-4 py-2 text-xs text-ulin-espresso placeholder:text-ulin-muted/60 focus:outline-none focus:ring-2 focus:ring-ulin-amber"
+                >
+                <button type="submit" class="px-4 py-2 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold cursor-pointer">
+                    Cari
+                </button>
+            </form>
         </div>
 
         {{-- Mobile Cards (320px - 639px) --}}
         <div class="sm:hidden space-y-3">
             @forelse ($logs as $row)
-                <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-4 space-y-1.5">
+                <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-4 space-y-2">
                     <div class="flex items-center justify-between gap-2 text-xs">
-                        <a href="{{ route('panel.pelacakan.detail', $row['reference']) }}" class="font-bold text-ulin-amber hover:underline">
+                        <a href="{{ route('panel.pelacakan.detail', $row['reference']) }}" class="font-mono font-bold tabular-nums text-ulin-amber hover:underline">
                             {{ $row['reference'] }}
                         </a>
-                        <span class="text-ulin-muted">{{ $row['time'] }} WIB</span>
+                        <span class="text-ulin-muted tabular-nums">{{ $row['date'] }} · {{ $row['clock'] }}</span>
                     </div>
                     <p class="text-sm font-bold text-ulin-espresso">{{ $row['activity'] }}</p>
                     @if (! empty($row['to_label']))
@@ -63,50 +61,65 @@
                         </div>
                     @endif
                     <p class="text-xs text-ulin-espresso/85">Petugas: {{ $row['actor'] }}</p>
-                    <p class="text-xs text-ulin-muted">{{ $row['note'] }}</p>
+                    <p class="text-xs text-ulin-muted line-clamp-2">{{ $row['note'] }}</p>
+                    <button type="button"
+                            data-audit-detail='@json($row)'
+                            class="audit-detail-btn mt-1 inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-white px-3 py-1.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand dark:bg-slate-800 dark:text-slate-100 cursor-pointer">
+                        <i class="fa-solid fa-circle-info text-ulin-amber"></i> Lihat Selengkapnya
+                    </button>
                 </div>
             @empty
                 <p class="py-6 text-center text-xs text-ulin-muted">Tidak ada catatan audit yang sesuai dengan filter saat ini.</p>
             @endforelse
         </div>
 
-        {{-- Desktop Table --}}
-        <div class="hidden sm:block overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+        {{-- Desktop Scrollable Table (Date & Time separated + Lihat Selengkapnya) --}}
+        <div class="hidden sm:block w-full overflow-x-auto pb-2">
+            <table class="min-w-[920px] w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-ulin-sand/85 text-[11px] uppercase tracking-wider text-ulin-muted">
-                        <th class="py-3 px-4 rounded-l-xl font-semibold">WAKTU · WIB</th>
-                        <th class="py-3 px-4 font-semibold">REFERENSI</th>
-                        <th class="py-3 px-4 font-semibold">AKTIVITAS</th>
-                        <th class="py-3 px-4 font-semibold">PETUGAS</th>
-                        <th class="py-3 px-4 rounded-r-xl font-semibold">CATATAN</th>
+                        <th class="py-3 px-4 rounded-l-xl font-semibold whitespace-nowrap">TANGGAL</th>
+                        <th class="py-3 px-4 font-semibold whitespace-nowrap">JAM · WIB</th>
+                        <th class="py-3 px-4 font-semibold whitespace-nowrap">REFERENSI</th>
+                        <th class="py-3 px-4 font-semibold whitespace-nowrap">AKTIVITAS</th>
+                        <th class="py-3 px-4 font-semibold whitespace-nowrap">PETUGAS</th>
+                        <th class="py-3 px-4 font-semibold">CATATAN</th>
+                        <th class="py-3 px-4 rounded-r-xl font-semibold text-right whitespace-nowrap">AKSI</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-ulin-border text-sm text-ulin-espresso">
                     @forelse ($logs as $row)
                         <tr class="hover:bg-ulin-sand/35 transition-colors">
-                            <td class="py-3.5 px-4 whitespace-nowrap">{{ $row['time'] }}</td>
-                            <td class="py-3.5 px-4 font-medium whitespace-nowrap">
-                                <a href="{{ route('panel.pelacakan.detail', $row['reference']) }}" class="hover:text-ulin-amber hover:underline">
+                            <td class="py-3.5 px-4 whitespace-nowrap tabular-nums text-xs font-medium">{{ $row['date'] }}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap tabular-nums text-xs font-semibold text-ulin-muted">{{ $row['clock'] }}</td>
+                            <td class="py-3.5 px-4 font-mono font-bold tabular-nums whitespace-nowrap">
+                                <a href="{{ route('panel.pelacakan.detail', $row['reference']) }}" class="text-ulin-amber hover:underline">
                                     {{ $row['reference'] }}
                                 </a>
                             </td>
-                            <td class="py-3.5 px-4 font-bold">
+                            <td class="py-3.5 px-4 font-bold whitespace-nowrap">
                                 <span>{{ $row['activity'] }}</span>
                                 @if (! empty($row['to_label']))
-                                    <div class="mt-1 text-[11px] font-semibold flex flex-wrap items-center gap-1.5">
+                                    <div class="mt-1 text-[11px] font-semibold flex items-center gap-1.5">
                                         <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">{{ $row['from_label'] }}</span>
                                         <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
                                         <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ $row['to_label'] }}</span>
                                     </div>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4">{{ $row['actor'] }}</td>
-                            <td class="py-3.5 px-4 text-ulin-muted">{{ $row['note'] }}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap">{{ $row['actor'] }}</td>
+                            <td class="py-3.5 px-4 text-xs text-ulin-muted max-w-xs truncate">{{ $row['note'] }}</td>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <button type="button"
+                                        data-audit-detail='@json($row)'
+                                        class="audit-detail-btn inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-circle-info text-ulin-amber"></i> Lihat Selengkapnya
+                                </button>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-8 text-center text-xs text-ulin-muted">
+                            <td colspan="7" class="py-8 text-center text-xs text-ulin-muted">
                                 Tidak ada catatan audit yang sesuai dengan filter saat ini.
                             </td>
                         </tr>
@@ -115,4 +128,98 @@
             </table>
         </div>
     </div>
+
+    {{-- Audit Detail Modal --}}
+    <div id="audit-detail-modal" class="hidden fixed inset-0 z-[9990] flex items-center justify-center bg-slate-900/60 p-4">
+        <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900 space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Detail Catatan Audit</p>
+                    <h2 id="audit-modal-activity" class="mt-0.5 text-base font-bold text-slate-900 dark:text-slate-100">-</h2>
+                </div>
+                <button type="button" id="audit-modal-close" class="h-8 w-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase text-slate-500">Tanggal &amp; Jam</p>
+                    <p id="audit-modal-time" class="mt-0.5 font-semibold tabular-nums text-slate-900 dark:text-slate-100">-</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase text-slate-500">Sumber / Asal</p>
+                    <p id="audit-modal-source" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase text-slate-500">Petugas / Pelaku</p>
+                    <p id="audit-modal-actor" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase text-slate-500">Konteks Insiden</p>
+                    <p id="audit-modal-incident" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                </div>
+            </div>
+
+            <div id="audit-modal-transition-wrap" class="hidden rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700">
+                <p class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Perubahan Status</p>
+                <div class="flex flex-wrap items-center gap-2 font-semibold">
+                    <span id="audit-modal-from" class="rounded-md bg-orange-100 px-2.5 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"></span>
+                    <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                    <span id="audit-modal-to" class="rounded-md bg-emerald-100 px-2.5 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"></span>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 p-3.5 text-xs dark:border-slate-700">
+                <p class="text-[10px] font-bold uppercase text-slate-500">Keterangan &amp; Catatan Lengkap</p>
+                <p id="audit-modal-title" class="mt-1 font-semibold text-slate-900 dark:text-slate-100"></p>
+                <p id="audit-modal-note" class="mt-1 leading-relaxed text-slate-700 dark:text-slate-300"></p>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <a id="audit-modal-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ulin-amber hover:underline">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Detail Permohonan
+                </a>
+                <button type="button" id="audit-modal-done" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const modal = document.getElementById('audit-detail-modal');
+        const closeModal = () => modal?.classList.add('hidden');
+        document.getElementById('audit-modal-close')?.addEventListener('click', closeModal);
+        document.getElementById('audit-modal-done')?.addEventListener('click', closeModal);
+        modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        document.querySelectorAll('.audit-detail-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const row = JSON.parse(btn.getAttribute('data-audit-detail') || '{}');
+                document.getElementById('audit-modal-activity').textContent = row.activity || '-';
+                document.getElementById('audit-modal-time').textContent = `${row.date || '-'} · ${row.clock || '-'}`;
+                document.getElementById('audit-modal-source').textContent = row.source || '-';
+                document.getElementById('audit-modal-actor').textContent = `${row.actor || '-'} (${row.actor_role || '-'})`;
+                document.getElementById('audit-modal-incident').textContent = row.incident_title || '-';
+                document.getElementById('audit-modal-title').textContent = `${row.reference || ''} — ${row.ticket_title || ''}`;
+                document.getElementById('audit-modal-note').textContent = row.note || '-';
+                document.getElementById('audit-modal-link').href = '/panel/pelacakan/' + encodeURIComponent(row.reference || '');
+
+                const transWrap = document.getElementById('audit-modal-transition-wrap');
+                if (row.to_label) {
+                    transWrap.classList.remove('hidden');
+                    document.getElementById('audit-modal-from').textContent = row.from_label || 'Baru';
+                    document.getElementById('audit-modal-to').textContent = row.to_label;
+                } else {
+                    transWrap.classList.add('hidden');
+                }
+                modal?.classList.remove('hidden');
+            });
+        });
+    });
+    </script>
+    @endpush
 @endsection
