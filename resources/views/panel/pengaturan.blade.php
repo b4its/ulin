@@ -46,7 +46,13 @@
 
                 {{-- Font Scale (Kecil, Normal, Besar, Ekstra Besar) --}}
                 <div class="space-y-2">
-                    <span class="block text-xs font-semibold text-ulin-espresso">Ukuran Teks (Skala Font)</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="block text-xs font-semibold text-ulin-espresso">Ukuran Teks (Skala Font)</span>
+                        <span class="text-[11px] text-ulin-muted flex items-center gap-3">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span> Tersimpan</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-500 dark:bg-orange-400"></span> Dipilih (Belum disimpan)</span>
+                        </span>
+                    </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         @foreach ([
                             '90' => ['label' => 'Kecil', 'sub' => '90%'],
@@ -54,8 +60,18 @@
                             '110' => ['label' => 'Besar', 'sub' => '110%'],
                             '120' => ['label' => 'Ekstra Besar', 'sub' => '120%'],
                         ] as $val => $meta)
-                            <label class="flex flex-col items-center justify-center rounded-xl border p-3 cursor-pointer transition-colors {{ $design['font_scale'] === (string) $val ? 'border-ulin-amber bg-ulin-sand/70' : 'border-ulin-border bg-ulin-cream/50 hover:border-ulin-amber/60' }}">
-                                <input type="radio" name="font_scale" value="{{ $val }}" @checked($design['font_scale'] === (string) $val) class="sr-only">
+                            @php
+                                $isSaved = $design['font_scale'] === (string) $val;
+                            @endphp
+                            <label data-option-group="font_scale"
+                                   data-saved="{{ $isSaved ? 'true' : 'false' }}"
+                                   class="relative flex flex-col items-center justify-center rounded-xl p-3 cursor-pointer transition-all {{ $isSaved ? 'border-2 border-emerald-600 dark:border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 font-bold' : 'border border-ulin-border bg-ulin-cream/50 hover:border-orange-400 dark:hover:border-orange-400' }}">
+                                <input type="radio" name="font_scale" value="{{ $val }}" @checked($isSaved) class="sr-only">
+                                @if ($isSaved)
+                                    <span class="absolute top-1.5 right-1.5 text-[10px] text-emerald-700 dark:text-emerald-300" title="Tersimpan">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                    </span>
+                                @endif
                                 <span class="text-xs font-bold text-ulin-espresso">{{ $meta['label'] }}</span>
                                 <span class="text-[11px] text-ulin-muted">{{ $meta['sub'] }}</span>
                             </label>
@@ -73,10 +89,20 @@
                             '#15803D' => 'Forest Green',
                             '#334155' => 'Deep Slate',
                         ] as $hex => $label)
-                            <label class="flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors {{ $design['accent_color'] === $hex ? 'border-ulin-amber bg-ulin-sand/70' : 'border-ulin-border bg-ulin-cream/50 hover:border-ulin-amber/60' }}">
-                                <input type="radio" name="accent_color" value="{{ $hex }}" @checked($design['accent_color'] === $hex) class="sr-only">
+                            @php
+                                $isSavedAccent = $design['accent_color'] === $hex;
+                            @endphp
+                            <label data-option-group="accent_color"
+                                   data-saved="{{ $isSavedAccent ? 'true' : 'false' }}"
+                                   class="relative flex items-center gap-2.5 rounded-xl p-3 cursor-pointer transition-all {{ $isSavedAccent ? 'border-2 border-emerald-600 dark:border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 font-bold' : 'border border-ulin-border bg-ulin-cream/50 hover:border-orange-400 dark:hover:border-orange-400' }}">
+                                <input type="radio" name="accent_color" value="{{ $hex }}" @checked($isSavedAccent) class="sr-only">
                                 <span class="w-5 h-5 rounded-full shrink-0 border border-white/40" style="background-color: {{ $hex }}"></span>
                                 <span class="text-xs font-semibold text-ulin-espresso truncate">{{ $label }}</span>
+                                @if ($isSavedAccent)
+                                    <span class="ml-auto text-[10px] text-emerald-700 dark:text-emerald-300 shrink-0" title="Tersimpan">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                    </span>
+                                @endif
                             </label>
                         @endforeach
                     </div>
@@ -232,11 +258,37 @@
             }
         };
 
+        const syncOptionBorders = (groupName) => {
+            document.querySelectorAll(`[data-option-group="${groupName}"]`).forEach((label) => {
+                const input = label.querySelector('input[type="radio"]');
+                const isSaved = label.getAttribute('data-saved') === 'true';
+                const isChecked = Boolean(input?.checked);
+
+                label.classList.remove(
+                    'border', 'border-2', 'border-ulin-border',
+                    'border-emerald-600', 'dark:border-emerald-400', 'bg-emerald-50/70', 'dark:bg-emerald-950/30',
+                    'border-orange-500', 'dark:border-orange-400', 'bg-orange-50/70', 'dark:bg-orange-950/30',
+                    'bg-ulin-cream/50'
+                );
+
+                if (isChecked && isSaved) {
+                    label.classList.add('border-2', 'border-emerald-600', 'dark:border-emerald-400', 'bg-emerald-50/70', 'dark:bg-emerald-950/30');
+                } else if (isChecked && !isSaved) {
+                    label.classList.add('border-2', 'border-orange-500', 'dark:border-orange-400', 'bg-orange-50/70', 'dark:bg-orange-950/30');
+                } else {
+                    label.classList.add('border', 'border-ulin-border', 'bg-ulin-cream/50');
+                }
+            });
+        };
+
         [fontSelect, radiusSelect, densitySelect, themeSelect, pagePreviewToggle].forEach((el) => {
             el?.addEventListener('change', applyLivePreview);
         });
         document.querySelectorAll('input[name="font_scale"], input[name="accent_color"]').forEach((el) => {
-            el.addEventListener('change', applyLivePreview);
+            el.addEventListener('change', () => {
+                syncOptionBorders(el.name);
+                applyLivePreview();
+            });
         });
     });
 </script>
