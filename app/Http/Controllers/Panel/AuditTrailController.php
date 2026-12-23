@@ -31,7 +31,9 @@ class AuditTrailController extends Controller
                 return [
                     'time' => $log->created_at?->timezone('Asia/Jakarta')->format('d/m H.i') ?? '-',
                     'reference' => $log->ticket?->ticket_code ?? '-',
-                    'activity' => $log->action.' ('.($log->from_status ?? 'NEW').' -> '.$log->to_status.')',
+                    'activity' => UlinPrdService::humanAction($log->action),
+                    'from_label' => $log->from_status ? UlinPrdService::statusLabel($log->from_status) : 'Baru',
+                    'to_label' => UlinPrdService::statusLabel($log->to_status),
                     'actor' => $log->actor?->name ?? 'Sistem',
                     'note' => $log->note ?? '-',
                     'category' => $cat,

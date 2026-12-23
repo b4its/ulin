@@ -29,6 +29,15 @@ class UlinPrdService
         'VERIFICATION' => 'Menunggu Konfirmasi',
         'CLOSED' => 'Selesai',
         'REJECTED' => 'Ditolak',
+        'DRAFT' => 'Draf',
+        'SUBMITTED' => 'Baru Diajukan',
+        'TRIAGE' => 'Pemeriksaan Posko',
+        'PENDING_APPROVAL_L1' => 'Menunggu Kepala Unit',
+        'PENDING_APPROVAL_L2' => 'Menunggu Pimpinan',
+        'NEEDS_REVISION' => 'Perlu Revisi',
+        'APPROVED' => 'Disetujui Unit',
+        'RESOLVED' => 'Menunggu Konfirmasi',
+        'REOPENED' => 'Dikembalikan ke Petugas',
     ];
 
     public const ACTION_LABELS = [
