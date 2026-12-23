@@ -3,6 +3,9 @@
 @section('title', 'ULin · Unit Layanan Insiden dan Notifikasi')
 
 @section('content')
+@php
+    $isAuthenticated = (bool) session('ulin_authenticated', false);
+@endphp
 <div class="relative bg-ulin-cream">
     {{-- Sticky / Following Top Navigation --}}
     <header class="sticky top-0 z-50 backdrop-blur-md bg-ulin-cream/90 border-b border-ulin-border/75 transition-colors">
@@ -25,10 +28,17 @@
 
             <div class="flex items-center gap-3">
                 <x-theme-toggle />
-                <a href="{{ route('panel.login') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
-                    <span>Get Started</span>
-                    <i class="fa-solid fa-arrow-right text-xs"></i>
-                </a>
+                @if ($isAuthenticated)
+                    <a href="{{ route('panel.dashboard') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
+                        <span>Panel</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </a>
+                @else
+                    <a href="{{ route('panel.login') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
+                        <span>Get Started</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </a>
+                @endif
             </div>
         </div>
     </header>
@@ -58,8 +68,8 @@
                     </p>
 
                     <div class="flex flex-wrap items-center gap-5 pt-2">
-                        <a href="{{ route('panel.login') }}" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md">
-                            <span>Jelajahi Platform</span>
+                        <a href="{{ $isAuthenticated ? route('panel.dashboard') : route('panel.login') }}" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md">
+                            <span>{{ $isAuthenticated ? 'Buka Panel' : 'Jelajahi Platform' }}</span>
                             <i class="fa-solid fa-arrow-right text-xs"></i>
                         </a>
 
@@ -350,8 +360,8 @@
                 <p class="text-sm text-[#F6EFE6]/80">Jelajahi seluruh alur pengajuan, persetujuan, peta respons, dan audit trail Ulin sekarang.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3 shrink-0">
-                <a href="{{ route('panel.login') }}" class="px-6 py-3 rounded-full bg-[#FAF6F0] text-[#2E1E16] text-sm font-semibold hover:bg-[#EAE0D2] transition-colors">
-                    Masuk ke Panel →
+                <a href="{{ $isAuthenticated ? route('panel.dashboard') : route('panel.login') }}" class="px-6 py-3 rounded-full bg-[#FAF6F0] text-[#2E1E16] text-sm font-semibold hover:bg-[#EAE0D2] transition-colors">
+                    {{ $isAuthenticated ? 'Buka Panel →' : 'Masuk ke Panel →' }}
                 </a>
                 <a href="{{ route('panel.peta') }}" class="px-6 py-3 rounded-full border border-white/30 text-[#FAF6F0] text-sm font-semibold hover:bg-white/10 transition-colors">
                     Lihat Peta Respons

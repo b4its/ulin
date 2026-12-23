@@ -9,8 +9,12 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLogin(): View
+    public function showLogin(): RedirectResponse|View
     {
+        if (session('ulin_authenticated')) {
+            return redirect()->route('panel.dashboard');
+        }
+
         return view('panel.auth.login', [
             'accounts' => UlinAuthService::accounts(),
         ]);
