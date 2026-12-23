@@ -82,6 +82,8 @@ test('panel dashboard renders command center kpis, incident filter, csv export, 
         ->assertSee('assets/logo/symbol/logo_dark.png')
         ->assertSee('desktop-sidebar-toggle')
         ->assertSee('ulin-toast-container')
+        ->assertSee('ulin-page-skeleton')
+        ->assertSee('drawer-skeleton')
         ->assertSee('data-theme-toggle', false);
 
     $this->get('/panel/dashboard/export')
@@ -156,6 +158,7 @@ test('pelacakan and detail permohonan render search results and progress', funct
     $this->get('/panel/pelacakan/ULIN-2026-0001')
         ->assertStatus(200)
         ->assertSee('Linimasa Riwayat')
+        ->assertSee('timeline-empty-stage')
         ->assertSee('Bukti Penyelesaian');
 });
 
