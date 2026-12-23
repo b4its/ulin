@@ -45,7 +45,7 @@ class DashboardController extends Controller
 
         $resolvedWithTimes = $tickets->filter(fn (Ticket $t): bool => $t->resolved_at !== null && $t->created_at !== null);
         $avgResolutionHours = $resolvedWithTimes->isNotEmpty()
-            ? round($resolvedWithTimes->avg(fn (Ticket $t): float => $t->created_at->diffInMinutes($t->resolved_at) / 60), 1)
+            ? round($resolvedWithTimes->avg(fn (Ticket $t): float => max(0, $t->created_at->diffInMinutes($t->resolved_at, false)) / 60), 1)
             : 0.0;
 
         $statusBreakdown = $tickets->groupBy('status')->map->count()->all();

@@ -70,9 +70,12 @@
                 <div id="drawer-action-buttons" class="flex flex-wrap gap-2"></div>
             </div>
 
-            <div class="pt-1">
-                <a id="drawer-full-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Halaman Pemantauan Lengkap
+            <div class="pt-2 flex flex-wrap items-center gap-3 border-t border-ulin-border">
+                <a id="drawer-full-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ulin-amber hover:underline">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Halaman Pemantauan
+                </a>
+                <a id="drawer-context-link" href="#" class="hidden inline-flex items-center gap-1.5 text-xs font-semibold text-ulin-espresso hover:text-ulin-amber hover:underline">
+                    <i class="fa-solid fa-arrow-right"></i> <span id="drawer-context-label">Buka Halaman Terkait</span>
                 </a>
             </div>
         </div>
@@ -249,6 +252,21 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('drawer-pic').textContent = `${ticket.requester_name || '-'} / ${ticket.executor_name || ('Persetujuan Tahap ' + ticket.approval_step)}`;
         document.getElementById('drawer-description').textContent = ticket.description;
         document.getElementById('drawer-full-link').href = '/panel/pelacakan/' + encodeURIComponent(ticket.ticket_code);
+        const ctxLink = document.getElementById('drawer-context-link');
+        const ctxLabel = document.getElementById('drawer-context-label');
+        if (ctxLink && ctxLabel) {
+            if (['OPEN', 'IN_APPROVAL'].includes(ticket.status) && ['dispatcher', 'approver_l1', 'approver_l2', 'super_admin'].includes(userRole)) {
+                ctxLink.href = '/panel/persetujuan?kode=' + encodeURIComponent(ticket.ticket_code);
+                ctxLabel.textContent = 'Buka di Halaman Persetujuan';
+                ctxLink.classList.remove('hidden');
+            } else if (['QUEUED', 'IN_PROGRESS', 'VERIFICATION'].includes(ticket.status) && ['executor', 'approver_l2', 'super_admin'].includes(userRole)) {
+                ctxLink.href = '/panel/tindak-lanjut?kode=' + encodeURIComponent(ticket.ticket_code);
+                ctxLabel.textContent = 'Buka di Halaman Tindak Lanjut';
+                ctxLink.classList.remove('hidden');
+            } else {
+                ctxLink.classList.add('hidden');
+            }
+        }
 
         const revBanner = document.getElementById('drawer-revision-banner');
         revBanner.classList.toggle('hidden', !ticket.needs_revision);

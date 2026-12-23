@@ -84,32 +84,32 @@
                 <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso ">
                     <i class="fa-solid fa-bolt text-amber-500"></i> Antrean Prioritas Teratas
                 </h2>
-                <a href="{{ route('panel.pelacakan') }}" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Semua</a>
+                <a href="{{ route('panel.pelacakan') }}" class="text-xs font-semibold text-ulin-amber hover:underline">Lihat Semua</a>
             </div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-ulin-border text-left text-xs ">
-                    <thead class="bg-ulin-cream/80 text-[10px] font-bold uppercase tracking-wider text-ulin-muted ">
+            <div class="w-full overflow-x-auto pb-2">
+                <table class="min-w-[760px] w-full divide-y divide-ulin-border text-left text-xs">
+                    <thead class="bg-ulin-cream/80 text-[10px] font-bold uppercase tracking-wider text-ulin-muted">
                         <tr>
-                            <th class="px-3 py-2">Kode</th>
-                            <th class="px-3 py-2">Permohonan</th>
-                            <th class="px-3 py-2">Urgensi</th>
-                            <th class="px-3 py-2">Unit</th>
-                            <th class="px-3 py-2">Status</th>
+                            <th class="px-3 py-2.5 whitespace-nowrap">Kode</th>
+                            <th class="px-3 py-2.5 whitespace-nowrap">Permohonan</th>
+                            <th class="px-3 py-2.5 whitespace-nowrap">Urgensi</th>
+                            <th class="px-3 py-2.5 whitespace-nowrap">Unit</th>
+                            <th class="px-3 py-2.5 whitespace-nowrap">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-ulin-border/70 ">
+                    <tbody class="divide-y divide-ulin-border/70">
                         @foreach ($priorityQueue as $pq)
-                            <tr onclick="window.openUlinDrawer('{{ $pq->ticket_code }}')" class="cursor-pointer hover:bg-ulin-cream/80 ">
-                                <td class="px-3 py-2.5 font-mono font-bold tabular-nums text-ulin-espresso ">{{ $pq->ticket_code }}</td>
-                                <td class="px-3 py-2.5 font-medium text-ulin-espresso ">{{ $pq->title }}</td>
-                                <td class="px-3 py-2.5">
-                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($pq->urgency_level) }}">
+                            <tr onclick="window.openUlinDrawer('{{ $pq->ticket_code }}')" class="cursor-pointer transition-colors hover:bg-ulin-sand/50">
+                                <td class="px-3 py-3 font-mono font-bold tabular-nums text-ulin-espresso whitespace-nowrap">{{ $pq->ticket_code }}</td>
+                                <td class="px-3 py-3 font-medium text-ulin-espresso min-w-[220px]">{{ $pq->title }}</td>
+                                <td class="px-3 py-3 whitespace-nowrap">
+                                    <span class="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold whitespace-nowrap {{ \App\Support\UlinPrdService::urgencyBadgeClass($pq->urgency_level) }}">
                                         {{ \App\Support\UlinPrdService::humanUrgency($pq->urgency_level) }}
                                     </span>
                                 </td>
-                                <td class="px-3 py-2.5 text-ulin-muted">{{ $pq->assignedUnit?->name ?? '-' }}</td>
-                                <td class="px-3 py-2.5">
-                                    <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($pq->status, (bool) $pq->needs_revision) }}">
+                                <td class="px-3 py-3 text-ulin-muted whitespace-nowrap">{{ $pq->assignedUnit?->name ?? '-' }}</td>
+                                <td class="px-3 py-3 whitespace-nowrap">
+                                    <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap {{ \App\Support\UlinPrdService::statusBadgeClass($pq->status, (bool) $pq->needs_revision) }}">
                                         {{ \App\Support\UlinPrdService::humanStatus($pq->status, (int) $pq->approval_step, (bool) $pq->needs_revision) }}
                                     </span>
                                 </td>
