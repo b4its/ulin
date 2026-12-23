@@ -51,7 +51,7 @@
         <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"></div>
 
         {{-- Dark Espresso Sidebar (always uses light/white Ulin symbol for crisp contrast) --}}
-        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-50 w-72 lg:static lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200 overflow-y-auto">
+        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-50 w-72 lg:static lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200 overflow-y-auto lg:overflow-visible">
             <div>
                 <div class="flex items-center justify-between lg:justify-start gap-2 mb-7 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
@@ -81,14 +81,58 @@
                 </nav>
             </div>
 
-            <div class="pt-6 mt-6 border-t border-white/10">
-                <form method="POST" action="{{ route('panel.logout') }}">
-                    @csrf
-                    <button type="submit" title="Keluar" class="sidebar-nav-link w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-[#F6EFE6]/80 hover:bg-white/10 hover:text-[#F6EFE6] transition-colors cursor-pointer">
-                        <i class="fa-solid fa-right-from-bracket w-4 text-center shrink-0"></i>
-                        <span class="sidebar-label">Keluar</span>
+            <div class="pt-5 mt-6 border-t border-white/10 space-y-2">
+                {{-- Active Account Profile with Right-Side Dropdown --}}
+                <div class="relative" id="sidebar-profile-wrapper">
+                    <button type="button"
+                            id="sidebar-profile-toggle"
+                            aria-expanded="false"
+                            aria-controls="sidebar-profile-dropdown"
+                            class="sidebar-nav-link w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-left transition-colors cursor-pointer">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-8 h-8 rounded-full bg-[#9E5A28] text-[#FAF6F0] text-xs font-bold flex items-center justify-center shrink-0">
+                                {{ $activeUser['initials'] }}
+                            </span>
+                            <div class="sidebar-label min-w-0">
+                                <p class="text-xs font-semibold text-[#FAF6F0] truncate">{{ $activeUser['name'] }}</p>
+                                <p class="text-[11px] text-[#D4AD7A] truncate">{{ $activeUser['role'] }}</p>
+                            </div>
+                        </div>
+                        <i class="sidebar-label fa-solid fa-chevron-right text-[10px] text-[#F6EFE6]/60 shrink-0"></i>
                     </button>
-                </form>
+
+                    {{-- Dropdown (Right-side on Desktop, Upward on Mobile) --}}
+                    <div id="sidebar-profile-dropdown"
+                         class="hidden absolute bottom-full left-0 mb-2 w-full lg:bottom-0 lg:left-full lg:mb-0 lg:ml-3 lg:w-52 rounded-2xl border border-ulin-border bg-ulin-card text-ulin-espresso shadow-2xl overflow-hidden z-[9993]">
+                        <div class="px-4 py-2.5 border-b border-ulin-border bg-ulin-sand/50">
+                            <p class="text-xs font-bold truncate">{{ $activeUser['name'] }}</p>
+                            <p class="text-[11px] text-ulin-muted truncate">{{ $activeUser['role'] }}</p>
+                        </div>
+                        <div class="p-1.5 space-y-1">
+                            <a href="{{ route('panel.profil') }}"
+                               class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand transition-colors">
+                                <i class="fa-solid fa-user-pen text-ulin-amber w-4 text-center"></i>
+                                <span>Edit Profil</span>
+                            </a>
+                            <form method="POST" action="{{ route('panel.logout') }}">
+                                @csrf
+                                <button type="submit"
+                                        class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
+                                    <span>Logout</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Back to Public Home ("Kembali") --}}
+                <a href="{{ route('home') }}"
+                   title="Kembali"
+                   class="sidebar-nav-link w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-[#F6EFE6]/80 hover:bg-white/10 hover:text-[#F6EFE6] transition-colors">
+                    <i class="fa-solid fa-arrow-left w-4 text-center shrink-0"></i>
+                    <span class="sidebar-label">Kembali</span>
+                </a>
             </div>
         </aside>
 
@@ -215,6 +259,21 @@
             document.addEventListener('click', (e) => {
                 if (notifPopover && !notifPopover.classList.contains('hidden') && !notifPopover.contains(e.target)) {
                     notifPopover.classList.add('hidden');
+                }
+            });
+
+            const profileBtn = document.getElementById('sidebar-profile-toggle');
+            const profileDrop = document.getElementById('sidebar-profile-dropdown');
+            const profileWrap = document.getElementById('sidebar-profile-wrapper');
+            profileBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = profileDrop?.classList.toggle('hidden');
+                profileBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+            });
+            document.addEventListener('click', (e) => {
+                if (profileDrop && !profileDrop.classList.contains('hidden') && profileWrap && !profileWrap.contains(e.target)) {
+                    profileDrop.classList.add('hidden');
+                    profileBtn?.setAttribute('aria-expanded', 'false');
                 }
             });
         })();
