@@ -379,11 +379,33 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         ->get('/panel/notifikasi')
         ->assertRedirect('/panel/dashboard');
 
-    // Pimpinan adds a new user
+    // Pimpinan adds a new user (and does NOT see themselves in Manajemen User list)
     $this->withSession(['ulin_role' => 'pimpinan'])
         ->get('/panel/users')
         ->assertStatus(200)
-        ->assertSee('Daftar User Sistem');
+        ->assertSee('Daftar User Sistem')
+        ->assertDontSee('ratna@ulin.b4its.cloud');
+
+    // Sidebar profile dropdown shows Edit Profil, Logout, and Kembali
+    $this->withSession(['ulin_role' => 'pimpinan'])
+        ->get('/panel/dashboard')
+        ->assertSee('Edit Profil')
+        ->assertSee('Logout')
+        ->assertSee('Kembali');
+
+    // Any logged-in user can edit their own profile
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->get('/panel/profil')
+        ->assertStatus(200)
+        ->assertSee('Edit Profil');
+
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->post('/panel/profil', [
+            'name' => 'Dina Pratiwi Updated',
+            'email' => 'dina@ulin.b4its.cloud',
+            'unit' => 'Unit Sarana Kampus',
+        ])
+        ->assertRedirect('/panel/profil');
 
     $this->withSession(['ulin_role' => 'pimpinan'])
         ->post('/panel/users', [
