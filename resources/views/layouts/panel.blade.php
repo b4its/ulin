@@ -38,9 +38,7 @@
                         aria-label="Notifikasi peran"
                         class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-[#3E2A20] text-[#F6EFE6] cursor-pointer">
                     <i class="fa-solid fa-bell text-sm"></i>
-                    @if (count($roleNotifications) > 0)
-                        <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center">{{ count($roleNotifications) }}</span>
-                    @endif
+                    <span data-notif-badge class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center {{ count($roleNotifications) > 0 ? '' : 'hidden' }}">{{ count($roleNotifications) }}</span>
                 </button>
                 <x-theme-toggle class="!bg-[#3E2A20] !text-[#F6EFE6] !border-white/15" />
                 <button type="button" id="mobile-sidebar-toggle" class="p-2 rounded-lg border border-white/15 text-[#F6EFE6] hover:bg-white/10 cursor-pointer" aria-label="Buka atau tutup menu navigasi">
@@ -129,9 +127,7 @@
                                         title="Notifikasi {{ $activeUser['role'] }}"
                                         class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#D4AD7A]/35 bg-[#1E140E]/55 text-[#FAF6F0] hover:border-[#D4AD7A] transition-colors cursor-pointer">
                                     <i class="fa-solid fa-bell text-sm"></i>
-                                    @if (count($roleNotifications) > 0)
-                                        <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center">{{ count($roleNotifications) }}</span>
-                                    @endif
+                                    <span data-notif-badge class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center {{ count($roleNotifications) > 0 ? '' : 'hidden' }}">{{ count($roleNotifications) }}</span>
                                 </button>
                             </div>
 
@@ -163,7 +159,7 @@
             </div>
             <button type="button" id="ulin-notif-close" class="w-7 h-7 rounded-full hover:bg-white/10 text-xs flex items-center justify-center cursor-pointer" aria-label="Tutup notifikasi"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="max-h-72 overflow-y-auto divide-y divide-ulin-border">
+        <div id="ulin-notif-list" data-poll-url="{{ route('panel.api.notifications') }}" class="max-h-72 overflow-y-auto divide-y divide-ulin-border">
             @forelse ($roleNotifications as $notif)
                 <div class="px-4 py-3 space-y-1">
                     <div class="flex items-center justify-between gap-2">

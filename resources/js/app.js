@@ -226,8 +226,52 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    if (document.querySelector('[data-notif-time]')) {
+    if (document.querySelector('[data-notif-time]') || document.getElementById('ulin-notif-list')) {
         refreshNotifTimes();
         setInterval(refreshNotifTimes, 5000);
+    }
+
+    // 7. Real-time DB polling for role notifications (every 5 seconds)
+    const notifList = document.getElementById('ulin-notif-list');
+    const pollUrl = notifList?.getAttribute('data-poll-url');
+    if (notifList && pollUrl) {
+        const escapeHtml = (str) => {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        };
+
+        const pollNotifications = async () => {
+            try {
+                const res = await fetch(pollUrl, { headers: { Accept: 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                const items = (data.notifications || []).slice(0, 5);
+
+                document.querySelectorAll('[data-notif-badge]').forEach((badge) => {
+                    badge.textContent = String(items.length);
+                    badge.classList.toggle('hidden', items.length === 0);
+                });
+
+                if (items.length === 0) {
+                    notifList.innerHTML = `<div class="px-4 py-6 text-center text-xs text-ulin-muted">Belum ada notifikasi baru.</div>`;
+                    return;
+                }
+
+                notifList.innerHTML = items.map((n) => `
+                    <div class="px-4 py-3 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-semibold text-ulin-espresso">${escapeHtml(n.title)}</p>
+                            <span data-notif-time="${n.timestamp}" class="text-[10px] text-ulin-muted whitespace-nowrap">${formatRelativeId(n.timestamp)}</span>
+                        </div>
+                        <p class="text-[11px] text-ulin-muted leading-snug">${escapeHtml(n.detail)}</p>
+                    </div>
+                `).join('');
+            } catch {
+                // Ignore transient network errors during background polling
+            }
+        };
+
+        setInterval(pollNotifications, 5000);
     }
 });

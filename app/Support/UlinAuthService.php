@@ -2,12 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\RolePermission;
+use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 class UlinAuthService
 {
-    private const SESSION_USERS_KEY = 'ulin_users_store';
-
     /**
      * Role definitions (role-only metadata without personal names).
      *
@@ -53,177 +53,202 @@ class UlinAuthService
     {
         return [
             'pemohon' => [
-                'id' => 'usr-pemohon',
                 'name' => 'Dina Pratiwi',
-                'role' => 'Pemohon',
                 'role_key' => 'pemohon',
                 'unit' => 'Unit Sarana & Prasarana / Mahasiswa',
                 'email' => 'dina@ulin.b4its.cloud',
                 'password_plain' => 'UlinPemohon2026!',
                 'initials' => 'Pm',
-                'scope' => 'Mengajukan permohonan layanan darurat & memantau status.',
             ],
             'verifikator' => [
-                'id' => 'usr-verifikator',
                 'name' => 'Rina Mahendra',
-                'role' => 'Verifikator',
                 'role_key' => 'verifikator',
                 'unit' => 'Tim Verifikasi & Routing Insiden',
                 'email' => 'rina@ulin.b4its.cloud',
                 'password_plain' => 'UlinVerifikator2026!',
                 'initials' => 'Vr',
-                'scope' => 'Memeriksa kelengkapan berkas, menentukan urgensi, dan meneruskan ke unit.',
             ],
             'kepala_unit' => [
-                'id' => 'usr-kepala',
                 'name' => 'Bapak Satria',
-                'role' => 'Kepala Unit',
                 'role_key' => 'kepala_unit',
                 'unit' => 'Kepala Unit Operasional',
                 'email' => 'satria@ulin.b4its.cloud',
                 'password_plain' => 'UlinKepala2026!',
                 'initials' => 'Ku',
-                'scope' => 'Persetujuan tingkat 1 terkait kesiapan ruang, stok, dan personel.',
             ],
             'pimpinan' => [
-                'id' => 'usr-pimpinan',
                 'name' => 'Ibu Ratna',
-                'role' => 'Pimpinan',
                 'role_key' => 'pimpinan',
                 'unit' => 'Pimpinan Institusi',
                 'email' => 'ratna@ulin.b4its.cloud',
                 'password_plain' => 'UlinPimpinan2026!',
                 'initials' => 'Pp',
-                'scope' => 'Keputusan akhir, manajemen user, hak akses, dan siaran notifikasi.',
             ],
             'petugas' => [
-                'id' => 'usr-petugas',
                 'name' => 'Arif Wibowo',
-                'role' => 'Petugas lapangan',
                 'role_key' => 'petugas',
                 'unit' => 'Tim Tanggap Lapangan',
                 'email' => 'arif@ulin.b4its.cloud',
                 'password_plain' => 'UlinPetugas2026!',
                 'initials' => 'Pt',
-                'scope' => 'Melaksanakan permohonan yang disetujui & mengunggah bukti penyelesaian.',
             ],
         ];
     }
 
-    /**
-     * All active users in the system (manageable by Pimpinan).
-     *
-     * @return array<string, array<string, string>>
-     */
-    public static function accounts(): array
+    public static function ensureSeeded(): void
     {
-        if (! session()->has(self::SESSION_USERS_KEY)) {
-            session([self::SESSION_USERS_KEY => self::defaultAccounts()]);
+        if (User::query()->count() === 0) {
+            foreach (self::defaultAccounts() as $acc) {
+                User::query()->create([
+                    'name' => $acc['name'],
+                    'email' => $acc['email'],
+                    'password' => $acc['password_plain'],
+                    'role_key' => $acc['role_key'],
+                    'unit' => $acc['unit'],
+                    'initials' => $acc['initials'],
+                ]);
+            }
         }
 
-        return session(self::SESSION_USERS_KEY, self::defaultAccounts());
+        if (RolePermission::query()->count() === 0) {
+            foreach (self::defaultPermissionsMatrix() as $roleKey => $modules) {
+                RolePermission::query()->create([
+                    'role_key' => $roleKey,
+                    'modules' => $modules,
+                ]);
+            }
+        }
     }
 
     /**
-     * Add a new user from Manajemen User (Pimpinan).
+     * All active users from the real database.
+     *
+     * @return array<int|string, array<string, string>>
+     */
+    public static function accounts(): array
+    {
+        self::ensureSeeded();
+        $roles = self::roleDefinitions();
+        $defaults = self::defaultAccounts();
+
+        return User::query()->orderBy('id')->get()->mapWithKeys(function (User $user) use ($roles, $defaults): array {
+            $roleMeta = $roles[$user->role_key] ?? $roles['pemohon'];
+            $defaultPass = $defaults[$user->role_key]['password_plain'] ?? '';
+
+            return [
+                (string) $user->id => [
+                    'id' => (string) $user->id,
+                    'name' => $user->name,
+                    'role' => $roleMeta['label'],
+                    'role_key' => $user->role_key,
+                    'unit' => $user->unit,
+                    'email' => $user->email,
+                    'password_plain' => $defaultPass,
+                    'initials' => $user->initials ?: $roleMeta['initials'],
+                    'scope' => $roleMeta['description'],
+                ],
+            ];
+        })->all();
+    }
+
+    /**
+     * Add a new user to the real database.
      *
      * @param  array<string, string>  $data
      * @return array<string, string>
      */
     public static function addUser(array $data): array
     {
-        $users = self::accounts();
+        self::ensureSeeded();
         $roles = self::roleDefinitions();
         $roleKey = $data['role_key'];
         $roleMeta = $roles[$roleKey] ?? $roles['pemohon'];
-        $id = 'usr-'.substr(md5(strtolower(trim($data['email'])).microtime()), 0, 8);
 
-        $newUser = [
-            'id' => $id,
-            'name' => $data['name'],
+        $user = User::query()->updateOrCreate(
+            ['email' => strtolower(trim($data['email']))],
+            [
+                'name' => $data['name'],
+                'password' => $data['password'],
+                'role_key' => $roleKey,
+                'unit' => $data['unit'],
+                'initials' => $roleMeta['initials'],
+            ]
+        );
+
+        return [
+            'id' => (string) $user->id,
+            'name' => $user->name,
             'role' => $roleMeta['label'],
-            'role_key' => $roleKey,
-            'unit' => $data['unit'],
-            'email' => strtolower(trim($data['email'])),
-            'password_plain' => $data['password'],
-            'initials' => $roleMeta['initials'],
+            'role_key' => $user->role_key,
+            'unit' => $user->unit,
+            'email' => $user->email,
+            'initials' => $user->initials,
             'scope' => $roleMeta['description'],
         ];
-
-        $users[$id] = $newUser;
-        session([self::SESSION_USERS_KEY => $users]);
-
-        return $newUser;
     }
 
     public static function updateUserRole(string $id, string $roleKey): void
     {
-        $users = self::accounts();
         $roles = self::roleDefinitions();
         $roleMeta = $roles[$roleKey] ?? null;
-
         if (! $roleMeta) {
             return;
         }
 
-        foreach ($users as $key => &$user) {
-            if (($user['id'] ?? $key) === $id) {
-                $user['role_key'] = $roleKey;
-                $user['role'] = $roleMeta['label'];
-                $user['initials'] = $roleMeta['initials'];
-                $user['scope'] = $roleMeta['description'];
-                break;
-            }
+        $user = User::query()->find($id);
+        if ($user) {
+            $user->update([
+                'role_key' => $roleKey,
+                'initials' => $roleMeta['initials'],
+            ]);
         }
-
-        session([self::SESSION_USERS_KEY => $users]);
     }
 
     public static function deleteUser(string $id): void
     {
-        $users = self::accounts();
-        if (count($users) <= 1) {
+        if (User::query()->count() <= 1) {
             return;
         }
 
-        foreach ($users as $key => $user) {
-            if (($user['id'] ?? $key) === $id && ($user['role_key'] ?? '') !== 'pimpinan') {
-                unset($users[$key]);
-                break;
-            }
+        $user = User::query()->find($id);
+        if ($user && $user->role_key !== 'pimpinan') {
+            $user->delete();
         }
-
-        session([self::SESSION_USERS_KEY => $users]);
     }
 
     public static function resetUsers(): void
     {
-        session()->forget(self::SESSION_USERS_KEY);
+        User::query()->delete();
+        self::ensureSeeded();
     }
 
     /**
-     * Attempt real credential verification against registered ULin accounts.
+     * Attempt real credential verification against database users.
      *
      * @return array<string, string>|null
      */
     public static function attempt(string $email, string $password): ?array
     {
-        $normalized = strtolower(trim($email));
+        self::ensureSeeded();
+        $user = User::query()->where('email', strtolower(trim($email)))->first();
 
-        foreach (self::accounts() as $key => $account) {
-            if (strtolower($account['email']) === $normalized) {
-                $hash = Hash::make($account['password_plain']);
-                if (hash_equals($account['password_plain'], $password) || Hash::check($password, $hash)) {
-                    $account['role_key'] = $account['role_key'] ?? $key;
-
-                    return $account;
-                }
-
-                return null;
-            }
+        if (! $user || ! Hash::check($password, $user->password)) {
+            return null;
         }
 
-        return null;
+        $roles = self::roleDefinitions();
+        $roleMeta = $roles[$user->role_key] ?? $roles['pemohon'];
+
+        return [
+            'id' => (string) $user->id,
+            'name' => $user->name,
+            'role' => $roleMeta['label'],
+            'role_key' => $user->role_key,
+            'unit' => $user->unit,
+            'email' => $user->email,
+            'initials' => $user->initials ?: $roleMeta['initials'],
+            'scope' => $roleMeta['description'],
+        ];
     }
 
     /**
@@ -233,23 +258,34 @@ class UlinAuthService
      */
     public static function activeUser(?string $roleKey = null): array
     {
-        $accounts = self::accounts();
-        $key = $roleKey ?? session('ulin_role', 'pimpinan');
+        self::ensureSeeded();
+        $roles = self::roleDefinitions();
+        $userId = session('ulin_user_id');
 
-        if (isset($accounts[$key])) {
-            $user = $accounts[$key];
-            $user['role_key'] = $user['role_key'] ?? $key;
-
-            return $user;
+        $user = null;
+        if (! $roleKey && $userId) {
+            $user = User::query()->find($userId);
         }
 
-        foreach ($accounts as $account) {
-            if (($account['role_key'] ?? '') === $key) {
-                return $account;
-            }
+        if (! $user) {
+            $targetRole = $roleKey ?? session('ulin_role', 'pimpinan');
+            $user = User::query()->where('role_key', $targetRole)->first()
+                ?? User::query()->where('role_key', 'pimpinan')->first()
+                ?? User::query()->first();
         }
 
-        return $accounts['pimpinan'] ?? reset($accounts);
+        $roleMeta = $roles[$user->role_key] ?? $roles['pimpinan'];
+
+        return [
+            'id' => (string) $user->id,
+            'name' => $user->name,
+            'role' => $roleMeta['label'],
+            'role_key' => $user->role_key,
+            'unit' => $user->unit,
+            'email' => $user->email,
+            'initials' => $user->initials ?: $roleMeta['initials'],
+            'scope' => $roleMeta['description'],
+        ];
     }
 
     /**
@@ -351,20 +387,20 @@ class UlinAuthService
     }
 
     /**
-     * Active module permissions matrix (customizable by Pimpinan).
+     * Active module permissions matrix from the real database.
      *
      * @return array<string, array<int, string>>
      */
     public static function permissionsMatrix(): array
     {
+        self::ensureSeeded();
         $defaults = self::defaultPermissionsMatrix();
-        $saved = session('ulin_role_permissions');
 
-        if (! is_array($saved)) {
-            return $defaults;
-        }
+        $rows = RolePermission::query()->get()->mapWithKeys(
+            fn (RolePermission $row): array => [$row->role_key => $row->modules]
+        )->all();
 
-        return array_merge($defaults, $saved);
+        return array_merge($defaults, $rows);
     }
 
     /**
@@ -374,22 +410,23 @@ class UlinAuthService
      */
     public static function savePermissionsMatrix(array $newPermissions): void
     {
-        $defaults = self::defaultPermissionsMatrix();
-        $updated = $defaults;
+        self::ensureSeeded();
 
         foreach (['pemohon', 'verifikator', 'kepala_unit', 'petugas'] as $role) {
             if (array_key_exists($role, $newPermissions)) {
                 $modules = array_values(array_unique(array_merge(['dashboard', 'pengaturan'], $newPermissions[$role])));
-                $updated[$role] = $modules;
+                RolePermission::query()->updateOrCreate(
+                    ['role_key' => $role],
+                    ['modules' => $modules]
+                );
             }
         }
-
-        session(['ulin_role_permissions' => $updated]);
     }
 
     public static function resetPermissionsMatrix(): void
     {
-        session()->forget('ulin_role_permissions');
+        RolePermission::query()->delete();
+        self::ensureSeeded();
     }
 
     /**

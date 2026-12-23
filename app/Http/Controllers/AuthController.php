@@ -33,6 +33,7 @@ class AuthController extends Controller
 
         session([
             'ulin_authenticated' => true,
+            'ulin_user_id' => $account['id'],
             'ulin_role' => $account['role_key'],
         ]);
 
@@ -42,7 +43,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget(['ulin_authenticated', 'ulin_role']);
+        $request->session()->forget(['ulin_authenticated', 'ulin_user_id', 'ulin_role']);
 
         return redirect()->route('panel.login')
             ->with('status', 'Anda telah keluar dari sesi panel ULin.');

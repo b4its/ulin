@@ -49,6 +49,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
     Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
 
+    Route::get('/api/notifications', [NotifikasiController::class, 'poll'])->name('api.notifications');
+
     Route::middleware(EnsureUlinRoleAccess::class.':notifikasi')->group(function (): void {
         Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');
         Route::post('/notifikasi', [NotifikasiController::class, 'store'])->name('notifikasi.store');
