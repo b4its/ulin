@@ -56,11 +56,11 @@
                     </div>
                     <p class="text-sm font-bold text-ulin-espresso">{{ $row['activity'] }}</p>
                     @if (! empty($row['to_label']))
-                        <p class="text-[11px] font-semibold text-ulin-amber flex items-center flex-wrap gap-1.5">
-                            <span>{{ $row['from_label'] }}</span>
-                            <i class="fa-solid fa-arrow-right text-[10px] opacity-75"></i>
-                            <span>{{ $row['to_label'] }}</span>
-                        </p>
+                        <div class="text-[11px] font-semibold flex items-center flex-wrap gap-1.5">
+                            <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">{{ $row['from_label'] }}</span>
+                            <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                            <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ $row['to_label'] }}</span>
+                        </div>
                     @endif
                     <p class="text-xs text-ulin-espresso/85">Petugas: {{ $row['actor'] }}</p>
                     <p class="text-xs text-ulin-muted">{{ $row['note'] }}</p>
@@ -94,10 +94,10 @@
                             <td class="py-3.5 px-4 font-bold">
                                 <span>{{ $row['activity'] }}</span>
                                 @if (! empty($row['to_label']))
-                                    <div class="mt-0.5 text-[11px] font-medium text-ulin-amber flex items-center gap-1.5">
-                                        <span>{{ $row['from_label'] }}</span>
-                                        <i class="fa-solid fa-arrow-right text-[10px] opacity-75"></i>
-                                        <span>{{ $row['to_label'] }}</span>
+                                    <div class="mt-1 text-[11px] font-semibold flex flex-wrap items-center gap-1.5">
+                                        <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">{{ $row['from_label'] }}</span>
+                                        <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                                        <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ $row['to_label'] }}</span>
                                     </div>
                                 @endif
                             </td>
