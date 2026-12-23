@@ -54,10 +54,10 @@
         </div>
 
         {{-- Mobile Drawer Backdrop --}}
-        <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"></div>
+        <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-[9980] bg-black/50 backdrop-blur-xs lg:hidden"></div>
 
-        {{-- Dark Espresso Sidebar (always uses light/white Ulin symbol for crisp contrast) --}}
-        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-50 w-72 lg:static lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200 overflow-y-auto lg:overflow-visible">
+        {{-- Dark Espresso Sidebar (isolated stacking & sticky on desktop) --}}
+        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 lg:sticky lg:top-0 lg:h-screen lg:z-30 lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200 overflow-y-auto lg:overflow-visible">
             <div>
                 <div class="flex items-center justify-between lg:justify-start gap-2 mb-7 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
@@ -143,7 +143,7 @@
         </aside>
 
         {{-- Main Content --}}
-        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        <main class="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">
             <div class="max-w-6xl mx-auto space-y-5">
                 {{-- Top Editorial Header Banner --}}
                 <header class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2E1E16] via-[#3E2A20] to-[#9E5A28]/90 dark:from-[#140E0A] dark:via-[#221813] dark:to-[#83471D] text-[#F6EFE6] px-5 py-5 sm:px-8 sm:py-6 shadow-sm">

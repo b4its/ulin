@@ -5,7 +5,7 @@
     'showBadge' => true,
 ])
 
-<div class="relative rounded-2xl overflow-hidden border border-ulin-border bg-ulin-sand {{ $heightClass }}">
+<div class="relative isolate z-0 rounded-2xl overflow-hidden border border-ulin-border bg-ulin-sand {{ $heightClass }}">
     @if ($showBadge)
         <div class="pointer-events-none absolute top-3.5 left-3.5 z-[400] px-3.5 py-1.5 rounded-full border border-white/25 bg-[#2E1E16]/90 backdrop-blur-sm text-xs font-medium text-[#FAF6F0] shadow-sm">
             Peta respons kampus
