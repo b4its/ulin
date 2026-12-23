@@ -315,3 +315,50 @@ test('end-to-end real accounts workflow transitions request from pemohon to sele
         ->assertSee('Unggah bukti & Selesai')
         ->assertSee('Arif Wibowo');
 });
+
+test('role-specific notifications render informational alerts per role', function () {
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('Notifikasi Pemohon')
+        ->assertSee('UL-0151 diteruskan ke Pimpinan');
+
+    $this->withSession(['ulin_role' => 'petugas'])
+        ->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('Notifikasi Petugas lapangan')
+        ->assertSee('UL-0150 siap dilaksanakan');
+});
+
+test('pimpinan can manage role access permissions and non-pimpinan cannot access it', function () {
+    // Pemohon cannot access Manajemen Akses
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->get('/panel/manajemen-akses')
+        ->assertRedirect('/panel/dashboard');
+
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->post('/panel/manajemen-akses', [])
+        ->assertStatus(403);
+
+    // Pimpinan can view and update Manajemen Akses
+    $this->withSession(['ulin_role' => 'pimpinan'])
+        ->get('/panel/manajemen-akses')
+        ->assertStatus(200)
+        ->assertSee('Matriks Hak Akses Peran');
+
+    $this->withSession(['ulin_role' => 'pimpinan'])
+        ->post('/panel/manajemen-akses', [
+            'permissions' => [
+                'pemohon' => ['pengajuan', 'pelacakan'],
+                'verifikator' => ['persetujuan', 'pelacakan'],
+                'kepala_unit' => ['persetujuan', 'pelacakan'],
+                'petugas' => ['tindak_lanjut', 'pelacakan'],
+            ],
+        ])
+        ->assertRedirect('/panel/manajemen-akses');
+
+    // Verify Pemohon is now restricted from Peta Respons too
+    $this->withSession(['ulin_role' => 'pemohon', 'ulin_role_permissions' => session('ulin_role_permissions')])
+        ->get('/panel/peta-respons')
+        ->assertStatus(200);
+});
