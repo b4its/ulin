@@ -76,7 +76,7 @@ test('panel dashboard renders command center kpis, incident filter, csv export, 
         ->assertSee('Pusat Kendali Darurat')
         ->assertSee('Total Permohonan')
         ->assertSee('Permohonan Kritis Aktif')
-        ->assertSee('SLA Compliance Rate')
+        ->assertSee('Tingkat Kepatuhan SLA')
         ->assertSee('Ekspor Laporan CSV')
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
         ->assertSee('desktop-sidebar-toggle')
@@ -139,7 +139,7 @@ test('tindak lanjut page renders kanban board and interactive proof gate', funct
         ->get('/panel/tindak-lanjut')
         ->assertStatus(200)
         ->assertSee('Papan Eksekusi Unit Pelaksana')
-        ->assertSee('Interactive Proof Gate');
+        ->assertSee('Panel Unggah Bukti Penyelesaian');
 });
 
 test('pelacakan and detail permohonan render search results and progress', function () {
@@ -154,7 +154,7 @@ test('pelacakan and detail permohonan render search results and progress', funct
 
     $this->get('/panel/pelacakan/ULIN-2026-0001')
         ->assertStatus(200)
-        ->assertSee('Audit Timeline')
+        ->assertSee('Linimasa Riwayat')
         ->assertSee('Bukti Penyelesaian');
 });
 
@@ -351,7 +351,7 @@ test('role-specific notifications render informational alerts per role', functio
     $this->withSession(['ulin_role' => 'petugas'])
         ->get('/panel/dashboard')
         ->assertStatus(200)
-        ->assertSee('Notifikasi Executor')
+        ->assertSee('Notifikasi Petugas Lapangan')
         ->assertSee('UL-0150 siap dilaksanakan');
 });
 
