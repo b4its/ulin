@@ -22,7 +22,7 @@ class PengaturanController extends Controller
         $validated = $request->validate([
             'font_family' => ['required', 'in:plus_jakarta,system_ui,editorial_serif,monospace'],
             'font_scale' => ['required', 'in:90,100,110,120'],
-            'accent_color' => ['required', 'in:#9E5A28,#C8755B,#15803D,#334155'],
+            'accent_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'border_radius' => ['required', 'in:8,16,24'],
             'default_theme' => ['required', 'in:system,light,dark'],
             'layout_density' => ['required', 'in:compact,comfortable,spacious'],

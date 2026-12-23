@@ -79,32 +79,35 @@
                     </div>
                 </div>
 
-                {{-- Primary Accent Color --}}
+                {{-- Primary Accent Color (Color Wheel Modal + Side-by-Side Preview & Previous Swatch) --}}
                 <div class="space-y-2">
                     <span class="block text-xs font-semibold text-ulin-espresso">Warna Aksen Utama</span>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        @foreach ([
-                            '#9E5A28' => 'Ulin Amber',
-                            '#C8755B' => 'Terracotta',
-                            '#15803D' => 'Forest Green',
-                            '#334155' => 'Deep Slate',
-                        ] as $hex => $label)
-                            @php
-                                $isSavedAccent = $design['accent_color'] === $hex;
-                            @endphp
-                            <label data-option-group="accent_color"
-                                   data-saved="{{ $isSavedAccent ? 'true' : 'false' }}"
-                                   class="relative flex items-center gap-2.5 rounded-xl p-3 cursor-pointer transition-all {{ $isSavedAccent ? 'border-2 border-emerald-600 dark:border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 font-bold' : 'border border-ulin-border bg-ulin-cream/50 hover:border-orange-400 dark:hover:border-orange-400' }}">
-                                <input type="radio" name="accent_color" value="{{ $hex }}" @checked($isSavedAccent) class="sr-only">
-                                <span class="w-5 h-5 rounded-full shrink-0 border border-white/40" style="background-color: {{ $hex }}"></span>
-                                <span class="text-xs font-semibold text-ulin-espresso truncate">{{ $label }}</span>
-                                @if ($isSavedAccent)
-                                    <span class="ml-auto text-[10px] text-emerald-700 dark:text-emerald-300 shrink-0" title="Tersimpan">
-                                        <i class="fa-solid fa-circle-check"></i>
-                                    </span>
-                                @endif
-                            </label>
-                        @endforeach
+                    <input type="hidden" id="accent_color_input" name="accent_color" value="{{ $design['accent_color'] }}">
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        {{-- Left Swatch: Active / Temporary Preview Color --}}
+                        <button type="button"
+                                id="accent-current-btn"
+                                data-saved-color="{{ $design['accent_color'] }}"
+                                class="inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 dark:border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 px-3.5 py-2.5 cursor-pointer transition-all">
+                            <span id="accent-current-dot" class="w-6 h-6 rounded-full border border-white/50 shadow-xs shrink-0" style="background-color: {{ $design['accent_color'] }}"></span>
+                            <span class="text-left">
+                                <span id="accent-current-label" class="block text-xs font-bold text-ulin-espresso">{{ strtoupper($design['accent_color']) }}</span>
+                                <span id="accent-current-sub" class="block text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">Tersimpan · Klik ubah</span>
+                            </span>
+                        </button>
+
+                        {{-- Right Swatch: Previous Saved Color (shown side-by-side when previewing a new color) --}}
+                        <button type="button"
+                                id="accent-prev-btn"
+                                class="hidden inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 dark:border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 px-3.5 py-2.5 cursor-pointer transition-all hover:opacity-90"
+                                title="Klik untuk kembali ke warna sebelumnya">
+                            <span id="accent-prev-dot" class="w-6 h-6 rounded-full border border-white/50 shadow-xs shrink-0" style="background-color: {{ $design['accent_color'] }}"></span>
+                            <span class="text-left">
+                                <span id="accent-prev-label" class="block text-xs font-bold text-ulin-espresso">{{ strtoupper($design['accent_color']) }}</span>
+                                <span class="block text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">Sebelumnya · Klik kembali</span>
+                            </span>
+                        </button>
                     </div>
                 </div>
 
@@ -199,6 +202,47 @@
             </div>
         </aside>
     </div>
+
+    {{-- Color Wheel Modal --}}
+    <div id="accent-wheel-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="accent-wheel-title"
+         class="hidden fixed inset-0 z-[9996] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div class="w-full max-w-sm rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Roda Warna</p>
+                    <h3 id="accent-wheel-title" class="font-editorial text-lg">Pilih Warna Aksen</h3>
+                </div>
+                <button type="button" id="accent-wheel-close" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Tutup roda warna">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="flex justify-center">
+                    <canvas id="accent-wheel-canvas" width="220" height="220" class="rounded-full cursor-crosshair shadow-inner touch-none"></canvas>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <input type="color" id="accent-native-picker" value="{{ $design['accent_color'] }}"
+                           aria-label="Pemilih warna"
+                           class="w-11 h-10 rounded-xl border border-ulin-border bg-transparent cursor-pointer shrink-0">
+                    <input type="text" id="accent-hex-input" value="{{ strtoupper($design['accent_color']) }}" maxlength="7"
+                           aria-label="Kode hex warna"
+                           class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2 text-sm font-mono text-ulin-espresso uppercase focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" id="accent-wheel-apply"
+                            class="w-full py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors cursor-pointer">
+                        Terapkan ke Pratinjau
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -221,11 +265,26 @@
         const radiusSelect = document.getElementById('border_radius');
         const densitySelect = document.getElementById('layout_density');
         const themeSelect = document.getElementById('default_theme');
+        const accentInput = document.getElementById('accent_color_input');
+
+        const currentBtn = document.getElementById('accent-current-btn');
+        const currentDot = document.getElementById('accent-current-dot');
+        const currentLabel = document.getElementById('accent-current-label');
+        const currentSub = document.getElementById('accent-current-sub');
+        const prevBtn = document.getElementById('accent-prev-btn');
+        const savedAccent = (currentBtn?.getAttribute('data-saved-color') || '#9E5A28').toUpperCase();
+
+        const modal = document.getElementById('accent-wheel-modal');
+        const closeBtn = document.getElementById('accent-wheel-close');
+        const applyBtn = document.getElementById('accent-wheel-apply');
+        const canvas = document.getElementById('accent-wheel-canvas');
+        const nativePicker = document.getElementById('accent-native-picker');
+        const hexInput = document.getElementById('accent-hex-input');
 
         const applyLivePreview = () => {
             const fontKey = fontSelect?.value || 'plus_jakarta';
             const scale = document.querySelector('input[name="font_scale"]:checked')?.value || '100';
-            const accent = document.querySelector('input[name="accent_color"]:checked')?.value || '#9E5A28';
+            const accent = accentInput?.value || '#9E5A28';
             const radius = radiusSelect?.value || '16';
             const density = densitySelect?.value || 'comfortable';
             const theme = themeSelect?.value || 'system';
@@ -258,6 +317,98 @@
             }
         };
 
+        const setAccentColor = (hex) => {
+            const normalized = hex.toUpperCase();
+            if (!/^#[0-9A-F]{6}$/.test(normalized)) return;
+
+            if (accentInput) accentInput.value = normalized;
+            if (currentDot) currentDot.style.backgroundColor = normalized;
+            if (currentLabel) currentLabel.textContent = normalized;
+            if (nativePicker) nativePicker.value = normalized;
+            if (hexInput) hexInput.value = normalized;
+
+            const isChanged = normalized !== savedAccent;
+            if (currentBtn && currentSub && prevBtn) {
+                currentBtn.classList.remove(
+                    'border-emerald-600', 'dark:border-emerald-400', 'bg-emerald-50/70', 'dark:bg-emerald-950/30',
+                    'border-orange-500', 'dark:border-orange-400', 'bg-orange-50/70', 'dark:bg-orange-950/30'
+                );
+
+                if (isChanged) {
+                    currentBtn.classList.add('border-orange-500', 'dark:border-orange-400', 'bg-orange-50/70', 'dark:bg-orange-950/30');
+                    currentSub.textContent = 'Sementara · Klik ubah';
+                    currentSub.className = 'block text-[10px] text-orange-600 dark:text-orange-300 font-semibold';
+                    prevBtn.classList.remove('hidden');
+                    prevBtn.classList.add('inline-flex');
+                } else {
+                    currentBtn.classList.add('border-emerald-600', 'dark:border-emerald-400', 'bg-emerald-50/70', 'dark:bg-emerald-950/30');
+                    currentSub.textContent = 'Tersimpan · Klik ubah';
+                    currentSub.className = 'block text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold';
+                    prevBtn.classList.add('hidden');
+                    prevBtn.classList.remove('inline-flex');
+                }
+            }
+
+            applyLivePreview();
+        };
+
+        // Draw HSL Color Wheel on Canvas
+        if (canvas && canvas.getContext) {
+            const ctx = canvas.getContext('2d');
+            const radius = canvas.width / 2;
+            const cx = radius;
+            const cy = radius;
+            for (let angle = 0; angle < 360; angle += 1) {
+                const start = (angle - 1) * Math.PI / 180;
+                const end = (angle + 1) * Math.PI / 180;
+                const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+                grad.addColorStop(0, '#FFFFFF');
+                grad.addColorStop(0.55, `hsl(${angle}, 90%, 55%)`);
+                grad.addColorStop(1, `hsl(${angle}, 100%, 30%)`);
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, start, end);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+
+            const pickFromCanvas = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const x = Math.round((clientX - rect.left) * (canvas.width / rect.width));
+                const y = Math.round((clientY - rect.top) * (canvas.height / rect.height));
+                const dx = x - cx;
+                const dy = y - cy;
+                if (dx * dx + dy * dy > radius * radius) return;
+                const pixel = ctx.getImageData(x, y, 1, 1).data;
+                const hex = '#' + [pixel[0], pixel[1], pixel[2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+                setAccentColor(hex);
+            };
+
+            let dragging = false;
+            canvas.addEventListener('mousedown', (e) => { dragging = true; pickFromCanvas(e); });
+            window.addEventListener('mousemove', (e) => { if (dragging) pickFromCanvas(e); });
+            window.addEventListener('mouseup', () => { dragging = false; });
+            canvas.addEventListener('touchstart', (e) => { pickFromCanvas(e); }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => { pickFromCanvas(e); }, { passive: true });
+        }
+
+        currentBtn?.addEventListener('click', () => modal?.classList.remove('hidden'));
+        closeBtn?.addEventListener('click', () => modal?.classList.add('hidden'));
+        applyBtn?.addEventListener('click', () => modal?.classList.add('hidden'));
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.add('hidden');
+        });
+
+        nativePicker?.addEventListener('input', (e) => setAccentColor(e.target.value));
+        hexInput?.addEventListener('input', (e) => {
+            if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) setAccentColor(e.target.value);
+        });
+
+        prevBtn?.addEventListener('click', () => setAccentColor(savedAccent));
+
         const syncOptionBorders = (groupName) => {
             document.querySelectorAll(`[data-option-group="${groupName}"]`).forEach((label) => {
                 const input = label.querySelector('input[type="radio"]');
@@ -284,7 +435,7 @@
         [fontSelect, radiusSelect, densitySelect, themeSelect, pagePreviewToggle].forEach((el) => {
             el?.addEventListener('change', applyLivePreview);
         });
-        document.querySelectorAll('input[name="font_scale"], input[name="accent_color"]').forEach((el) => {
+        document.querySelectorAll('input[name="font_scale"]').forEach((el) => {
             el.addEventListener('change', () => {
                 syncOptionBorders(el.name);
                 applyLivePreview();
