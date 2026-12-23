@@ -337,7 +337,7 @@ test('end-to-end real accounts workflow transitions request from pemohon to clos
 
     $this->get('/panel/audit-trail?q=ULIN-2026-0004')
         ->assertStatus(200)
-        ->assertSee('CONFIRM_CLOSE')
+        ->assertSee('Dikonfirmasi Selesai')
         ->assertSee('Arif Wibowo');
 });
 
