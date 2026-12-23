@@ -39,7 +39,7 @@
         {{-- Mobile Top Bar --}}
         <div class="lg:hidden flex items-center justify-between px-5 py-3.5 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] border-b border-white/10">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('assets/logo/symbol/logo_light.png') }}" alt="Logo Ulin" class="h-7 w-7 rounded-lg bg-white p-1 object-contain dark:hidden">
+                <img src="{{ asset('assets/logo/symbol/logo_light.png') }}" alt="Logo Ulin" class="h-7 w-7 rounded-lg object-contain dark:hidden">
                 <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}" alt="Logo Ulin" class="hidden dark:block h-7 w-7 rounded-lg object-contain">
                 <span class="font-semibold text-base tracking-tight">Ulin</span>
             </a>
@@ -66,7 +66,7 @@
             <div>
                 <div class="flex items-center justify-between lg:justify-start gap-2 mb-7 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
-                        <img src="{{ asset('assets/logo/symbol/logo_light.png') }}" alt="Logo Ulin" class="h-8 w-8 rounded-lg bg-white p-1 shrink-0 object-contain transition-transform group-hover:scale-105 dark:hidden">
+                        <img src="{{ asset('assets/logo/symbol/logo_light.png') }}" alt="Logo Ulin" class="h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105 dark:hidden">
                         <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}" alt="Logo Ulin" class="hidden dark:block h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105">
                         <div class="sidebar-label flex flex-col truncate">
                             <span class="font-bold text-lg tracking-tight leading-none text-[#F6EFE6]">ULin</span>
