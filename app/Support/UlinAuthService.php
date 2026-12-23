@@ -57,7 +57,7 @@ class UlinAuthService
             'super_admin' => [
                 'label' => 'Admin Utama',
                 'initials' => 'Au',
-                'description' => 'Mengelola master unit, kategori, matriks SLA, pengguna & audit.',
+                'description' => 'Mengelola master unit, kategori, matriks batas waktu layanan, pengguna & audit.',
             ],
         ];
     }
@@ -445,7 +445,7 @@ class UlinAuthService
                 'icon_class' => 'fa-solid fa-triangle-exclamation',
             ],
             'master_data' => [
-                'label' => 'Master & Matriks SLA',
+                'label' => 'Master Data & Matriks Batas Waktu',
                 'route' => 'panel.master-data',
                 'active' => request()->routeIs('panel.master-data*'),
                 'icon_class' => 'fa-solid fa-sitemap',

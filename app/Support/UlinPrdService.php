@@ -35,13 +35,13 @@ class UlinPrdService
         'SUBMIT' => 'Pengajuan Dikirim',
         'AUTO_ROUTE' => 'Diteruskan ke Unit',
         'TRIAGE_OVERRIDE' => 'Triase & Penyesuaian Unit',
-        'APPROVE_L1' => 'Disetujui Kepala Unit (L1)',
-        'APPROVE_L2' => 'Disetujui Pimpinan (L2)',
+        'APPROVE_L1' => 'Disetujui Kepala Unit (Tahap 1)',
+        'APPROVE_L2' => 'Disetujui Pimpinan (Tahap 2)',
         'REQUEST_REVISION' => 'Diminta Revisi',
         'RESUBMIT_REVISION' => 'Revisi Dikirim Ulang',
         'REJECT' => 'Ditolak',
         'AUTO_ESCALATED' => 'Eskalasi Darurat Otomatis',
-        'ESCALATION_OVERRIDE' => 'Disetujui via Eskalasi L2',
+        'ESCALATION_OVERRIDE' => 'Disetujui via Eskalasi Darurat Pimpinan',
         'START_EXECUTION' => 'Mulai Dikerjakan',
         'RESOLVE' => 'Bukti Penyelesaian Diunggah',
         'CONFIRM_CLOSE' => 'Dikonfirmasi Selesai',
@@ -53,10 +53,10 @@ class UlinPrdService
     {
         if ($status === 'IN_APPROVAL') {
             if ($needsRevision) {
-                return "Perlu Revisi (Tahap L{$approvalStep})";
+                return "Perlu Revisi (Tahap {$approvalStep})";
             }
 
-            return $approvalStep === 2 ? 'Persetujuan Pimpinan (L2)' : 'Persetujuan Kepala Unit (L1)';
+            return $approvalStep === 2 ? 'Persetujuan Pimpinan (Tahap 2)' : 'Persetujuan Kepala Unit (Tahap 1)';
         }
 
         return self::STATUS_LABELS[$status] ?? $status;
@@ -956,8 +956,8 @@ class UlinPrdService
         }
 
         $remainingLabel = $breached
-            ? 'Melewati SLA'
-            : ($isTerminal ? 'Selesai dalam SLA' : 'Sisa '.self::formatRemainingShort($now, $ticket->sla_due_at));
+            ? 'Melewati Batas Waktu'
+            : ($isTerminal ? 'Selesai Tepat Waktu' : 'Sisa '.self::formatRemainingShort($now, $ticket->sla_due_at));
 
         return [
             'percent' => $percent,
