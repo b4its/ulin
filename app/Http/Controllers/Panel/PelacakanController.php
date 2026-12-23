@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinDummyData;
+use App\Support\UlinWorkflowStore;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -12,7 +12,7 @@ class PelacakanController extends Controller
     public function index(Request $request): View
     {
         $query = trim((string) $request->query('q', ''));
-        $all = UlinDummyData::requests();
+        $all = UlinWorkflowStore::allRequests();
 
         if ($query !== '') {
             $normalized = strtoupper($query);
@@ -26,7 +26,7 @@ class PelacakanController extends Controller
                     || str_contains(strtolower($item['location']), strtolower($query));
             }));
         } else {
-            $results = [$all[0]];
+            $results = $all;
         }
 
         $selected = $results[0] ?? $all[0];
@@ -41,7 +41,7 @@ class PelacakanController extends Controller
     public function show(string $code): View
     {
         return view('panel.pelacakan-detail', [
-            'item' => UlinDummyData::findRequest($code),
+            'item' => UlinWorkflowStore::findRequest($code),
         ]);
     }
 }

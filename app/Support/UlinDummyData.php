@@ -5,44 +5,13 @@ namespace App\Support;
 class UlinDummyData
 {
     /**
-     * Demo user profiles matching the 4+ roles in the Ulin workflow.
+     * Demo user profiles matching the 5 roles in the ULin workflow.
      *
      * @return array<string, array<string, string>>
      */
     public static function users(): array
     {
-        return [
-            'pimpinan' => [
-                'name' => 'Ibu Ratna',
-                'role' => 'Pimpinan',
-                'email' => 'ratna@kampus.ac.id',
-                'initials' => 'Pp',
-            ],
-            'pemohon' => [
-                'name' => 'Dina Pratiwi',
-                'role' => 'Pemohon',
-                'email' => 'dina@kampus.ac.id',
-                'initials' => 'Pm',
-            ],
-            'verifikator' => [
-                'name' => 'Rina Mahendra',
-                'role' => 'Verifikator',
-                'email' => 'rina@kampus.ac.id',
-                'initials' => 'Vr',
-            ],
-            'kepala_unit' => [
-                'name' => 'Bapak Satria',
-                'role' => 'Kepala Unit',
-                'email' => 'satria@kampus.ac.id',
-                'initials' => 'Ku',
-            ],
-            'petugas' => [
-                'name' => 'Arif Wibowo',
-                'role' => 'Petugas lapangan',
-                'email' => 'arif@kampus.ac.id',
-                'initials' => 'Pt',
-            ],
-        ];
+        return UlinAuthService::accounts();
     }
 
     /**
@@ -52,10 +21,7 @@ class UlinDummyData
      */
     public static function activeUser(?string $roleKey = null): array
     {
-        $users = self::users();
-        $key = $roleKey ?? session('ulin_role', 'pimpinan');
-
-        return $users[$key] ?? $users['pimpinan'];
+        return UlinAuthService::activeUser($roleKey);
     }
 
     /**

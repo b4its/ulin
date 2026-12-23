@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinDummyData;
+use App\Support\UlinWorkflowStore;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -13,7 +13,7 @@ class AuditTrailController extends Controller
     {
         $query = trim((string) $request->query('q', ''));
         $filter = $request->query('filter', '');
-        $logs = UlinDummyData::auditLogs();
+        $logs = UlinWorkflowStore::allAudits();
 
         if ($query !== '') {
             $normalized = strtoupper($query);

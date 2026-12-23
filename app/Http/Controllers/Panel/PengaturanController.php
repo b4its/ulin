@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinDummyData;
+use App\Support\UlinAuthService;
+use App\Support\UlinWorkflowStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,7 +14,7 @@ class PengaturanController extends Controller
     public function index(): View
     {
         return view('panel.pengaturan', [
-            'users' => UlinDummyData::users(),
+            'users' => UlinAuthService::accounts(),
             'activeRole' => session('ulin_role', 'pimpinan'),
         ]);
     }
@@ -29,9 +30,17 @@ class PengaturanController extends Controller
             'ulin_role' => $validated['role'],
         ]);
 
-        $user = UlinDummyData::activeUser($validated['role']);
+        $user = UlinAuthService::activeUser($validated['role']);
 
         return redirect()->route('panel.pengaturan')
             ->with('status', "Peran aktif diubah menjadi {$user['name']} ({$user['role']}).");
+    }
+
+    public function resetDemo(): RedirectResponse
+    {
+        UlinWorkflowStore::reset();
+
+        return redirect()->route('panel.dashboard')
+            ->with('status', 'Data simulasi alur darurat dikembalikan ke kondisi awal.');
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\UlinDummyData;
+use App\Support\UlinAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -11,7 +11,9 @@ class AuthController extends Controller
 {
     public function showLogin(): View
     {
-        return view('panel.auth.login');
+        return view('panel.auth.login', [
+            'accounts' => UlinAuthService::accounts(),
+        ]);
     }
 
     public function login(Request $request): RedirectResponse
@@ -21,23 +23,21 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $email = strtolower(trim($validated['email']));
-        $matchedRole = 'pimpinan';
+        $account = UlinAuthService::attempt($validated['email'], $validated['password']);
 
-        foreach (UlinDummyData::users() as $roleKey => $user) {
-            if (strtolower($user['email']) === $email) {
-                $matchedRole = $roleKey;
-                break;
-            }
+        if (! $account) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Email atau kata sandi tidak sesuai dengan akun ULin terdaftar.']);
         }
 
         session([
             'ulin_authenticated' => true,
-            'ulin_role' => $matchedRole,
+            'ulin_role' => $account['role_key'],
         ]);
 
         return redirect()->route('panel.dashboard')
-            ->with('status', 'Selamat datang kembali di Ulin.');
+            ->with('status', "Masuk sebagai {$account['name']} ({$account['role']}).");
     }
 
     public function logout(Request $request): RedirectResponse
@@ -45,6 +45,6 @@ class AuthController extends Controller
         $request->session()->forget(['ulin_authenticated', 'ulin_role']);
 
         return redirect()->route('panel.login')
-            ->with('status', 'Anda telah keluar dari sesi panel Ulin.');
+            ->with('status', 'Anda telah keluar dari sesi panel ULin.');
     }
 }

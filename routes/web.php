@@ -32,6 +32,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::post('/persetujuan', [PersetujuanController::class, 'decide'])->name('persetujuan.decide');
 
     Route::get('/tindak-lanjut', [TindakLanjutController::class, 'index'])->name('tindak-lanjut');
+    Route::post('/tindak-lanjut/complete', [TindakLanjutController::class, 'complete'])->name('tindak-lanjut.complete');
 
     Route::get('/pelacakan', [PelacakanController::class, 'index'])->name('pelacakan');
     Route::get('/pelacakan/{code}', [PelacakanController::class, 'show'])->name('pelacakan.detail');
@@ -40,4 +41,5 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
     Route::post('/pengaturan/role', [PengaturanController::class, 'updateRole'])->name('pengaturan.role');
+    Route::post('/pengaturan/reset', [PengaturanController::class, 'resetDemo'])->name('pengaturan.reset');
 });

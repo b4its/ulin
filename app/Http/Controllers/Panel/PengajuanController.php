@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinDummyData;
+use App\Support\UlinAuthService;
+use App\Support\UlinWorkflowStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,7 +15,7 @@ class PengajuanController extends Controller
     {
         return view('panel.pengajuan', [
             'mode' => $request->query('mode', 'form'),
-            'demo' => UlinDummyData::findRequest('UL-0151'),
+            'demo' => UlinWorkflowStore::findRequest('UL-0151'),
         ]);
     }
 
@@ -29,7 +30,9 @@ class PengajuanController extends Controller
             'description' => ['required', 'string', 'max:1000'],
         ]);
 
-        return redirect()->route('panel.pelacakan', ['q' => 'UL-0151'])
-            ->with('status', "Permohonan \"{$validated['title']}\" berhasil dikirim dan dicatat dengan nomor UL-0151.");
+        $created = UlinWorkflowStore::createRequest($validated, UlinAuthService::activeUser());
+
+        return redirect()->route('panel.pelacakan', ['q' => $created['code']])
+            ->with('status', "Permohonan \"{$created['title']}\" dikirim ({$created['code']}) dan diteruskan ke Rina Mahendra · Verifikator.");
     }
 }

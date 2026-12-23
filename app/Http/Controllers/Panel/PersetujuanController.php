@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinDummyData;
+use App\Support\UlinAuthService;
+use App\Support\UlinWorkflowStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,7 +18,8 @@ class PersetujuanController extends Controller
         $aksi = $request->query('aksi');
 
         return view('panel.persetujuan', [
-            'item' => UlinDummyData::findRequest($kode),
+            'item' => UlinWorkflowStore::findRequest($kode),
+            'requests' => UlinWorkflowStore::allRequests(),
             'tahap' => $tahap,
             'aksi' => $aksi,
         ]);
@@ -31,15 +33,14 @@ class PersetujuanController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $messages = [
-            'verifikasi' => "Permohonan {$validated['code']} telah diverifikasi dan diteruskan ke Kepala Unit.",
-            'tingkat1' => "Persetujuan tingkat 1 untuk {$validated['code']} tercatat. Menunggu keputusan pimpinan.",
-            'setujui' => "Permohonan {$validated['code']} disetujui pimpinan dan diteruskan ke petugas lapangan.",
-            'revisi' => "Permintaan revisi untuk {$validated['code']} telah dikirim ke unit pemohon.",
-            'tolak' => "Penolakan permohonan {$validated['code']} telah dicatat dalam riwayat audit.",
-        ];
+        $updated = UlinWorkflowStore::applyDecision(
+            $validated['code'],
+            $validated['decision'],
+            $validated['note'] ?? null,
+            UlinAuthService::activeUser()
+        );
 
-        return redirect()->route('panel.pelacakan.detail', $validated['code'])
-            ->with('status', $messages[$validated['decision']]);
+        return redirect()->route('panel.pelacakan.detail', $updated['code'])
+            ->with('status', "Status {$updated['code']} diperbarui: {$updated['status']} ({$updated['current_handler']}).");
     }
 }

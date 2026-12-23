@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinDummyData;
+use App\Support\UlinWorkflowStore;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -11,10 +11,10 @@ class DashboardController extends Controller
 {
     public function index(): View
     {
-        $requests = UlinDummyData::requests();
+        $requests = UlinWorkflowStore::allRequests();
 
         return view('panel.dashboard', [
-            'kpis' => UlinDummyData::dashboardKpis(),
+            'kpis' => UlinWorkflowStore::dashboardKpis(),
             'requests' => $requests,
             'featured' => $requests[0],
         ]);
@@ -23,7 +23,7 @@ class DashboardController extends Controller
     public function map(Request $request): View
     {
         $priority = $request->query('prioritas', 'semua');
-        $allRequests = UlinDummyData::requests();
+        $allRequests = UlinWorkflowStore::allRequests();
 
         $filtered = $priority === 'semua'
             ? $allRequests
