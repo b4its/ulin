@@ -289,6 +289,31 @@ class UlinAuthService
     }
 
     /**
+     * Update the currently logged-in user's own profile in the real database.
+     *
+     * @param  array<string, string|null>  $data
+     */
+    public static function updateProfile(string $id, array $data): void
+    {
+        $user = User::query()->find($id);
+        if (! $user) {
+            return;
+        }
+
+        $payload = [
+            'name' => $data['name'],
+            'email' => strtolower(trim((string) $data['email'])),
+            'unit' => $data['unit'],
+        ];
+
+        if (! empty($data['password'])) {
+            $payload['password'] = $data['password'];
+        }
+
+        $user->update($payload);
+    }
+
+    /**
      * Sidebar navigation items tailored to each role using Font Awesome icons.
      *
      * @return array<int, array<string, mixed>>

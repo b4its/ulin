@@ -12,8 +12,14 @@ class ManajemenUserController extends Controller
 {
     public function index(): View
     {
+        $activeUser = UlinAuthService::activeUser();
+        $users = array_filter(
+            UlinAuthService::accounts(),
+            fn (array $user): bool => (string) $user['id'] !== (string) $activeUser['id']
+        );
+
         return view('panel.manajemen-users', [
-            'users' => UlinAuthService::accounts(),
+            'users' => $users,
             'roles' => UlinAuthService::roleDefinitions(),
         ]);
     }
