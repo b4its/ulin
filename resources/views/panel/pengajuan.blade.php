@@ -101,8 +101,8 @@
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lampiran Kondisi Terdampak (JPG, PNG, PDF maks 5MB)</label>
-                            <input type="file" name="supporting_attachment" accept=".jpg,.jpeg,.png,.pdf"
+                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lampiran Kondisi Terdampak (Hanya Gambar JPG/PNG/WEBP atau Dokumen PDF, maks 5MB)</label>
+                            <input type="file" name="supporting_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf"
                                    class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-ulin-sand dark:text-ulin-espresso/75">
                         </div>
 

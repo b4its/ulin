@@ -129,15 +129,20 @@
             <label id="proof-dropzone"
                    class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800/50 cursor-pointer">
                 <i class="fa-solid fa-cloud-arrow-up text-2xl text-slate-400"></i>
-                <p class="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-200">Seret &amp; lepas foto/PDF bukti ke sini, atau klik untuk memilih file</p>
-                <p class="mt-0.5 text-[11px] text-slate-500">Format: JPG, PNG, PDF (Maks. 5MB)</p>
-                <input type="file" name="proof_file" id="proof-file-input" accept=".jpg,.jpeg,.png,.pdf" class="sr-only">
-                <div id="proof-preview-box" class="hidden mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <p class="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-200">Seret &amp; lepas file ke sini, atau klik untuk memilih file</p>
+                <p class="mt-0.5 text-[11px] text-slate-500">Hanya diperbolehkan: Gambar (JPG, PNG, WEBP) atau Dokumen PDF (Maks. 5MB)</p>
+                <input type="file" name="proof_file" id="proof-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf" class="sr-only">
+                <p id="proof-type-error" class="hidden mt-2 text-xs font-semibold text-rose-600"></p>
+                <div id="proof-preview-box" class="hidden mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
                     <img id="proof-thumb" src="" alt="Preview" class="hidden h-12 w-12 rounded object-cover">
+                    <span id="proof-pdf-icon" class="hidden h-12 w-12 rounded bg-rose-50 text-rose-600 flex items-center justify-center dark:bg-rose-500/15"><i class="fa-solid fa-file-pdf text-xl"></i></span>
                     <div class="text-left">
                         <p id="proof-file-name" class="text-xs font-bold text-slate-900 dark:text-slate-100"></p>
                         <p class="text-[10px] text-emerald-600 font-semibold">File siap diunggah</p>
                     </div>
+                    <button type="button" id="proof-instant-preview-btn" class="ml-auto rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
+                        <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                    </button>
                 </div>
             </label>
 
@@ -181,28 +186,60 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitBtn = document.getElementById('proof-submit-btn');
     const previewBox = document.getElementById('proof-preview-box');
     const thumb = document.getElementById('proof-thumb');
+    const pdfIcon = document.getElementById('proof-pdf-icon');
     const fileNameEl = document.getElementById('proof-file-name');
+    const typeErrorEl = document.getElementById('proof-type-error');
+    const instantPreviewBtn = document.getElementById('proof-instant-preview-btn');
     const dropzone = document.getElementById('proof-dropzone');
+    let selectedObjectUrl = null;
+    let selectedFileValid = false;
 
     function validateGate() {
-        const hasFile = fileInput.files && fileInput.files.length > 0;
         const hasNotes = notesInput.value.trim().length > 0;
-        submitBtn.disabled = !(hasFile && hasNotes && document.getElementById('proof-ticket-code').value);
+        submitBtn.disabled = !(selectedFileValid && hasNotes && document.getElementById('proof-ticket-code').value);
     }
 
     function handleFileSelection(file) {
         if (!file) return;
+        const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const isAllowed = allowed.includes(file.type) || ['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext);
+
+        if (!isAllowed) {
+            selectedFileValid = false;
+            previewBox.classList.add('hidden');
+            typeErrorEl.textContent = 'Format file ditolak. Hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF yang diperbolehkan.';
+            typeErrorEl.classList.remove('hidden');
+            fileInput.value = '';
+            validateGate();
+            return;
+        }
+
+        selectedFileValid = true;
+        typeErrorEl.classList.add('hidden');
         previewBox.classList.remove('hidden');
         fileNameEl.textContent = file.name;
-        if (file.type.startsWith('image/')) {
-            const reader = new FileReader();
-            reader.onload = (e) => { thumb.src = e.target.result; thumb.classList.remove('hidden'); };
-            reader.readAsDataURL(file);
+        if (selectedObjectUrl) URL.revokeObjectURL(selectedObjectUrl);
+        selectedObjectUrl = URL.createObjectURL(file);
+
+        if (file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+            thumb.src = selectedObjectUrl;
+            thumb.classList.remove('hidden');
+            pdfIcon?.classList.add('hidden');
         } else {
             thumb.classList.add('hidden');
+            pdfIcon?.classList.remove('hidden');
         }
         validateGate();
     }
+
+    instantPreviewBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (selectedObjectUrl) {
+            window.openUlinDocPreview(selectedObjectUrl, fileNameEl.textContent);
+        }
+    });
 
     fileInput?.addEventListener('change', () => handleFileSelection(fileInput.files[0]));
     notesInput?.addEventListener('input', validateGate);

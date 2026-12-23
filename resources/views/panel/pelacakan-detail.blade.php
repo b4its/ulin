@@ -71,6 +71,19 @@
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Rincian Permohonan</h2>
                 <p class="text-sm text-slate-800 dark:text-slate-200">{{ $ticket->description }}</p>
                 <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>{{ $ticket->location }}</p>
+                @if ($ticket->supporting_attachment && file_exists(public_path($ticket->supporting_attachment)))
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">
+                            <i class="fa-solid fa-paperclip mr-1 text-blue-600"></i>
+                            Lampiran Pendukung: {{ basename($ticket->supporting_attachment) }}
+                        </span>
+                        <button type="button"
+                                onclick="window.openUlinDocPreview('{{ asset($ticket->supporting_attachment) }}', '{{ basename($ticket->supporting_attachment) }}')"
+                                class="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                            <i class="fa-solid fa-eye mr-1"></i> Pratinjau Dokumen
+                        </button>
+                    </div>
+                @endif
 
                 @if ($ticket->needs_revision && (int) $ticket->requester_id === (int) $user['id'])
                     <div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">

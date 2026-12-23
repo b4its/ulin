@@ -78,6 +78,7 @@
         </div>
 
         <div id="drawer-tab-evidences" class="drawer-tab-panel hidden space-y-3">
+            <div id="drawer-attachment-box"></div>
             <div id="drawer-evidences-list" class="space-y-2.5"></div>
         </div>
 
@@ -87,7 +88,56 @@
     </div>
 </aside>
 
+{{-- Universal Document Preview Lightbox (Image & PDF) --}}
+<div id="ulin-doc-preview-modal" class="hidden fixed inset-0 z-[9995] flex items-center justify-center bg-slate-900/80 p-4">
+    <div class="relative w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900 space-y-3">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-2.5 dark:border-slate-700">
+            <h3 id="ulin-doc-preview-title" class="truncate text-sm font-bold text-slate-900 dark:text-slate-100">Pratinjau Dokumen</h3>
+            <div class="flex items-center gap-2 shrink-0">
+                <a id="ulin-doc-preview-download" href="#" target="_blank" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200">
+                    <i class="fa-solid fa-download mr-1"></i> Unduh
+                </a>
+                <button type="button" id="ulin-doc-preview-close" class="h-8 w-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup pratinjau">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+        <div id="ulin-doc-preview-body" class="flex items-center justify-center bg-slate-50 dark:bg-slate-950 rounded-xl p-2 min-h-[320px]"></div>
+    </div>
+</div>
+
 <script>
+window.openUlinDocPreview = function (url, nameOrType) {
+    const modal = document.getElementById('ulin-doc-preview-modal');
+    const titleEl = document.getElementById('ulin-doc-preview-title');
+    const bodyEl = document.getElementById('ulin-doc-preview-body');
+    const dlEl = document.getElementById('ulin-doc-preview-download');
+    if (!modal || !bodyEl) return;
+
+    const label = nameOrType || url.split('/').pop() || 'Pratinjau Dokumen';
+    const lower = (label + ' ' + url).toLowerCase();
+    const isPdf = lower.includes('.pdf') || lower === 'pdf';
+
+    if (titleEl) titleEl.textContent = label;
+    if (dlEl) dlEl.href = url;
+
+    bodyEl.innerHTML = isPdf
+        ? `<iframe src="${url}" class="h-[75vh] w-full rounded-lg border border-slate-200 bg-white"></iframe>`
+        : `<img src="${url}" alt="${label}" class="max-h-[75vh] max-w-full rounded-lg object-contain">`;
+
+    modal.classList.remove('hidden');
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const docModal = document.getElementById('ulin-doc-preview-modal');
+    const closeDoc = () => docModal?.classList.add('hidden');
+    document.getElementById('ulin-doc-preview-close')?.addEventListener('click', closeDoc);
+    docModal?.addEventListener('click', (e) => { if (e.target === docModal) closeDoc(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && docModal && !docModal.classList.contains('hidden')) closeDoc();
+    });
+});
+
 (function () {
     const drawer = document.getElementById('ulin-inspection-drawer');
     const backdrop = document.getElementById('ulin-drawer-backdrop');
@@ -233,17 +283,45 @@
             );
         }
 
-        // Evidences Tab
+        // Supporting Attachment + Evidences Tab (All Documents Previewable)
+        const attBox = document.getElementById('drawer-attachment-box');
+        if (attBox) {
+            if (ticket.supporting_attachment) {
+                const attUrl = ticket.supporting_attachment;
+                const attName = attUrl.split('/').pop() || 'Lampiran Pendukung';
+                attBox.innerHTML = `
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Lampiran Kondisi Terdampak</p>
+                        <div class="mt-1.5 flex items-center justify-between gap-2">
+                            <span class="truncate font-semibold text-slate-900 dark:text-slate-100">${attName}</span>
+                            <button type="button" onclick="window.openUlinDocPreview('${attUrl}', '${attName}')" class="shrink-0 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                                <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                attBox.innerHTML = '';
+            }
+        }
+
         const evWrap = document.getElementById('drawer-evidences-list');
         evWrap.innerHTML = ticket.evidences.length
             ? ticket.evidences.map(e => `
-                <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700 space-y-2">
                     <div class="flex items-center justify-between font-semibold">
-                        <span>${e.file_name}</span>
-                        <span class="text-[10px] text-slate-500">${e.created_at || ''}</span>
+                        <span class="truncate">${e.file_name}</span>
+                        <span class="text-[10px] text-slate-500 shrink-0">${e.created_at || ''}</span>
                     </div>
-                    <p class="mt-1 text-slate-600 dark:text-slate-300">${e.notes}</p>
-                    <a href="${e.file_url}" target="_blank" class="mt-1.5 inline-block font-semibold text-blue-600 hover:underline">Buka Lampiran</a>
+                    <p class="text-slate-600 dark:text-slate-300">${e.notes}</p>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" onclick="window.openUlinDocPreview('${e.file_url}', '${e.file_name}')" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
+                            <i class="fa-solid fa-eye"></i> Pratinjau Dokumen
+                        </button>
+                        <a href="${e.file_url}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Tab Baru
+                        </a>
+                    </div>
                 </div>
             `).join('')
             : '<p class="text-slate-500">Belum ada bukti penyelesaian.</p>';
