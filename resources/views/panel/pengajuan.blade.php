@@ -112,15 +112,10 @@
                         </label>
 
                         <div class="flex flex-col gap-3 pt-2 sm:flex-row">
-                            <button type="submit" name="action" value="submit"
-                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ulin-amber-hover">
+                            <button type="submit"
+                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ulin-amber-hover cursor-pointer">
                                 <i class="fa-solid fa-paper-plane"></i>
-                                {{ $editTicket ? 'Kirim Ulang Permohonan' : 'Kirim Permohonan Sekarang' }}
-                            </button>
-                            <button type="submit" name="action" value="draft"
-                                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-ulin-border px-5 py-2.5 text-sm font-semibold text-ulin-espresso transition hover:bg-ulin-cream dark:border-white/15 dark:text-ulin-espresso dark:hover:bg-ulin-card/10">
-                                <i class="fa-regular fa-floppy-disk"></i>
-                                Simpan sebagai Draf
+                                {{ $editTicket ? 'Kirim Ulang Revisi (Step L' . $editTicket->approval_step . ')' : 'Kirim Permohonan Sekarang' }}
                             </button>
                         </div>
                     </form>
@@ -128,28 +123,28 @@
             </div>
         </div>
 
-        {{-- Daftar Draf & Revisi Pemohon --}}
+        {{-- Daftar Revisi In-Place Pemohon --}}
         <div class="xl:col-span-4 space-y-4">
             <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
                 <h2 class="flex items-center gap-2 text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">
                     <i class="fa-solid fa-pen-to-square text-ulin-amber"></i>
-                    Draf &amp; Perlu Revisi ({{ $drafts->count() }})
+                    Perlu Revisi ({{ $revisions->count() }})
                 </h2>
-                <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/65">Tiket berstatus Draf atau Perlu Revisi dapat diedit kembali sebelum dikirim ulang.</p>
+                <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/65">Tiket yang diminta revisi dapat diperbaiki in-place tanpa mengulang progres persetujuan.</p>
 
                 <div class="mt-4 space-y-3">
-                    @forelse ($drafts as $d)
+                    @forelse ($revisions as $d)
                         <a href="{{ route('panel.pengajuan', ['edit' => $d->ticket_code]) }}"
                            class="block rounded-xl border border-ulin-border/80 bg-ulin-cream/60 p-3.5 transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/50">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-ulin-amber">{{ $d->ticket_code }}</span>
-                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">{{ $d->status }}</span>
+                                <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $d->ticket_code }}</span>
+                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">REVISI L{{ $d->approval_step }}</span>
                             </div>
                             <p class="mt-1 text-sm font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $d->title }}</p>
-                            <p class="mt-0.5 text-[11px] text-ulin-muted dark:text-ulin-espresso/65">{{ $d->assignedUnit?->name }}</p>
+                            <p class="mt-0.5 text-[11px] text-ulin-muted dark:text-ulin-espresso/65">{{ $d->revision_note }}</p>
                         </a>
                     @empty
-                        <p class="rounded-xl bg-ulin-cream p-3 text-xs text-ulin-muted dark:bg-ulin-card/5 dark:text-ulin-espresso/60">Belum ada draf atau tiket revisi.</p>
+                        <p class="rounded-xl bg-ulin-cream p-3 text-xs text-ulin-muted dark:bg-ulin-card/5 dark:text-ulin-espresso/60">Belum ada tiket yang memerlukan revisi.</p>
                     @endforelse
                 </div>
             </div>

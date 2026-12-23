@@ -1,102 +1,124 @@
 @extends('layouts.panel')
 
-@section('title', "Detail Tiket {$ticket->ticket_code}")
+@section('title', "Tracking {$ticket->ticket_code}")
+@section('header_kicker', 'LIVE TRACKING PEMOHON')
+@section('header_title', "{$ticket->ticket_code} — {$ticket->title}")
+@section('header_subtitle', ($ticket->incident?->title ?? 'Insiden') . ' · ' . ($ticket->serviceCategory?->name ?? 'Layanan'))
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <a href="{{ route('panel.pelacakan') }}" class="text-xs font-semibold text-ulin-amber hover:underline">
-                <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Pelacakan
-            </a>
-            <h1 class="mt-1 font-editorial text-2xl text-ulin-espresso dark:text-ulin-espresso sm:text-3xl">{{ $ticket->ticket_code }} — {{ $ticket->title }}</h1>
-            <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/70">Insiden: {{ $ticket->incident?->title }} · Kategori: {{ $ticket->serviceCategory?->name }}</p>
-        </div>
+@php
+    $steps = [
+        ['key' => 'OPEN', 'label' => '1. Open', 'icon' => 'fa-paper-plane'],
+        ['key' => 'IN_APPROVAL', 'label' => '2. Approval', 'icon' => 'fa-stamp'],
+        ['key' => 'QUEUED', 'label' => '3. Antrean Unit', 'icon' => 'fa-layer-group'],
+        ['key' => 'IN_PROGRESS', 'label' => '4. Dikerjakan', 'icon' => 'fa-person-digging'],
+        ['key' => 'VERIFICATION', 'label' => '5. Verifikasi Bukti', 'icon' => 'fa-file-shield'],
+        ['key' => 'CLOSED', 'label' => '6. Selesai', 'icon' => 'fa-circle-check'],
+    ];
+    $order = ['OPEN' => 0, 'IN_APPROVAL' => 1, 'QUEUED' => 2, 'IN_PROGRESS' => 3, 'VERIFICATION' => 4, 'CLOSED' => 5, 'REJECTED' => 1];
+    $currentIdx = $order[$ticket->status] ?? 0;
+@endphp
 
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-full bg-ulin-amber/15 px-3 py-1 text-xs font-bold text-ulin-amber">
-                {{ \App\Support\UlinPrdService::statusLabel($ticket->status) }}
-            </span>
-            <span class="rounded-full px-3 py-1 text-xs font-bold {{ $sla['breached'] ? 'bg-rose-100 text-rose-700' : ($sla['warning'] ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700') }}">
-                {{ $sla['label'] }}
-            </span>
+<div class="space-y-6">
+    {{-- Interactive 6-Stage Stepper --}}
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-900">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            @foreach ($steps as $idx => $st)
+                @php
+                    $done = $idx < $currentIdx || $ticket->status === 'CLOSED';
+                    $active = $idx === $currentIdx && $ticket->status !== 'CLOSED';
+                @endphp
+                <button type="button"
+                        data-step-filter="{{ $st['key'] }}"
+                        class="stepper-btn flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition cursor-pointer {{ $active ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' : ($done ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800') }}">
+                    <i class="fa-solid {{ $st['icon'] }}"></i>
+                    <span class="truncate">{{ $st['label'] }}</span>
+                </button>
+            @endforeach
         </div>
     </div>
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {{-- Left Column: Details, Evidences, Confirm/Reopen --}}
-        <div class="xl:col-span-7 space-y-6">
-            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60 sm:p-6 space-y-4">
-                <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                    <div class="rounded-xl bg-ulin-cream/70 p-3 dark:bg-ulin-sand/50">
-                        <p class="text-ulin-muted dark:text-ulin-espresso/60">Unit Penanggung Jawab</p>
-                        <p class="mt-0.5 font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $ticket->assignedUnit?->name }}</p>
-                    </div>
-                    <div class="rounded-xl bg-ulin-cream/70 p-3 dark:bg-ulin-sand/50">
-                        <p class="text-ulin-muted dark:text-ulin-espresso/60">Pemohon &amp; Lokasi</p>
-                        <p class="mt-0.5 font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $ticket->requester?->name }} — {{ $ticket->location }}</p>
-                    </div>
-                    <div class="rounded-xl bg-ulin-cream/70 p-3 dark:bg-ulin-sand/50">
-                        <p class="text-ulin-muted dark:text-ulin-espresso/60">Urgensi &amp; Tenggat SLA</p>
-                        <p class="mt-0.5 font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $ticket->urgency_level }} · {{ $ticket->sla_due_at?->format('d M Y H:i') ?? '-' }}</p>
-                    </div>
-                    <div class="rounded-xl bg-ulin-cream/70 p-3 dark:bg-ulin-sand/50">
-                        <p class="text-ulin-muted dark:text-ulin-espresso/60">Pelaksana Lapangan</p>
-                        <p class="mt-0.5 font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $ticket->assignedExecutor?->name ?? 'Menunggu Penugasan' }}</p>
-                    </div>
-                </div>
-
+        {{-- Left: Active PIC Card + Details + Proof Lightbox + Confirm/Reopen --}}
+        <div class="xl:col-span-7 space-y-5">
+            {{-- Active PIC & SLA Card --}}
+            <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900 sm:grid-cols-3 text-xs">
                 <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-muted dark:text-ulin-espresso/60">Deskripsi Permohonan</h3>
-                    <p class="mt-1 text-sm leading-relaxed text-ulin-espresso dark:text-ulin-espresso/85">{{ $ticket->description }}</p>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">PIC Aktif Saat Ini</p>
+                    <p class="mt-1 font-bold text-slate-900 dark:text-slate-100">
+                        @if ($ticket->assignedExecutor)
+                            {{ $ticket->assignedExecutor->name }} (Executor)
+                        @elseif ($ticket->status === 'IN_APPROVAL')
+                            Approver L{{ $ticket->approval_step }} · {{ $ticket->assignedUnit?->name }}
+                        @else
+                            {{ $ticket->assignedUnit?->name }}
+                        @endif
+                    </p>
                 </div>
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Urgensi &amp; Status</p>
+                    <p class="mt-1 font-bold text-slate-900 dark:text-slate-100">{{ $ticket->urgency_level }} · {{ \App\Support\UlinPrdService::statusLabel($ticket->status) }}</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">SLA Countdown</p>
+                    <p class="mt-1 font-bold tabular-nums {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
+                        {{ $sla['label'] }}
+                    </p>
+                </div>
+            </div>
 
-                @if (in_array($ticket->status, ['DRAFT', 'NEEDS_REVISION'], true) && (int) $ticket->requester_id === (int) $user['id'])
-                    <a href="{{ route('panel.pengajuan', ['edit' => $ticket->ticket_code]) }}"
-                       class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-4 py-2 text-xs font-semibold text-white hover:bg-ulin-amber-hover">
-                        <i class="fa-solid fa-pen-to-square"></i> Edit &amp; Kirim Ulang Tiket
-                    </a>
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900 space-y-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Rincian Permohonan</h2>
+                <p class="text-sm text-slate-800 dark:text-slate-200">{{ $ticket->description }}</p>
+                <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>{{ $ticket->location }}</p>
+
+                @if ($ticket->needs_revision && (int) $ticket->requester_id === (int) $user['id'])
+                    <div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                        <p class="font-bold">Revisi Diminta (Step L{{ $ticket->approval_step }}): {{ $ticket->revision_note }}</p>
+                        <a href="{{ route('panel.pengajuan', ['edit' => $ticket->ticket_code]) }}" class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700">
+                            <i class="fa-solid fa-pen-to-square"></i> Perbaiki &amp; Kirim Ulang
+                        </a>
+                    </div>
                 @endif
             </div>
 
-            {{-- Bukti Penyelesaian & Konfirmasi Pemohon --}}
-            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60 sm:p-6 space-y-4">
-                <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
-                    <i class="fa-solid fa-file-shield text-ulin-amber"></i>
-                    Bukti Penyelesaian ({{ $ticket->evidences->count() }})
+            {{-- Proof Preview & Lightbox + Direct Confirm/Reopen --}}
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900 space-y-4">
+                <h2 class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <i class="fa-solid fa-file-shield text-emerald-600"></i> Bukti Penyelesaian ({{ $ticket->evidences->count() }})
                 </h2>
 
                 @forelse ($ticket->evidences as $ev)
-                    <div class="rounded-xl border border-ulin-border/70 bg-ulin-cream/60 p-4 dark:border-white/10 dark:bg-ulin-sand/40">
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span class="font-bold text-ulin-espresso dark:text-ulin-espresso">{{ basename($ev->file_path) }}</span>
-                            <span class="text-ulin-muted dark:text-ulin-espresso/65">{{ $ev->uploader?->name }} · {{ $ev->created_at?->format('d M Y H:i') }}</span>
+                    <div class="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/60 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="space-y-1 text-xs">
+                            <p class="font-bold text-slate-900 dark:text-slate-100">{{ basename($ev->file_path) }}</p>
+                            <p class="text-slate-600 dark:text-slate-300">{{ $ev->notes }}</p>
+                            <p class="text-[11px] text-slate-500">{{ $ev->uploader?->name }} · {{ $ev->created_at?->format('d M Y H:i') }}</p>
                         </div>
-                        <p class="mt-1.5 text-sm text-ulin-espresso dark:text-ulin-espresso/85">{{ $ev->notes }}</p>
                         @if (file_exists(public_path($ev->file_path)))
-                            <a href="{{ asset($ev->file_path) }}" target="_blank" class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-ulin-amber hover:underline">
-                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Lampiran Bukti
-                            </a>
+                            <button type="button" onclick="openProofLightbox('{{ asset($ev->file_path) }}', '{{ $ev->file_type }}')"
+                                    class="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 cursor-pointer">
+                                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Pratinjau
+                            </button>
                         @endif
                     </div>
                 @empty
-                    <p class="text-xs text-ulin-muted dark:text-ulin-espresso/65">Belum ada bukti penyelesaian yang diunggah.</p>
+                    <p class="text-xs text-slate-500">Belum ada bukti penyelesaian yang diunggah.</p>
                 @endforelse
 
-                @if ($ticket->status === 'RESOLVED' && ((int) $ticket->requester_id === (int) $user['id'] || $user['role_key'] === 'pimpinan'))
-                    <form method="POST" action="{{ route('panel.pelacakan.confirm', $ticket->ticket_code) }}" class="space-y-3 border-t border-ulin-border pt-4 dark:border-white/10">
+                @if ($ticket->status === 'VERIFICATION' && ((int) $ticket->requester_id === (int) $user['id'] || in_array(\App\Support\UlinAuthService::canonicalRole($user['role_key']), ['approver_l2', 'super_admin'], true)))
+                    <form method="POST" action="{{ route('panel.pelacakan.confirm', $ticket->ticket_code) }}" class="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
                         @csrf
-                        <label class="block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Konfirmasi Hasil Pekerjaan (Wajib isi alasan jika membuka kembali / Reopen)</label>
-                        <textarea name="note" rows="2" placeholder="Catatan konfirmasi atau alasan ketidaksesuaian..."
-                                  class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso"></textarea>
+                        <textarea name="note" rows="2" placeholder="Catatan konfirmasi atau alasan wajib jika hasil belum sesuai..."
+                                  class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"></textarea>
                         <div class="flex flex-col gap-2.5 sm:flex-row">
                             <button type="submit" name="action" value="CONFIRM_CLOSE"
-                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700">
-                                <i class="fa-solid fa-circle-check"></i> Konfirmasi Selesai (CLOSED)
+                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer">
+                                <i class="fa-solid fa-circle-check"></i> Konfirmasi Selesai
                             </button>
                             <button type="submit" name="action" value="REQUEST_REOPEN"
-                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-700">
-                                <i class="fa-solid fa-rotate-left"></i> Tolak &amp; Reopen (IN_PROGRESS)
+                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">
+                                <i class="fa-solid fa-rotate-left"></i> Belum Sesuai
                             </button>
                         </div>
                     </form>
@@ -104,24 +126,26 @@
             </div>
         </div>
 
-        {{-- Right Column: Immutable Audit Timeline --}}
+        {{-- Right: Interactive Chronological Timeline --}}
         <div class="xl:col-span-5">
-            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60 sm:p-6">
-                <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
-                    <i class="fa-solid fa-timeline text-ulin-amber"></i>
-                    Timeline Kronologis (Immutable Audit Log)
-                </h2>
-                <div class="mt-4 space-y-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                        <i class="fa-solid fa-timeline text-blue-600"></i> Audit Timeline
+                    </h2>
+                    <button type="button" id="reset-step-filter" class="hidden text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Tampilkan Semua</button>
+                </div>
+
+                <div class="space-y-3.5">
                     @foreach ($ticket->logs as $log)
-                        <div class="relative border-l-2 border-ulin-amber/40 pl-4">
-                            <span class="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-ulin-amber"></span>
-                            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-ulin-muted dark:text-ulin-espresso/60">
-                                <span class="font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $log->action }}</span>
-                                <span>{{ $log->created_at?->format('d M Y H:i') }}</span>
+                        <div data-log-item data-log-status="{{ $log->to_status }}" class="border-l-2 border-slate-300 pl-3.5 dark:border-slate-600">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="font-bold text-slate-900 dark:text-slate-100">{{ $log->action }}</span>
+                                <span class="tabular-nums text-slate-500">{{ $log->created_at?->format('d M Y H:i') }}</span>
                             </div>
-                            <p class="mt-0.5 text-xs font-semibold text-ulin-amber">{{ $log->from_status ?? 'NEW' }} -> {{ $log->to_status }}</p>
-                            <p class="mt-1 text-xs text-ulin-espresso dark:text-ulin-espresso/80">{{ $log->note }}</p>
-                            <p class="mt-0.5 text-[11px] text-ulin-muted dark:text-ulin-espresso/60">Oleh: {{ $log->actor?->name ?? 'Sistem' }}</p>
+                            <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">{{ $log->from_status ?? 'NEW' }} -> {{ $log->to_status }}</p>
+                            <p class="mt-0.5 text-xs text-slate-700 dark:text-slate-300">{{ $log->note }}</p>
+                            <p class="text-[10px] text-slate-500">Oleh: {{ $log->actor?->name ?? 'Sistem' }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -129,4 +153,44 @@
         </div>
     </div>
 </div>
+
+{{-- Lightbox Modal --}}
+<div id="proof-lightbox" class="hidden fixed inset-0 z-[9990] flex items-center justify-center bg-slate-900/80 p-4">
+    <div class="relative max-w-3xl w-full rounded-xl bg-white p-4 dark:bg-slate-900">
+        <button type="button" onclick="document.getElementById('proof-lightbox').classList.add('hidden')"
+                class="absolute top-3 right-3 h-8 w-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div id="proof-lightbox-body" class="mt-2 flex justify-center"></div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+function openProofLightbox(url, type) {
+    const lb = document.getElementById('proof-lightbox');
+    const body = document.getElementById('proof-lightbox-body');
+    body.innerHTML = type === 'pdf'
+        ? `<iframe src="${url}" class="h-[70vh] w-full rounded-lg border"></iframe>`
+        : `<img src="${url}" alt="Bukti" class="max-h-[75vh] rounded-lg object-contain">`;
+    lb.classList.remove('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const resetBtn = document.getElementById('reset-step-filter');
+    const logItems = document.querySelectorAll('[data-log-item]');
+    document.querySelectorAll('.stepper-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const st = btn.getAttribute('data-step-filter');
+            logItems.forEach((el) => el.classList.toggle('hidden', el.dataset.logStatus !== st));
+            resetBtn?.classList.remove('hidden');
+        });
+    });
+    resetBtn?.addEventListener('click', () => {
+        logItems.forEach((el) => el.classList.remove('hidden'));
+        resetBtn.classList.add('hidden');
+    });
+});
+</script>
+@endpush
 @endsection

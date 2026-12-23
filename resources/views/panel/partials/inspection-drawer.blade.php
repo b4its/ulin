@@ -1,0 +1,265 @@
+{{-- Slide-Over Inspection Drawer (Right, 480-560px) --}}
+<div id="ulin-drawer-backdrop" class="hidden fixed inset-0 z-[9970] bg-slate-900/40 backdrop-blur-[1px] transition-opacity"></div>
+<aside id="ulin-inspection-drawer"
+       aria-hidden="true"
+       class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[520px] max-w-full translate-x-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-2xl transition-transform duration-200 flex flex-col">
+    {{-- Drawer Header --}}
+    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+        <div class="min-w-0">
+            <div class="flex items-center gap-2">
+                <span id="drawer-ticket-code" class="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">ULIN-...</span>
+                <span id="drawer-urgency-badge" class="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"></span>
+                <span id="drawer-escalated-badge" class="hidden rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">ESCALATED</span>
+            </div>
+            <h2 id="drawer-ticket-title" class="mt-1 truncate text-sm font-bold text-slate-900 dark:text-slate-100">Memuat tiket...</h2>
+        </div>
+        <button type="button" id="drawer-close-btn" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup panel">
+            <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+    </div>
+
+    {{-- 3 Tabs --}}
+    <div class="flex border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 text-xs font-semibold">
+        <button type="button" data-drawer-tab="summary" class="drawer-tab-btn border-b-2 border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100 py-2.5 px-3 cursor-pointer">
+            <i class="fa-solid fa-sliders mr-1.5"></i>Ringkasan &amp; Aksi
+        </button>
+        <button type="button" data-drawer-tab="evidences" class="drawer-tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 py-2.5 px-3 cursor-pointer">
+            <i class="fa-solid fa-paperclip mr-1.5"></i>Bukti &amp; Lampiran
+        </button>
+        <button type="button" data-drawer-tab="timeline" class="drawer-tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 py-2.5 px-3 cursor-pointer">
+            <i class="fa-solid fa-timeline mr-1.5"></i>Audit Timeline
+        </button>
+    </div>
+
+    {{-- Drawer Body --}}
+    <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-slate-700 dark:text-slate-300">
+        <div id="drawer-tab-summary" class="drawer-tab-panel space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Status</p>
+                    <p id="drawer-status-label" class="mt-0.5 font-bold text-slate-900 dark:text-slate-100">-</p>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500">SLA Countdown</p>
+                    <p id="drawer-sla-label" class="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-100">-</p>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Unit &amp; Lokasi</p>
+                    <p id="drawer-unit-loc" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Pemohon / PIC</p>
+                    <p id="drawer-pic" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-slate-200 p-3.5 dark:border-slate-700">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Deskripsi</p>
+                <p id="drawer-description" class="mt-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200">-</p>
+            </div>
+
+            <div id="drawer-revision-banner" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                <p class="font-bold"><i class="fa-solid fa-rotate-left mr-1"></i> Catatan Revisi:</p>
+                <p id="drawer-revision-note" class="mt-0.5"></p>
+            </div>
+
+            {{-- Inline Action Area --}}
+            <div id="drawer-actions-box" class="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+                <textarea id="drawer-action-note" rows="2" placeholder="Catatan / alasan keputusan (wajib untuk Revisi, Tolak, Sanggah, atau Eskalasi Override)..."
+                          class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-slate-400 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"></textarea>
+                <div id="drawer-action-buttons" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="pt-1">
+                <a id="drawer-full-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Halaman Tracking Lengkap
+                </a>
+            </div>
+        </div>
+
+        <div id="drawer-tab-evidences" class="drawer-tab-panel hidden space-y-3">
+            <div id="drawer-evidences-list" class="space-y-2.5"></div>
+        </div>
+
+        <div id="drawer-tab-timeline" class="drawer-tab-panel hidden space-y-3">
+            <div id="drawer-timeline-list" class="space-y-3"></div>
+        </div>
+    </div>
+</aside>
+
+<script>
+(function () {
+    const drawer = document.getElementById('ulin-inspection-drawer');
+    const backdrop = document.getElementById('ulin-drawer-backdrop');
+    const closeBtn = document.getElementById('drawer-close-btn');
+    if (!drawer || !backdrop) return;
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const userRole = @json(\App\Support\UlinAuthService::canonicalRole($activeUser['role_key'] ?? 'requester'));
+
+    function closeDrawer() {
+        drawer.classList.add('translate-x-full');
+        drawer.setAttribute('aria-hidden', 'true');
+        backdrop.classList.add('hidden');
+    }
+
+    closeBtn?.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !drawer.classList.contains('translate-x-full')) closeDrawer();
+    });
+
+    document.querySelectorAll('.drawer-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-drawer-tab');
+            document.querySelectorAll('.drawer-tab-btn').forEach((b) => {
+                b.classList.remove('border-slate-900', 'dark:border-slate-100', 'text-slate-900', 'dark:text-slate-100');
+                b.classList.add('border-transparent', 'text-slate-500');
+            });
+            btn.classList.add('border-slate-900', 'dark:border-slate-100', 'text-slate-900', 'dark:text-slate-100');
+            btn.classList.remove('border-transparent', 'text-slate-500');
+            document.querySelectorAll('.drawer-tab-panel').forEach((p) => p.classList.add('hidden'));
+            document.getElementById('drawer-tab-' + tab)?.classList.remove('hidden');
+        });
+    });
+
+    function showToast(msg, isError = false) {
+        const container = document.getElementById('ulin-toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-lg px-4 py-2.5 text-xs font-semibold shadow-lg transition-opacity ${isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    async function postDrawerAction(url, payload) {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const errMsg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Aksi gagal.');
+            showToast(errMsg, true);
+            return;
+        }
+        showToast(data.message || 'Berhasil diperbarui.');
+        await window.openUlinDrawer(payload.ticket_code);
+        document.dispatchEvent(new CustomEvent('ulin:ticket-updated', { detail: { ticket_code: payload.ticket_code, status: data.status } }));
+    }
+
+    window.openUlinDrawer = async function (ticketCode) {
+        drawer.classList.remove('translate-x-full');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.classList.remove('hidden');
+
+        const res = await fetch('/panel/api/tickets/' + encodeURIComponent(ticketCode), { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) {
+            showToast('Gagal memuat detail tiket (HTTP ' + res.status + ').', true);
+            closeDrawer();
+            return;
+        }
+        const { ticket } = await res.json();
+
+        document.getElementById('drawer-ticket-code').textContent = ticket.ticket_code;
+        document.getElementById('drawer-ticket-title').textContent = ticket.title;
+        const urgEl = document.getElementById('drawer-urgency-badge');
+        urgEl.textContent = ticket.urgency_level;
+        urgEl.className = 'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ' + (
+            ticket.urgency_level === 'CRITICAL' ? 'bg-rose-600 text-white' :
+            ticket.urgency_level === 'HIGH' ? 'bg-amber-500 text-white' :
+            ticket.urgency_level === 'MEDIUM' ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-800'
+        );
+
+        const escEl = document.getElementById('drawer-escalated-badge');
+        escEl.classList.toggle('hidden', !ticket.is_escalated);
+
+        document.getElementById('drawer-status-label').textContent = `${ticket.status} (${ticket.status_label})`;
+        document.getElementById('drawer-sla-label').textContent = ticket.sla?.label || '-';
+        document.getElementById('drawer-unit-loc').textContent = `${ticket.unit_name || '-'} · ${ticket.location}`;
+        document.getElementById('drawer-pic').textContent = `${ticket.requester_name || '-'} / ${ticket.executor_name || ('Step L' + ticket.approval_step)}`;
+        document.getElementById('drawer-description').textContent = ticket.description;
+        document.getElementById('drawer-full-link').href = '/panel/pelacakan/' + encodeURIComponent(ticket.ticket_code);
+
+        const revBanner = document.getElementById('drawer-revision-banner');
+        revBanner.classList.toggle('hidden', !ticket.needs_revision);
+        document.getElementById('drawer-revision-note').textContent = ticket.revision_note || '';
+
+        // Action buttons based on status & canonical role
+        const btnWrap = document.getElementById('drawer-action-buttons');
+        btnWrap.innerHTML = '';
+        const getNote = () => document.getElementById('drawer-action-note').value;
+
+        function addBtn(label, cls, onClick) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${cls}`;
+            b.textContent = label;
+            b.addEventListener('click', onClick);
+            btnWrap.appendChild(b);
+        }
+
+        if (ticket.status === 'IN_APPROVAL' && (
+            (ticket.approval_step === 1 && ['approver_l1', 'approver_l2', 'super_admin'].includes(userRole)) ||
+            (ticket.approval_step === 2 && ['approver_l2', 'super_admin'].includes(userRole))
+        )) {
+            addBtn(`Setujui (L${ticket.approval_step})`, 'bg-emerald-600 text-white hover:bg-emerald-700', () =>
+                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'APPROVE', note: getNote() })
+            );
+            addBtn('Minta Revisi', 'bg-amber-500 text-white hover:bg-amber-600', () =>
+                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REQUEST_REVISION', note: getNote() })
+            );
+            addBtn('Tolak', 'bg-rose-600 text-white hover:bg-rose-700', () =>
+                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REJECT', note: getNote() })
+            );
+        }
+
+        if (ticket.status === 'IN_APPROVAL' && ticket.is_escalated && ['approver_l2', 'super_admin'].includes(userRole)) {
+            addBtn('Escalation Override Approve', 'bg-rose-700 text-white hover:bg-rose-800', () =>
+                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'ESCALATION_OVERRIDE', note: getNote() })
+            );
+        }
+
+        if (ticket.status === 'QUEUED' && ['executor', 'approver_l2', 'super_admin'].includes(userRole)) {
+            addBtn('Klaim & Kerjakan', 'bg-blue-600 text-white hover:bg-blue-700', () =>
+                postDrawerAction('{{ route('panel.tindak-lanjut.start') }}', { ticket_code: ticket.ticket_code, note: getNote() })
+            );
+        }
+
+        // Evidences Tab
+        const evWrap = document.getElementById('drawer-evidences-list');
+        evWrap.innerHTML = ticket.evidences.length
+            ? ticket.evidences.map(e => `
+                <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                    <div class="flex items-center justify-between font-semibold">
+                        <span>${e.file_name}</span>
+                        <span class="text-[10px] text-slate-500">${e.created_at || ''}</span>
+                    </div>
+                    <p class="mt-1 text-slate-600 dark:text-slate-300">${e.notes}</p>
+                    <a href="${e.file_url}" target="_blank" class="mt-1.5 inline-block font-semibold text-blue-600 hover:underline">Buka Lampiran</a>
+                </div>
+            `).join('')
+            : '<p class="text-slate-500">Belum ada bukti penyelesaian.</p>';
+
+        // Timeline Tab
+        const tlWrap = document.getElementById('drawer-timeline-list');
+        tlWrap.innerHTML = ticket.logs.map(l => `
+            <div class="border-l-2 border-slate-300 dark:border-slate-600 pl-3">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-slate-900 dark:text-slate-100">${l.action}</span>
+                    <span class="tabular-nums text-slate-500">${l.created_at || ''}</span>
+                </div>
+                <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">${l.from_status || 'NEW'} -> ${l.to_status}</p>
+                <p class="mt-0.5 text-slate-700 dark:text-slate-300">${l.note || '-'}</p>
+                <p class="text-[10px] text-slate-500">Oleh: ${l.actor}</p>
+            </div>
+        `).join('');
+    };
+})();
+</script>

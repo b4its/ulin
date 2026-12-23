@@ -9,6 +9,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ULin · Unit Layanan Insiden dan Notifikasi')</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/logo/no_bg/symbol_no_bg.png') }}">
     <script>
@@ -148,6 +149,29 @@
         {{-- Main Content --}}
         <main id="main-content" tabindex="-1" class="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 outline-none">
             <div class="max-w-6xl mx-auto space-y-5">
+                @php
+                    $activeIncidentBar = \App\Models\Incident::query()->where('status', 'ACTIVE')->orderByDesc('id')->first();
+                    $openCriticalCount = $activeIncidentBar
+                        ? \App\Models\Ticket::query()->where('incident_id', $activeIncidentBar->id)->where('urgency_level', 'CRITICAL')->whereNotIn('status', ['CLOSED', 'REJECTED'])->count()
+                        : 0;
+                @endphp
+                @if ($activeIncidentBar)
+                    {{-- Persistent Incident Bar (40px strip) --}}
+                    <div id="persistent-incident-bar" class="min-h-[40px] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs shadow-xs dark:border-slate-700 dark:bg-slate-900">
+                        <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+                            <span class="inline-flex items-center gap-1.5 rounded bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                                <i class="fa-solid fa-circle-dot"></i> {{ $activeIncidentBar->severity_level }}
+                            </span>
+                            <span class="font-semibold text-slate-900 dark:text-slate-100 truncate">{{ $activeIncidentBar->title }}</span>
+                            <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-rose-700 dark:bg-slate-800 dark:text-rose-400">
+                                {{ $openCriticalCount }} Kritis Terbuka
+                            </span>
+                        </div>
+                        <a href="{{ route('panel.pengajuan') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 dark:hover:bg-blue-500">
+                            <i class="fa-solid fa-plus"></i> Ajukan Layanan
+                        </a>
+                    </div>
+                @endif
                 {{-- Top Editorial Header Banner --}}
                 <header class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2E1E16] via-[#3E2A20] to-[#9E5A28]/90 dark:from-[#140E0A] dark:via-[#221813] dark:to-[#83471D] text-[#F6EFE6] px-5 py-5 sm:px-8 sm:py-6 shadow-sm">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -287,6 +311,7 @@
             });
         })();
     </script>
+    @include('panel.partials.inspection-drawer')
     @stack('scripts')
 </body>
 </html>

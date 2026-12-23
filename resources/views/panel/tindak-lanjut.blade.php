@@ -1,110 +1,235 @@
 @extends('layouts.panel')
 
-@section('title', 'Tindak Lanjut & Bukti Penyelesaian')
+@section('title', 'Execution Kanban · Tindak Lanjut')
+@section('header_kicker', 'OPERATIONAL WORKSPACE / KANBAN EKSEKUSI')
+@section('header_title', 'Papan Eksekusi Unit Pelaksana')
+@section('header_subtitle', 'Klaim tiket unit Anda, pindah kartu ke Sedang Dikerjakan, dan unggah bukti penyelesaian wajib melalui Proof Gate.')
 
 @section('content')
 <div class="space-y-6">
-    <div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-ulin-amber">Antrean Executor (Priority Queue)</p>
-        <h1 class="mt-1 font-editorial text-2xl text-ulin-espresso dark:text-ulin-espresso sm:text-3xl">Tindak Lanjut Lapangan</h1>
-        <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Klaim tiket yang telah disetujui dan unggah bukti penyelesaian wajib (JPG/PNG/PDF + catatan realisasi) untuk menandai tiket sebagai RESOLVED.</p>
+    {{-- 3-Column Execution Kanban Board --}}
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {{-- Column 1: Siap Dikerjakan (QUEUED) --}}
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/50 space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    <span class="h-2 w-2 rounded-full bg-blue-600"></span> Siap Dikerjakan
+                </h2>
+                <span class="rounded bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200">{{ $queuedTickets->count() }}</span>
+            </div>
+
+            <div class="space-y-2.5">
+                @forelse ($queuedTickets as $t)
+                    @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
+                    <div draggable="true" data-kanban-card data-code="{{ $t->ticket_code }}"
+                         class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" onclick="window.openUlinDrawer('{{ $t->ticket_code }}')" class="font-mono text-xs font-bold tabular-nums text-slate-900 hover:underline dark:text-slate-100 cursor-pointer">
+                                {{ $t->ticket_code }}
+                            </button>
+                            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ $t->urgency_level === 'CRITICAL' ? 'bg-rose-600 text-white' : ($t->urgency_level === 'HIGH' ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white') }}">{{ $t->urgency_level }}</span>
+                        </div>
+                        <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $t->title }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>{{ $t->location }}</p>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <span class="text-[11px] font-semibold tabular-nums {{ $sla['breached'] ? 'text-rose-600' : 'text-emerald-600' }}">{{ $sla['label'] }}</span>
+                            <button type="button" onclick="claimKanbanTicket('{{ $t->ticket_code }}')"
+                                    class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700 cursor-pointer">
+                                <i class="fa-solid fa-play"></i> Klaim
+                            </button>
+                        </div>
+                    </div>
+                @empty
+                    <p class="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-700">Kosong</p>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Column 2: Sedang Dikerjakan (IN_PROGRESS) --}}
+        <div id="kanban-col-progress" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/50 space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    <span class="h-2 w-2 rounded-full bg-amber-500"></span> Sedang Dikerjakan
+                </h2>
+                <span class="rounded bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200">{{ $inProgressTickets->count() }}</span>
+            </div>
+
+            <div class="space-y-2.5">
+                @forelse ($inProgressTickets as $t)
+                    @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
+                    <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" onclick="window.openUlinDrawer('{{ $t->ticket_code }}')" class="font-mono text-xs font-bold tabular-nums text-slate-900 hover:underline dark:text-slate-100 cursor-pointer">
+                                {{ $t->ticket_code }}
+                            </button>
+                            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ $t->urgency_level === 'CRITICAL' ? 'bg-rose-600 text-white' : ($t->urgency_level === 'HIGH' ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white') }}">{{ $t->urgency_level }}</span>
+                        </div>
+                        <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $t->title }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-user-check mr-1"></i>PIC: {{ $t->assignedExecutor?->name ?? 'Unit' }}</p>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <span class="text-[11px] font-semibold tabular-nums {{ $sla['breached'] ? 'text-rose-600' : 'text-amber-600' }}">{{ $sla['label'] }}</span>
+                            <button type="button" onclick="openProofGateModal('{{ $t->ticket_code }}', @js($t->title))"
+                                    class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Selesaikan
+                            </button>
+                        </div>
+                    </div>
+                @empty
+                    <p class="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-700">Kosong</p>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Column 3: Menunggu Konfirmasi (VERIFICATION) --}}
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/50 space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    <span class="h-2 w-2 rounded-full bg-emerald-600"></span> Menunggu Konfirmasi
+                </h2>
+                <span class="rounded bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200">{{ $verificationTickets->count() }}</span>
+            </div>
+
+            <div class="space-y-2.5">
+                @forelse ($verificationTickets as $t)
+                    <div onclick="window.openUlinDrawer('{{ $t->ticket_code }}')"
+                         class="cursor-pointer rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">{{ $t->ticket_code }}</span>
+                            <span class="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">VERIFICATION</span>
+                        </div>
+                        <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $t->title }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $t->evidences->count() }} bukti terunggah · Menunggu Pemohon</p>
+                    </div>
+                @empty
+                    <p class="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-700">Kosong</p>
+                @endforelse
+            </div>
+        </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {{-- Priority Queue --}}
-        <div class="xl:col-span-5 space-y-3">
-            @forelse ($queue as $qItem)
-                @php
-                    $sla = \App\Support\UlinPrdService::slaMeta($qItem);
-                    $isSelected = $selected && $selected->id === $qItem->id;
-                @endphp
-                <a href="{{ route('panel.tindak-lanjut', ['kode' => $qItem->ticket_code]) }}"
-                   class="block rounded-2xl border p-4 transition {{ $isSelected ? 'border-ulin-amber bg-ulin-amber/5 ring-2 ring-ulin-amber/25 dark:bg-ulin-amber/10' : 'border-ulin-border bg-ulin-card hover:border-ulin-amber/50 dark:border-white/10 dark:bg-ulin-sand/60' }}">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="rounded-md bg-ulin-amber/15 px-2 py-0.5 text-[10px] font-bold text-ulin-amber">{{ $qItem->urgency_level }}</span>
-                        <span class="text-xs font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $qItem->ticket_code }}</span>
-                    </div>
-                    <h3 class="mt-2 text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $qItem->title }}</h3>
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ulin-muted dark:text-ulin-espresso/65">
-                        <span>{{ $qItem->location }}</span>
-                        <span class="font-semibold {{ $sla['breached'] ? 'text-rose-600' : 'text-emerald-600' }}">{{ \App\Support\UlinPrdService::statusLabel($qItem->status) }}</span>
-                    </div>
-                </a>
-            @empty
-                <div class="rounded-2xl border border-ulin-border bg-ulin-card p-6 text-center text-sm text-ulin-muted dark:border-white/10 dark:bg-ulin-sand/60">
-                    Belum ada tiket yang siap dieksekusi saat ini.
-                </div>
-            @endforelse
+    {{-- Interactive Proof Gate Modal / Dropzone --}}
+    <div id="proof-gate-section" class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900 space-y-4">
+        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <i class="fa-solid fa-shield-check text-emerald-600"></i>
+                    Interactive Proof Gate — Unggah Bukti Penyelesaian
+                </h2>
+                <p id="proof-gate-subtitle" class="text-xs text-slate-500 dark:text-slate-400">
+                    {{ $selected ? "Tiket aktif: {$selected->ticket_code} — {$selected->title}" : 'Pilih tiket pada kolom Sedang Dikerjakan untuk mengunggah bukti.' }}
+                </p>
+            </div>
         </div>
 
-        {{-- Detail & Proof Upload Guardrail --}}
-        <div class="xl:col-span-7">
-            @if ($selected)
-                <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60 sm:p-6 space-y-5">
-                    <div class="flex flex-col gap-2 border-b border-ulin-border pb-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <span class="text-xs font-bold text-ulin-amber">{{ $selected->ticket_code }} · {{ $selected->assignedUnit?->name }}</span>
-                            <h2 class="mt-1 text-lg font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $selected->title }}</h2>
-                        </div>
-                        <span class="inline-flex w-fit rounded-full bg-ulin-amber/15 px-3 py-1 text-xs font-bold text-ulin-amber">
-                            {{ \App\Support\UlinPrdService::statusLabel($selected->status) }}
-                        </span>
+        <form method="POST" action="{{ route('panel.tindak-lanjut.complete') }}" enctype="multipart/form-data" id="proof-gate-form" class="space-y-4">
+            @csrf
+            <input type="hidden" name="ticket_code" id="proof-ticket-code" value="{{ $selected?->ticket_code }}">
+
+            {{-- Drag & Drop Dropzone with Instant Thumbnail Preview --}}
+            <label id="proof-dropzone"
+                   class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800/50 cursor-pointer">
+                <i class="fa-solid fa-cloud-arrow-up text-2xl text-slate-400"></i>
+                <p class="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-200">Seret &amp; lepas foto/PDF bukti ke sini, atau klik untuk memilih file</p>
+                <p class="mt-0.5 text-[11px] text-slate-500">Format: JPG, PNG, PDF (Maks. 5MB)</p>
+                <input type="file" name="proof_file" id="proof-file-input" accept=".jpg,.jpeg,.png,.pdf" class="sr-only">
+                <div id="proof-preview-box" class="hidden mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                    <img id="proof-thumb" src="" alt="Preview" class="hidden h-12 w-12 rounded object-cover">
+                    <div class="text-left">
+                        <p id="proof-file-name" class="text-xs font-bold text-slate-900 dark:text-slate-100"></p>
+                        <p class="text-[10px] text-emerald-600 font-semibold">File siap diunggah</p>
                     </div>
-
-                    <p class="text-sm text-ulin-espresso dark:text-ulin-espresso/85">{{ $selected->description }}</p>
-
-                    @if (in_array($selected->status, ['APPROVED', 'REOPENED'], true))
-                        <form method="POST" action="{{ route('panel.tindak-lanjut.start') }}" class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-4 dark:border-white/10 dark:bg-ulin-sand/40 space-y-3">
-                            @csrf
-                            <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
-                            <input type="text" name="note" placeholder="Catatan awal mulai pengerjaan (opsional)"
-                                   class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ulin-espresso px-4 py-2.5 text-xs font-semibold text-white hover:bg-ulin-amber-hover dark:bg-ulin-amber">
-                                <i class="fa-solid fa-play"></i> Klaim &amp; Mulai Eksekusi (IN_PROGRESS)
-                            </button>
-                        </form>
-                    @endif
-
-                    @if (in_array($selected->status, ['APPROVED', 'IN_PROGRESS', 'REOPENED'], true))
-                        <form method="POST" action="{{ route('panel.tindak-lanjut.complete') }}" enctype="multipart/form-data" class="space-y-4 border-t border-ulin-border pt-4 dark:border-white/10">
-                            @csrf
-                            <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
-
-                            <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Unggah Bukti Penyelesaian (JPG, PNG, PDF) *</label>
-                                <input type="file" name="proof_file" required accept=".jpg,.jpeg,.png,.pdf"
-                                       class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-ulin-sand dark:text-ulin-espresso/75">
-                            </div>
-
-                            <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Catatan Realisasi Lapangan *</label>
-                                <textarea name="notes" rows="3" required placeholder="Contoh: 300 masker N95 dan 2 tabung oksigen telah diserahkan kepada koordinator lokasi..."
-                                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso"></textarea>
-                            </div>
-
-                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                Unggah Bukti &amp; Tandai RESOLVED
-                            </button>
-                        </form>
-                    @endif
-
-                    @if ($selected->evidences->isNotEmpty())
-                        <div class="border-t border-ulin-border pt-4 dark:border-white/10">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-muted dark:text-ulin-espresso/65">Riwayat Bukti Terunggah</h3>
-                            <div class="mt-2 space-y-2">
-                                @foreach ($selected->evidences as $ev)
-                                    <div class="rounded-xl bg-ulin-cream/70 p-3 text-xs dark:bg-ulin-sand/50">
-                                        <p class="font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ basename($ev->file_path) }}</p>
-                                        <p class="mt-0.5 text-ulin-muted dark:text-ulin-espresso/70">{{ $ev->notes }}</p>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
                 </div>
-            @endif
-        </div>
+            </label>
+
+            <div>
+                <label class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">Catatan Realisasi Lapangan *</label>
+                <textarea name="notes" id="proof-notes-input" rows="2" placeholder="Tuliskan detail realisasi penyelesaian di lapangan..."
+                          class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-900 focus:border-slate-400 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"></textarea>
+            </div>
+
+            <button type="submit" id="proof-submit-btn" disabled
+                    class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition enabled:hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer">
+                <i class="fa-solid fa-check-double"></i>
+                Kirim Bukti &amp; Masuk Tahap VERIFICATION
+            </button>
+        </form>
     </div>
 </div>
+
+@push('scripts')
+<script>
+const csrfTokenKanban = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+async function claimKanbanTicket(code) {
+    const res = await fetch('{{ route('panel.tindak-lanjut.start') }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfTokenKanban },
+        body: JSON.stringify({ ticket_code: code })
+    });
+    if (res.ok) window.location.href = '{{ route('panel.tindak-lanjut') }}?kode=' + encodeURIComponent(code);
+}
+
+function openProofGateModal(code, title) {
+    document.getElementById('proof-ticket-code').value = code;
+    document.getElementById('proof-gate-subtitle').textContent = `Tiket aktif: ${code} — ${title}`;
+    document.getElementById('proof-gate-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const fileInput = document.getElementById('proof-file-input');
+    const notesInput = document.getElementById('proof-notes-input');
+    const submitBtn = document.getElementById('proof-submit-btn');
+    const previewBox = document.getElementById('proof-preview-box');
+    const thumb = document.getElementById('proof-thumb');
+    const fileNameEl = document.getElementById('proof-file-name');
+    const dropzone = document.getElementById('proof-dropzone');
+
+    function validateGate() {
+        const hasFile = fileInput.files && fileInput.files.length > 0;
+        const hasNotes = notesInput.value.trim().length > 0;
+        submitBtn.disabled = !(hasFile && hasNotes && document.getElementById('proof-ticket-code').value);
+    }
+
+    function handleFileSelection(file) {
+        if (!file) return;
+        previewBox.classList.remove('hidden');
+        fileNameEl.textContent = file.name;
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (e) => { thumb.src = e.target.result; thumb.classList.remove('hidden'); };
+            reader.readAsDataURL(file);
+        } else {
+            thumb.classList.add('hidden');
+        }
+        validateGate();
+    }
+
+    fileInput?.addEventListener('change', () => handleFileSelection(fileInput.files[0]));
+    notesInput?.addEventListener('input', validateGate);
+
+    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-blue-500'); });
+    dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('border-blue-500'));
+    dropzone?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-blue-500');
+        if (e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            handleFileSelection(e.dataTransfer.files[0]);
+        }
+    });
+
+    // Kanban drag-and-drop from QUEUED -> Sedang Dikerjakan
+    document.querySelectorAll('[data-kanban-card]').forEach((card) => {
+        card.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', card.dataset.code));
+    });
+    const colProgress = document.getElementById('kanban-col-progress');
+    colProgress?.addEventListener('dragover', (e) => e.preventDefault());
+    colProgress?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const code = e.dataTransfer.getData('text/plain');
+        if (code) claimKanbanTicket(code);
+    });
+});
+</script>
+@endpush
 @endsection
