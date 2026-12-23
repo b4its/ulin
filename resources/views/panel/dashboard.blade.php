@@ -37,7 +37,7 @@
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-900">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Tiket CRITICAL Aktif</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Permohonan Kritis Aktif</p>
             <p class="mt-1.5 text-2xl font-bold tabular-nums text-rose-600">{{ $criticalActive }}</p>
             <p class="mt-0.5 text-[11px] text-slate-500">Prioritas tertinggi di antrean</p>
         </div>
@@ -102,9 +102,17 @@
                             <tr onclick="window.openUlinDrawer('{{ $pq->ticket_code }}')" class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60">
                                 <td class="px-3 py-2.5 font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100">{{ $pq->ticket_code }}</td>
                                 <td class="px-3 py-2.5 font-medium text-slate-800 dark:text-slate-200">{{ $pq->title }}</td>
-                                <td class="px-3 py-2.5 font-bold {{ $pq->urgency_level === 'CRITICAL' ? 'text-rose-600' : ($pq->urgency_level === 'HIGH' ? 'text-amber-600' : 'text-blue-600') }}">{{ $pq->urgency_level }}</td>
-                                <td class="px-3 py-2.5 text-slate-500">{{ $pq->assignedUnit?->code }}</td>
-                                <td class="px-3 py-2.5">{{ $pq->status }}</td>
+                                <td class="px-3 py-2.5">
+                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($pq->urgency_level) }}">
+                                        {{ \App\Support\UlinPrdService::humanUrgency($pq->urgency_level) }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-2.5 text-slate-500">{{ $pq->assignedUnit?->name ?? '-' }}</td>
+                                <td class="px-3 py-2.5">
+                                    <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($pq->status, (bool) $pq->needs_revision) }}">
+                                        {{ \App\Support\UlinPrdService::humanStatus($pq->status, (int) $pq->approval_step, (bool) $pq->needs_revision) }}
+                                    </span>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

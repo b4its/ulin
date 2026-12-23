@@ -160,7 +160,7 @@
                     <div id="persistent-incident-bar" class="min-h-[40px] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs shadow-xs dark:border-slate-700 dark:bg-slate-900">
                         <div class="flex flex-wrap items-center gap-2.5 min-w-0">
                             <span class="inline-flex items-center gap-1.5 rounded bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                                <i class="fa-solid fa-circle-dot"></i> {{ $activeIncidentBar->severity_level }}
+                                <i class="fa-solid fa-circle-dot"></i> Siaga {{ \App\Support\UlinPrdService::humanUrgency($activeIncidentBar->severity_level) }}
                             </span>
                             <span class="font-semibold text-slate-900 dark:text-slate-100 truncate">{{ $activeIncidentBar->title }}</span>
                             <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-rose-700 dark:bg-slate-800 dark:text-rose-400">

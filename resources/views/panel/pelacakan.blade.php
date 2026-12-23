@@ -27,15 +27,15 @@
                class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60">
                 <div>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-ulin-amber">{{ $t->ticket_code }}</span>
-                        <span class="rounded-full bg-ulin-cream px-2.5 py-0.5 text-[10px] font-bold text-ulin-espresso dark:bg-ulin-card/10 dark:text-ulin-espresso">{{ $t->urgency_level }}</span>
+                        <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $t->ticket_code }}</span>
+                        <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
                     </div>
-                    <h3 class="mt-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $t->title }}</h3>
+                    <h3 class="mt-2 text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $t->title }}</h3>
                     <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/70">{{ $t->assignedUnit?->name }} · {{ $t->location }}</p>
                 </div>
 
                 <div class="mt-4 flex items-center justify-between border-t border-ulin-border/60 pt-3 text-[11px] dark:border-white/10">
-                    <span class="font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ \App\Support\UlinPrdService::statusLabel($t->status) }}</span>
+                    <span class="rounded-md px-2 py-0.5 font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($t->status, (bool) $t->needs_revision) }}">{{ \App\Support\UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision) }}</span>
                     <span class="font-semibold {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
                         {{ $sla['label'] }}
                     </span>

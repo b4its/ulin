@@ -7,23 +7,30 @@
 
 @section('content')
 <div class="space-y-4">
-    {{-- Quick Filter Chips (Reactive, no page reload) --}}
-    <div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1"><i class="fa-solid fa-filter mr-1"></i>Filter:</span>
-        @foreach ([
-            'all' => 'Semua (' . $queue->count() . ')',
-            'needs_me' => 'Butuh Aksi Saya',
-            'critical' => 'Kritis',
-            'near_sla' => 'Mendekati SLA',
-            'revision' => 'Perlu Revisi',
-            'escalated' => 'Tereskalasi',
-        ] as $chipKey => $chipLabel)
-            <button type="button"
-                    data-filter-chip="{{ $chipKey }}"
-                    class="filter-chip rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer {{ $chipKey === 'all' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300' }}">
-                {{ $chipLabel }}
-            </button>
-        @endforeach
+    {{-- Quick Filter Chips + Instant Search (Reactive, no page reload) --}}
+    <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1"><i class="fa-solid fa-filter mr-1"></i>Filter:</span>
+            @foreach ([
+                'all' => 'Semua (' . $queue->count() . ')',
+                'needs_me' => 'Butuh Aksi Saya',
+                'critical' => 'Kritis',
+                'near_sla' => 'Mendekati SLA',
+                'revision' => 'Perlu Revisi',
+                'escalated' => 'Eskalasi Darurat',
+            ] as $chipKey => $chipLabel)
+                <button type="button"
+                        data-filter-chip="{{ $chipKey }}"
+                        class="filter-chip rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer {{ $chipKey === 'all' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300' }}">
+                    {{ $chipLabel }}
+                </button>
+            @endforeach
+        </div>
+        <div class="relative w-full lg:w-64">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+            <input type="text" id="priority-instant-search" placeholder="Cari kode, judul, atau lokasi..."
+                   class="w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-900 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+        </div>
     </div>
 
     {{-- Priority Table --}}
@@ -57,6 +64,7 @@
                         @endphp
                         <tr onclick="window.openUlinDrawer('{{ $item->ticket_code }}')"
                             data-ticket-row
+                            data-search="{{ strtolower($item->ticket_code . ' ' . $item->title . ' ' . $item->location . ' ' . ($item->assignedUnit?->name ?? '')) }}"
                             data-needs-me="{{ $needsMyAction ? '1' : '0' }}"
                             data-critical="{{ $item->urgency_level === 'CRITICAL' ? '1' : '0' }}"
                             data-near-sla="{{ ($sla['warning'] || $sla['breached']) ? '1' : '0' }}"
@@ -68,12 +76,12 @@
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <div class="flex flex-wrap items-center gap-1">
-                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ $urgBadge }}">{{ $item->urgency_level }}</span>
+                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($item->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($item->urgency_level) }}</span>
                                     @if ($item->is_escalated)
-                                        <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">ESCALATED</span>
+                                        <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Eskalasi Darurat</span>
                                     @endif
                                     @if ($item->needs_revision)
-                                        <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">REVISI</span>
+                                        <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Perlu Revisi</span>
                                     @endif
                                 </div>
                             </td>
@@ -83,8 +91,8 @@
                             </td>
                             <td class="px-4 py-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ $item->assignedUnit?->name }}</td>
                             <td class="px-4 py-3 whitespace-nowrap">
-                                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-                                    {{ $item->status }} (L{{ $item->approval_step }})
+                                <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($item->status, (bool) $item->needs_revision) }}">
+                                    {{ \App\Support\UlinPrdService::humanStatus($item->status, (int) $item->approval_step, (bool) $item->needs_revision) }}
                                 </span>
                             </td>
                             <td class="px-4 py-3 font-semibold tabular-nums whitespace-nowrap {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
@@ -140,28 +148,37 @@
 document.addEventListener('DOMContentLoaded', () => {
     const chips = document.querySelectorAll('.filter-chip');
     const rows = document.querySelectorAll('[data-ticket-row]');
+    const searchInput = document.getElementById('priority-instant-search');
+    let activeChip = 'all';
+
+    function applyFilters() {
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        rows.forEach((row) => {
+            const matchesChip = activeChip === 'all'
+                || (activeChip === 'needs_me' && row.dataset.needsMe === '1')
+                || (activeChip === 'critical' && row.dataset.critical === '1')
+                || (activeChip === 'near_sla' && row.dataset.nearSla === '1')
+                || (activeChip === 'revision' && row.dataset.revision === '1')
+                || (activeChip === 'escalated' && row.dataset.escalated === '1');
+            const matchesQuery = q === '' || (row.dataset.search || '').includes(q);
+            row.classList.toggle('hidden', !(matchesChip && matchesQuery));
+        });
+    }
 
     chips.forEach((chip) => {
         chip.addEventListener('click', () => {
-            const key = chip.getAttribute('data-filter-chip');
+            activeChip = chip.getAttribute('data-filter-chip');
             chips.forEach((c) => {
                 c.classList.remove('bg-slate-900', 'text-white', 'dark:bg-blue-600');
                 c.classList.add('border', 'border-slate-200', 'bg-slate-50', 'text-slate-700', 'dark:border-slate-700', 'dark:bg-slate-800', 'dark:text-slate-300');
             });
             chip.classList.add('bg-slate-900', 'text-white', 'dark:bg-blue-600');
             chip.classList.remove('border', 'border-slate-200', 'bg-slate-50', 'text-slate-700', 'dark:border-slate-700', 'dark:bg-slate-800', 'dark:text-slate-300');
-
-            rows.forEach((row) => {
-                if (key === 'all') { row.classList.remove('hidden'); return; }
-                const match = (key === 'needs_me' && row.dataset.needsMe === '1')
-                    || (key === 'critical' && row.dataset.critical === '1')
-                    || (key === 'near_sla' && row.dataset.nearSla === '1')
-                    || (key === 'revision' && row.dataset.revision === '1')
-                    || (key === 'escalated' && row.dataset.escalated === '1');
-                row.classList.toggle('hidden', !match);
-            });
+            applyFilters();
         });
     });
+
+    searchInput?.addEventListener('input', applyFilters);
 
     document.addEventListener('ulin:ticket-updated', () => window.location.reload());
 });

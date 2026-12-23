@@ -170,17 +170,18 @@
         document.getElementById('drawer-ticket-code').textContent = ticket.ticket_code;
         document.getElementById('drawer-ticket-title').textContent = ticket.title;
         const urgEl = document.getElementById('drawer-urgency-badge');
-        urgEl.textContent = ticket.urgency_level;
-        urgEl.className = 'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ' + (
+        urgEl.textContent = ticket.urgency_label || ticket.urgency_level;
+        urgEl.className = 'rounded px-1.5 py-0.5 text-[10px] font-bold ' + (
             ticket.urgency_level === 'CRITICAL' ? 'bg-rose-600 text-white' :
             ticket.urgency_level === 'HIGH' ? 'bg-amber-500 text-white' :
             ticket.urgency_level === 'MEDIUM' ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-800'
         );
 
         const escEl = document.getElementById('drawer-escalated-badge');
+        escEl.textContent = 'Eskalasi Darurat';
         escEl.classList.toggle('hidden', !ticket.is_escalated);
 
-        document.getElementById('drawer-status-label').textContent = `${ticket.status} (${ticket.status_label})`;
+        document.getElementById('drawer-status-label').textContent = ticket.status_label || '-';
         document.getElementById('drawer-sla-label').textContent = ticket.sla?.label || '-';
         document.getElementById('drawer-unit-loc').textContent = `${ticket.unit_name || '-'} · ${ticket.location}`;
         document.getElementById('drawer-pic').textContent = `${ticket.requester_name || '-'} / ${ticket.executor_name || ('Step L' + ticket.approval_step)}`;
@@ -209,7 +210,7 @@
             (ticket.approval_step === 1 && ['approver_l1', 'approver_l2', 'super_admin'].includes(userRole)) ||
             (ticket.approval_step === 2 && ['approver_l2', 'super_admin'].includes(userRole))
         )) {
-            addBtn(`Setujui (L${ticket.approval_step})`, 'bg-emerald-600 text-white hover:bg-emerald-700', () =>
+            addBtn(`Setujui (Tahap ${ticket.approval_step})`, 'bg-emerald-600 text-white hover:bg-emerald-700', () =>
                 postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'APPROVE', note: getNote() })
             );
             addBtn('Minta Revisi', 'bg-amber-500 text-white hover:bg-amber-600', () =>
@@ -221,7 +222,7 @@
         }
 
         if (ticket.status === 'IN_APPROVAL' && ticket.is_escalated && ['approver_l2', 'super_admin'].includes(userRole)) {
-            addBtn('Escalation Override Approve', 'bg-rose-700 text-white hover:bg-rose-800', () =>
+            addBtn('Setujui via Eskalasi Darurat', 'bg-rose-700 text-white hover:bg-rose-800', () =>
                 postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'ESCALATION_OVERRIDE', note: getNote() })
             );
         }
@@ -255,7 +256,7 @@
                     <span class="font-bold text-slate-900 dark:text-slate-100">${l.action}</span>
                     <span class="tabular-nums text-slate-500">${l.created_at || ''}</span>
                 </div>
-                <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">${l.from_status || 'NEW'} -> ${l.to_status}</p>
+                <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">${l.from_status} -> ${l.to_status}</p>
                 <p class="mt-0.5 text-slate-700 dark:text-slate-300">${l.note || '-'}</p>
                 <p class="text-[10px] text-slate-500">Oleh: ${l.actor}</p>
             </div>

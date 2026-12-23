@@ -27,7 +27,7 @@
                             <button type="button" onclick="window.openUlinDrawer('{{ $t->ticket_code }}')" class="font-mono text-xs font-bold tabular-nums text-slate-900 hover:underline dark:text-slate-100 cursor-pointer">
                                 {{ $t->ticket_code }}
                             </button>
-                            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ $t->urgency_level === 'CRITICAL' ? 'bg-rose-600 text-white' : ($t->urgency_level === 'HIGH' ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white') }}">{{ $t->urgency_level }}</span>
+                            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
                         </div>
                         <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $t->title }}</p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>{{ $t->location }}</p>
@@ -62,7 +62,7 @@
                             <button type="button" onclick="window.openUlinDrawer('{{ $t->ticket_code }}')" class="font-mono text-xs font-bold tabular-nums text-slate-900 hover:underline dark:text-slate-100 cursor-pointer">
                                 {{ $t->ticket_code }}
                             </button>
-                            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ $t->urgency_level === 'CRITICAL' ? 'bg-rose-600 text-white' : ($t->urgency_level === 'HIGH' ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white') }}">{{ $t->urgency_level }}</span>
+                            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
                         </div>
                         <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $t->title }}</p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-user-check mr-1"></i>PIC: {{ $t->assignedExecutor?->name ?? 'Unit' }}</p>
@@ -95,7 +95,7 @@
                          class="cursor-pointer rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">{{ $t->ticket_code }}</span>
-                            <span class="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">VERIFICATION</span>
+                            <span class="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Menunggu Konfirmasi</span>
                         </div>
                         <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $t->title }}</p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $t->evidences->count() }} bukti terunggah · Menunggu Pemohon</p>
@@ -150,7 +150,7 @@
             <button type="submit" id="proof-submit-btn" disabled
                     class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition enabled:hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer">
                 <i class="fa-solid fa-check-double"></i>
-                Kirim Bukti &amp; Masuk Tahap VERIFICATION
+                Kirim Bukti &amp; Ajukan Konfirmasi Pemohon
             </button>
         </form>
     </div>

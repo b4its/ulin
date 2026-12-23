@@ -8,11 +8,11 @@
 @section('content')
 @php
     $steps = [
-        ['key' => 'OPEN', 'label' => '1. Open', 'icon' => 'fa-paper-plane'],
-        ['key' => 'IN_APPROVAL', 'label' => '2. Approval', 'icon' => 'fa-stamp'],
+        ['key' => 'OPEN', 'label' => '1. Diajukan', 'icon' => 'fa-paper-plane'],
+        ['key' => 'IN_APPROVAL', 'label' => '2. Persetujuan', 'icon' => 'fa-stamp'],
         ['key' => 'QUEUED', 'label' => '3. Antrean Unit', 'icon' => 'fa-layer-group'],
         ['key' => 'IN_PROGRESS', 'label' => '4. Dikerjakan', 'icon' => 'fa-person-digging'],
-        ['key' => 'VERIFICATION', 'label' => '5. Verifikasi Bukti', 'icon' => 'fa-file-shield'],
+        ['key' => 'VERIFICATION', 'label' => '5. Konfirmasi Hasil', 'icon' => 'fa-file-shield'],
         ['key' => 'CLOSED', 'label' => '6. Selesai', 'icon' => 'fa-circle-check'],
     ];
     $order = ['OPEN' => 0, 'IN_APPROVAL' => 1, 'QUEUED' => 2, 'IN_PROGRESS' => 3, 'VERIFICATION' => 4, 'CLOSED' => 5, 'REJECTED' => 1];
@@ -57,7 +57,7 @@
                 </div>
                 <div>
                     <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Urgensi &amp; Status</p>
-                    <p class="mt-1 font-bold text-slate-900 dark:text-slate-100">{{ $ticket->urgency_level }} · {{ \App\Support\UlinPrdService::statusLabel($ticket->status) }}</p>
+                    <p class="mt-1 font-bold text-slate-900 dark:text-slate-100">{{ \App\Support\UlinPrdService::humanUrgency($ticket->urgency_level) }} · {{ \App\Support\UlinPrdService::humanStatus($ticket->status, (int) $ticket->approval_step, (bool) $ticket->needs_revision) }}</p>
                 </div>
                 <div>
                     <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">SLA Countdown</p>
@@ -140,10 +140,12 @@
                     @foreach ($ticket->logs as $log)
                         <div data-log-item data-log-status="{{ $log->to_status }}" class="border-l-2 border-slate-300 pl-3.5 dark:border-slate-600">
                             <div class="flex items-center justify-between text-[11px]">
-                                <span class="font-bold text-slate-900 dark:text-slate-100">{{ $log->action }}</span>
+                                <span class="font-bold text-slate-900 dark:text-slate-100">{{ \App\Support\UlinPrdService::humanAction($log->action) }}</span>
                                 <span class="tabular-nums text-slate-500">{{ $log->created_at?->format('d M Y H:i') }}</span>
                             </div>
-                            <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">{{ $log->from_status ?? 'NEW' }} -> {{ $log->to_status }}</p>
+                            <p class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                                {{ $log->from_status ? \App\Support\UlinPrdService::statusLabel($log->from_status) : 'Baru' }} -> {{ \App\Support\UlinPrdService::statusLabel($log->to_status) }}
+                            </p>
                             <p class="mt-0.5 text-xs text-slate-700 dark:text-slate-300">{{ $log->note }}</p>
                             <p class="text-[10px] text-slate-500">Oleh: {{ $log->actor?->name ?? 'Sistem' }}</p>
                         </div>
