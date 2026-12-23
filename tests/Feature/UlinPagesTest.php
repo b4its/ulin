@@ -65,6 +65,9 @@ test('panel dashboard renders kpis, free osm leaflet map, light sidebar logo, si
         ->assertSee('data-open-full-map', false)
         ->assertSee('ulin-full-map-modal')
         ->assertSee('Legenda Peta')
+        ->assertSee('#DC2626')
+        ->assertSee('#EA580C')
+        ->assertSee('#EAB308')
         ->assertSee('Ruang aman berfilter udara')
         ->assertSee('Antrean prioritas');
 });
@@ -91,6 +94,7 @@ test('pengajuan page renders form, review mode, and handles submission for pemoh
     $this->get('/panel/pengajuan')
         ->assertStatus(200)
         ->assertSee('Permohonan darurat')
+        ->assertSee('type="datetime-local"', false)
         ->assertSee('Isi data contoh');
 
     $this->get('/panel/pengajuan?mode=tinjau')
@@ -103,7 +107,7 @@ test('pengajuan page renders form, review mode, and handles submission for pemoh
         'unit' => 'Unit Sarana dan Prasarana',
         'location' => 'Gedung Rektorat',
         'priority' => 'Kritis · Tanggap darurat',
-        'deadline' => '15 Desember 2026 · 13.30 WIB',
+        'deadline' => '2026-12-15T13:30',
         'description' => 'Penambahan 2 ruang aman berfilter HEPA.',
     ])->assertRedirect('/panel/pelacakan?q=UL-0154');
 });
