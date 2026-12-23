@@ -190,10 +190,13 @@ test('audit trail renders logs and filtered view', function () {
         ->assertSee('Ibu Ratna');
 });
 
-test('pengaturan page removes demo role switcher and saves global design settings for everyone', function () {
+test('pengaturan page removes demo role switcher, provides live preview, and saves global design settings', function () {
     $this->get('/panel/pengaturan')
         ->assertStatus(200)
         ->assertSee('Pengaturan Halaman Global')
+        ->assertSee('Pratinjau Real-Time')
+        ->assertSee('Simpan Desain')
+        ->assertDontSee('Simpan Desain Global')
         ->assertDontSee('Ganti peran demo aktif');
 
     $this->post('/panel/pengaturan', [
