@@ -26,34 +26,49 @@ jobs:
           npm ci
           npm run build
 
-      - name: Deploy files via rsync over SSH
-        uses: burnett01/rsync-deployments@7.0.1
-        with:
-          switches: -avz --delete --exclude='.git/' --exclude='.github/' --exclude='.env' --exclude='node_modules/' --exclude='references/' --exclude='storage/*.key' --exclude='storage/framework/sessions/*' --exclude='storage/framework/views/*' --exclude='storage/logs/*' --exclude='public/hot'
-          path: ./
-          remote_path: ${{ secrets.SSH_TARGET_DIR }}
-          remote_host: ${{ secrets.SSH_HOST }}
-          remote_port: ${{ secrets.SSH_PORT }}
-          remote_user: ${{ secrets.SSH_USER }}
-          remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      - name: Setup SSH key and deploy via rsync
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT} -o StrictHostKeyChecking=no" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='node_modules/' \
+            --exclude='vendor/' \
+            --exclude='references/' \
+            --exclude='storage/*.key' \
+            --exclude='storage/framework/sessions/*' \
+            --exclude='storage/framework/views/*' \
+            --exclude='storage/logs/*' \
+            --exclude='public/hot' \
+            ./ "${SSH_USER}@${SSH_HOST}:${SSH_TARGET_DIR}/"
 
       - name: Run remote Composer and Laravel Artisan (PHP 8.5)
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          port: ${{ secrets.SSH_PORT }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            cd ${{ secrets.SSH_TARGET_DIR }}
-            export PHP_BIN="/opt/alt/php85/usr/bin/php"
-            if command -v composer >/dev/null 2>&1; then
-              $PHP_BIN "$(command -v composer)" install --no-dev --optimize-autoloader --no-interaction
-            elif [ -f composer.phar ]; then
-              $PHP_BIN composer.phar install --no-dev --optimize-autoloader --no-interaction
-            fi
-            $PHP_BIN artisan migrate --force || echo "Warning: migration skipped (check DB credentials)"
-            $PHP_BIN artisan config:cache
-            $PHP_BIN artisan route:cache
-            $PHP_BIN artisan view:cache
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${SSH_PORT}" -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" bash -s << EOF
+            set -e
+            cd "${SSH_TARGET_DIR}"
+            PHP_BIN="/opt/alt/php85/usr/bin/php"
+            \$PHP_BIN /usr/local/bin/composer install --no-dev --optimize-autoloader --no-interaction
+            \$PHP_BIN artisan migrate --force || echo "Warning: migration skipped (check DB credentials)"
+            \$PHP_BIN artisan config:cache
+            \$PHP_BIN artisan route:cache
+            \$PHP_BIN artisan view:cache
             chmod -R 775 storage bootstrap/cache
+          EOF
