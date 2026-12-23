@@ -101,8 +101,7 @@
                             class="absolute right-3 p-1.5 rounded-lg text-ulin-espresso/75 hover:text-ulin-amber hover:bg-ulin-sand/60 transition-colors cursor-pointer"
                             title="Tampilkan / Sembunyikan kata sandi"
                         >
-                            <i data-eye-open class="fa-solid fa-eye text-sm"></i>
-                            <i data-eye-closed class="fa-solid fa-eye-slash text-sm hidden"></i>
+                            <i data-password-icon class="fa-solid fa-eye text-sm"></i>
                         </button>
                     </div>
                 </div>

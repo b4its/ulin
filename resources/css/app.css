@@ -60,6 +60,12 @@
     font-family: var(--font-serif);
 }
 
+/* Hide browser-native password reveal icon so only ULin single eye icon shows */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
 /* Custom Leaflet Ulin Styling */
 .ulin-leaflet-map {
     z-index: 1;

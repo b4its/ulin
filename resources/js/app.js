@@ -89,6 +89,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const isHidden = input.type === 'password';
             input.type = isHidden ? 'text' : 'password';
 
+            const singleIcon = button.querySelector('[data-password-icon]');
+            if (singleIcon) {
+                singleIcon.classList.toggle('fa-eye', !isHidden);
+                singleIcon.classList.toggle('fa-eye-slash', isHidden);
+            }
+
             const eyeOpen = button.querySelector('[data-eye-open]');
             const eyeClosed = button.querySelector('[data-eye-closed]');
 
