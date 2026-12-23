@@ -129,34 +129,37 @@
         </div>
     </div>
 
-    {{-- Audit Detail Modal --}}
-    <div id="audit-detail-modal" class="hidden fixed inset-0 z-[9990] flex items-center justify-center bg-slate-900/60 p-4">
-        <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900 space-y-4">
-            <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
-                <div>
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Detail Catatan Audit</p>
-                    <h2 id="audit-modal-activity" class="mt-0.5 text-base font-bold text-slate-900 dark:text-slate-100">-</h2>
-                </div>
-                <button type="button" id="audit-modal-close" class="h-8 w-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+    {{-- Audit Detail Slide-Over Drawer (Right, matches Inspection Drawer) --}}
+    <div id="audit-drawer-backdrop" class="hidden fixed inset-0 z-[9970] bg-slate-900/40 backdrop-blur-[1px] transition-opacity"></div>
+    <aside id="audit-detail-modal"
+           aria-hidden="true"
+           class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[520px] max-w-full translate-x-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-2xl transition-transform duration-200 flex flex-col">
+        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Detail Catatan Audit</p>
+                <h2 id="audit-modal-activity" class="mt-0.5 truncate text-sm font-bold text-slate-900 dark:text-slate-100">-</h2>
             </div>
+            <button type="button" id="audit-modal-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup panel">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
 
-            <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase text-slate-500">Tanggal &amp; Jam</p>
+        <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-slate-700 dark:text-slate-300">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tanggal &amp; Jam</p>
                     <p id="audit-modal-time" class="mt-0.5 font-semibold tabular-nums text-slate-900 dark:text-slate-100">-</p>
                 </div>
-                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase text-slate-500">Sumber / Asal</p>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sumber / Asal</p>
                     <p id="audit-modal-source" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
                 </div>
-                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase text-slate-500">Petugas / Pelaku</p>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Petugas / Pelaku</p>
                     <p id="audit-modal-actor" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
                 </div>
-                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                    <p class="text-[10px] font-bold uppercase text-slate-500">Konteks Insiden</p>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Konteks Insiden</p>
                     <a id="audit-modal-incident-link" href="{{ route('panel.dashboard') }}" class="mt-0.5 inline-flex items-center gap-1.5 font-semibold text-ulin-amber hover:underline">
                         <span id="audit-modal-incident">-</span>
                         <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
@@ -164,8 +167,8 @@
                 </div>
             </div>
 
-            <div id="audit-modal-transition-wrap" class="hidden rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700">
-                <p class="text-[10px] font-bold uppercase text-slate-500 mb-1.5">Perubahan Status</p>
+            <div id="audit-modal-transition-wrap" class="hidden rounded-lg border border-slate-200 p-3.5 dark:border-slate-700">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Perubahan Status</p>
                 <div class="flex flex-wrap items-center gap-2 font-semibold">
                     <span id="audit-modal-from" class="rounded-md bg-orange-100 px-2.5 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"></span>
                     <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
@@ -173,13 +176,13 @@
                 </div>
             </div>
 
-            <div class="rounded-xl border border-slate-200 p-3.5 text-xs dark:border-slate-700">
-                <p class="text-[10px] font-bold uppercase text-slate-500">Keterangan &amp; Catatan Lengkap</p>
+            <div class="rounded-lg border border-slate-200 p-3.5 dark:border-slate-700">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Keterangan &amp; Catatan Lengkap</p>
                 <p id="audit-modal-title" class="mt-1 font-semibold text-slate-900 dark:text-slate-100"></p>
                 <p id="audit-modal-note" class="mt-1 leading-relaxed text-slate-700 dark:text-slate-300"></p>
             </div>
 
-            <div class="flex items-center justify-between pt-1">
+            <div class="pt-1 flex items-center justify-between border-t border-slate-200 dark:border-slate-700">
                 <a id="audit-modal-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ulin-amber hover:underline">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Detail Permohonan
                 </a>
@@ -188,16 +191,24 @@
                 </button>
             </div>
         </div>
-    </div>
+    </aside>
 
     @push('scripts')
     <script>
     document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('audit-detail-modal');
-        const closeModal = () => modal?.classList.add('hidden');
+        const backdrop = document.getElementById('audit-drawer-backdrop');
+        const closeModal = () => {
+            modal?.classList.add('translate-x-full');
+            modal?.setAttribute('aria-hidden', 'true');
+            backdrop?.classList.add('hidden');
+        };
         document.getElementById('audit-modal-close')?.addEventListener('click', closeModal);
         document.getElementById('audit-modal-done')?.addEventListener('click', closeModal);
-        modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        backdrop?.addEventListener('click', closeModal);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal && !modal.classList.contains('translate-x-full')) closeModal();
+        });
 
         // Auto-fit font size for long single-line Aktivitas text so it never wraps vertically
         document.querySelectorAll('.audit-activity-fit').forEach((el) => {
@@ -232,7 +243,9 @@
                 } else {
                     transWrap.classList.add('hidden');
                 }
-                modal?.classList.remove('hidden');
+                modal?.classList.remove('translate-x-full');
+                modal?.setAttribute('aria-hidden', 'false');
+                backdrop?.classList.remove('hidden');
             });
         });
     });

@@ -72,7 +72,7 @@
 
             <div class="pt-1">
                 <a id="drawer-full-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Halaman Tracking Lengkap
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Halaman Pemantauan Lengkap
                 </a>
             </div>
         </div>
@@ -184,7 +184,7 @@
         document.getElementById('drawer-status-label').textContent = ticket.status_label || '-';
         document.getElementById('drawer-sla-label').textContent = ticket.sla?.label || '-';
         document.getElementById('drawer-unit-loc').textContent = `${ticket.unit_name || '-'} · ${ticket.location}`;
-        document.getElementById('drawer-pic').textContent = `${ticket.requester_name || '-'} / ${ticket.executor_name || ('Step L' + ticket.approval_step)}`;
+        document.getElementById('drawer-pic').textContent = `${ticket.requester_name || '-'} / ${ticket.executor_name || ('Persetujuan Tahap ' + ticket.approval_step)}`;
         document.getElementById('drawer-description').textContent = ticket.description;
         document.getElementById('drawer-full-link').href = '/panel/pelacakan/' + encodeURIComponent(ticket.ticket_code);
 
