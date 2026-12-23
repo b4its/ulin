@@ -3,7 +3,7 @@
 @section('title', 'Antrean Prioritas · Triase & Persetujuan')
 @section('header_kicker', 'RUANG KERJA / ANTREAN PRIORITAS')
 @section('header_title', 'Triase & Persetujuan Berjenjang')
-@section('header_subtitle', 'Antrean terurut berdasarkan urgensi tertinggi dan tenggat SLA terdekat. Klik baris untuk inspeksi & aksi langsung.')
+@section('header_subtitle', 'Antrean terurut berdasarkan urgensi tertinggi dan tenggat batas waktu terdekat. Klik baris untuk inspeksi & aksi langsung.')
 
 @section('content')
 <div class="space-y-4">
@@ -15,7 +15,7 @@
                 'all' => 'Semua (' . $queue->count() . ')',
                 'needs_me' => 'Butuh Aksi Saya',
                 'critical' => 'Kritis',
-                'near_sla' => 'Mendekati SLA',
+                'near_sla' => 'Mendekati Batas Waktu',
                 'revision' => 'Perlu Revisi',
                 'escalated' => 'Eskalasi Darurat',
             ] as $chipKey => $chipLabel)
@@ -44,7 +44,7 @@
                         <th class="px-4 py-3">Permohonan &amp; Lokasi</th>
                         <th class="px-4 py-3">Unit Tujuan</th>
                         <th class="px-4 py-3">Status &amp; Step</th>
-                        <th class="px-4 py-3">Sisa Waktu SLA</th>
+                        <th class="px-4 py-3">Sisa Waktu Penanganan</th>
                         <th class="px-4 py-3 text-right">Inspeksi</th>
                     </tr>
                 </thead>

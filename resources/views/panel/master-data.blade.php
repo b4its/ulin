@@ -1,13 +1,13 @@
 @extends('layouts.panel')
 
-@section('title', 'Master Data & Matriks SLA')
+@section('title', 'Master Data & Matriks Batas Waktu')
 
 @section('content')
 <div class="space-y-6">
     <div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-ulin-amber">Konfigurasi Super Admin</p>
-        <h1 class="mt-1 font-editorial text-2xl text-ulin-espresso dark:text-ulin-espresso sm:text-3xl">Master Unit, Kategori &amp; Matriks Approval SLA</h1>
-        <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Atur unit kerja tujuan, auto-routing kategori layanan, kewajiban approval L1/L2, serta target SLA per tingkat urgensi.</p>
+        <p class="text-xs font-semibold uppercase tracking-widest text-ulin-amber">Konfigurasi Admin Utama</p>
+        <h1 class="mt-1 font-editorial text-2xl text-ulin-espresso dark:text-ulin-espresso sm:text-3xl">Master Unit Kerja, Kategori Layanan &amp; Matriks Batas Waktu</h1>
+        <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Atur unit kerja tujuan, pengarahan otomatis kategori layanan, kewajiban persetujuan tahap 1 &amp; tahap 2, serta target batas waktu per tingkat urgensi.</p>
     </div>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -76,18 +76,18 @@
     <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
         <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
             <i class="fa-solid fa-sliders text-ulin-amber"></i>
-            Matriks Approval Berjenjang &amp; Target SLA per Urgensi
+            Matriks Persetujuan Berjenjang &amp; Target Batas Waktu Layanan per Urgensi
         </h2>
         <div class="mt-4 overflow-x-auto">
-            <table class="min-w-full divide-y divide-ulin-line text-left text-xs dark:divide-white/10">
+            <table class="min-w-full divide-y divide-ulin-border text-left text-xs dark:divide-white/10">
                 <thead>
                     <tr class="text-[11px] uppercase tracking-wider text-ulin-muted dark:text-ulin-espresso/65">
                         <th class="py-2.5 pr-4">Kategori Layanan</th>
                         <th class="py-2.5 pr-4">Urgensi</th>
-                        <th class="py-2.5 pr-4">Wajib L1</th>
-                        <th class="py-2.5 pr-4">Wajib L2</th>
-                        <th class="py-2.5 pr-4">SLA Respon (Jam)</th>
-                        <th class="py-2.5 pr-4">SLA Selesai (Jam)</th>
+                        <th class="py-2.5 pr-4">Wajib Tahap 1</th>
+                        <th class="py-2.5 pr-4">Wajib Tahap 2</th>
+                        <th class="py-2.5 pr-4">Batas Respon (Jam)</th>
+                        <th class="py-2.5 pr-4">Batas Selesai (Jam)</th>
                         <th class="py-2.5">Aksi</th>
                     </tr>
                 </thead>
@@ -103,11 +103,11 @@
                                     @csrf
                                     <label class="inline-flex items-center gap-1.5 text-ulin-espresso dark:text-ulin-espresso">
                                         <input type="checkbox" name="require_l1" value="1" @checked($matrix->require_l1) class="h-4 w-4 rounded text-ulin-amber">
-                                        L1
+                                        Tahap 1 (Kepala Unit)
                                     </label>
                                     <label class="inline-flex items-center gap-1.5 text-ulin-espresso dark:text-ulin-espresso">
                                         <input type="checkbox" name="require_l2" value="1" @checked($matrix->require_l2) class="h-4 w-4 rounded text-ulin-amber">
-                                        L2
+                                        Tahap 2 (Pimpinan)
                                     </label>
                                     <input type="number" name="sla_response_hours" min="1" max="168" value="{{ $matrix->sla_response_hours }}" class="w-20 rounded-lg border border-ulin-border bg-ulin-cream px-2 py-1 text-xs dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
                                     <input type="number" name="sla_resolution_hours" min="1" max="336" value="{{ $matrix->sla_resolution_hours }}" class="w-20 rounded-lg border border-ulin-border bg-ulin-cream px-2 py-1 text-xs dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">

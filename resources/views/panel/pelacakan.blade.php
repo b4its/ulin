@@ -8,7 +8,7 @@
         <div>
             <p class="text-xs font-semibold uppercase tracking-widest text-ulin-amber">Transparansi Layanan</p>
             <h1 class="mt-1 font-editorial text-2xl text-ulin-espresso dark:text-ulin-espresso sm:text-3xl">Pelacakan Permohonan</h1>
-            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Pantau status real-time, PIC aktif, target SLA, dan bukti penyelesaian setiap permohonan.</p>
+            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Pantau status langsung, penanggung jawab aktif, target batas waktu layanan, dan bukti penyelesaian setiap permohonan.</p>
         </div>
 
         <form method="GET" action="{{ route('panel.pelacakan') }}" class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">

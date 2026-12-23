@@ -65,7 +65,7 @@
                             <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
                         </div>
                         <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $t->title }}</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-user-check mr-1"></i>PIC: {{ $t->assignedExecutor?->name ?? 'Unit' }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-user-check mr-1"></i>Penanggung Jawab: {{ $t->assignedExecutor?->name ?? 'Unit Terkait' }}</p>
                         <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
                             <span class="text-[11px] font-semibold tabular-nums {{ $sla['breached'] ? 'text-rose-600' : 'text-amber-600' }}">{{ $sla['label'] }}</span>
                             <button type="button" onclick="openProofGateModal('{{ $t->ticket_code }}', @js($t->title))"

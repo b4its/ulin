@@ -2,8 +2,8 @@
 
 @section('title', 'Pusat Kendali · ULin')
 @section('header_kicker', 'PUSAT KENDALI OPERASIONAL')
-@section('header_title', 'Pusat Kendali Darurat & SLA')
-@section('header_subtitle', 'Ringkasan beban unit, kepatuhan SLA, dan antrean prioritas berdasarkan insiden aktif.')
+@section('header_title', 'Pusat Kendali Darurat & Batas Waktu Layanan')
+@section('header_subtitle', 'Ringkasan beban unit, kepatuhan batas waktu layanan, dan antrean prioritas berdasarkan insiden aktif.')
 
 @section('content')
 <div class="space-y-5">
@@ -43,7 +43,7 @@
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-900">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Tingkat Kepatuhan SLA</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Tingkat Kepatuhan Batas Waktu</p>
             <p class="mt-1.5 text-2xl font-bold tabular-nums text-emerald-600">{{ $slaComplianceRate }}%</p>
             <p class="mt-0.5 text-[11px] text-slate-500">Tepat waktu sesuai matriks</p>
         </div>
@@ -67,7 +67,7 @@
                         <div>
                             <p class="font-semibold text-slate-900 dark:text-slate-100">{{ $uw['name'] }}</p>
                             @if ($uw['breached'] > 0)
-                                <p class="text-[11px] font-semibold text-rose-600">{{ $uw['breached'] }} melewati SLA</p>
+                                <p class="text-[11px] font-semibold text-rose-600">{{ $uw['breached'] }} melewati batas waktu</p>
                             @endif
                         </div>
                         <span class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-200">

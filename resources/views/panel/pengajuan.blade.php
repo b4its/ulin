@@ -10,7 +10,7 @@
             <h1 class="mt-1 font-editorial text-2xl text-ulin-espresso dark:text-ulin-espresso sm:text-3xl">
                 {{ $editTicket ? "Edit Permohonan {$editTicket->ticket_code}" : 'Ajukan Layanan Darurat' }}
             </h1>
-            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Pilih insiden aktif dan kategori layanan. Sistem otomatis mengarahkan permohonan ke unit terkait dan menghitung target SLA.</p>
+            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Pilih insiden aktif dan kategori layanan. Sistem otomatis mengarahkan permohonan ke unit terkait dan menghitung target batas waktu layanan.</p>
         </div>
         @if ($editTicket)
             <a href="{{ route('panel.pengajuan') }}" class="inline-flex items-center gap-2 rounded-xl border border-ulin-border px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:bg-ulin-cream dark:border-white/15 dark:text-ulin-espresso">
@@ -75,7 +75,7 @@
                             </div>
 
                             <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Tingkat Urgensi &amp; Target SLA *</label>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Tingkat Urgensi &amp; Target Batas Waktu Layanan *</label>
                                 <select name="urgency_level" required
                                         class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
                                     @foreach (['CRITICAL' => 'CRITICAL (Respon <= 2j, Selesai <= 6j)', 'HIGH' => 'HIGH (Respon <= 4j, Selesai <= 24j)', 'MEDIUM' => 'MEDIUM (Respon <= 12j, Selesai <= 48j)', 'LOW' => 'LOW (Respon <= 24j, Selesai <= 72j)'] as $key => $label)
@@ -96,7 +96,7 @@
                         <div>
                             <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Rincian Kebutuhan &amp; Kondisi Terdampak *</label>
                             <textarea name="description" rows="4" required
-                                      placeholder="Jelaskan jumlah kebutuhan, dampak darurat, dan kontak/PIC di lokasi..."
+                                      placeholder="Jelaskan jumlah kebutuhan, dampak darurat, dan kontak penanggung jawab di lokasi..."
                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">{{ old('description', $editTicket?->description) }}</textarea>
                         </div>
 

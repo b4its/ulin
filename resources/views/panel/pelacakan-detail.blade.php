@@ -60,7 +60,7 @@
                     <p class="mt-1 font-bold text-slate-900 dark:text-slate-100">{{ \App\Support\UlinPrdService::humanUrgency($ticket->urgency_level) }} · {{ \App\Support\UlinPrdService::humanStatus($ticket->status, (int) $ticket->approval_step, (bool) $ticket->needs_revision) }}</p>
                 </div>
                 <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sisa Waktu SLA</p>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sisa Waktu Penanganan</p>
                     <p class="mt-1 font-bold tabular-nums {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
                         {{ $sla['label'] }}
                     </p>

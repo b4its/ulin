@@ -40,7 +40,7 @@
                     <p id="drawer-status-label" class="mt-0.5 font-bold text-slate-900 dark:text-slate-100">-</p>
                 </div>
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Sisa Waktu SLA</p>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Sisa Waktu Penanganan</p>
                     <p id="drawer-sla-label" class="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-100">-</p>
                 </div>
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
@@ -48,7 +48,7 @@
                     <p id="drawer-unit-loc" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
                 </div>
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Pemohon / PIC</p>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Pemohon / Penanggung Jawab</p>
                     <p id="drawer-pic" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
                 </div>
             </div>
