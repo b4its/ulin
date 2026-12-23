@@ -66,6 +66,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::middleware(EnsureUlinRoleAccess::class.':users')->group(function (): void {
         Route::get('/users', [ManajemenUserController::class, 'index'])->name('users');
         Route::post('/users', [ManajemenUserController::class, 'store'])->name('users.store');
+        Route::put('/users/{id}', [ManajemenUserController::class, 'update'])->name('users.update');
         Route::post('/users/{id}/role', [ManajemenUserController::class, 'updateRole'])->name('users.update-role');
         Route::delete('/users/{id}', [ManajemenUserController::class, 'destroy'])->name('users.destroy');
         Route::post('/users/reset', [ManajemenUserController::class, 'reset'])->name('users.reset');

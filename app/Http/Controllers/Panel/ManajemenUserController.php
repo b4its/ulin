@@ -52,6 +52,22 @@ class ManajemenUserController extends Controller
             ->with('status', 'Peran user berhasil diperbarui.');
     }
 
+    public function update(Request $request, string $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:150'],
+            'unit' => ['required', 'string', 'max:150'],
+            'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas'],
+            'password' => ['nullable', 'string', 'min:6'],
+        ]);
+
+        UlinAuthService::updateUser($id, $validated);
+
+        return redirect()->route('panel.users')
+            ->with('status', "Data user {$validated['name']} berhasil diperbarui.");
+    }
+
     public function destroy(string $id): RedirectResponse
     {
         UlinAuthService::deleteUser($id);

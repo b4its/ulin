@@ -204,6 +204,37 @@ class UlinAuthService
         }
     }
 
+    /**
+     * Update full user details (name, email, unit, role, optional password) from Manajemen User.
+     *
+     * @param  array<string, string|null>  $data
+     */
+    public static function updateUser(string $id, array $data): void
+    {
+        $user = User::query()->find($id);
+        if (! $user) {
+            return;
+        }
+
+        $roles = self::roleDefinitions();
+        $roleKey = $data['role_key'] ?? $user->role_key;
+        $roleMeta = $roles[$roleKey] ?? $roles['pemohon'];
+
+        $payload = [
+            'name' => $data['name'],
+            'email' => strtolower(trim((string) $data['email'])),
+            'unit' => $data['unit'],
+            'role_key' => $roleKey,
+            'initials' => $roleMeta['initials'],
+        ];
+
+        if (! empty($data['password'])) {
+            $payload['password'] = $data['password'];
+        }
+
+        $user->update($payload);
+    }
+
     public static function deleteUser(string $id): void
     {
         if (User::query()->count() <= 1) {
