@@ -47,6 +47,7 @@ jobs:
             --exclude='node_modules/' \
             --exclude='vendor/' \
             --exclude='references/' \
+            --exclude='bootstrap/cache/*.php' \
             --exclude='storage/*.key' \
             --exclude='storage/framework/sessions/*' \
             --exclude='storage/framework/views/*' \
