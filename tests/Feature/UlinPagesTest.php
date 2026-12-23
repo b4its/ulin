@@ -1,9 +1,14 @@
 <?php
 
+use App\Models\Incident;
 use App\Models\RoleNotification;
+use App\Models\ServiceCategory;
+use App\Models\Ticket;
 use App\Models\User;
+use App\Support\UlinPrdService;
 use App\Support\UlinWorkflowStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 
 uses(RefreshDatabase::class);
 
@@ -64,42 +69,39 @@ test('login validates real credentials and logout redirects properly', function 
         ->assertRedirect('/panel/login');
 });
 
-test('panel dashboard renders kpis, free osm leaflet map, light sidebar logo, sidebar toggle, and toast container', function () {
+test('panel dashboard renders command center kpis, incident filter, csv export, and sidebar', function () {
     $response = $this->get('/panel/dashboard');
 
     $response->assertStatus(200)
-        ->assertSee('3 keputusan menunggu Anda')
-        ->assertSee('Total pengajuan')
-        ->assertSee('dashboard-leaflet-map')
-        ->assertSee('tile.openstreetmap.org')
+        ->assertSee('Pusat Kendali Darurat')
+        ->assertSee('Total Permohonan')
+        ->assertSee('Tiket CRITICAL Aktif')
+        ->assertSee('SLA Compliance Rate')
+        ->assertSee('Ekspor Laporan CSV')
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
         ->assertSee('desktop-sidebar-toggle')
         ->assertSee('ulin-toast-container')
-        ->assertSee('data-theme-toggle', false)
-        ->assertSee('data-open-full-map', false)
-        ->assertSee('ulin-full-map-modal')
-        ->assertSee('Legenda Peta')
-        ->assertSee('#DC2626')
-        ->assertSee('#EA580C')
-        ->assertSee('#EAB308')
-        ->assertSee('Ruang aman berfilter udara')
-        ->assertSee('Antrean prioritas');
+        ->assertSee('data-theme-toggle', false);
+
+    $this->get('/panel/dashboard/export')
+        ->assertStatus(200)
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 });
 
 test('peta respons page renders leaflet map and priority filter', function () {
     $this->get('/panel/peta-respons')
         ->assertStatus(200)
         ->assertSee('Peta Respons Kampus')
-        ->assertSee('full-response-leaflet-map')
+        ->assertSee('ulin-response-map')
         ->assertSee('ulin-full-map-modal')
         ->assertSee('Legenda Peta');
 
-    $this->get('/panel/peta-respons?prioritas=Kritis')
+    $this->get('/panel/peta-respons?prioritas=CRITICAL')
         ->assertStatus(200)
-        ->assertSee('Menampilkan 1 titik lokasi aktif');
+        ->assertSee('ULIN-2026-0001');
 });
 
-test('pengajuan page renders form, review mode, and handles submission for pemohon', function () {
+test('pengajuan page renders form, draft saving, and handles submission for pemohon', function () {
     $this->post('/panel/login', [
         'email' => 'dina@ulin.b4its.cloud',
         'password' => 'UlinPemohon2026!',
@@ -107,89 +109,53 @@ test('pengajuan page renders form, review mode, and handles submission for pemoh
 
     $this->get('/panel/pengajuan')
         ->assertStatus(200)
-        ->assertSee('Permohonan darurat')
-        ->assertSee('type="datetime-local"', false)
-        ->assertSee('Isi data contoh');
-
-    $this->get('/panel/pengajuan?mode=tinjau')
-        ->assertStatus(200)
-        ->assertSee('Tinjau pengajuan')
-        ->assertSee('Kirim permohonan');
+        ->assertSee('Ajukan Layanan Darurat')
+        ->assertSee('Event Insiden Aktif')
+        ->assertSee('Kategori Layanan');
 
     $this->post('/panel/pengajuan', [
         'title' => 'Ruang aman berfilter udara',
-        'unit' => 'Unit Sarana dan Prasarana',
         'location' => 'Gedung Rektorat',
-        'priority' => 'Kritis · Tanggap darurat',
-        'deadline' => '2026-12-15T13:30',
+        'urgency_level' => 'CRITICAL',
         'description' => 'Penambahan 2 ruang aman berfilter HEPA.',
-    ])->assertRedirect('/panel/pelacakan?q=UL-0154');
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
 });
 
-test('persetujuan page renders all stages and decision actions', function () {
-    $this->get('/panel/persetujuan?tahap=verifikasi')
+test('persetujuan page renders priority queue, triage, and decision actions', function () {
+    $this->get('/panel/persetujuan')
         ->assertStatus(200)
-        ->assertSee('Verifikasi pengajuan')
-        ->assertSee('Daftar periksa verifikasi');
-
-    $this->get('/panel/persetujuan?tahap=tingkat1')
-        ->assertStatus(200)
-        ->assertSee('Persetujuan tingkat 1')
-        ->assertSee('Pertimbangan Kepala Unit');
-
-    $this->get('/panel/persetujuan?tahap=keputusan')
-        ->assertStatus(200)
-        ->assertSee('Keputusan pimpinan');
-
-    $this->get('/panel/persetujuan?tahap=keputusan&aksi=setujui')
-        ->assertStatus(200)
-        ->assertSee('Catatan persetujuan');
-
-    $this->get('/panel/persetujuan?tahap=keputusan&aksi=revisi')
-        ->assertStatus(200)
-        ->assertSee('Catatan revisi');
-
-    $this->get('/panel/persetujuan?tahap=keputusan&aksi=tolak')
-        ->assertStatus(200)
-        ->assertSee('Alasan penolakan');
+        ->assertSee('Triase & Persetujuan Berjenjang')
+        ->assertSee('ULIN-2026-0001');
 
     $this->post('/panel/persetujuan', [
-        'code' => 'UL-0151',
-        'decision' => 'setujui',
+        'ticket_code' => 'ULIN-2026-0001',
+        'action' => 'APPROVE',
         'note' => 'Disetujui untuk segera dilaksanakan.',
-    ])->assertRedirect('/panel/pelacakan/UL-0151');
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0001');
 });
 
-test('tindak lanjut page renders all workflow states', function () {
-    foreach ([
-        'pelaksanaan' => 'Pelaksanaan di lapangan',
-        'unggah' => 'Unggah bukti pemenuhan',
-        'tinjau' => 'Tinjau bukti pemenuhan',
-        'tersimpan' => 'Bukti tersimpan',
-        'selesai' => 'Pemenuhan selesai',
-        'menunggu' => 'Permohonan belum dapat diproses',
-    ] as $tahap => $expectedText) {
-        $this->get("/panel/tindak-lanjut?tahap={$tahap}")
-            ->assertStatus(200)
-            ->assertSee($expectedText);
-    }
+test('tindak lanjut page renders priority queue and proof upload form', function () {
+    $this->withSession(['ulin_role' => 'petugas'])
+        ->get('/panel/tindak-lanjut')
+        ->assertStatus(200)
+        ->assertSee('Tindak Lanjut Lapangan')
+        ->assertSee('Unggah Bukti Penyelesaian');
 });
 
 test('pelacakan and detail permohonan render search results and progress', function () {
     $this->get('/panel/pelacakan')
         ->assertStatus(200)
         ->assertSee('Pelacakan Permohonan')
-        ->assertSee('Progres UL-0151');
+        ->assertSee('ULIN-2026-0001');
 
-    $this->get('/panel/pelacakan?q=UL-0151')
+    $this->get('/panel/pelacakan?q=ULIN-2026-0001')
         ->assertStatus(200)
-        ->assertSee('Hasil pelacakan')
         ->assertSee('Ruang aman berfilter udara');
 
-    $this->get('/panel/pelacakan/UL-0151')
+    $this->get('/panel/pelacakan/ULIN-2026-0001')
         ->assertStatus(200)
-        ->assertSee('Detail permohonan')
-        ->assertSee('Kebutuhan darurat');
+        ->assertSee('Timeline Kronologis')
+        ->assertSee('Bukti Penyelesaian');
 });
 
 test('audit trail renders logs and filtered view', function () {
@@ -271,7 +237,7 @@ test('role-based sidebar and access boundaries restrict unauthorized modules', f
 
     $this->get('/panel/dashboard')
         ->assertStatus(200)
-        ->assertSee('Buat Pengajuan Darurat')
+        ->assertSee('Pusat Kendali Darurat')
         ->assertDontSee('href="'.route('panel.persetujuan').'"', false)
         ->assertDontSee('href="'.route('panel.tindak-lanjut').'"', false)
         ->assertDontSee('href="'.route('panel.pengaturan').'"', false);
@@ -279,7 +245,7 @@ test('role-based sidebar and access boundaries restrict unauthorized modules', f
     $this->get('/panel/persetujuan')->assertRedirect('/panel/dashboard');
     $this->get('/panel/pengaturan')->assertRedirect('/panel/dashboard');
     $this->post('/panel/pengaturan', [])->assertStatus(403);
-    $this->post('/panel/persetujuan', ['code' => 'UL-0151', 'decision' => 'setujui'])->assertStatus(403);
+    $this->post('/panel/persetujuan', ['ticket_code' => 'ULIN-2026-0001', 'action' => 'APPROVE'])->assertStatus(403);
 
     // Petugas: sees Tindak Lanjut, does NOT see Pengajuan or Persetujuan
     $this->post('/panel/login', [
@@ -289,7 +255,7 @@ test('role-based sidebar and access boundaries restrict unauthorized modules', f
 
     $this->get('/panel/dashboard')
         ->assertStatus(200)
-        ->assertSee('Buka Tindak Lanjut')
+        ->assertSee('Pusat Kendali Darurat')
         ->assertDontSee('href="'.route('panel.pengajuan').'"', false)
         ->assertDontSee('href="'.route('panel.persetujuan').'"', false);
 
@@ -297,7 +263,7 @@ test('role-based sidebar and access boundaries restrict unauthorized modules', f
     $this->post('/panel/pengajuan', ['title' => 'Test'])->assertStatus(403);
 });
 
-test('end-to-end real accounts workflow transitions request from pemohon to selesai', function () {
+test('end-to-end real accounts workflow transitions request from pemohon to closed with proof guardrail', function () {
     // 1. Pemohon logs in and creates emergency request
     $this->post('/panel/login', [
         'email' => 'dina@ulin.b4its.cloud',
@@ -306,68 +272,72 @@ test('end-to-end real accounts workflow transitions request from pemohon to sele
 
     $this->post('/panel/pengajuan', [
         'title' => 'Dispensasi Mahasiswa Kabut Asap',
-        'unit' => 'Unit Sarana dan Prasarana',
         'location' => 'Fakultas MIPA',
-        'priority' => 'Kritis · Tanggap darurat',
-        'deadline' => '16 Desember 2026 · 10.00 WIB',
+        'urgency_level' => 'CRITICAL',
         'description' => 'Dispensasi kuliah luring dan distribusi 150 masker N95.',
-    ])->assertRedirect('/panel/pelacakan?q=UL-0154');
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
 
-    // 2. Verifikator verifies
-    $this->post('/panel/login', [
-        'email' => 'rina@ulin.b4its.cloud',
-        'password' => 'UlinVerifikator2026!',
-    ])->assertRedirect('/panel/dashboard');
-
-    $this->post('/panel/persetujuan', [
-        'code' => 'UL-0154',
-        'decision' => 'verifikasi',
-        'note' => 'Data mahasiswa terdampak terverifikasi.',
-    ])->assertRedirect('/panel/pelacakan/UL-0154');
-
-    // 3. Kepala Unit approves level 1
+    // 2. Kepala Unit approves level 1
     $this->post('/panel/login', [
         'email' => 'satria@ulin.b4its.cloud',
         'password' => 'UlinKepala2026!',
     ])->assertRedirect('/panel/dashboard');
 
     $this->post('/panel/persetujuan', [
-        'code' => 'UL-0154',
-        'decision' => 'tingkat1',
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'APPROVE',
         'note' => 'Stok masker tersedia.',
-    ])->assertRedirect('/panel/pelacakan/UL-0154');
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
 
-    // 4. Pimpinan approves final decision
+    // 3. Pimpinan approves final decision (L2)
     $this->post('/panel/login', [
         'email' => 'ratna@ulin.b4its.cloud',
         'password' => 'UlinPimpinan2026!',
     ])->assertRedirect('/panel/dashboard');
 
     $this->post('/panel/persetujuan', [
-        'code' => 'UL-0154',
-        'decision' => 'setujui',
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'APPROVE',
         'note' => 'Disetujui untuk segera dilaksanakan.',
-    ])->assertRedirect('/panel/pelacakan/UL-0154');
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
 
-    // 5. Petugas Lapangan uploads proof and completes
+    // 4. Petugas Lapangan starts execution & uploads real proof file
     $this->post('/panel/login', [
         'email' => 'arif@ulin.b4its.cloud',
         'password' => 'UlinPetugas2026!',
     ])->assertRedirect('/panel/dashboard');
 
-    $this->post('/panel/tindak-lanjut/complete', [
-        'code' => 'UL-0154',
-        'proof_file' => 'bukti-pemenuhan-UL-0154.pdf',
-    ])->assertRedirect('/panel/tindak-lanjut?kode=UL-0154&tahap=selesai');
+    $this->post('/panel/tindak-lanjut/start', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'note' => 'Menuju Fakultas MIPA.',
+    ])->assertRedirect('/panel/tindak-lanjut?kode=ULIN-2026-0004');
 
-    $this->get('/panel/pelacakan/UL-0154')
+    $proof = UploadedFile::fake()->image('bukti-masker.jpg');
+    $this->post('/panel/tindak-lanjut/complete', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'proof_file' => $proof,
+        'notes' => '150 masker N95 telah diterima Dekanat FMIPA.',
+    ])->assertRedirect('/panel/tindak-lanjut?kode=ULIN-2026-0004');
+
+    // 5. Pemohon confirms closure
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/pelacakan/ULIN-2026-0004/confirm', [
+        'action' => 'CONFIRM_CLOSE',
+        'note' => 'Terima kasih, bantuan sudah diterima.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    $this->get('/panel/pelacakan/ULIN-2026-0004')
         ->assertStatus(200)
-        ->assertSee('Selesai')
+        ->assertSee('Ditutup (Terkonfirmasi)')
         ->assertSee('Dispensasi Mahasiswa Kabut Asap');
 
-    $this->get('/panel/audit-trail?q=UL-0154')
+    $this->get('/panel/audit-trail?q=ULIN-2026-0004')
         ->assertStatus(200)
-        ->assertSee('Unggah bukti & Selesai')
+        ->assertSee('CONFIRM_CLOSE')
         ->assertSee('Arif Wibowo');
 });
 
@@ -565,4 +535,145 @@ test('notifications cap at 5 records, format relative time, and exclude items ol
         ->assertStatus(200)
         ->assertJsonCount(5, 'notifications')
         ->assertJsonFragment(['title' => 'Notif 1']);
+});
+
+test('prd acceptance criteria: strict proof guardrail rejects RESOLVED without proof file (HTTP 422)', function () {
+    UlinPrdService::ensureSeeded();
+
+    $this->post('/panel/login', [
+        'email' => 'arif@ulin.b4its.cloud',
+        'password' => 'UlinPetugas2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->postJson('/panel/tindak-lanjut/complete', [
+        'ticket_code' => 'ULIN-2026-0002',
+        'notes' => 'Sudah dikirim tanpa lampiran.',
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['proof_file']);
+});
+
+test('prd acceptance criteria: requester role isolation blocks viewing another requester ticket (HTTP 403)', function () {
+    UlinPrdService::ensureSeeded();
+
+    $otherRequester = User::query()->create([
+        'name' => 'Pemohon Lain',
+        'email' => 'lain@ulin.b4its.cloud',
+        'password' => 'Secret123!',
+        'role_key' => 'pemohon',
+        'unit' => 'Unit Umum',
+        'initials' => 'PL',
+    ]);
+
+    $this->post('/panel/login', [
+        'email' => $otherRequester->email,
+        'password' => 'Secret123!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/pelacakan/ULIN-2026-0001')->assertStatus(403);
+});
+
+test('prd acceptance criteria: approver L1 cannot approve L2 ticket (HTTP 403)', function () {
+    UlinPrdService::ensureSeeded();
+
+    $this->post('/panel/login', [
+        'email' => 'satria@ulin.b4its.cloud',
+        'password' => 'UlinKepala2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    // ULIN-2026-0001 is at PENDING_APPROVAL_L2
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0001',
+        'action' => 'APPROVE',
+        'note' => 'Mencoba bypass L2.',
+    ])->assertStatus(403);
+});
+
+test('prd acceptance criteria: reject, revision, and reopen require non-empty reason note', function () {
+    UlinPrdService::ensureSeeded();
+
+    $this->post('/panel/login', [
+        'email' => 'ratna@ulin.b4its.cloud',
+        'password' => 'UlinPimpinan2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->postJson('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0001',
+        'action' => 'REJECT',
+        'note' => '',
+    ])->assertStatus(422)->assertJsonValidationErrors(['note']);
+
+    $this->postJson('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0001',
+        'action' => 'REQUEST_REVISION',
+        'note' => '   ',
+    ])->assertStatus(422)->assertJsonValidationErrors(['note']);
+});
+
+test('prd acceptance criteria: priority queue sorts CRITICAL first and earliest SLA', function () {
+    UlinPrdService::ensureSeeded();
+
+    $incident = Incident::query()->where('status', 'ACTIVE')->first();
+    $cat = ServiceCategory::query()->first();
+    $pemohon = User::query()->where('role_key', 'pemohon')->first();
+
+    $low = Ticket::query()->create([
+        'ticket_code' => 'ULIN-2026-9001',
+        'incident_id' => $incident->id,
+        'requester_id' => $pemohon->id,
+        'service_category_id' => $cat->id,
+        'assigned_unit_id' => $cat->default_unit_id,
+        'title' => 'Tiket Low Masuk Duluan',
+        'description' => 'Low priority',
+        'location' => 'Gedung B',
+        'urgency_level' => 'LOW',
+        'status' => 'PENDING_APPROVAL_L1',
+        'sla_due_at' => now()->addHours(72),
+    ]);
+
+    $critical = Ticket::query()->create([
+        'ticket_code' => 'ULIN-2026-9002',
+        'incident_id' => $incident->id,
+        'requester_id' => $pemohon->id,
+        'service_category_id' => $cat->id,
+        'assigned_unit_id' => $cat->default_unit_id,
+        'title' => 'Tiket Critical Masuk Belakangan',
+        'description' => 'Critical priority',
+        'location' => 'Gedung C',
+        'urgency_level' => 'CRITICAL',
+        'status' => 'PENDING_APPROVAL_L1',
+        'sla_due_at' => now()->addHours(6),
+    ]);
+
+    $sorted = UlinPrdService::sortPriorityQueue(collect([$low, $critical]));
+    expect($sorted->first()->ticket_code)->toBe('ULIN-2026-9002');
+});
+
+test('prd dispatcher can create incident with broadcast and master data can be managed by pimpinan', function () {
+    UlinPrdService::ensureSeeded();
+
+    $this->post('/panel/login', [
+        'email' => 'rina@ulin.b4its.cloud',
+        'password' => 'UlinVerifikator2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/insiden')->assertStatus(200)->assertSee('Manajemen Event Insiden');
+
+    $this->post('/panel/insiden', [
+        'title' => 'Banjir Bandang Kampus Selatan',
+        'type' => 'Banjir',
+        'severity_level' => 'CRITICAL',
+        'status' => 'ACTIVE',
+        'description' => 'Evakuasi ruang bawah tanah.',
+        'broadcast' => '1',
+    ])->assertRedirect('/panel/insiden');
+
+    $this->assertDatabaseHas('incidents', ['title' => 'Banjir Bandang Kampus Selatan', 'status' => 'ACTIVE']);
+
+    // Pimpinan can access Master Data & SLA Matrix
+    $this->post('/panel/login', [
+        'email' => 'ratna@ulin.b4its.cloud',
+        'password' => 'UlinPimpinan2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/master-data')->assertStatus(200)->assertSee('Matriks Approval Berjenjang');
 });
