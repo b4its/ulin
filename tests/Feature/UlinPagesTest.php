@@ -409,3 +409,32 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         ->get('/panel/dashboard')
         ->assertDontSee('Siaga Kabut Asap Level Tinggi');
 });
+
+test('notifications cap at 5 records, format relative time, and exclude items older than 2 weeks', function () {
+    $now = time();
+    $seeded = [
+        'pemohon' => [
+            ['title' => 'Notif 1', 'detail' => 'Baru', 'timestamp' => $now - 5],
+            ['title' => 'Notif 2', 'detail' => 'Menit', 'timestamp' => $now - 120],
+            ['title' => 'Notif 3', 'detail' => 'Jam', 'timestamp' => $now - 3600],
+            ['title' => 'Notif 4', 'detail' => 'Hari', 'timestamp' => $now - (3 * 86400)],
+            ['title' => 'Notif 5', 'detail' => 'Lima', 'timestamp' => $now - (5 * 86400)],
+            ['title' => 'Notif 6 Terpotong', 'detail' => 'Enam', 'timestamp' => $now - (6 * 86400)],
+            ['title' => 'Notif Kadaluarsa', 'detail' => 'Lewat 2 minggu', 'timestamp' => $now - (15 * 86400)],
+        ],
+    ];
+
+    $this->withSession([
+        'ulin_role' => 'pemohon',
+        'ulin_role_notifications' => $seeded,
+    ])
+        ->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('5 detik yang lalu')
+        ->assertSee('2 menit yang lalu')
+        ->assertSee('1 jam yang lalu')
+        ->assertSee('3 hari yang lalu')
+        ->assertSee('Notif 5')
+        ->assertDontSee('Notif 6 Terpotong')
+        ->assertDontSee('Notif Kadaluarsa');
+});
