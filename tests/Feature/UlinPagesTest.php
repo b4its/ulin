@@ -76,7 +76,7 @@ test('panel dashboard renders command center kpis, incident filter, csv export, 
         ->assertSee('Pusat Kendali Darurat')
         ->assertSee('Total Permohonan')
         ->assertSee('Permohonan Kritis Aktif')
-        ->assertSee('Tingkat Kepatuhan SLA')
+        ->assertSee('Tingkat Kepatuhan Batas Waktu')
         ->assertSee('Ekspor Laporan CSV')
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
         ->assertSee('desktop-sidebar-toggle')
@@ -675,7 +675,7 @@ test('prd dispatcher can create incident with broadcast and master data can be m
         'password' => 'UlinPimpinan2026!',
     ])->assertRedirect('/panel/dashboard');
 
-    $this->get('/panel/master-data')->assertStatus(200)->assertSee('Matriks Approval Berjenjang');
+    $this->get('/panel/master-data')->assertStatus(200)->assertSee('Matriks Persetujuan Berjenjang');
 });
 
 test('prd dynamic approval matrix: dispensasi LOW skips L2 and goes straight to QUEUED after L1', function () {
