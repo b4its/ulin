@@ -56,6 +56,9 @@ test('panel dashboard renders kpis, free osm leaflet map, light sidebar logo, si
         ->assertSee('desktop-sidebar-toggle')
         ->assertSee('ulin-toast-container')
         ->assertSee('data-theme-toggle', false)
+        ->assertSee('data-open-full-map', false)
+        ->assertSee('ulin-full-map-modal')
+        ->assertSee('Legenda Peta')
         ->assertSee('Ruang aman berfilter udara')
         ->assertSee('Antrean prioritas');
 });
@@ -64,7 +67,9 @@ test('peta respons page renders leaflet map and priority filter', function () {
     $this->get('/panel/peta-respons')
         ->assertStatus(200)
         ->assertSee('Peta Respons Kampus')
-        ->assertSee('full-response-leaflet-map');
+        ->assertSee('full-response-leaflet-map')
+        ->assertSee('ulin-full-map-modal')
+        ->assertSee('Legenda Peta');
 
     $this->get('/panel/peta-respons?prioritas=Kritis')
         ->assertStatus(200)
