@@ -21,6 +21,20 @@ window.ulinToast = (message, duration = 4000) => {
     `;
     toast.querySelector('span:nth-child(2)').textContent = message;
 
+    const captionText = document.getElementById('ulin-live-caption-text');
+    if (captionText && document.documentElement.classList.contains('a11y-live-caption')) {
+        captionText.textContent = message;
+    }
+
+    if (document.documentElement.classList.contains('a11y-flash-notif')) {
+        document.body.classList.remove('a11y-flash-active');
+        void document.body.offsetWidth;
+        document.body.classList.add('a11y-flash-active');
+    }
+
+    const customTimeout = parseInt(localStorage.getItem('ulin-a11y-timeout') || '0', 10);
+    const effectiveDuration = customTimeout > 0 ? customTimeout : duration;
+
     const dismiss = () => {
         toast.classList.add('opacity-0', '-translate-y-2');
         toast.classList.remove('opacity-100', 'translate-y-0');
@@ -35,7 +49,7 @@ window.ulinToast = (message, duration = 4000) => {
         toast.classList.add('opacity-100', 'translate-y-0');
     });
 
-    setTimeout(dismiss, duration);
+    setTimeout(dismiss, effectiveDuration);
 };
 
 /**
@@ -301,12 +315,34 @@ document.addEventListener('DOMContentLoaded', () => {
         setInterval(pollNotifications, 5000);
     }
 
-    // 8. Full Accessibility (A11y) Controls
+    // 8. Full 4-Category Accessibility (A11y) Controls
     const a11yReset = document.getElementById('ulin-a11y-reset');
     const a11ySpeak = document.getElementById('ulin-a11y-speak');
+    const assistiveBar = document.getElementById('ulin-assistive-touch');
+    const captionBar = document.getElementById('ulin-live-caption-bar');
+    const captionText = document.getElementById('ulin-live-caption-text');
 
     const a11yKey = 'ulin-a11y-prefs';
-    const defaultA11y = { scale: null, contrast: false, spacing: false, focus: false, links: false, motion: false };
+    const defaultA11y = {
+        scale: null,
+        timeout: '4000',
+        select_speak: false,
+        contrast: false,
+        invert: false,
+        colorblind: false,
+        extradim: false,
+        live_caption: false,
+        flash_notif: false,
+        audio_mono: false,
+        assistive_touch: false,
+        voice_access: false,
+        focus: false,
+        quick_tap: false,
+        guided_access: false,
+        spacing: false,
+        motion: false,
+    };
+
     let a11yPrefs = { ...defaultA11y };
     try {
         const stored = JSON.parse(localStorage.getItem(a11yKey) || '{}');
@@ -315,16 +351,38 @@ document.addEventListener('DOMContentLoaded', () => {
         a11yPrefs = { ...defaultA11y };
     }
 
+    const speakText = (text) => {
+        if (!text || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'id-ID';
+        window.speechSynthesis.speak(utt);
+        if (captionText && a11yPrefs.live_caption) {
+            captionText.textContent = text;
+        }
+    };
+
     const applyA11y = () => {
         const root = document.documentElement;
         root.classList.toggle('a11y-high-contrast', Boolean(a11yPrefs.contrast));
+        root.classList.toggle('a11y-invert', Boolean(a11yPrefs.invert));
+        root.classList.toggle('a11y-colorblind', Boolean(a11yPrefs.colorblind));
+        root.classList.toggle('a11y-extra-dim', Boolean(a11yPrefs.extradim));
         root.classList.toggle('a11y-readable-spacing', Boolean(a11yPrefs.spacing));
         root.classList.toggle('a11y-focus-highlight', Boolean(a11yPrefs.focus));
-        root.classList.toggle('a11y-underline-links', Boolean(a11yPrefs.links));
         root.classList.toggle('a11y-reduce-motion', Boolean(a11yPrefs.motion));
+        root.classList.toggle('a11y-guided-access', Boolean(a11yPrefs.guided_access));
+        root.classList.toggle('a11y-live-caption', Boolean(a11yPrefs.live_caption));
+        root.classList.toggle('a11y-flash-notif', Boolean(a11yPrefs.flash_notif));
+
+        assistiveBar?.classList.toggle('hidden', !a11yPrefs.assistive_touch);
+        captionBar?.classList.toggle('hidden', !a11yPrefs.live_caption);
 
         if (a11yPrefs.scale) {
             root.style.fontSize = `${a11yPrefs.scale}%`;
+        }
+        if (a11yPrefs.timeout) {
+            localStorage.setItem('ulin-a11y-timeout', String(a11yPrefs.timeout));
         }
 
         document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
@@ -348,9 +406,32 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.classList.toggle('bg-ulin-amber', active);
             btn.classList.toggle('text-[#FAF6F0]', active);
         });
+
+        document.querySelectorAll('[data-a11y-timeout]').forEach((btn) => {
+            const active = a11yPrefs.timeout === btn.getAttribute('data-a11y-timeout');
+            btn.classList.toggle('border-ulin-amber', active);
+            btn.classList.toggle('bg-ulin-amber', active);
+            btn.classList.toggle('text-[#FAF6F0]', active);
+        });
     };
 
     applyA11y();
+
+    // Category Tabs (Visual / Audio / Fisik / Fokus)
+    document.querySelectorAll('[data-a11y-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const target = tab.getAttribute('data-a11y-tab');
+            document.querySelectorAll('[data-a11y-tab]').forEach((t) => {
+                const active = t.getAttribute('data-a11y-tab') === target;
+                t.classList.toggle('bg-ulin-amber', active);
+                t.classList.toggle('text-[#FAF6F0]', active);
+                t.classList.toggle('text-ulin-espresso', !active);
+            });
+            document.querySelectorAll('[data-a11y-pane]').forEach((pane) => {
+                pane.classList.toggle('hidden', pane.getAttribute('data-a11y-pane') !== target);
+            });
+        });
+    });
 
     document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -369,9 +450,46 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('[data-a11y-timeout]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            a11yPrefs.timeout = btn.getAttribute('data-a11y-timeout');
+            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+            applyA11y();
+        });
+    });
+
+    // Select-to-Speak on mouseup
+    document.addEventListener('mouseup', () => {
+        if (!a11yPrefs.select_speak) return;
+        const selected = window.getSelection()?.toString().trim();
+        if (selected && selected.length > 2) {
+            speakText(selected);
+        }
+    });
+
+    // AssistiveTouch quick actions
+    document.querySelectorAll('[data-assist-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-assist-action');
+            if (act === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (act === 'bottom') window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            if (act === 'back') window.history.back();
+            if (act === 'home') window.location.href = '/';
+        });
+    });
+
+    // Quick Tap shortcut (Alt + U)
+    document.addEventListener('keydown', (e) => {
+        if (a11yPrefs.quick_tap && e.altKey && e.key.toLowerCase() === 'u') {
+            e.preventDefault();
+            setMenuOpen(true);
+        }
+    });
+
     a11yReset?.addEventListener('click', () => {
         a11yPrefs = { ...defaultA11y };
         localStorage.removeItem(a11yKey);
+        localStorage.removeItem('ulin-a11y-timeout');
         document.documentElement.style.fontSize = '';
         applyA11y();
         window.ulinToast?.('Pengaturan aksesibilitas dikembalikan ke awal.');
@@ -384,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (window.speechSynthesis.speaking) {
             window.speechSynthesis.cancel();
-            a11ySpeak.querySelector('span').textContent = 'Bacakan Halaman';
+            a11ySpeak.querySelector('span').textContent = 'Pembaca Layar (Bacakan Halaman)';
             return;
         }
         const mainEl = document.getElementById('main-content');
@@ -392,9 +510,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const utterance = new SpeechSynthesisUtterance(heading);
         utterance.lang = 'id-ID';
         utterance.onend = () => {
-            a11ySpeak.querySelector('span').textContent = 'Bacakan Halaman';
+            a11ySpeak.querySelector('span').textContent = 'Pembaca Layar (Bacakan Halaman)';
         };
         a11ySpeak.querySelector('span').textContent = 'Hentikan Bacaan';
         window.speechSynthesis.speak(utterance);
+        if (captionText && a11yPrefs.live_caption) {
+            captionText.textContent = heading;
+        }
     });
 });

@@ -166,3 +166,50 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
 }
+
+.a11y-invert {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+.a11y-invert img,
+.a11y-invert .ulin-leaflet-map {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+.a11y-colorblind {
+    filter: saturate(1.45) contrast(1.08);
+}
+
+.a11y-colorblind a {
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+}
+
+.a11y-extra-dim body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 10, 8, 0.36);
+    pointer-events: none;
+    z-index: 9980;
+}
+
+.a11y-guided-access #panel-sidebar {
+    opacity: 0.28;
+    filter: blur(1px);
+    transition: opacity 0.2s ease;
+}
+
+.a11y-guided-access #panel-sidebar:hover {
+    opacity: 1;
+    filter: none;
+}
+
+@keyframes ulin-flash-pulse {
+    0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+    50% { box-shadow: inset 0 0 0 8px rgba(245, 158, 11, 0.85); }
+}
+
+.a11y-flash-active {
+    animation: ulin-flash-pulse 0.45s ease-in-out 2;
+}
