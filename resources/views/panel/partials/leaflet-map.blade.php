@@ -5,9 +5,9 @@
     'showBadge' => true,
 ])
 
-<div class="relative rounded-2xl overflow-hidden border border-ulin-border bg-ulin-espresso {{ $heightClass }}">
+<div class="relative rounded-2xl overflow-hidden border border-ulin-border bg-ulin-sand {{ $heightClass }}">
     @if ($showBadge)
-        <div class="pointer-events-none absolute top-3.5 left-3.5 z-[400] px-3.5 py-1.5 rounded-full border border-white/25 bg-ulin-espresso/85 backdrop-blur-sm text-xs font-medium text-ulin-cream">
+        <div class="pointer-events-none absolute top-3.5 left-3.5 z-[400] px-3.5 py-1.5 rounded-full border border-white/25 bg-[#2E1E16]/90 backdrop-blur-sm text-xs font-medium text-[#FAF6F0] shadow-sm">
             Peta respons kampus
         </div>
     @endif
@@ -20,6 +20,8 @@
     document.addEventListener('DOMContentLoaded', () => {
         if (typeof window.L === 'undefined') return;
 
+        const ulinMaps = [];
+
         document.querySelectorAll('.ulin-leaflet-map').forEach((el) => {
             const items = JSON.parse(el.dataset.requests || '[]');
             const center = items.length ? [items[0].lat, items[0].lng] : [-6.8915, 107.6107];
@@ -31,8 +33,9 @@
                 scrollWheelZoom: false,
             });
 
-            window.L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; OpenStreetMap &copy; CARTO',
+            // Free, unlimited OpenStreetMap tile layer (no API key required)
+            window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19,
             }).addTo(map);
 
@@ -40,7 +43,7 @@
                 const isCritical = item.priority === 'Kritis';
                 const markerColor = isCritical ? '#9E5A28' : '#D4AD7A';
                 const markerHtml = `
-                    <div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px rgba(158,90,40,0.28);"></div>
+                    <div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px rgba(158,90,40,0.32);"></div>
                 `;
 
                 const icon = window.L.divIcon({
@@ -52,7 +55,7 @@
 
                 const marker = window.L.marker([item.lat, item.lng], { icon }).addTo(map);
                 marker.bindPopup(`
-                    <div style="min-width:160px;font-family:'Plus Jakarta Sans',sans-serif;">
+                    <div style="min-width:165px;font-family:'Plus Jakarta Sans',sans-serif;">
                         <div style="font-weight:700;font-size:13px;color:#2E1E16;">${item.location}</div>
                         <div style="font-size:11px;color:#6E5B4F;margin-top:2px;">${item.remaining}</div>
                         <div style="font-size:11px;color:#9E5A28;font-weight:600;margin-top:4px;">${item.code} · ${item.title}</div>
@@ -63,6 +66,12 @@
                     marker.openPopup();
                 }
             });
+
+            ulinMaps.push(map);
+        });
+
+        window.addEventListener('resize', () => {
+            ulinMaps.forEach((m) => m.invalidateSize());
         });
     });
 </script>
