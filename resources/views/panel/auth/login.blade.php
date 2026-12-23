@@ -11,7 +11,7 @@
 
         <div class="relative z-10 flex items-center justify-between">
             <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 text-sm text-[#F6EFE6]/85 hover:text-[#F6EFE6] transition-colors">
-                <span aria-hidden="true">←</span>
+                <i class="fa-solid fa-arrow-left text-xs"></i>
                 <span>Kembali ke Beranda</span>
             </a>
         </div>
@@ -101,15 +101,8 @@
                             class="absolute right-3 p-1.5 rounded-lg text-ulin-espresso/75 hover:text-ulin-amber hover:bg-ulin-sand/60 transition-colors cursor-pointer"
                             title="Tampilkan / Sembunyikan kata sandi"
                         >
-                            {{-- Eye Open Icon --}}
-                            <svg data-eye-open class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                <circle cx="12" cy="12" r="3" stroke-width="1.8"/>
-                            </svg>
-                            {{-- Eye Closed Icon --}}
-                            <svg data-eye-closed class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3l18 18M10.584 10.587a2 2 0 0 0 2.828 2.83M9.363 5.365A9.466 9.466 0 0 1 12 5c4.478 0 8.268 2.943 9.542 7a9.77 9.77 0 0 1-1.563 2.752M6.228 6.228A9.956 9.956 0 0 0 2.458 12c1.274 4.057 5.064 7 9.542 7a9.95 9.95 0 0 0 4.24-.94"/>
-                            </svg>
+                            <i data-eye-open class="fa-solid fa-eye text-sm"></i>
+                            <i data-eye-closed class="fa-solid fa-eye-slash text-sm hidden"></i>
                         </button>
                     </div>
                 </div>

@@ -17,7 +17,7 @@ window.ulinToast = (message, duration = 4000) => {
     toast.innerHTML = `
         <span class="w-2.5 h-2.5 rounded-full bg-ulin-amber shrink-0"></span>
         <span class="text-xs sm:text-sm font-medium flex-1"></span>
-        <button type="button" class="text-xs opacity-60 hover:opacity-100 px-1 cursor-pointer" aria-label="Tutup notifikasi">✕</button>
+        <button type="button" class="text-xs opacity-60 hover:opacity-100 px-1 cursor-pointer" aria-label="Tutup notifikasi"><i class="fa-solid fa-xmark"></i></button>
     `;
     toast.querySelector('span:nth-child(2)').textContent = message;
 

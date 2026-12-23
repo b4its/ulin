@@ -21,7 +21,7 @@
             <button type="button" id="asisten-ulin-close"
                     class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
                     aria-label="Tutup Asisten Ulin">
-                ✕
+                <i class="fa-solid fa-xmark text-sm"></i>
             </button>
         </div>
 
@@ -60,9 +60,7 @@
             <button type="submit"
                     aria-label="Kirim pesan"
                     class="w-9 h-9 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] flex items-center justify-center shrink-0 transition-colors cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M13 5l7 7-7 7"/>
-                </svg>
+                <i class="fa-solid fa-paper-plane text-xs"></i>
             </button>
         </form>
     </section>
@@ -73,9 +71,7 @@
             aria-expanded="false"
             aria-controls="asisten-ulin-panel"
             class="inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] shadow-xl border border-white/15 hover:scale-105 transition-transform cursor-pointer">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10h8M8 14h5m-9 6l2.5-3.5A8.5 8.5 0 1 1 20.5 12 8.5 8.5 0 0 1 6.5 16.5L4 20z"/>
-        </svg>
+        <i class="fa-solid fa-comments text-sm shrink-0"></i>
         <span class="text-xs sm:text-sm font-semibold">Asisten Ulin</span>
     </button>
 </div>

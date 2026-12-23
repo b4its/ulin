@@ -27,7 +27,7 @@
                 <x-theme-toggle />
                 <a href="{{ route('panel.login') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
                     <span>Get Started</span>
-                    <span aria-hidden="true">→</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
                 </a>
             </div>
         </div>
@@ -60,13 +60,13 @@
                     <div class="flex flex-wrap items-center gap-5 pt-2">
                         <a href="{{ route('panel.login') }}" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md">
                             <span>Jelajahi Platform</span>
-                            <span aria-hidden="true">→</span>
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
                         </a>
 
                         <a href="{{ route('panel.dashboard') }}" class="inline-flex items-center gap-3 text-sm font-semibold text-ulin-espresso hover:text-ulin-amber transition-colors group">
                             <span>Lihat Demo</span>
                             <span class="w-9 h-9 rounded-full border border-ulin-espresso/30 group-hover:border-ulin-amber flex items-center justify-center transition-colors">
-                                <svg class="w-3.5 h-3.5 ml-0.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                <i class="fa-solid fa-play text-[11px] ml-0.5"></i>
                             </span>
                         </a>
                     </div>

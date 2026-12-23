@@ -33,7 +33,7 @@
                         id="ulin-full-map-close"
                         aria-label="Tutup peta penuh"
                         class="w-9 h-9 rounded-full border border-white/20 hover:bg-white/15 flex items-center justify-center text-[#FAF6F0] transition-colors cursor-pointer">
-                    ✕
+                    <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
             </div>
         </div>
