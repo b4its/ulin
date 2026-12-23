@@ -20,7 +20,20 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
         ->assertSee('data-theme-toggle', false)
         ->assertSee('assets/logo/no_bg/primary_warna_no_bg.png')
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
+        ->assertSee('Get Started')
         ->assertSee('/panel/login');
+
+    // When already logged in, Get Started switches to Panel and /panel/login redirects to dashboard
+    $this->withSession(['ulin_authenticated' => true, 'ulin_role' => 'pemohon'])
+        ->get('/')
+        ->assertStatus(200)
+        ->assertSee('Panel')
+        ->assertSee('/panel/dashboard')
+        ->assertDontSee('href="'.route('panel.login').'"', false);
+
+    $this->withSession(['ulin_authenticated' => true, 'ulin_role' => 'pemohon'])
+        ->get('/panel/login')
+        ->assertRedirect('/panel/dashboard');
 });
 
 test('login page renders with password eye toggle and real role account cards', function () {
