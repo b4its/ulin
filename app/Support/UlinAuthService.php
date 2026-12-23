@@ -35,29 +35,29 @@ class UlinAuthService
                 'description' => 'Mengajukan permohonan layanan darurat & memantau progres.',
             ],
             'verifikator' => [
-                'label' => 'Dispatcher',
-                'initials' => 'Dp',
-                'description' => 'Mengelola insiden, triase urgensi, dan routing unit.',
+                'label' => 'Operator Posko',
+                'initials' => 'Op',
+                'description' => 'Mengelola insiden, triase urgensi, dan pengarahan unit.',
             ],
             'kepala_unit' => [
-                'label' => 'Approver L1',
-                'initials' => 'L1',
+                'label' => 'Kepala Unit (Tahap 1)',
+                'initials' => 'Ku',
                 'description' => 'Persetujuan tingkat 1 unit kerja (kelayakan & kapasitas).',
             ],
             'pimpinan' => [
-                'label' => 'Approver L2',
-                'initials' => 'L2',
+                'label' => 'Pimpinan (Tahap 2)',
+                'initials' => 'Pp',
                 'description' => 'Keputusan tingkat 2, eskalasi darurat, siaran & tata kelola.',
             ],
             'petugas' => [
-                'label' => 'Executor',
-                'initials' => 'Ex',
+                'label' => 'Petugas Lapangan',
+                'initials' => 'Pt',
                 'description' => 'Melaksanakan tiket antrean unit & mengunggah bukti selesai.',
             ],
             'super_admin' => [
-                'label' => 'Super Admin',
-                'initials' => 'SA',
-                'description' => 'Mengelola master unit, kategori, matriks SLA, user & audit.',
+                'label' => 'Admin Utama',
+                'initials' => 'Au',
+                'description' => 'Mengelola master unit, kategori, matriks SLA, pengguna & audit.',
             ],
         ];
     }
