@@ -157,9 +157,9 @@
                     <button type="button" id="reset-step-filter" class="hidden text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Tampilkan Semua</button>
                 </div>
 
-                <div class="space-y-3.5">
+                <div class="space-y-3.5" id="timeline-logs-container">
                     @foreach ($ticket->logs as $log)
-                        <div data-log-item data-log-status="{{ $log->to_status }}" class="border-l-2 border-ulin-border pl-3.5 ">
+                        <div data-log-item data-log-status="{{ $log->to_status }}" data-log-from="{{ $log->from_status ?? '' }}" class="border-l-2 border-ulin-border pl-3.5 transition-all">
                             <div class="flex items-center justify-between text-[11px]">
                                 <span class="font-bold text-ulin-espresso ">{{ \App\Support\UlinPrdService::humanAction($log->action) }}</span>
                                 <span class="tabular-nums text-ulin-muted">{{ $log->created_at?->format('d M Y H:i') }}</span>
@@ -173,6 +173,12 @@
                             <p class="text-[10px] text-ulin-muted">Oleh: {{ $log->actor?->name ?? 'Sistem' }}</p>
                         </div>
                     @endforeach
+                    <div id="timeline-empty-stage" class="hidden rounded-lg border border-dashed border-ulin-border bg-ulin-cream/60 p-4 text-center text-xs text-ulin-muted space-y-2">
+                        <p>Belum ada catatan aktivitas langsung pada tahap ini.</p>
+                        <button type="button" id="timeline-empty-reset" class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                            Tampilkan Semua Riwayat
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -203,18 +209,45 @@ function openProofLightbox(url, type) {
 
 document.addEventListener('DOMContentLoaded', () => {
     const resetBtn = document.getElementById('reset-step-filter');
+    const emptyNotice = document.getElementById('timeline-empty-stage');
+    const emptyReset = document.getElementById('timeline-empty-reset');
     const logItems = document.querySelectorAll('[data-log-item]');
-    document.querySelectorAll('.stepper-btn').forEach((btn) => {
+    const stepBtns = document.querySelectorAll('.stepper-btn');
+    let activeStage = null;
+
+    function showAllLogs() {
+        activeStage = null;
+        logItems.forEach((el) => el.classList.remove('hidden'));
+        stepBtns.forEach((b) => b.classList.remove('ring-2', 'ring-ulin-amber'));
+        emptyNotice?.classList.add('hidden');
+        resetBtn?.classList.add('hidden');
+    }
+
+    stepBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
             const st = btn.getAttribute('data-step-filter');
-            logItems.forEach((el) => el.classList.toggle('hidden', el.dataset.logStatus !== st));
+            if (activeStage === st) {
+                showAllLogs();
+                return;
+            }
+            activeStage = st;
+            stepBtns.forEach((b) => b.classList.remove('ring-2', 'ring-ulin-amber'));
+            btn.classList.add('ring-2', 'ring-ulin-amber');
+
+            let visible = 0;
+            logItems.forEach((el) => {
+                const match = el.dataset.logStatus === st || el.dataset.logFrom === st;
+                el.classList.toggle('hidden', !match);
+                if (match) visible++;
+            });
+
+            emptyNotice?.classList.toggle('hidden', visible > 0);
             resetBtn?.classList.remove('hidden');
         });
     });
-    resetBtn?.addEventListener('click', () => {
-        logItems.forEach((el) => el.classList.remove('hidden'));
-        resetBtn.classList.add('hidden');
-    });
+
+    resetBtn?.addEventListener('click', showAllLogs);
+    emptyReset?.addEventListener('click', showAllLogs);
 });
 </script>
 @endpush
