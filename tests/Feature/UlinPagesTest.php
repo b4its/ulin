@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\RoleNotification;
+use App\Models\User;
 use App\Support\UlinWorkflowStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -441,6 +442,30 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         'email' => 'budi@ulin.b4its.cloud',
         'password' => 'BudiPetugas2026!',
     ])->assertRedirect('/panel/dashboard');
+
+    // Pimpinan edits user's name, email, and password, then deletes the user
+    $budi = User::query()->where('email', 'budi@ulin.b4its.cloud')->firstOrFail();
+
+    $this->withSession(['ulin_role' => 'pimpinan', 'ulin_user_id' => null])
+        ->put("/panel/users/{$budi->id}", [
+            'name' => 'Budi Edited',
+            'email' => 'budi.edited@ulin.b4its.cloud',
+            'unit' => 'Unit Kesehatan Kampus',
+            'role_key' => 'verifikator',
+            'password' => 'BudiBaru2026!',
+        ])
+        ->assertRedirect('/panel/users');
+
+    $this->post('/panel/login', [
+        'email' => 'budi.edited@ulin.b4its.cloud',
+        'password' => 'BudiBaru2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->withSession(['ulin_role' => 'pimpinan', 'ulin_user_id' => null])
+        ->delete("/panel/users/{$budi->id}")
+        ->assertRedirect('/panel/users');
+
+    expect(User::query()->find($budi->id))->toBeNull();
 
     // Pimpinan broadcasts a role-filtered notification
     $this->post('/panel/login', [
