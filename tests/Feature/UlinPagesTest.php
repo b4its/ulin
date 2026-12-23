@@ -16,7 +16,7 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
         ->assertSee('/panel/login');
 });
 
-test('login page renders with password eye toggle and demo fill button', function () {
+test('login page renders with password eye toggle and real role account cards', function () {
     $response = $this->get('/panel/login');
 
     $response->assertStatus(200)
@@ -24,13 +24,20 @@ test('login page renders with password eye toggle and demo fill button', functio
         ->assertSee('data-password-toggle="password"', false)
         ->assertSee('data-eye-open', false)
         ->assertSee('data-eye-closed', false)
-        ->assertSee('Isi akun demo');
+        ->assertSee('Akun Riil Simulasi Alur Nyata')
+        ->assertSee('dina@ulin.b4its.cloud')
+        ->assertSee('ratna@ulin.b4its.cloud');
 });
 
-test('login and logout flow redirects properly', function () {
+test('login validates real credentials and logout redirects properly', function () {
     $this->post('/panel/login', [
-        'email' => 'ratna@kampus.ac.id',
-        'password' => 'ulin-demo-2026',
+        'email' => 'ratna@ulin.b4its.cloud',
+        'password' => 'wrong-password',
+    ])->assertSessionHasErrors('email');
+
+    $this->post('/panel/login', [
+        'email' => 'ratna@ulin.b4its.cloud',
+        'password' => 'UlinPimpinan2026!',
     ])->assertRedirect('/panel/dashboard');
 
     $this->post('/panel/logout')
@@ -82,7 +89,7 @@ test('pengajuan page renders form, review mode, and handles submission', functio
         'priority' => 'Kritis · Tanggap darurat',
         'deadline' => '15 Desember 2026 · 13.30 WIB',
         'description' => 'Penambahan 2 ruang aman berfilter HEPA.',
-    ])->assertRedirect('/panel/pelacakan?q=UL-0151');
+    ])->assertRedirect('/panel/pelacakan?q=UL-0154');
 });
 
 test('persetujuan page renders all stages and decision actions', function () {
@@ -191,3 +198,77 @@ test('asisten ulin chat widget renders on all public and panel pages', function 
     '/panel/audit-trail',
     '/panel/pengaturan',
 ]);
+
+test('end-to-end real accounts workflow transitions request from pemohon to selesai', function () {
+    // 1. Pemohon logs in and creates emergency request
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/pengajuan', [
+        'title' => 'Dispensasi Mahasiswa Kabut Asap',
+        'unit' => 'Unit Sarana dan Prasarana',
+        'location' => 'Fakultas MIPA',
+        'priority' => 'Kritis · Tanggap darurat',
+        'deadline' => '16 Desember 2026 · 10.00 WIB',
+        'description' => 'Dispensasi kuliah luring dan distribusi 150 masker N95.',
+    ])->assertRedirect('/panel/pelacakan?q=UL-0154');
+
+    // 2. Verifikator verifies
+    $this->post('/panel/login', [
+        'email' => 'rina@ulin.b4its.cloud',
+        'password' => 'UlinVerifikator2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/persetujuan', [
+        'code' => 'UL-0154',
+        'decision' => 'verifikasi',
+        'note' => 'Data mahasiswa terdampak terverifikasi.',
+    ])->assertRedirect('/panel/pelacakan/UL-0154');
+
+    // 3. Kepala Unit approves level 1
+    $this->post('/panel/login', [
+        'email' => 'satria@ulin.b4its.cloud',
+        'password' => 'UlinKepala2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/persetujuan', [
+        'code' => 'UL-0154',
+        'decision' => 'tingkat1',
+        'note' => 'Stok masker tersedia.',
+    ])->assertRedirect('/panel/pelacakan/UL-0154');
+
+    // 4. Pimpinan approves final decision
+    $this->post('/panel/login', [
+        'email' => 'ratna@ulin.b4its.cloud',
+        'password' => 'UlinPimpinan2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/persetujuan', [
+        'code' => 'UL-0154',
+        'decision' => 'setujui',
+        'note' => 'Disetujui untuk segera dilaksanakan.',
+    ])->assertRedirect('/panel/pelacakan/UL-0154');
+
+    // 5. Petugas Lapangan uploads proof and completes
+    $this->post('/panel/login', [
+        'email' => 'arif@ulin.b4its.cloud',
+        'password' => 'UlinPetugas2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/tindak-lanjut/complete', [
+        'code' => 'UL-0154',
+        'proof_file' => 'bukti-pemenuhan-UL-0154.pdf',
+    ])->assertRedirect('/panel/tindak-lanjut?kode=UL-0154&tahap=selesai');
+
+    $this->get('/panel/pelacakan/UL-0154')
+        ->assertStatus(200)
+        ->assertSee('Selesai')
+        ->assertSee('Dispensasi Mahasiswa Kabut Asap');
+
+    $this->get('/panel/audit-trail?q=UL-0154')
+        ->assertStatus(200)
+        ->assertSee('Unggah bukti & Selesai')
+        ->assertSee('Arif Wibowo');
+});
