@@ -7,7 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'ULin · Unit Layanan Insiden dan Notifikasi')</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/logo/symbol/logo_light.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}">
     <script>
         (function () {
             var saved = localStorage.getItem('ulin-theme');
