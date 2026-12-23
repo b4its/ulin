@@ -47,7 +47,7 @@
         {{-- Dark Espresso Sidebar (always uses light/white Ulin symbol for crisp contrast) --}}
         <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-50 w-72 lg:static lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200 overflow-y-auto">
             <div>
-                <div class="flex items-center justify-between gap-2 mb-7 px-1">
+                <div class="flex items-center justify-between lg:justify-start gap-2 mb-7 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
                         <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-8 w-auto shrink-0 object-contain transition-transform group-hover:scale-105">
                         <div class="sidebar-label flex flex-col truncate">
@@ -60,15 +60,6 @@
                             class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 text-[#F6EFE6]/80 hover:text-[#F6EFE6] hover:bg-white/10 cursor-pointer shrink-0"
                             aria-label="Tutup menu navigasi">
                         ✕
-                    </button>
-
-                    <button type="button" id="desktop-sidebar-toggle"
-                            class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 text-[#F6EFE6]/80 hover:text-[#F6EFE6] hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                            aria-label="Buka atau tutup sidebar"
-                            title="Buka / Tutup Sidebar">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h10M4 18h16"/>
-                        </svg>
                     </button>
                 </div>
 
@@ -103,18 +94,28 @@
         <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <div class="max-w-6xl mx-auto space-y-5">
                 {{-- Top Editorial Header Banner --}}
-                <header class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2E1E16] via-[#3E2A20] to-[#9E5A28]/90 dark:from-[#140E0A] dark:via-[#221813] dark:to-[#83471D] text-[#F6EFE6] px-6 py-5 sm:px-8 sm:py-6 shadow-sm">
+                <header class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2E1E16] via-[#3E2A20] to-[#9E5A28]/90 dark:from-[#140E0A] dark:via-[#221813] dark:to-[#83471D] text-[#F6EFE6] px-5 py-5 sm:px-8 sm:py-6 shadow-sm">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                        <div class="space-y-1">
-                            @hasSection('header_kicker')
-                                <p class="text-[11px] uppercase tracking-[0.18em] text-[#D4AD7A] font-medium">@yield('header_kicker')</p>
-                            @endif
-                            <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[34px] leading-tight tracking-tight text-[#FAF6F0]">
-                                @yield('header_title')
-                            </h1>
-                            @hasSection('header_subtitle')
-                                <p class="text-xs sm:text-sm text-[#F6EFE6]/80">@yield('header_subtitle')</p>
-                            @endif
+                        <div class="flex items-start gap-3.5">
+                            <button type="button" id="desktop-sidebar-toggle"
+                                    class="hidden lg:inline-flex items-center justify-center w-9 h-9 mt-0.5 rounded-xl border border-[#D4AD7A]/35 bg-[#1E140E]/45 text-[#FAF6F0] hover:bg-[#1E140E]/75 hover:border-[#D4AD7A] transition-colors cursor-pointer shrink-0"
+                                    aria-label="Buka atau tutup sidebar"
+                                    title="Buka / Tutup Sidebar">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h10M4 18h16"/>
+                                </svg>
+                            </button>
+                            <div class="space-y-1">
+                                @hasSection('header_kicker')
+                                    <p class="text-[11px] uppercase tracking-[0.18em] text-[#D4AD7A] font-medium">@yield('header_kicker')</p>
+                                @endif
+                                <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[34px] leading-tight tracking-tight text-[#FAF6F0]">
+                                    @yield('header_title')
+                                </h1>
+                                @hasSection('header_subtitle')
+                                    <p class="text-xs sm:text-sm text-[#F6EFE6]/80">@yield('header_subtitle')</p>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="flex items-center gap-3 self-start sm:self-center">
