@@ -26,17 +26,21 @@ class DashboardController extends Controller
         if ($incidentId) {
             $ticketQuery->where('incident_id', (int) $incidentId);
         }
-        if ($user['role_key'] === 'pemohon') {
+        if (UlinAuthService::canonicalRole($user['role_key']) === 'requester') {
             $ticketQuery->where('requester_id', (int) $user['id']);
         }
 
         $tickets = $ticketQuery->orderByDesc('id')->get();
-        $total = $tickets->count();
-        $criticalActive = $tickets->where('urgency_level', 'CRITICAL')->whereNotIn('status', ['RESOLVED', 'CLOSED', 'REJECTED'])->count();
-        $inProgressCount = $tickets->whereIn('status', ['SUBMITTED', 'TRIAGE', 'PENDING_APPROVAL_L1', 'PENDING_APPROVAL_L2', 'APPROVED', 'IN_PROGRESS', 'REOPENED'])->count();
-        $completedCount = $tickets->whereIn('status', ['RESOLVED', 'CLOSED'])->count();
+        foreach ($tickets as $t) {
+            UlinPrdService::slaMeta($t);
+        }
 
-        $slaCompliant = $tickets->whereIn('status', ['RESOLVED', 'CLOSED'])->where('is_sla_breached', false)->count();
+        $total = $tickets->count();
+        $criticalActive = $tickets->where('urgency_level', 'CRITICAL')->whereNotIn('status', ['VERIFICATION', 'CLOSED', 'REJECTED'])->count();
+        $inProgressCount = $tickets->whereIn('status', ['OPEN', 'IN_APPROVAL', 'QUEUED', 'IN_PROGRESS'])->count();
+        $completedCount = $tickets->whereIn('status', ['VERIFICATION', 'CLOSED'])->count();
+
+        $slaCompliant = $tickets->whereIn('status', ['VERIFICATION', 'CLOSED'])->where('is_sla_breached', false)->count();
         $slaComplianceRate = $completedCount > 0 ? round(($slaCompliant / $completedCount) * 100) : 100;
 
         $resolvedWithTimes = $tickets->filter(fn (Ticket $t): bool => $t->resolved_at !== null && $t->created_at !== null);
@@ -47,7 +51,7 @@ class DashboardController extends Controller
         $statusBreakdown = $tickets->groupBy('status')->map->count()->all();
         $unitWorkload = Unit::query()->orderBy('id')->get()->map(function (Unit $unit) use ($tickets): array {
             $unitTickets = $tickets->where('assigned_unit_id', $unit->id);
-            $active = $unitTickets->whereNotIn('status', ['RESOLVED', 'CLOSED', 'REJECTED'])->count();
+            $active = $unitTickets->whereNotIn('status', ['VERIFICATION', 'CLOSED', 'REJECTED'])->count();
             $breached = $unitTickets->where('is_sla_breached', true)->count();
 
             return [
@@ -59,7 +63,7 @@ class DashboardController extends Controller
             ];
         })->all();
 
-        $priorityQueue = UlinPrdService::sortPriorityQueue($tickets->whereNotIn('status', ['CLOSED', 'REJECTED']))->take(6);
+        $priorityQueue = UlinPrdService::sortPriorityQueue($tickets->whereNotIn('status', ['CLOSED', 'REJECTED']))->take(8);
 
         return view('panel.dashboard', [
             'incidents' => $incidents,

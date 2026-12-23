@@ -13,6 +13,7 @@ use App\Http\Controllers\Panel\PengajuanController;
 use App\Http\Controllers\Panel\PengaturanController;
 use App\Http\Controllers\Panel\PersetujuanController;
 use App\Http\Controllers\Panel\ProfilController;
+use App\Http\Controllers\Panel\TicketApiController;
 use App\Http\Controllers\Panel\TindakLanjutController;
 use App\Http\Controllers\PublicController;
 use App\Http\Middleware\EnsureUlinRoleAccess;
@@ -64,6 +65,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
 
     Route::get('/api/notifications', [NotifikasiController::class, 'poll'])->name('api.notifications');
+    Route::get('/api/tickets/{code}', [TicketApiController::class, 'show'])->name('api.tickets.show');
 
     Route::middleware(EnsureUlinRoleAccess::class.':notifikasi')->group(function (): void {
         Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');

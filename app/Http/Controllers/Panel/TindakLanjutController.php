@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,10 +19,10 @@ class TindakLanjutController extends Controller
         $user = UlinAuthService::activeUser();
 
         $query = Ticket::query()
-            ->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'evidences.uploader'])
-            ->whereIn('status', ['APPROVED', 'IN_PROGRESS', 'REOPENED', 'RESOLVED']);
+            ->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'assignedExecutor', 'evidences.uploader'])
+            ->whereIn('status', ['QUEUED', 'IN_PROGRESS', 'VERIFICATION']);
 
-        if ($user['role_key'] === 'petugas' && ! empty($user['unit_id'])) {
+        if (UlinAuthService::canonicalRole($user['role_key']) === 'executor' && ! empty($user['unit_id'])) {
             $unitTickets = (clone $query)->where('assigned_unit_id', (int) $user['unit_id'])->get();
             if ($unitTickets->isNotEmpty()) {
                 $query->where('assigned_unit_id', (int) $user['unit_id']);
@@ -36,12 +37,15 @@ class TindakLanjutController extends Controller
 
         return view('panel.tindak-lanjut', [
             'queue' => $queue,
+            'queuedTickets' => $queue->where('status', 'QUEUED')->values(),
+            'inProgressTickets' => $queue->where('status', 'IN_PROGRESS')->values(),
+            'verificationTickets' => $queue->where('status', 'VERIFICATION')->values(),
             'selected' => $selected,
             'user' => $user,
         ]);
     }
 
-    public function start(Request $request): RedirectResponse
+    public function start(Request $request): RedirectResponse|JsonResponse
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
@@ -54,11 +58,20 @@ class TindakLanjutController extends Controller
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
         $updated = UlinPrdService::startExecution($ticket, $validated['note'] ?? null, $user);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => "Tiket {$updated->ticket_code} diklaim & dikerjakan.",
+                'ticket_code' => $updated->ticket_code,
+                'status' => $updated->status,
+            ]);
+        }
+
         return redirect()->route('panel.tindak-lanjut', ['kode' => $updated->ticket_code])
             ->with('status', "Tiket {$updated->ticket_code} sedang Anda kerjakan (IN_PROGRESS).");
     }
 
-    public function complete(Request $request): RedirectResponse
+    public function complete(Request $request): RedirectResponse|JsonResponse
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
@@ -68,7 +81,7 @@ class TindakLanjutController extends Controller
             'proof_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'notes' => ['required', 'string', 'max:1000'],
         ], [
-            'proof_file.required' => 'Bukti penyelesaian (JPG/PNG/PDF) wajib diunggah sebelum menyelesaikan tiket.',
+            'proof_file.required' => 'Bukti penyelesaian (JPG/PNG/PDF) wajib diunggah sebelum mengirim ke tahap VERIFICATION.',
             'proof_file.mimes' => 'Format bukti harus berupa JPG, PNG, atau PDF.',
             'notes.required' => 'Catatan realisasi pelaksanaan wajib diisi.',
         ]);
@@ -93,7 +106,16 @@ class TindakLanjutController extends Controller
             $user
         );
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => "Bukti tersimpan. Tiket {$updated->ticket_code} berstatus VERIFICATION.",
+                'ticket_code' => $updated->ticket_code,
+                'status' => $updated->status,
+            ]);
+        }
+
         return redirect()->route('panel.tindak-lanjut', ['kode' => $updated->ticket_code])
-            ->with('status', "Bukti penyelesaian tersimpan. Tiket {$updated->ticket_code} berstatus RESOLVED.");
+            ->with('status', "Bukti penyelesaian tersimpan. Tiket {$updated->ticket_code} berstatus VERIFICATION.");
     }
 }

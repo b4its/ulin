@@ -7,6 +7,7 @@ use App\Models\Ticket;
 use App\Models\Unit;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,30 +18,39 @@ class PersetujuanController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
-        $role = $user['role_key'];
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
 
         $query = Ticket::query()->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'approvals']);
 
-        if ($role === 'verifikator') {
-            $query->whereIn('status', ['SUBMITTED', 'TRIAGE', 'PENDING_APPROVAL_L1']);
-        } elseif ($role === 'kepala_unit') {
-            $query->where('status', 'PENDING_APPROVAL_L1');
+        if ($canonical === 'dispatcher') {
+            $query->whereIn('status', ['OPEN', 'IN_APPROVAL']);
+        } elseif ($canonical === 'approver_l1') {
+            $query->where('status', 'IN_APPROVAL')->where('approval_step', 1);
             if (! empty($user['unit_id'])) {
                 $unitTickets = (clone $query)->where('assigned_unit_id', (int) $user['unit_id'])->get();
                 if ($unitTickets->isNotEmpty()) {
                     $query->where('assigned_unit_id', (int) $user['unit_id']);
                 }
             }
-        } elseif ($role === 'pimpinan') {
-            $query->whereIn('status', ['PENDING_APPROVAL_L2', 'PENDING_APPROVAL_L1', 'TRIAGE', 'SUBMITTED']);
+        } elseif (in_array($canonical, ['approver_l2', 'super_admin'], true)) {
+            $query->where(function ($sub): void {
+                $sub->where(function ($q): void {
+                    $q->where('status', 'IN_APPROVAL')->where('approval_step', 2);
+                })->orWhere('is_escalated', true)->orWhereIn('status', ['OPEN', 'IN_APPROVAL']);
+            });
         } else {
-            $query->whereIn('status', ['PENDING_APPROVAL_L1', 'PENDING_APPROVAL_L2']);
+            $query->where('status', 'IN_APPROVAL');
         }
 
-        $queue = UlinPrdService::sortPriorityQueue($query->get());
+        $all = $query->get();
+        foreach ($all as $t) {
+            UlinPrdService::slaMeta($t);
+        }
+
+        $queue = UlinPrdService::sortPriorityQueue($all->fresh());
         $selectedCode = strtoupper(trim((string) $request->query('kode', '')));
         $selected = $selectedCode !== ''
-            ? ($queue->firstWhere('ticket_code', $selectedCode) ?? Ticket::query()->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'approvals', 'logs.actor'])->where('ticket_code', $selectedCode)->first())
+            ? ($queue->firstWhere('ticket_code', $selectedCode) ?? $queue->first())
             : $queue->first();
 
         return view('panel.persetujuan', [
@@ -48,10 +58,11 @@ class PersetujuanController extends Controller
             'selected' => $selected,
             'units' => Unit::query()->orderBy('id')->get(),
             'user' => $user,
+            'canonicalRole' => $canonical,
         ]);
     }
 
-    public function triage(Request $request): RedirectResponse
+    public function triage(Request $request): RedirectResponse|JsonResponse
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
@@ -72,11 +83,19 @@ class PersetujuanController extends Controller
             $user
         );
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => "Triase {$updated->ticket_code} diperbarui.",
+                'ticket_code' => $updated->ticket_code,
+            ]);
+        }
+
         return redirect()->route('panel.persetujuan', ['kode' => $updated->ticket_code])
             ->with('status', "Triase {$updated->ticket_code} diperbarui (Urgensi: {$updated->urgency_level}, Unit: {$updated->assignedUnit?->name}).");
     }
 
-    public function decide(Request $request): RedirectResponse
+    public function decide(Request $request): RedirectResponse|JsonResponse
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
@@ -88,12 +107,11 @@ class PersetujuanController extends Controller
             'REVISI' => 'REQUEST_REVISION',
             'TOLAK' => 'REJECT',
         ];
-        $normalizedAction = $actionMap[$rawAction] ?? $rawAction;
-        $request->merge(['action' => $normalizedAction]);
+        $request->merge(['action' => $actionMap[$rawAction] ?? $rawAction]);
 
         $validated = $request->validate([
             'ticket_code' => ['required', 'string'],
-            'action' => ['required', 'in:APPROVE,REQUEST_REVISION,REJECT'],
+            'action' => ['required', 'in:APPROVE,REQUEST_REVISION,REJECT,ESCALATION_OVERRIDE'],
             'note' => ['nullable', 'string', 'max:800'],
         ]);
 
@@ -104,6 +122,15 @@ class PersetujuanController extends Controller
             $validated['note'] ?? null,
             $user
         );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => "Keputusan {$updated->ticket_code}: ".UlinPrdService::statusLabel($updated->status),
+                'ticket_code' => $updated->ticket_code,
+                'status' => $updated->status,
+            ]);
+        }
 
         return redirect()->route('panel.pelacakan.detail', $updated->ticket_code)
             ->with('status', "Keputusan {$updated->ticket_code} dicatat: ".UlinPrdService::statusLabel($updated->status));

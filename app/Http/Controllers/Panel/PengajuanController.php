@@ -21,10 +21,10 @@ class PengajuanController extends Controller
 
         $activeIncidents = Incident::query()->where('status', 'ACTIVE')->orderByDesc('id')->get();
         $categories = ServiceCategory::query()->with('defaultUnit')->where('is_active', true)->orderBy('id')->get();
-        $drafts = Ticket::query()
+        $revisions = Ticket::query()
             ->with(['incident', 'serviceCategory', 'assignedUnit'])
             ->where('requester_id', (int) $user['id'])
-            ->whereIn('status', ['DRAFT', 'NEEDS_REVISION'])
+            ->where('needs_revision', true)
             ->orderByDesc('updated_at')
             ->get();
 
@@ -33,15 +33,14 @@ class PengajuanController extends Controller
             $editTicket = Ticket::query()
                 ->where('ticket_code', strtoupper(trim((string) $editCode)))
                 ->where('requester_id', (int) $user['id'])
-                ->whereIn('status', ['DRAFT', 'NEEDS_REVISION'])
+                ->where('needs_revision', true)
                 ->first();
         }
 
         return view('panel.pengajuan', [
-            'mode' => $request->query('mode', 'form'),
             'activeIncidents' => $activeIncidents,
             'categories' => $categories,
-            'drafts' => $drafts,
+            'revisions' => $revisions,
             'editTicket' => $editTicket,
         ]);
     }
@@ -50,7 +49,6 @@ class PengajuanController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
-        $isDraft = $request->input('action') === 'draft';
 
         $defaultIncident = Incident::query()->where('status', 'ACTIVE')->first();
         $defaultCategory = ServiceCategory::query()->where('is_active', true)->first();
@@ -89,12 +87,7 @@ class PengajuanController extends Controller
             $validated['supporting_attachment'] = 'uploads/attachments/'.$filename;
         }
 
-        $ticket = UlinPrdService::createTicket($validated, $user, $isDraft);
-
-        if ($isDraft) {
-            return redirect()->route('panel.pengajuan', ['edit' => $ticket->ticket_code])
-                ->with('status', "Draf {$ticket->ticket_code} berhasil disimpan.");
-        }
+        $ticket = UlinPrdService::createTicket($validated, $user);
 
         return redirect()->route('panel.pelacakan.detail', $ticket->ticket_code)
             ->with('status', "Permohonan {$ticket->ticket_code} berhasil dikirim & di-route ke {$ticket->assignedUnit?->name}.");
@@ -126,12 +119,9 @@ class PengajuanController extends Controller
             $validated['supporting_attachment'] = 'uploads/attachments/'.$filename;
         }
 
-        $resubmit = $request->input('action') !== 'draft';
-        $updated = UlinPrdService::updateDraftOrRevisionTicket($ticket, $validated, $user, $resubmit);
+        $updated = UlinPrdService::resubmitRevision($ticket, $validated, $user);
 
         return redirect()->route('panel.pelacakan.detail', $updated->ticket_code)
-            ->with('status', $resubmit
-                ? "Tiket {$updated->ticket_code} diperbarui dan dikirim ulang ke antrean persetujuan."
-                : "Draf {$updated->ticket_code} berhasil diperbarui.");
+            ->with('status', "Revisi {$updated->ticket_code} dikirim ulang pada Step L{$updated->approval_step}.");
     }
 }
