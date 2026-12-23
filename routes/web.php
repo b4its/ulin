@@ -1,7 +1,43 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Panel\AuditTrailController;
+use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Panel\PelacakanController;
+use App\Http\Controllers\Panel\PengajuanController;
+use App\Http\Controllers\Panel\PengaturanController;
+use App\Http\Controllers\Panel\PersetujuanController;
+use App\Http\Controllers\Panel\TindakLanjutController;
+use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+// Beranda Publik pada root "/"
+Route::get('/', [PublicController::class, 'index'])->name('home');
+
+// Seluruh halaman sistem & panel berada pada prefix "panel"
+Route::prefix('panel')->name('panel.')->group(function (): void {
+    Route::get('/', fn () => redirect()->route('panel.dashboard'));
+
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/peta-respons', [DashboardController::class, 'map'])->name('peta');
+
+    Route::get('/pengajuan', [PengajuanController::class, 'index'])->name('pengajuan');
+    Route::post('/pengajuan', [PengajuanController::class, 'store'])->name('pengajuan.store');
+
+    Route::get('/persetujuan', [PersetujuanController::class, 'index'])->name('persetujuan');
+    Route::post('/persetujuan', [PersetujuanController::class, 'decide'])->name('persetujuan.decide');
+
+    Route::get('/tindak-lanjut', [TindakLanjutController::class, 'index'])->name('tindak-lanjut');
+
+    Route::get('/pelacakan', [PelacakanController::class, 'index'])->name('pelacakan');
+    Route::get('/pelacakan/{code}', [PelacakanController::class, 'show'])->name('pelacakan.detail');
+
+    Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
+
+    Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
+    Route::post('/pengaturan/role', [PengaturanController::class, 'updateRole'])->name('pengaturan.role');
 });
