@@ -3,38 +3,143 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
-use App\Support\UlinWorkflowStore;
+use App\Models\Incident;
+use App\Models\Ticket;
+use App\Models\Unit;
+use App\Support\UlinAuthService;
+use App\Support\UlinPrdService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $requests = UlinWorkflowStore::allRequests();
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+        $incidents = Incident::query()->orderByDesc('id')->get();
+        $incidentId = $request->query('incident_id');
+
+        $ticketQuery = Ticket::query()->with(['incident', 'assignedUnit', 'serviceCategory', 'requester']);
+        if ($incidentId) {
+            $ticketQuery->where('incident_id', (int) $incidentId);
+        }
+        if ($user['role_key'] === 'pemohon') {
+            $ticketQuery->where('requester_id', (int) $user['id']);
+        }
+
+        $tickets = $ticketQuery->orderByDesc('id')->get();
+        $total = $tickets->count();
+        $criticalActive = $tickets->where('urgency_level', 'CRITICAL')->whereNotIn('status', ['RESOLVED', 'CLOSED', 'REJECTED'])->count();
+        $inProgressCount = $tickets->whereIn('status', ['SUBMITTED', 'TRIAGE', 'PENDING_APPROVAL_L1', 'PENDING_APPROVAL_L2', 'APPROVED', 'IN_PROGRESS', 'REOPENED'])->count();
+        $completedCount = $tickets->whereIn('status', ['RESOLVED', 'CLOSED'])->count();
+
+        $slaCompliant = $tickets->whereIn('status', ['RESOLVED', 'CLOSED'])->where('is_sla_breached', false)->count();
+        $slaComplianceRate = $completedCount > 0 ? round(($slaCompliant / $completedCount) * 100) : 100;
+
+        $resolvedWithTimes = $tickets->filter(fn (Ticket $t): bool => $t->resolved_at !== null && $t->created_at !== null);
+        $avgResolutionHours = $resolvedWithTimes->isNotEmpty()
+            ? round($resolvedWithTimes->avg(fn (Ticket $t): float => $t->created_at->diffInMinutes($t->resolved_at) / 60), 1)
+            : 0.0;
+
+        $statusBreakdown = $tickets->groupBy('status')->map->count()->all();
+        $unitWorkload = Unit::query()->orderBy('id')->get()->map(function (Unit $unit) use ($tickets): array {
+            $unitTickets = $tickets->where('assigned_unit_id', $unit->id);
+            $active = $unitTickets->whereNotIn('status', ['RESOLVED', 'CLOSED', 'REJECTED'])->count();
+            $breached = $unitTickets->where('is_sla_breached', true)->count();
+
+            return [
+                'name' => $unit->name,
+                'code' => $unit->code,
+                'total' => $unitTickets->count(),
+                'active' => $active,
+                'breached' => $breached,
+            ];
+        })->all();
+
+        $priorityQueue = UlinPrdService::sortPriorityQueue($tickets->whereNotIn('status', ['CLOSED', 'REJECTED']))->take(6);
 
         return view('panel.dashboard', [
-            'kpis' => UlinWorkflowStore::dashboardKpis(),
-            'requests' => $requests,
-            'featured' => $requests[0],
+            'incidents' => $incidents,
+            'selectedIncidentId' => $incidentId,
+            'total' => $total,
+            'criticalActive' => $criticalActive,
+            'inProgressCount' => $inProgressCount,
+            'completedCount' => $completedCount,
+            'slaComplianceRate' => $slaComplianceRate,
+            'avgResolutionHours' => $avgResolutionHours,
+            'statusBreakdown' => $statusBreakdown,
+            'unitWorkload' => $unitWorkload,
+            'priorityQueue' => $priorityQueue,
+            'tickets' => $tickets,
+            'user' => $user,
+        ]);
+    }
+
+    public function exportCsv(Request $request): Response
+    {
+        UlinPrdService::ensureSeeded();
+        $incidentId = $request->query('incident_id');
+
+        $query = Ticket::query()->with(['incident', 'assignedUnit', 'serviceCategory', 'requester']);
+        if ($incidentId) {
+            $query->where('incident_id', (int) $incidentId);
+        }
+        $tickets = $query->orderBy('id')->get();
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Kode Tiket', 'Insiden', 'Judul', 'Kategori', 'Unit Tujuan', 'Urgensi', 'Status', 'Lokasi', 'Pemohon', 'Tenggat SLA', 'Breached']);
+        foreach ($tickets as $t) {
+            fputcsv($handle, [
+                $t->ticket_code,
+                $t->incident?->title ?? '-',
+                $t->title,
+                $t->serviceCategory?->name ?? '-',
+                $t->assignedUnit?->name ?? '-',
+                $t->urgency_level,
+                $t->status,
+                $t->location,
+                $t->requester?->name ?? '-',
+                $t->sla_due_at?->format('Y-m-d H:i') ?? '-',
+                $t->is_sla_breached ? 'YA' : 'TIDAK',
+            ]);
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="laporan-insiden-ulin.csv"',
         ]);
     }
 
     public function map(Request $request): View
     {
-        $priority = $request->query('prioritas', 'semua');
-        $allRequests = UlinWorkflowStore::allRequests();
+        UlinPrdService::ensureSeeded();
+        $priority = strtoupper(trim((string) $request->query('prioritas', 'SEMUA')));
+        $allTickets = Ticket::query()->with(['assignedUnit', 'incident'])->orderByDesc('id')->get();
 
-        $filtered = $priority === 'semua'
-            ? $allRequests
-            : array_values(array_filter(
-                $allRequests,
-                fn (array $item): bool => strtolower($item['priority']) === strtolower($priority)
-            ));
+        $filtered = $priority === 'SEMUA'
+            ? $allTickets
+            : $allTickets->where('urgency_level', $priority)->values();
+
+        $mapPoints = $filtered->map(fn (Ticket $t): array => [
+            'code' => $t->ticket_code,
+            'title' => $t->title,
+            'location' => $t->location,
+            'priority' => UlinPrdService::URGENCY_LABELS[$t->urgency_level] ?? $t->urgency_level,
+            'urgency_level' => $t->urgency_level,
+            'status' => UlinPrdService::statusLabel($t->status),
+            'unit' => $t->assignedUnit?->name ?? '-',
+            'lat' => $t->lat,
+            'lng' => $t->lng,
+        ])->all();
 
         return view('panel.peta-respons', [
-            'requests' => $filtered,
-            'allRequests' => $allRequests,
+            'tickets' => $filtered,
+            'mapPoints' => $mapPoints,
             'selectedPriority' => $priority,
         ]);
     }

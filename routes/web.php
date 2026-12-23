@@ -3,8 +3,10 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Panel\AuditTrailController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Panel\InsidenController;
 use App\Http\Controllers\Panel\ManajemenAksesController;
 use App\Http\Controllers\Panel\ManajemenUserController;
+use App\Http\Controllers\Panel\MasterDataController;
 use App\Http\Controllers\Panel\NotifikasiController;
 use App\Http\Controllers\Panel\PelacakanController;
 use App\Http\Controllers\Panel\PengajuanController;
@@ -28,25 +30,36 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/export', [DashboardController::class, 'exportCsv'])->name('dashboard.export');
     Route::get('/peta-respons', [DashboardController::class, 'map'])->name('peta');
+
+    Route::middleware(EnsureUlinRoleAccess::class.':insiden')->group(function (): void {
+        Route::get('/insiden', [InsidenController::class, 'index'])->name('insiden');
+        Route::post('/insiden', [InsidenController::class, 'store'])->name('insiden.store');
+        Route::post('/insiden/{id}/status', [InsidenController::class, 'updateStatus'])->name('insiden.status');
+    });
 
     Route::middleware(EnsureUlinRoleAccess::class.':pengajuan')->group(function (): void {
         Route::get('/pengajuan', [PengajuanController::class, 'index'])->name('pengajuan');
         Route::post('/pengajuan', [PengajuanController::class, 'store'])->name('pengajuan.store');
+        Route::put('/pengajuan/{code}', [PengajuanController::class, 'update'])->name('pengajuan.update');
     });
 
     Route::middleware(EnsureUlinRoleAccess::class.':persetujuan')->group(function (): void {
         Route::get('/persetujuan', [PersetujuanController::class, 'index'])->name('persetujuan');
         Route::post('/persetujuan', [PersetujuanController::class, 'decide'])->name('persetujuan.decide');
+        Route::post('/persetujuan/triage', [PersetujuanController::class, 'triage'])->name('persetujuan.triage');
     });
 
     Route::middleware(EnsureUlinRoleAccess::class.':tindak_lanjut')->group(function (): void {
         Route::get('/tindak-lanjut', [TindakLanjutController::class, 'index'])->name('tindak-lanjut');
+        Route::post('/tindak-lanjut/start', [TindakLanjutController::class, 'start'])->name('tindak-lanjut.start');
         Route::post('/tindak-lanjut/complete', [TindakLanjutController::class, 'complete'])->name('tindak-lanjut.complete');
     });
 
     Route::get('/pelacakan', [PelacakanController::class, 'index'])->name('pelacakan');
     Route::get('/pelacakan/{code}', [PelacakanController::class, 'show'])->name('pelacakan.detail');
+    Route::post('/pelacakan/{code}/confirm', [PelacakanController::class, 'confirmOrReopen'])->name('pelacakan.confirm');
 
     Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
 
@@ -70,6 +83,13 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::post('/users/{id}/role', [ManajemenUserController::class, 'updateRole'])->name('users.update-role');
         Route::delete('/users/{id}', [ManajemenUserController::class, 'destroy'])->name('users.destroy');
         Route::post('/users/reset', [ManajemenUserController::class, 'reset'])->name('users.reset');
+    });
+
+    Route::middleware(EnsureUlinRoleAccess::class.':master_data')->group(function (): void {
+        Route::get('/master-data', [MasterDataController::class, 'index'])->name('master-data');
+        Route::post('/master-data/units', [MasterDataController::class, 'storeUnit'])->name('master-data.units.store');
+        Route::post('/master-data/categories', [MasterDataController::class, 'storeCategory'])->name('master-data.categories.store');
+        Route::post('/master-data/matrices/{id}', [MasterDataController::class, 'updateMatrix'])->name('master-data.matrices.update');
     });
 
     Route::middleware(EnsureUlinRoleAccess::class.':pengaturan')->group(function (): void {

@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Models\Ticket;
 use App\Support\UlinAuthService;
-use App\Support\UlinWorkflowStore;
+use App\Support\UlinPrdService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,31 +14,86 @@ class TindakLanjutController extends Controller
 {
     public function index(Request $request): View
     {
-        $kode = $request->query('kode', 'UL-0151');
-        $tahap = $request->query('tahap', 'pelaksanaan');
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+
+        $query = Ticket::query()
+            ->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'evidences.uploader'])
+            ->whereIn('status', ['APPROVED', 'IN_PROGRESS', 'REOPENED', 'RESOLVED']);
+
+        if ($user['role_key'] === 'petugas' && ! empty($user['unit_id'])) {
+            $unitTickets = (clone $query)->where('assigned_unit_id', (int) $user['unit_id'])->get();
+            if ($unitTickets->isNotEmpty()) {
+                $query->where('assigned_unit_id', (int) $user['unit_id']);
+            }
+        }
+
+        $queue = UlinPrdService::sortPriorityQueue($query->get());
+        $selectedCode = strtoupper(trim((string) $request->query('kode', '')));
+        $selected = $selectedCode !== ''
+            ? ($queue->firstWhere('ticket_code', $selectedCode) ?? $queue->first())
+            : $queue->first();
 
         return view('panel.tindak-lanjut', [
-            'item' => UlinWorkflowStore::findRequest($kode),
-            'requests' => UlinWorkflowStore::allRequests(),
-            'tahap' => $tahap,
+            'queue' => $queue,
+            'selected' => $selected,
+            'user' => $user,
         ]);
+    }
+
+    public function start(Request $request): RedirectResponse
+    {
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+
+        $validated = $request->validate([
+            'ticket_code' => ['required', 'string'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
+        $updated = UlinPrdService::startExecution($ticket, $validated['note'] ?? null, $user);
+
+        return redirect()->route('panel.tindak-lanjut', ['kode' => $updated->ticket_code])
+            ->with('status', "Tiket {$updated->ticket_code} sedang Anda kerjakan (IN_PROGRESS).");
     }
 
     public function complete(Request $request): RedirectResponse
     {
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+
         $validated = $request->validate([
-            'code' => ['required', 'string'],
-            'proof_file' => ['nullable', 'string', 'max:255'],
+            'ticket_code' => ['required', 'string'],
+            'proof_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'notes' => ['required', 'string', 'max:1000'],
+        ], [
+            'proof_file.required' => 'Bukti penyelesaian (JPG/PNG/PDF) wajib diunggah sebelum menyelesaikan tiket.',
+            'proof_file.mimes' => 'Format bukti harus berupa JPG, PNG, atau PDF.',
+            'notes.required' => 'Catatan realisasi pelaksanaan wajib diisi.',
         ]);
 
-        $fileName = $validated['proof_file'] ?: "bukti-pemenuhan-{$validated['code']}.pdf";
-        $updated = UlinWorkflowStore::completeFollowUp(
-            $validated['code'],
-            $fileName,
-            UlinAuthService::activeUser()
+        $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
+        $file = $request->file('proof_file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $fileType = $ext === 'pdf' ? 'pdf' : 'image';
+        $filename = 'evidence-'.$ticket->ticket_code.'-'.time().'.'.$ext;
+
+        $dest = public_path('uploads/evidences');
+        if (! is_dir($dest)) {
+            mkdir($dest, 0755, true);
+        }
+        $file->move($dest, $filename);
+
+        $updated = UlinPrdService::resolveWithEvidence(
+            $ticket,
+            'uploads/evidences/'.$filename,
+            $fileType,
+            $validated['notes'],
+            $user
         );
 
-        return redirect()->route('panel.tindak-lanjut', ['kode' => $updated['code'], 'tahap' => 'selesai'])
-            ->with('status', "Bukti {$fileName} tersimpan. Permohonan {$updated['code']} ditandai selesai.");
+        return redirect()->route('panel.tindak-lanjut', ['kode' => $updated->ticket_code])
+            ->with('status', "Bukti penyelesaian tersimpan. Tiket {$updated->ticket_code} berstatus RESOLVED.");
     }
 }
