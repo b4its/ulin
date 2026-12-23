@@ -142,6 +142,8 @@ class UlinAuthService
                     'role' => $roleMeta['label'],
                     'role_key' => $user->role_key,
                     'unit' => $user->unit,
+                    'unit_id' => $user->unit_id ? (string) $user->unit_id : '',
+                    'phone' => (string) ($user->phone ?? ''),
                     'email' => $user->email,
                     'password_plain' => $defaultPass,
                     'initials' => $user->initials ?: $roleMeta['initials'],
@@ -181,6 +183,8 @@ class UlinAuthService
             'role' => $roleMeta['label'],
             'role_key' => $user->role_key,
             'unit' => $user->unit,
+            'unit_id' => $user->unit_id ? (string) $user->unit_id : '',
+            'phone' => (string) ($user->phone ?? ''),
             'email' => $user->email,
             'initials' => $user->initials,
             'scope' => $roleMeta['description'],
@@ -276,6 +280,8 @@ class UlinAuthService
             'role' => $roleMeta['label'],
             'role_key' => $user->role_key,
             'unit' => $user->unit,
+            'unit_id' => $user->unit_id ? (string) $user->unit_id : '',
+            'phone' => (string) ($user->phone ?? ''),
             'email' => $user->email,
             'initials' => $user->initials ?: $roleMeta['initials'],
             'scope' => $roleMeta['description'],
@@ -313,6 +319,8 @@ class UlinAuthService
             'role' => $roleMeta['label'],
             'role_key' => $user->role_key,
             'unit' => $user->unit,
+            'unit_id' => $user->unit_id ? (string) $user->unit_id : '',
+            'phone' => (string) ($user->phone ?? ''),
             'email' => $user->email,
             'initials' => $user->initials ?: $roleMeta['initials'],
             'scope' => $roleMeta['description'],
@@ -412,6 +420,18 @@ class UlinAuthService
                 'active' => request()->routeIs('panel.users*'),
                 'icon_class' => 'fa-solid fa-users-gear',
             ],
+            'insiden' => [
+                'label' => 'Manajemen Insiden',
+                'route' => 'panel.insiden',
+                'active' => request()->routeIs('panel.insiden*'),
+                'icon_class' => 'fa-solid fa-triangle-exclamation',
+            ],
+            'master_data' => [
+                'label' => 'Master & Matriks SLA',
+                'route' => 'panel.master-data',
+                'active' => request()->routeIs('panel.master-data*'),
+                'icon_class' => 'fa-solid fa-sitemap',
+            ],
             'pengaturan' => [
                 'label' => 'Pengaturan',
                 'route' => 'panel.pengaturan',
@@ -435,9 +455,9 @@ class UlinAuthService
     {
         return [
             'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit'],
-            'verifikator' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit'],
+            'verifikator' => ['dashboard', 'insiden', 'persetujuan', 'peta', 'pelacakan', 'audit'],
             'kepala_unit' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit'],
-            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'pengaturan'],
+            'pimpinan' => ['dashboard', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'master_data', 'pengaturan'],
             'petugas' => ['dashboard', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
         ];
     }
