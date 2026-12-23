@@ -29,7 +29,7 @@ jobs:
       - name: Deploy files via rsync over SSH
         uses: burnett01/rsync-deployments@7.0.1
         with:
-          switches: -avz --delete --exclude='.git/' --exclude='.github/' --exclude='.env' --exclude='node_modules/' --exclude='storage/*.key' --exclude='storage/framework/sessions/*' --exclude='storage/framework/views/*' --exclude='storage/logs/*' --exclude='public/hot'
+          switches: -avz --delete --exclude='.git/' --exclude='.github/' --exclude='.env' --exclude='node_modules/' --exclude='references/' --exclude='storage/*.key' --exclude='storage/framework/sessions/*' --exclude='storage/framework/views/*' --exclude='storage/logs/*' --exclude='public/hot'
           path: ./
           remote_path: ${{ secrets.SSH_TARGET_DIR }}
           remote_host: ${{ secrets.SSH_HOST }}
