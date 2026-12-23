@@ -190,13 +190,26 @@ test('audit trail renders logs and filtered view', function () {
         ->assertSee('Ibu Ratna');
 });
 
-test('pengaturan page renders and switches active demo role', function () {
+test('pengaturan page removes demo role switcher and saves global design settings for everyone', function () {
     $this->get('/panel/pengaturan')
         ->assertStatus(200)
-        ->assertSee('Ganti peran demo aktif');
+        ->assertSee('Pengaturan Halaman Global')
+        ->assertDontSee('Ganti peran demo aktif');
 
-    $this->post('/panel/pengaturan/role', ['role' => 'petugas'])
-        ->assertRedirect('/panel/pengaturan');
+    $this->post('/panel/pengaturan', [
+        'font_family' => 'editorial_serif',
+        'font_scale' => '110',
+        'accent_color' => '#C8755B',
+        'border_radius' => '24',
+        'default_theme' => 'dark',
+        'layout_density' => 'spacious',
+    ])->assertRedirect('/panel/pengaturan');
+
+    // Global design changes are visible on public home "/" for all visitors
+    $this->get('/')
+        ->assertStatus(200)
+        ->assertSee('font-size: 110%', false)
+        ->assertSee('#C8755B', false);
 });
 
 test('asisten ulin chat widget renders on all public and panel pages', function (string $uri, string $role) {
