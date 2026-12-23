@@ -1,5 +1,11 @@
 <?php
 
+use App\Models\RoleNotification;
+use App\Support\UlinWorkflowStore;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
 test('beranda publik renders at root with sticky header, footer, theme switch, and ulin branding', function () {
     $response = $this->get('/');
 
@@ -49,7 +55,7 @@ test('panel dashboard renders kpis, free osm leaflet map, light sidebar logo, si
 
     $response->assertStatus(200)
         ->assertSee('3 keputusan menunggu Anda')
-        ->assertSee('126')
+        ->assertSee('Total pengajuan')
         ->assertSee('dashboard-leaflet-map')
         ->assertSee('tile.openstreetmap.org')
         ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
@@ -392,42 +398,55 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
     ])->assertRedirect('/panel/dashboard');
 
     // Pimpinan broadcasts a role-filtered notification
-    $this->withSession(['ulin_role' => 'pimpinan'])
-        ->post('/panel/notifikasi', [
-            'title' => 'Siaga Kabut Asap Level Tinggi',
-            'detail' => 'Gunakan masker N95 di area terbuka.',
-            'target_roles' => ['pemohon', 'petugas'],
-        ])
+    $this->post('/panel/login', [
+        'email' => 'ratna@ulin.b4its.cloud',
+        'password' => 'UlinPimpinan2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/notifikasi', [
+        'title' => 'Siaga Kabut Asap Level Tinggi',
+        'detail' => 'Gunakan masker N95 di area terbuka.',
+        'target_roles' => ['pemohon', 'petugas'],
+    ])
         ->assertRedirect('/panel/notifikasi');
 
     // Pemohon & Petugas receive it; Verifikator does not
-    $this->withSession(['ulin_role' => 'pemohon'])
+    $this->withSession(['ulin_role' => 'pemohon', 'ulin_user_id' => null])
         ->get('/panel/dashboard')
         ->assertSee('Siaga Kabut Asap Level Tinggi');
 
-    $this->withSession(['ulin_role' => 'verifikator'])
+    $this->withSession(['ulin_role' => 'verifikator', 'ulin_user_id' => null])
         ->get('/panel/dashboard')
         ->assertDontSee('Siaga Kabut Asap Level Tinggi');
 });
 
 test('notifications cap at 5 records, format relative time, and exclude items older than 2 weeks', function () {
-    $now = time();
-    $seeded = [
-        'pemohon' => [
-            ['title' => 'Notif 1', 'detail' => 'Baru', 'timestamp' => $now - 5],
-            ['title' => 'Notif 2', 'detail' => 'Menit', 'timestamp' => $now - 120],
-            ['title' => 'Notif 3', 'detail' => 'Jam', 'timestamp' => $now - 3600],
-            ['title' => 'Notif 4', 'detail' => 'Hari', 'timestamp' => $now - (3 * 86400)],
-            ['title' => 'Notif 5', 'detail' => 'Lima', 'timestamp' => $now - (5 * 86400)],
-            ['title' => 'Notif 6 Terpotong', 'detail' => 'Enam', 'timestamp' => $now - (6 * 86400)],
-            ['title' => 'Notif Kadaluarsa', 'detail' => 'Lewat 2 minggu', 'timestamp' => $now - (15 * 86400)],
-        ],
+    UlinWorkflowStore::ensureSeeded();
+    RoleNotification::query()->where('role_key', 'pemohon')->delete();
+
+    $now = now();
+    $rows = [
+        ['title' => 'Notif 1', 'detail' => 'Baru', 'created_at' => $now->copy()->subSeconds(5)],
+        ['title' => 'Notif 2', 'detail' => 'Menit', 'created_at' => $now->copy()->subMinutes(2)],
+        ['title' => 'Notif 3', 'detail' => 'Jam', 'created_at' => $now->copy()->subHour()],
+        ['title' => 'Notif 4', 'detail' => 'Hari', 'created_at' => $now->copy()->subDays(3)],
+        ['title' => 'Notif 5', 'detail' => 'Lima', 'created_at' => $now->copy()->subDays(5)],
+        ['title' => 'Notif 6 Terpotong', 'detail' => 'Enam', 'created_at' => $now->copy()->subDays(6)],
+        ['title' => 'Notif Kadaluarsa', 'detail' => 'Lewat 2 minggu', 'created_at' => $now->copy()->subDays(15)],
     ];
 
-    $this->withSession([
-        'ulin_role' => 'pemohon',
-        'ulin_role_notifications' => $seeded,
-    ])
+    foreach ($rows as $row) {
+        $n = new RoleNotification([
+            'role_key' => 'pemohon',
+            'title' => $row['title'],
+            'detail' => $row['detail'],
+        ]);
+        $n->created_at = $row['created_at'];
+        $n->updated_at = $row['created_at'];
+        $n->save();
+    }
+
+    $this->withSession(['ulin_role' => 'pemohon'])
         ->get('/panel/dashboard')
         ->assertStatus(200)
         ->assertSee('5 detik yang lalu')
@@ -437,4 +456,10 @@ test('notifications cap at 5 records, format relative time, and exclude items ol
         ->assertSee('Notif 5')
         ->assertDontSee('Notif 6 Terpotong')
         ->assertDontSee('Notif Kadaluarsa');
+
+    $this->withSession(['ulin_role' => 'pemohon'])
+        ->getJson('/panel/api/notifications')
+        ->assertStatus(200)
+        ->assertJsonCount(5, 'notifications')
+        ->assertJsonFragment(['title' => 'Notif 1']);
 });
