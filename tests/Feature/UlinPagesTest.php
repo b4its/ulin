@@ -166,6 +166,8 @@ test('audit trail renders logs and filtered view', function () {
         ->assertSee('JAM · WIB')
         ->assertSee('Lihat Selengkapnya')
         ->assertSee('audit-detail-modal')
+        ->assertSee('audit-activity-fit')
+        ->assertSee('audit-modal-incident-link')
         ->assertSee('Dina Pratiwi');
 
     $this->get('/panel/audit-trail?filter=keputusan_bukti')
