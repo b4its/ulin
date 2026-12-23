@@ -8,6 +8,19 @@ use Illuminate\Support\Facades\Hash;
 
 class UlinAuthService
 {
+    public static function canonicalRole(string $roleKey): string
+    {
+        return match ($roleKey) {
+            'pemohon', 'requester' => 'requester',
+            'verifikator', 'dispatcher' => 'dispatcher',
+            'kepala_unit', 'approver_l1' => 'approver_l1',
+            'pimpinan', 'approver_l2' => 'approver_l2',
+            'petugas', 'executor' => 'executor',
+            'super_admin' => 'super_admin',
+            default => 'requester',
+        };
+    }
+
     /**
      * Role definitions (role-only metadata without personal names).
      *
@@ -22,24 +35,29 @@ class UlinAuthService
                 'description' => 'Mengajukan permohonan layanan darurat & memantau progres.',
             ],
             'verifikator' => [
-                'label' => 'Verifikator',
-                'initials' => 'Vr',
-                'description' => 'Memeriksa kelengkapan berkas, urgensi, dan meneruskan ke unit.',
+                'label' => 'Dispatcher',
+                'initials' => 'Dp',
+                'description' => 'Mengelola insiden, triase urgensi, dan routing unit.',
             ],
             'kepala_unit' => [
-                'label' => 'Kepala Unit',
-                'initials' => 'Ku',
-                'description' => 'Persetujuan tingkat 1 terkait kesiapan ruang dan stok.',
+                'label' => 'Approver L1',
+                'initials' => 'L1',
+                'description' => 'Persetujuan tingkat 1 unit kerja (kelayakan & kapasitas).',
             ],
             'pimpinan' => [
-                'label' => 'Pimpinan',
-                'initials' => 'Pp',
-                'description' => 'Keputusan akhir, siaran notifikasi, manajemen user & hak akses.',
+                'label' => 'Approver L2',
+                'initials' => 'L2',
+                'description' => 'Keputusan tingkat 2, eskalasi darurat, siaran & tata kelola.',
             ],
             'petugas' => [
-                'label' => 'Petugas lapangan',
-                'initials' => 'Pt',
-                'description' => 'Melaksanakan permohonan disetujui & mengunggah bukti selesai.',
+                'label' => 'Executor',
+                'initials' => 'Ex',
+                'description' => 'Melaksanakan tiket antrean unit & mengunggah bukti selesai.',
+            ],
+            'super_admin' => [
+                'label' => 'Super Admin',
+                'initials' => 'SA',
+                'description' => 'Mengelola master unit, kategori, matriks SLA, user & audit.',
             ],
         ];
     }
@@ -455,10 +473,11 @@ class UlinAuthService
     {
         return [
             'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit'],
-            'verifikator' => ['dashboard', 'insiden', 'persetujuan', 'peta', 'pelacakan', 'audit'],
-            'kepala_unit' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit'],
-            'pimpinan' => ['dashboard', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'master_data', 'pengaturan'],
-            'petugas' => ['dashboard', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
+            'verifikator' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'pelacakan', 'audit'],
+            'kepala_unit' => ['dashboard', 'pengajuan', 'persetujuan', 'peta', 'pelacakan', 'audit'],
+            'pimpinan' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'master_data', 'pengaturan'],
+            'petugas' => ['dashboard', 'pengajuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
+            'super_admin' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'master_data', 'pengaturan'],
         ];
     }
 
