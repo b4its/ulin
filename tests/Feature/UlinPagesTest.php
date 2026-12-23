@@ -79,6 +79,7 @@ test('panel dashboard renders command center kpis, incident filter, csv export, 
         ->assertSee('Tingkat Kepatuhan Batas Waktu')
         ->assertSee('Ekspor Laporan CSV')
         ->assertSee('assets/logo/symbol/logo_light.png')
+        ->assertSee('assets/logo/symbol/logo_dark.png')
         ->assertSee('desktop-sidebar-toggle')
         ->assertSee('ulin-toast-container')
         ->assertSee('data-theme-toggle', false);
