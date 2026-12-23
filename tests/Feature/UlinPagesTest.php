@@ -273,9 +273,12 @@ test('role-based sidebar and access boundaries restrict unauthorized modules', f
         ->assertStatus(200)
         ->assertSee('Buat Pengajuan Darurat')
         ->assertDontSee('href="'.route('panel.persetujuan').'"', false)
-        ->assertDontSee('href="'.route('panel.tindak-lanjut').'"', false);
+        ->assertDontSee('href="'.route('panel.tindak-lanjut').'"', false)
+        ->assertDontSee('href="'.route('panel.pengaturan').'"', false);
 
     $this->get('/panel/persetujuan')->assertRedirect('/panel/dashboard');
+    $this->get('/panel/pengaturan')->assertRedirect('/panel/dashboard');
+    $this->post('/panel/pengaturan', [])->assertStatus(403);
     $this->post('/panel/persetujuan', ['code' => 'UL-0151', 'decision' => 'setujui'])->assertStatus(403);
 
     // Petugas: sees Tindak Lanjut, does NOT see Pengajuan or Persetujuan
