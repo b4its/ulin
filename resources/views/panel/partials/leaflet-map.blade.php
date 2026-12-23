@@ -41,9 +41,10 @@
 
             items.forEach((item, index) => {
                 const isCritical = item.priority === 'Kritis';
-                const markerColor = isCritical ? '#9E5A28' : (item.priority === 'Tinggi' ? '#D4AD7A' : '#2E1E16');
+                const markerColor = isCritical ? '#DC2626' : (item.priority === 'Tinggi' ? '#EA580C' : '#EAB308');
+                const ringColor = isCritical ? 'rgba(220,38,38,0.32)' : (item.priority === 'Tinggi' ? 'rgba(234,88,12,0.30)' : 'rgba(234,179,8,0.30)');
                 const markerHtml = `
-                    <div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px rgba(158,90,40,0.32);"></div>
+                    <div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ringColor};"></div>
                 `;
 
                 const icon = window.L.divIcon({

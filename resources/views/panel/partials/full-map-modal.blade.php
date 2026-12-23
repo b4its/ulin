@@ -65,24 +65,24 @@
 
                 <ul class="space-y-2.5 text-xs">
                     <li class="flex items-start gap-3 rounded-xl bg-ulin-card border border-ulin-border p-3">
-                        <span class="w-4 h-4 mt-0.5 rounded-full bg-[#9E5A28] border-2 border-[#FAF6F0] ring-2 ring-[#9E5A28]/35 shrink-0"></span>
+                        <span class="w-4 h-4 mt-0.5 rounded-full bg-[#DC2626] border-2 border-[#FAF6F0] ring-2 ring-[#DC2626]/35 shrink-0"></span>
                         <div>
-                            <p class="font-bold text-ulin-espresso">Kritis (Darurat Segera)</p>
+                            <p class="font-bold text-ulin-espresso">Kritis (Merah · Darurat Segera)</p>
                             <p class="text-ulin-muted mt-0.5">Penanganan mendesak &lt; 4 jam atau risiko tinggi keselamatan.</p>
                         </div>
                     </li>
                     <li class="flex items-start gap-3 rounded-xl bg-ulin-card border border-ulin-border p-3">
-                        <span class="w-3.5 h-3.5 mt-0.5 rounded-full bg-[#D4AD7A] border-2 border-[#FAF6F0] ring-2 ring-[#D4AD7A]/40 shrink-0"></span>
+                        <span class="w-3.5 h-3.5 mt-0.5 rounded-full bg-[#EA580C] border-2 border-[#FAF6F0] ring-2 ring-[#EA580C]/35 shrink-0"></span>
                         <div>
-                            <p class="font-bold text-ulin-espresso">Tinggi (Prioritas Utama)</p>
+                            <p class="font-bold text-ulin-espresso">Tinggi (Oranye · Prioritas Utama)</p>
                             <p class="text-ulin-muted mt-0.5">Kebutuhan logistik &amp; layanan vital dalam pelaksanaan.</p>
                         </div>
                     </li>
                     <li class="flex items-start gap-3 rounded-xl bg-ulin-card border border-ulin-border p-3">
-                        <span class="w-3.5 h-3.5 mt-0.5 rounded-full bg-[#2E1E16] border-2 border-[#FAF6F0] ring-2 ring-[#2E1E16]/30 shrink-0"></span>
+                        <span class="w-3.5 h-3.5 mt-0.5 rounded-full bg-[#EAB308] border-2 border-[#FAF6F0] ring-2 ring-[#EAB308]/35 shrink-0"></span>
                         <div>
-                            <p class="font-bold text-ulin-espresso">Sedang / Terjadwal</p>
-                            <p class="text-ulin-muted mt-0.5">Pemulihan fasilitas atau tindak lanjut telah selesai.</p>
+                            <p class="font-bold text-ulin-espresso">Sedang (Kuning · Terjadwal)</p>
+                            <p class="text-ulin-muted mt-0.5">Pemulihan fasilitas atau tindak lanjut terjadwal.</p>
                         </div>
                     </li>
                 </ul>
@@ -115,9 +115,15 @@
         let markerLayer = null;
 
         const getColor = (priority) => {
-            if (priority === 'Kritis') return '#9E5A28';
-            if (priority === 'Tinggi') return '#D4AD7A';
-            return '#2E1E16';
+            if (priority === 'Kritis') return '#DC2626';
+            if (priority === 'Tinggi') return '#EA580C';
+            return '#EAB308';
+        };
+
+        const getRingColor = (priority) => {
+            if (priority === 'Kritis') return 'rgba(220,38,38,0.32)';
+            if (priority === 'Tinggi') return 'rgba(234,88,12,0.30)';
+            return 'rgba(234,179,8,0.30)';
         };
 
         const renderMarkers = (filterKey = 'semua') => {
@@ -132,11 +138,12 @@
             filtered.forEach((item, index) => {
                 const isCritical = item.priority === 'Kritis';
                 const color = getColor(item.priority);
+                const ring = getRingColor(item.priority);
                 const size = isCritical ? 22 : 16;
 
                 const icon = window.L.divIcon({
                     className: 'ulin-custom-marker',
-                    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:3px solid #FAF6F0;box-shadow:0 0 0 4px rgba(158,90,40,0.28);"></div>`,
+                    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ring};"></div>`,
                     iconSize: [24, 24],
                     iconAnchor: [12, 12],
                 });
