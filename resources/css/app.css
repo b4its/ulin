@@ -113,3 +113,56 @@
         padding-right: 0;
     }
 }
+
+/* Global Accessibility (A11y) Modes */
+:focus-visible {
+    outline: 2px solid var(--color-ulin-amber);
+    outline-offset: 2px;
+}
+
+.a11y-high-contrast {
+    --color-ulin-cream: #FFFFFF;
+    --color-ulin-card: #FFFFFF;
+    --color-ulin-sand: #F3F4F6;
+    --color-ulin-espresso: #000000;
+    --color-ulin-muted: #1F2937;
+    --color-ulin-border: #111827;
+}
+
+.dark.a11y-high-contrast {
+    --color-ulin-cream: #000000;
+    --color-ulin-card: #0A0A0A;
+    --color-ulin-sand: #171717;
+    --color-ulin-espresso: #FFFFFF;
+    --color-ulin-muted: #E5E7EB;
+    --color-ulin-border: #FDE047;
+}
+
+.a11y-readable-spacing body,
+.a11y-readable-spacing p,
+.a11y-readable-spacing li,
+.a11y-readable-spacing a,
+.a11y-readable-spacing button {
+    letter-spacing: 0.04em;
+    word-spacing: 0.12em;
+    line-height: 1.75 !important;
+}
+
+.a11y-focus-highlight *:focus,
+.a11y-focus-highlight *:focus-visible {
+    outline: 3px solid #F59E0B !important;
+    outline-offset: 3px !important;
+}
+
+.a11y-underline-links a {
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+}
+
+.a11y-reduce-motion *,
+.a11y-reduce-motion *::before,
+.a11y-reduce-motion *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+}

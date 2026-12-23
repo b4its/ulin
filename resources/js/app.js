@@ -255,4 +255,121 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setInterval(pollNotifications, 5000);
     }
+
+    // 8. Full Accessibility (A11y) Widget
+    const a11yToggle = document.getElementById('ulin-a11y-toggle');
+    const a11yPanel = document.getElementById('ulin-a11y-panel');
+    const a11yClose = document.getElementById('ulin-a11y-close');
+    const a11yReset = document.getElementById('ulin-a11y-reset');
+    const a11ySpeak = document.getElementById('ulin-a11y-speak');
+
+    const a11yKey = 'ulin-a11y-prefs';
+    const defaultA11y = { scale: null, contrast: false, spacing: false, focus: false, links: false, motion: false };
+    let a11yPrefs = { ...defaultA11y };
+    try {
+        const stored = JSON.parse(localStorage.getItem(a11yKey) || '{}');
+        a11yPrefs = { ...defaultA11y, ...stored };
+    } catch {
+        a11yPrefs = { ...defaultA11y };
+    }
+
+    const applyA11y = () => {
+        const root = document.documentElement;
+        root.classList.toggle('a11y-high-contrast', Boolean(a11yPrefs.contrast));
+        root.classList.toggle('a11y-readable-spacing', Boolean(a11yPrefs.spacing));
+        root.classList.toggle('a11y-focus-highlight', Boolean(a11yPrefs.focus));
+        root.classList.toggle('a11y-underline-links', Boolean(a11yPrefs.links));
+        root.classList.toggle('a11y-reduce-motion', Boolean(a11yPrefs.motion));
+
+        if (a11yPrefs.scale) {
+            root.style.fontSize = `${a11yPrefs.scale}%`;
+        }
+
+        document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
+            const key = btn.getAttribute('data-a11y-toggle');
+            const active = Boolean(a11yPrefs[key]);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.classList.toggle('border-ulin-amber', active);
+            const badge = btn.querySelector('[data-a11y-state]');
+            if (badge) {
+                badge.textContent = active ? 'Aktif' : 'Mati';
+                badge.classList.toggle('bg-ulin-amber', active);
+                badge.classList.toggle('text-[#FAF6F0]', active);
+                badge.classList.toggle('bg-ulin-sand', !active);
+                badge.classList.toggle('text-ulin-muted', !active);
+            }
+        });
+
+        document.querySelectorAll('[data-a11y-scale]').forEach((btn) => {
+            const active = a11yPrefs.scale === btn.getAttribute('data-a11y-scale');
+            btn.classList.toggle('border-ulin-amber', active);
+            btn.classList.toggle('bg-ulin-amber', active);
+            btn.classList.toggle('text-[#FAF6F0]', active);
+        });
+    };
+
+    applyA11y();
+
+    a11yToggle?.addEventListener('click', () => {
+        const isHidden = a11yPanel?.classList.toggle('hidden');
+        a11yToggle.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+    });
+
+    a11yClose?.addEventListener('click', () => {
+        a11yPanel?.classList.add('hidden');
+        a11yToggle?.setAttribute('aria-expanded', 'false');
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && a11yPanel && !a11yPanel.classList.contains('hidden')) {
+            a11yPanel.classList.add('hidden');
+            a11yToggle?.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+    document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-a11y-toggle');
+            a11yPrefs[key] = !a11yPrefs[key];
+            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+            applyA11y();
+        });
+    });
+
+    document.querySelectorAll('[data-a11y-scale]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            a11yPrefs.scale = btn.getAttribute('data-a11y-scale');
+            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+            applyA11y();
+        });
+    });
+
+    a11yReset?.addEventListener('click', () => {
+        a11yPrefs = { ...defaultA11y };
+        localStorage.removeItem(a11yKey);
+        document.documentElement.style.fontSize = '';
+        applyA11y();
+        window.ulinToast?.('Pengaturan aksesibilitas dikembalikan ke awal.');
+    });
+
+    a11ySpeak?.addEventListener('click', () => {
+        if (!('speechSynthesis' in window)) {
+            window.ulinToast?.('Browser Anda belum mendukung fitur pembaca layar.');
+            return;
+        }
+        if (window.speechSynthesis.speaking) {
+            window.speechSynthesis.cancel();
+            a11ySpeak.querySelector('span').textContent = 'Bacakan Halaman';
+            return;
+        }
+        const mainEl = document.getElementById('main-content');
+        const heading = mainEl?.querySelector('h1')?.textContent?.trim() || document.title;
+        const utterance = new SpeechSynthesisUtterance(heading);
+        utterance.lang = 'id-ID';
+        utterance.onend = () => {
+            a11ySpeak.querySelector('span').textContent = 'Bacakan Halaman';
+        };
+        a11ySpeak.querySelector('span').textContent = 'Hentikan Bacaan';
+        window.speechSynthesis.speak(utterance);
+    });
 });
