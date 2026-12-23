@@ -6,22 +6,60 @@ use Illuminate\Support\Facades\Hash;
 
 class UlinAuthService
 {
+    private const SESSION_USERS_KEY = 'ulin_users_store';
+
     /**
-     * Real demo/simulation accounts representing the 5 operational roles in ULin.
+     * Role definitions (role-only metadata without personal names).
      *
      * @return array<string, array<string, string>>
      */
-    public static function accounts(): array
+    public static function roleDefinitions(): array
+    {
+        return [
+            'pemohon' => [
+                'label' => 'Pemohon',
+                'initials' => 'Pm',
+                'description' => 'Mengajukan permohonan layanan darurat & memantau progres.',
+            ],
+            'verifikator' => [
+                'label' => 'Verifikator',
+                'initials' => 'Vr',
+                'description' => 'Memeriksa kelengkapan berkas, urgensi, dan meneruskan ke unit.',
+            ],
+            'kepala_unit' => [
+                'label' => 'Kepala Unit',
+                'initials' => 'Ku',
+                'description' => 'Persetujuan tingkat 1 terkait kesiapan ruang dan stok.',
+            ],
+            'pimpinan' => [
+                'label' => 'Pimpinan',
+                'initials' => 'Pp',
+                'description' => 'Keputusan akhir, siaran notifikasi, manajemen user & hak akses.',
+            ],
+            'petugas' => [
+                'label' => 'Petugas lapangan',
+                'initials' => 'Pt',
+                'description' => 'Melaksanakan permohonan disetujui & mengunggah bukti selesai.',
+            ],
+        ];
+    }
+
+    /**
+     * Default seeded real accounts.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function defaultAccounts(): array
     {
         return [
             'pemohon' => [
                 'id' => 'usr-pemohon',
                 'name' => 'Dina Pratiwi',
                 'role' => 'Pemohon',
+                'role_key' => 'pemohon',
                 'unit' => 'Unit Sarana & Prasarana / Mahasiswa',
                 'email' => 'dina@ulin.b4its.cloud',
                 'password_plain' => 'UlinPemohon2026!',
-                'password_hash' => '$2y$12$dummy',
                 'initials' => 'Pm',
                 'scope' => 'Mengajukan permohonan layanan darurat & memantau status.',
             ],
@@ -29,10 +67,10 @@ class UlinAuthService
                 'id' => 'usr-verifikator',
                 'name' => 'Rina Mahendra',
                 'role' => 'Verifikator',
+                'role_key' => 'verifikator',
                 'unit' => 'Tim Verifikasi & Routing Insiden',
                 'email' => 'rina@ulin.b4its.cloud',
                 'password_plain' => 'UlinVerifikator2026!',
-                'password_hash' => '$2y$12$dummy',
                 'initials' => 'Vr',
                 'scope' => 'Memeriksa kelengkapan berkas, menentukan urgensi, dan meneruskan ke unit.',
             ],
@@ -40,10 +78,10 @@ class UlinAuthService
                 'id' => 'usr-kepala',
                 'name' => 'Bapak Satria',
                 'role' => 'Kepala Unit',
+                'role_key' => 'kepala_unit',
                 'unit' => 'Kepala Unit Operasional',
                 'email' => 'satria@ulin.b4its.cloud',
                 'password_plain' => 'UlinKepala2026!',
-                'password_hash' => '$2y$12$dummy',
                 'initials' => 'Ku',
                 'scope' => 'Persetujuan tingkat 1 terkait kesiapan ruang, stok, dan personel.',
             ],
@@ -51,25 +89,116 @@ class UlinAuthService
                 'id' => 'usr-pimpinan',
                 'name' => 'Ibu Ratna',
                 'role' => 'Pimpinan',
+                'role_key' => 'pimpinan',
                 'unit' => 'Pimpinan Institusi',
                 'email' => 'ratna@ulin.b4its.cloud',
                 'password_plain' => 'UlinPimpinan2026!',
-                'password_hash' => '$2y$12$dummy',
                 'initials' => 'Pp',
-                'scope' => 'Keputusan akhir (Setujui, Minta revisi, atau Tolak) dan pengawasan.',
+                'scope' => 'Keputusan akhir, manajemen user, hak akses, dan siaran notifikasi.',
             ],
             'petugas' => [
                 'id' => 'usr-petugas',
                 'name' => 'Arif Wibowo',
                 'role' => 'Petugas lapangan',
+                'role_key' => 'petugas',
                 'unit' => 'Tim Tanggap Lapangan',
                 'email' => 'arif@ulin.b4its.cloud',
                 'password_plain' => 'UlinPetugas2026!',
-                'password_hash' => '$2y$12$dummy',
                 'initials' => 'Pt',
                 'scope' => 'Melaksanakan permohonan yang disetujui & mengunggah bukti penyelesaian.',
             ],
         ];
+    }
+
+    /**
+     * All active users in the system (manageable by Pimpinan).
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function accounts(): array
+    {
+        if (! session()->has(self::SESSION_USERS_KEY)) {
+            session([self::SESSION_USERS_KEY => self::defaultAccounts()]);
+        }
+
+        return session(self::SESSION_USERS_KEY, self::defaultAccounts());
+    }
+
+    /**
+     * Add a new user from Manajemen User (Pimpinan).
+     *
+     * @param  array<string, string>  $data
+     * @return array<string, string>
+     */
+    public static function addUser(array $data): array
+    {
+        $users = self::accounts();
+        $roles = self::roleDefinitions();
+        $roleKey = $data['role_key'];
+        $roleMeta = $roles[$roleKey] ?? $roles['pemohon'];
+        $id = 'usr-'.substr(md5(strtolower(trim($data['email'])).microtime()), 0, 8);
+
+        $newUser = [
+            'id' => $id,
+            'name' => $data['name'],
+            'role' => $roleMeta['label'],
+            'role_key' => $roleKey,
+            'unit' => $data['unit'],
+            'email' => strtolower(trim($data['email'])),
+            'password_plain' => $data['password'],
+            'initials' => $roleMeta['initials'],
+            'scope' => $roleMeta['description'],
+        ];
+
+        $users[$id] = $newUser;
+        session([self::SESSION_USERS_KEY => $users]);
+
+        return $newUser;
+    }
+
+    public static function updateUserRole(string $id, string $roleKey): void
+    {
+        $users = self::accounts();
+        $roles = self::roleDefinitions();
+        $roleMeta = $roles[$roleKey] ?? null;
+
+        if (! $roleMeta) {
+            return;
+        }
+
+        foreach ($users as $key => &$user) {
+            if (($user['id'] ?? $key) === $id) {
+                $user['role_key'] = $roleKey;
+                $user['role'] = $roleMeta['label'];
+                $user['initials'] = $roleMeta['initials'];
+                $user['scope'] = $roleMeta['description'];
+                break;
+            }
+        }
+
+        session([self::SESSION_USERS_KEY => $users]);
+    }
+
+    public static function deleteUser(string $id): void
+    {
+        $users = self::accounts();
+        if (count($users) <= 1) {
+            return;
+        }
+
+        foreach ($users as $key => $user) {
+            if (($user['id'] ?? $key) === $id && ($user['role_key'] ?? '') !== 'pimpinan') {
+                unset($users[$key]);
+                break;
+            }
+        }
+
+        session([self::SESSION_USERS_KEY => $users]);
+    }
+
+    public static function resetUsers(): void
+    {
+        session()->forget(self::SESSION_USERS_KEY);
     }
 
     /**
@@ -81,11 +210,11 @@ class UlinAuthService
     {
         $normalized = strtolower(trim($email));
 
-        foreach (self::accounts() as $roleKey => $account) {
+        foreach (self::accounts() as $key => $account) {
             if (strtolower($account['email']) === $normalized) {
                 $hash = Hash::make($account['password_plain']);
                 if (hash_equals($account['password_plain'], $password) || Hash::check($password, $hash)) {
-                    $account['role_key'] = $roleKey;
+                    $account['role_key'] = $account['role_key'] ?? $key;
 
                     return $account;
                 }
@@ -107,14 +236,24 @@ class UlinAuthService
         $accounts = self::accounts();
         $key = $roleKey ?? session('ulin_role', 'pimpinan');
 
-        $user = $accounts[$key] ?? $accounts['pimpinan'];
-        $user['role_key'] = array_key_exists($key, $accounts) ? $key : 'pimpinan';
+        if (isset($accounts[$key])) {
+            $user = $accounts[$key];
+            $user['role_key'] = $user['role_key'] ?? $key;
 
-        return $user;
+            return $user;
+        }
+
+        foreach ($accounts as $account) {
+            if (($account['role_key'] ?? '') === $key) {
+                return $account;
+            }
+        }
+
+        return $accounts['pimpinan'] ?? reset($accounts);
     }
 
     /**
-     * Sidebar navigation items tailored to each role's real responsibilities.
+     * Sidebar navigation items tailored to each role using Font Awesome icons.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -125,55 +264,67 @@ class UlinAuthService
                 'label' => 'Dashboard',
                 'route' => 'panel.dashboard',
                 'active' => request()->routeIs('panel.dashboard'),
-                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>',
+                'icon_class' => 'fa-solid fa-house',
             ],
             'pengajuan' => [
                 'label' => 'Pengajuan',
                 'route' => 'panel.pengajuan',
                 'active' => request()->routeIs('panel.pengajuan*'),
-                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm7 1v4h4M9 13h6M9 17h4"/>',
+                'icon_class' => 'fa-solid fa-file-circle-plus',
             ],
             'persetujuan' => [
                 'label' => 'Persetujuan',
                 'route' => 'panel.persetujuan',
                 'active' => request()->routeIs('panel.persetujuan*'),
-                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M5 12.5l4.5 4.5L19 7.5"/>',
+                'icon_class' => 'fa-solid fa-check-double',
             ],
             'peta' => [
                 'label' => 'Peta Respons',
                 'route' => 'panel.peta',
                 'active' => request()->routeIs('panel.peta*'),
-                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 4l6 2 5-2v14l-5 2-6-2-5 2V6l5-2zm0 0v14m6-12v14"/>',
+                'icon_class' => 'fa-solid fa-map-location-dot',
             ],
             'tindak_lanjut' => [
                 'label' => 'Tindak Lanjut',
                 'route' => 'panel.tindak-lanjut',
                 'active' => request()->routeIs('panel.tindak-lanjut*'),
-                'icon' => '<circle cx="12" cy="12" r="8.5" stroke-width="1.75"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 7.5V12l3 2"/>',
+                'icon_class' => 'fa-solid fa-clipboard-check',
             ],
             'pelacakan' => [
                 'label' => 'Pelacakan Permohonan',
                 'route' => 'panel.pelacakan',
                 'active' => request()->routeIs('panel.pelacakan*'),
-                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 19v-6m6 6V5m6 14v-9"/>',
+                'icon_class' => 'fa-solid fa-magnifying-glass-chart',
             ],
             'audit' => [
                 'label' => 'Audit Trail',
                 'route' => 'panel.audit-trail',
                 'active' => request()->routeIs('panel.audit-trail*'),
-                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 7h16M4 12h12M4 17h8"/>',
+                'icon_class' => 'fa-solid fa-list-check',
             ],
-            'pengaturan' => [
-                'label' => 'Pengaturan',
-                'route' => 'panel.pengaturan',
-                'active' => request()->routeIs('panel.pengaturan*'),
-                'icon' => '<circle cx="12" cy="12" r="3" stroke-width="1.75"/><path stroke-linecap="round" stroke-width="1.75" d="M12 3v3m0 12v3m9-9h-3M6 12H3"/>',
+            'notifikasi' => [
+                'label' => 'Buat Notifikasi',
+                'route' => 'panel.notifikasi',
+                'active' => request()->routeIs('panel.notifikasi*'),
+                'icon_class' => 'fa-solid fa-bullhorn',
             ],
             'manajemen_akses' => [
                 'label' => 'Manajemen Akses',
                 'route' => 'panel.manajemen-akses',
                 'active' => request()->routeIs('panel.manajemen-akses*'),
-                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9.5 12l2 2 3.5-3.5"/>',
+                'icon_class' => 'fa-solid fa-shield-halved',
+            ],
+            'users' => [
+                'label' => 'Manajemen User',
+                'route' => 'panel.users',
+                'active' => request()->routeIs('panel.users*'),
+                'icon_class' => 'fa-solid fa-users-gear',
+            ],
+            'pengaturan' => [
+                'label' => 'Pengaturan',
+                'route' => 'panel.pengaturan',
+                'active' => request()->routeIs('panel.pengaturan*'),
+                'icon_class' => 'fa-solid fa-gear',
             ],
         ];
 
@@ -194,7 +345,7 @@ class UlinAuthService
             'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
             'verifikator' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
             'kepala_unit' => ['dashboard', 'persetujuan', 'peta', 'pelacakan', 'audit', 'pengaturan'],
-            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'manajemen_akses', 'pengaturan'],
+            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'pengaturan'],
             'petugas' => ['dashboard', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'pengaturan'],
         ];
     }

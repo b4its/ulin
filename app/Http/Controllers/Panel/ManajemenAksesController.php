@@ -12,16 +12,17 @@ class ManajemenAksesController extends Controller
 {
     public function index(): View
     {
-        $accounts = UlinAuthService::accounts();
-        $manageableRoles = array_intersect_key($accounts, array_flip(['pemohon', 'verifikator', 'kepala_unit', 'petugas']));
+        $roles = UlinAuthService::roleDefinitions();
+        $manageableRoles = array_intersect_key($roles, array_flip(['pemohon', 'verifikator', 'kepala_unit', 'petugas']));
 
         $modules = [
             'pengajuan' => 'Pengajuan',
             'persetujuan' => 'Persetujuan',
             'peta' => 'Peta Respons',
             'tindak_lanjut' => 'Tindak Lanjut',
-            'pelacakan' => 'Pelacakan Permohonan',
+            'pelacakan' => 'Pelacakan',
             'audit' => 'Audit Trail',
+            'notifikasi' => 'Buat Notifikasi',
         ];
 
         return view('panel.manajemen-akses', [
@@ -34,7 +35,7 @@ class ManajemenAksesController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $input = $request->input('permissions', []);
-        $allowedModules = ['pengajuan', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'];
+        $allowedModules = ['pengajuan', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi'];
         $sanitized = [];
 
         foreach (['pemohon', 'verifikator', 'kepala_unit', 'petugas'] as $role) {
@@ -45,7 +46,7 @@ class ManajemenAksesController extends Controller
         UlinAuthService::savePermissionsMatrix($sanitized);
 
         return redirect()->route('panel.manajemen-akses')
-            ->with('status', 'Hak akses peran berhasil diperbarui.');
+            ->with('status', 'Hak akses berdasarkan role berhasil diperbarui.');
     }
 
     public function reset(): RedirectResponse
@@ -53,6 +54,6 @@ class ManajemenAksesController extends Controller
         UlinAuthService::resetPermissionsMatrix();
 
         return redirect()->route('panel.manajemen-akses')
-            ->with('status', 'Hak akses seluruh peran dikembalikan ke pengaturan awal.');
+            ->with('status', 'Hak akses seluruh role dikembalikan ke pengaturan awal.');
     }
 }
