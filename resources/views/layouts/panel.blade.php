@@ -159,7 +159,7 @@
         <div class="px-4 py-3 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-2">
             <div>
                 <p class="text-xs font-bold">Notifikasi {{ $activeUser['role'] }}</p>
-                <p class="text-[10px] text-[#D4AD7A]">Informasi terbaru untuk peran Anda</p>
+                <p class="text-[10px] text-[#D4AD7A]">Maksimal 5 terbaru (maks. 2 minggu)</p>
             </div>
             <button type="button" id="ulin-notif-close" class="w-7 h-7 rounded-full hover:bg-white/10 text-xs flex items-center justify-center cursor-pointer" aria-label="Tutup notifikasi"><i class="fa-solid fa-xmark"></i></button>
         </div>
@@ -168,7 +168,7 @@
                 <div class="px-4 py-3 space-y-1">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-semibold text-ulin-espresso">{{ $notif['title'] }}</p>
-                        <span class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
+                        <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
                     </div>
                     <p class="text-[11px] text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
                 </div>

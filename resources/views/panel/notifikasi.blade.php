@@ -79,7 +79,7 @@
                     <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-1">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
-                            <span class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
+                            <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
                         </div>
                         <p class="text-xs text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
                     </div>

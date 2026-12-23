@@ -11,38 +11,79 @@ class UlinWorkflowStore
     private const SESSION_NOTIF_KEY = 'ulin_role_notifications';
 
     /**
-     * Informational role-specific notifications (read-only).
+     * Informational role-specific notifications (max 5 records, within 2 weeks).
      *
-     * @return array<int, array<string, string>>
+     * @return array<int, array<string, mixed>>
      */
     public static function notificationsForRole(string $roleKey): array
     {
+        $now = time();
+
         if (! session()->has(self::SESSION_NOTIF_KEY)) {
             $seeded = [
                 'pemohon' => [
-                    ['title' => 'UL-0151 diteruskan ke Pimpinan', 'detail' => 'Permohonan Ruang aman berfilter udara sedang ditinjau Ibu Ratna.', 'time' => '09.40 WIB'],
-                    ['title' => 'UL-0150 dalam pelaksanaan', 'detail' => 'Petugas lapangan Arif Wibowo sedang menyiapkan distribusi masker.', 'time' => '10.15 WIB'],
+                    ['title' => 'UL-0151 diteruskan ke Pimpinan', 'detail' => 'Permohonan Ruang aman berfilter udara sedang ditinjau Ibu Ratna.', 'timestamp' => $now - 120],
+                    ['title' => 'UL-0150 dalam pelaksanaan', 'detail' => 'Petugas lapangan Arif Wibowo sedang menyiapkan distribusi masker.', 'timestamp' => $now - 3600],
+                    ['title' => 'UL-0149 selesai & terdokumentasi', 'detail' => 'Pemurnian udara ruang laboratorium telah dikonfirmasi.', 'timestamp' => $now - (3 * 86400)],
                 ],
                 'verifikator' => [
-                    ['title' => 'UL-0151 telah terverifikasi', 'detail' => 'Berkas unit sarana sudah diteruskan ke Kepala Unit.', 'time' => '09.05 WIB'],
+                    ['title' => 'UL-0151 telah terverifikasi', 'detail' => 'Berkas unit sarana sudah diteruskan ke Kepala Unit.', 'timestamp' => $now - 1800],
                 ],
                 'kepala_unit' => [
-                    ['title' => 'UL-0151 disetujui tingkat 1', 'detail' => 'Menunggu keputusan akhir dari Pimpinan.', 'time' => '09.40 WIB'],
+                    ['title' => 'UL-0151 disetujui tingkat 1', 'detail' => 'Menunggu keputusan akhir dari Pimpinan.', 'timestamp' => $now - 900],
                 ],
                 'pimpinan' => [
-                    ['title' => 'UL-0151 menunggu keputusan Anda', 'detail' => 'Ruang aman berfilter udara · Kritis, sisa 3 jam.', 'time' => '09.40 WIB'],
-                    ['title' => 'UL-0149 selesai & terdokumentasi', 'detail' => 'Bukti pemenuhan telah diunggah oleh Arif Wibowo.', 'time' => '11.20 WIB'],
+                    ['title' => 'UL-0151 menunggu keputusan Anda', 'detail' => 'Ruang aman berfilter udara · Kritis, sisa 3 jam.', 'timestamp' => $now - 120],
+                    ['title' => 'UL-0149 selesai & terdokumentasi', 'detail' => 'Bukti pemenuhan telah diunggah oleh Arif Wibowo.', 'timestamp' => $now - (3 * 86400)],
                 ],
                 'petugas' => [
-                    ['title' => 'UL-0150 siap dilaksanakan', 'detail' => 'Posko oksigen & masker medis telah disetujui Pimpinan.', 'time' => '10.15 WIB'],
+                    ['title' => 'UL-0150 siap dilaksanakan', 'detail' => 'Posko oksigen & masker medis telah disetujui Pimpinan.', 'timestamp' => $now - 3600],
                 ],
             ];
             session([self::SESSION_NOTIF_KEY => $seeded]);
         }
 
         $all = session(self::SESSION_NOTIF_KEY, []);
+        $list = $all[$roleKey] ?? [];
+        $twoWeeksAgo = $now - (14 * 86400);
 
-        return $all[$roleKey] ?? [];
+        $filtered = array_values(array_filter(
+            $list,
+            fn (array $item): bool => (int) ($item['timestamp'] ?? $now) >= $twoWeeksAgo
+        ));
+
+        $limited = array_slice($filtered, 0, 5);
+
+        return array_map(function (array $item) use ($now): array {
+            $ts = (int) ($item['timestamp'] ?? $now);
+            $item['timestamp'] = $ts;
+            $item['time'] = self::formatRelativeTimeId($ts, $now);
+
+            return $item;
+        }, $limited);
+    }
+
+    public static function formatRelativeTimeId(int $timestamp, ?int $now = null): string
+    {
+        $diff = max(1, ($now ?? time()) - $timestamp);
+
+        if ($diff < 60) {
+            return "{$diff} detik yang lalu";
+        }
+        if ($diff < 3600) {
+            $minutes = intdiv($diff, 60);
+
+            return "{$minutes} menit yang lalu";
+        }
+        if ($diff < 86400) {
+            $hours = intdiv($diff, 3600);
+
+            return "{$hours} jam yang lalu";
+        }
+
+        $days = min(14, intdiv($diff, 86400));
+
+        return "{$days} hari yang lalu";
     }
 
     private static function pushNotification(string $roleKey, string $title, string $detail): void
@@ -54,9 +95,9 @@ class UlinWorkflowStore
         array_unshift($list, [
             'title' => $title,
             'detail' => $detail,
-            'time' => now('Asia/Jakarta')->format('H.i').' WIB',
+            'timestamp' => time(),
         ]);
-        $all[$roleKey] = array_slice($list, 0, 8);
+        $all[$roleKey] = array_slice($list, 0, 5);
         session([self::SESSION_NOTIF_KEY => $all]);
     }
 

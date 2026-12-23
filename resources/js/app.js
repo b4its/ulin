@@ -206,4 +206,28 @@ document.addEventListener('DOMContentLoaded', () => {
             handleChatSend(btn.getAttribute('data-asisten-prompt') || '');
         });
     });
+
+    // 6. Real-time relative notification timestamps (max 2 weeks)
+    const formatRelativeId = (unixSec) => {
+        const diff = Math.max(1, Math.floor(Date.now() / 1000) - unixSec);
+        if (diff < 60) return `${diff} detik yang lalu`;
+        if (diff < 3600) return `${Math.floor(diff / 60)} menit yang lalu`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)} jam yang lalu`;
+        const days = Math.min(14, Math.floor(diff / 86400));
+        return `${days} hari yang lalu`;
+    };
+
+    const refreshNotifTimes = () => {
+        document.querySelectorAll('[data-notif-time]').forEach((el) => {
+            const ts = parseInt(el.getAttribute('data-notif-time') || '0', 10);
+            if (ts > 0) {
+                el.textContent = formatRelativeId(ts);
+            }
+        });
+    };
+
+    if (document.querySelector('[data-notif-time]')) {
+        refreshNotifTimes();
+        setInterval(refreshNotifTimes, 5000);
+    }
 });
