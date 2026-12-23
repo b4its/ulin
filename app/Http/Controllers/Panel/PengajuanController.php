@@ -72,8 +72,10 @@ class PengajuanController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'location' => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:1500'],
-            'supporting_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'supporting_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'needs_triage' => ['nullable', 'boolean'],
+        ], [
+            'supporting_attachment.mimes' => 'Format file yang diperbolehkan hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
         ]);
 
         if ($request->hasFile('supporting_attachment')) {
@@ -105,7 +107,9 @@ class PengajuanController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'location' => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:1500'],
-            'supporting_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'supporting_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ], [
+            'supporting_attachment.mimes' => 'Format file yang diperbolehkan hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
         ]);
 
         if ($request->hasFile('supporting_attachment')) {

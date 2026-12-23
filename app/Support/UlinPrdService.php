@@ -349,7 +349,7 @@ class UlinPrdService
         TicketEvidence::query()->create([
             'ticket_id' => $t3->id,
             'uploaded_by' => $petugas->id,
-            'file_path' => 'uploads/evidences/sample-hepa-lab.pdf',
+            'file_path' => 'samples/sample-hepa-lab.pdf',
             'file_type' => 'pdf',
             'notes' => '2 unit HEPA terpasang dan diuji dengan indeks PM2.5 normal.',
         ]);

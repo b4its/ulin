@@ -78,11 +78,11 @@ class TindakLanjutController extends Controller
 
         $validated = $request->validate([
             'ticket_code' => ['required', 'string'],
-            'proof_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'proof_file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'notes' => ['required', 'string', 'max:1000'],
         ], [
-            'proof_file.required' => 'Bukti penyelesaian (JPG/PNG/PDF) wajib diunggah sebelum mengirim ke tahap VERIFICATION.',
-            'proof_file.mimes' => 'Format bukti harus berupa JPG, PNG, atau PDF.',
+            'proof_file.required' => 'Bukti penyelesaian (Gambar JPG/PNG/WEBP atau Dokumen PDF) wajib diunggah sebelum mengirim ke tahap konfirmasi.',
+            'proof_file.mimes' => 'Format file yang diperbolehkan hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
             'notes.required' => 'Catatan realisasi pelaksanaan wajib diisi.',
         ]);
 
