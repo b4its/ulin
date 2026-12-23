@@ -172,6 +172,8 @@
         </main>
     </div>
 
+    <x-asisten-ulin-chat />
+
     <script>
         document.getElementById('mobile-sidebar-toggle')?.addEventListener('click', () => {
             const sidebar = document.getElementById('panel-sidebar');

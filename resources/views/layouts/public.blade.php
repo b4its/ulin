@@ -21,6 +21,7 @@
     @endif
 
     @yield('content')
+    <x-asisten-ulin-chat />
     @stack('scripts')
 </body>
 </html>

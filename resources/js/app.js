@@ -107,4 +107,83 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 220);
         });
     }
+
+    // 5. Asisten Ulin floating chat widget
+    const chatToggle = document.getElementById('asisten-ulin-toggle');
+    const chatPanel = document.getElementById('asisten-ulin-panel');
+    const chatClose = document.getElementById('asisten-ulin-close');
+    const chatForm = document.getElementById('asisten-ulin-form');
+    const chatInput = document.getElementById('asisten-ulin-input');
+    const chatMessages = document.getElementById('asisten-ulin-messages');
+
+    const appendChatMessage = (text, isUser = false) => {
+        if (!chatMessages) return;
+        const wrapper = document.createElement('div');
+        wrapper.className = isUser ? 'flex justify-end' : 'flex items-start gap-2.5';
+
+        const bubble = document.createElement('div');
+        bubble.className = isUser
+            ? 'max-w-[85%] rounded-2xl rounded-tr-sm bg-ulin-amber text-[#FAF6F0] px-3.5 py-2.5 shadow-xs'
+            : 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs';
+        bubble.textContent = text;
+
+        wrapper.appendChild(bubble);
+        chatMessages.appendChild(wrapper);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    };
+
+    const replyAsistenUlin = (query) => {
+        const q = query.toLowerCase();
+        if (q.includes('pengajuan')) {
+            return 'Buka menu Pengajuan (/panel/pengajuan), lalu klik "Isi data contoh" atau isi kolom kebutuhan dan klik "Tinjau pengajuan".';
+        }
+        if (q.includes('lacak') || q.includes('ul-0151') || q.includes('rg-0151')) {
+            return 'Status UL-0151 (Ruang aman berfilter udara): Menunggu keputusan pimpinan. Cek detailnya di menu Pelacakan Permohonan (/panel/pelacakan/UL-0151).';
+        }
+        if (q.includes('demo') || q.includes('akun') || q.includes('login')) {
+            return 'Pada halaman Masuk (/panel/login), klik "Isi akun demo" untuk masuk sebagai Ibu Ratna (Pimpinan), atau ganti peran di menu Pengaturan.';
+        }
+        if (q.includes('peta') || q.includes('map') || q.includes('lokasi')) {
+            return 'Peta respons interaktif menggunakan Leaflet OpenStreetMap tersedia di Dashboard dan menu Peta Respons (/panel/peta-respons).';
+        }
+        return 'Terima kasih! Anda dapat menelusuri Dashboard, Pengajuan, Persetujuan, Peta Respons, Tindak Lanjut, Pelacakan, atau Audit Trail melalui menu panel.';
+    };
+
+    const setChatOpen = (open) => {
+        if (!chatPanel || !chatToggle) return;
+        chatPanel.classList.toggle('hidden', !open);
+        chatToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            chatInput?.focus();
+        }
+    };
+
+    chatToggle?.addEventListener('click', () => {
+        const isClosed = chatPanel?.classList.contains('hidden');
+        setChatOpen(Boolean(isClosed));
+    });
+
+    chatClose?.addEventListener('click', () => setChatOpen(false));
+
+    const handleChatSend = (text) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        appendChatMessage(trimmed, true);
+        setTimeout(() => {
+            appendChatMessage(replyAsistenUlin(trimmed), false);
+        }, 220);
+    };
+
+    chatForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!chatInput) return;
+        handleChatSend(chatInput.value);
+        chatInput.value = '';
+    });
+
+    document.querySelectorAll('[data-asisten-prompt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            handleChatSend(btn.getAttribute('data-asisten-prompt') || '');
+        });
+    });
 });
