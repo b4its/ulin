@@ -198,8 +198,7 @@
         </main>
     </div>
 
-    <x-accessibility-widget />
-    <x-asisten-ulin-chat />
+    <x-peralatan-ulin />
 
     {{-- Responsive Read-Only Role Notification Popover --}}
     <div id="ulin-notif-popover"

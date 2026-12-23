@@ -109,13 +109,74 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 5. Asisten Ulin floating chat widget
-    const chatToggle = document.getElementById('asisten-ulin-toggle');
+    // 5. Unified "Peralatan Ulin" launcher + Asisten Ulin & Aksesibilitas panels
+    const toolsRoot = document.getElementById('peralatan-ulin-root');
+    const toolsToggle = document.getElementById('peralatan-ulin-toggle');
+    const toolsMenu = document.getElementById('peralatan-ulin-menu');
+    const toolsChevron = document.getElementById('peralatan-ulin-chevron');
+    const openAsistenBtn = document.getElementById('peralatan-open-asisten');
+    const openA11yBtn = document.getElementById('peralatan-open-a11y');
+
     const chatPanel = document.getElementById('asisten-ulin-panel');
     const chatClose = document.getElementById('asisten-ulin-close');
     const chatForm = document.getElementById('asisten-ulin-form');
     const chatInput = document.getElementById('asisten-ulin-input');
     const chatMessages = document.getElementById('asisten-ulin-messages');
+
+    const a11yPanel = document.getElementById('ulin-a11y-panel');
+    const a11yClose = document.getElementById('ulin-a11y-close');
+
+    const setMenuOpen = (open) => {
+        toolsMenu?.classList.toggle('hidden', !open);
+        toolsToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toolsChevron?.classList.toggle('rotate-180', open);
+    };
+
+    const setChatOpen = (open) => {
+        chatPanel?.classList.toggle('hidden', !open);
+        if (open) {
+            a11yPanel?.classList.add('hidden');
+            setMenuOpen(false);
+            chatInput?.focus();
+        }
+    };
+
+    const setA11yOpen = (open) => {
+        a11yPanel?.classList.toggle('hidden', !open);
+        if (open) {
+            chatPanel?.classList.add('hidden');
+            setMenuOpen(false);
+        }
+    };
+
+    toolsToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menuHidden = toolsMenu?.classList.contains('hidden');
+        if (!chatPanel?.classList.contains('hidden') || !a11yPanel?.classList.contains('hidden')) {
+            setChatOpen(false);
+            setA11yOpen(false);
+        }
+        setMenuOpen(Boolean(menuHidden));
+    });
+
+    openAsistenBtn?.addEventListener('click', () => setChatOpen(true));
+    openA11yBtn?.addEventListener('click', () => setA11yOpen(true));
+    chatClose?.addEventListener('click', () => setChatOpen(false));
+    a11yClose?.addEventListener('click', () => setA11yOpen(false));
+
+    document.addEventListener('click', (e) => {
+        if (toolsRoot && !toolsRoot.contains(e.target)) {
+            setMenuOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            setMenuOpen(false);
+            setChatOpen(false);
+            setA11yOpen(false);
+        }
+    });
 
     const appendChatMessage = (text, isUser = false) => {
         if (!chatMessages) return;
@@ -149,22 +210,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return 'Terima kasih! Anda dapat menelusuri Dashboard, Pengajuan, Persetujuan, Peta Respons, Tindak Lanjut, Pelacakan, atau Audit Trail melalui menu panel.';
     };
-
-    const setChatOpen = (open) => {
-        if (!chatPanel || !chatToggle) return;
-        chatPanel.classList.toggle('hidden', !open);
-        chatToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open) {
-            chatInput?.focus();
-        }
-    };
-
-    chatToggle?.addEventListener('click', () => {
-        const isClosed = chatPanel?.classList.contains('hidden');
-        setChatOpen(Boolean(isClosed));
-    });
-
-    chatClose?.addEventListener('click', () => setChatOpen(false));
 
     const handleChatSend = (text) => {
         const trimmed = text.trim();
@@ -256,10 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setInterval(pollNotifications, 5000);
     }
 
-    // 8. Full Accessibility (A11y) Widget
-    const a11yToggle = document.getElementById('ulin-a11y-toggle');
-    const a11yPanel = document.getElementById('ulin-a11y-panel');
-    const a11yClose = document.getElementById('ulin-a11y-close');
+    // 8. Full Accessibility (A11y) Controls
     const a11yReset = document.getElementById('ulin-a11y-reset');
     const a11ySpeak = document.getElementById('ulin-a11y-speak');
 
@@ -309,23 +351,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     applyA11y();
-
-    a11yToggle?.addEventListener('click', () => {
-        const isHidden = a11yPanel?.classList.toggle('hidden');
-        a11yToggle.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
-    });
-
-    a11yClose?.addEventListener('click', () => {
-        a11yPanel?.classList.add('hidden');
-        a11yToggle?.setAttribute('aria-expanded', 'false');
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && a11yPanel && !a11yPanel.classList.contains('hidden')) {
-            a11yPanel.classList.add('hidden');
-            a11yToggle?.setAttribute('aria-expanded', 'false');
-        }
-    });
 
     document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {

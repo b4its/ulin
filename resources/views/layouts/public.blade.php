@@ -34,8 +34,7 @@
     <main id="main-content" tabindex="-1" class="outline-none">
         @yield('content')
     </main>
-    <x-accessibility-widget />
-    <x-asisten-ulin-chat />
+    <x-peralatan-ulin />
     @stack('scripts')
 </body>
 </html>
