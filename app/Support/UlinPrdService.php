@@ -22,14 +22,83 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 class UlinPrdService
 {
     public const STATUS_LABELS = [
-        'OPEN' => 'Terbuka (Triase)',
+        'OPEN' => 'Menunggu Triase',
         'IN_APPROVAL' => 'Dalam Persetujuan',
-        'QUEUED' => 'Antrean Unit',
+        'QUEUED' => 'Siap Dikerjakan Unit',
         'IN_PROGRESS' => 'Sedang Dikerjakan',
         'VERIFICATION' => 'Menunggu Konfirmasi',
-        'CLOSED' => 'Selesai (Ditutup)',
+        'CLOSED' => 'Selesai',
         'REJECTED' => 'Ditolak',
     ];
+
+    public const ACTION_LABELS = [
+        'SUBMIT' => 'Pengajuan Dikirim',
+        'AUTO_ROUTE' => 'Diteruskan ke Unit',
+        'TRIAGE_OVERRIDE' => 'Triase & Penyesuaian Unit',
+        'APPROVE_L1' => 'Disetujui Kepala Unit (L1)',
+        'APPROVE_L2' => 'Disetujui Pimpinan (L2)',
+        'REQUEST_REVISION' => 'Diminta Revisi',
+        'RESUBMIT_REVISION' => 'Revisi Dikirim Ulang',
+        'REJECT' => 'Ditolak',
+        'AUTO_ESCALATED' => 'Eskalasi Darurat Otomatis',
+        'ESCALATION_OVERRIDE' => 'Disetujui via Eskalasi L2',
+        'START_EXECUTION' => 'Mulai Dikerjakan',
+        'RESOLVE' => 'Bukti Penyelesaian Diunggah',
+        'CONFIRM_CLOSE' => 'Dikonfirmasi Selesai',
+        'REOPEN' => 'Dikembalikan untuk Perbaikan',
+        'AUTO_CLOSE_48H' => 'Ditutup Otomatis (48 Jam)',
+    ];
+
+    public static function humanStatus(string $status, int $approvalStep = 1, bool $needsRevision = false): string
+    {
+        if ($status === 'IN_APPROVAL') {
+            if ($needsRevision) {
+                return "Perlu Revisi (Tahap L{$approvalStep})";
+            }
+
+            return $approvalStep === 2 ? 'Persetujuan Pimpinan (L2)' : 'Persetujuan Kepala Unit (L1)';
+        }
+
+        return self::STATUS_LABELS[$status] ?? $status;
+    }
+
+    public static function humanUrgency(string $urgency): string
+    {
+        return self::URGENCY_LABELS[strtoupper($urgency)] ?? $urgency;
+    }
+
+    public static function humanAction(string $action): string
+    {
+        return self::ACTION_LABELS[strtoupper($action)] ?? $action;
+    }
+
+    public static function statusBadgeClass(string $status, bool $needsRevision = false): string
+    {
+        if ($needsRevision) {
+            return 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300';
+        }
+
+        return match ($status) {
+            'OPEN' => 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+            'IN_APPROVAL' => 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300',
+            'QUEUED' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300',
+            'IN_PROGRESS' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+            'VERIFICATION' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+            'CLOSED' => 'bg-emerald-600 text-white',
+            'REJECTED' => 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300',
+            default => 'bg-slate-100 text-slate-700',
+        };
+    }
+
+    public static function urgencyBadgeClass(string $urgency): string
+    {
+        return match (strtoupper($urgency)) {
+            'CRITICAL' => 'bg-rose-600 text-white',
+            'HIGH' => 'bg-amber-500 text-white',
+            'MEDIUM' => 'bg-blue-600 text-white',
+            default => 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200',
+        };
+    }
 
     public const URGENCY_WEIGHT = [
         'CRITICAL' => 1,
