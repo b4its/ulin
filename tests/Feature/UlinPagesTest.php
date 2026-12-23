@@ -404,7 +404,15 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         ->get('/panel/users')
         ->assertStatus(200)
         ->assertSee('Daftar User Sistem')
+        ->assertSee('user-search-input')
         ->assertDontSee('ratna@ulin.b4its.cloud');
+
+    // Search user by name
+    $this->withSession(['ulin_role' => 'pimpinan'])
+        ->get('/panel/users?q=Dina')
+        ->assertStatus(200)
+        ->assertSee('Dina Pratiwi')
+        ->assertDontSee('Rina Mahendra');
 
     // Sidebar profile dropdown shows Edit Profil, Logout, and Kembali
     $this->withSession(['ulin_role' => 'pimpinan'])
