@@ -68,7 +68,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="font-editorial text-2xl text-ulin-espresso">Daftar User Sistem</h2>
-                    <p class="text-xs text-ulin-muted mt-0.5">Total {{ count($users) }} akun terdaftar pada sistem.</p>
+                    <p class="text-xs text-ulin-muted mt-0.5">Menampilkan {{ count($users) }} akun terdaftar pada sistem.</p>
                 </div>
                 <form method="POST" action="{{ route('panel.users.reset') }}">
                     @csrf
@@ -79,13 +79,38 @@
                 </form>
             </div>
 
-            <div class="space-y-3">
-                @foreach ($users as $uKey => $user)
+            {{-- Responsive User Search Bar --}}
+            <form method="GET" action="{{ route('panel.users') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                    <input id="user-search-input"
+                           name="q"
+                           type="text"
+                           value="{{ $query ?? '' }}"
+                           placeholder="Cari nama user..."
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 pl-9 pr-4 py-2.5 text-sm text-ulin-espresso placeholder:text-ulin-muted/70 focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit"
+                            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-ulin-espresso dark:bg-ulin-amber text-[#FAF6F0] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">
+                        Cari
+                    </button>
+                    @if (($query ?? '') !== '')
+                        <a href="{{ route('panel.users') }}"
+                           class="px-4 py-2.5 rounded-xl border border-ulin-border bg-ulin-sand text-ulin-espresso text-xs font-semibold hover:bg-ulin-sand-deep transition-colors">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
+
+            <div id="user-list-container" class="space-y-3">
+                @forelse ($users as $uKey => $user)
                     @php
                         $uid = $user['id'] ?? $uKey;
                         $uRole = $user['role_key'] ?? $uKey;
                     @endphp
-                    <div class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div data-user-row data-user-name="{{ strtolower($user['name'].' '.$user['email']) }}" class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-start gap-3 min-w-0">
                             <span class="w-10 h-10 rounded-full bg-ulin-espresso text-ulin-cream text-xs font-bold flex items-center justify-center shrink-0">
                                 {{ $user['initials'] }}
@@ -136,7 +161,11 @@
                             @endif
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="rounded-xl border border-ulin-border bg-ulin-cream/50 p-6 text-center text-xs text-ulin-muted">
+                        Tidak ada user yang cocok dengan pencarian tersebut.
+                    </div>
+                @endforelse
             </div>
         </div>
     </div>
@@ -243,6 +272,15 @@
         cancelBtn?.addEventListener('click', closeModal);
         modal?.addEventListener('click', (e) => {
             if (e.target === modal) closeModal();
+        });
+
+        const searchInput = document.getElementById('user-search-input');
+        searchInput?.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            document.querySelectorAll('[data-user-row]').forEach((row) => {
+                const text = row.getAttribute('data-user-name') || '';
+                row.classList.toggle('hidden', q !== '' && !text.includes(q));
+            });
         });
     });
 </script>

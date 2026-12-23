@@ -10,17 +10,31 @@ use Illuminate\View\View;
 
 class ManajemenUserController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $activeUser = UlinAuthService::activeUser();
+        $query = trim((string) $request->query('q', ''));
+
         $users = array_filter(
             UlinAuthService::accounts(),
-            fn (array $user): bool => (string) $user['id'] !== (string) $activeUser['id']
+            function (array $user) use ($activeUser, $query): bool {
+                if ((string) $user['id'] === (string) $activeUser['id']) {
+                    return false;
+                }
+
+                if ($query === '') {
+                    return true;
+                }
+
+                return str_contains(strtolower($user['name']), strtolower($query))
+                    || str_contains(strtolower($user['email']), strtolower($query));
+            }
         );
 
         return view('panel.manajemen-users', [
             'users' => $users,
             'roles' => UlinAuthService::roleDefinitions(),
+            'query' => $query,
         ]);
     }
 
