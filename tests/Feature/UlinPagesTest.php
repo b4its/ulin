@@ -219,13 +219,17 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->assertSee('#2563EB', false);
 });
 
-test('asisten ulin chat widget renders on all public and panel pages', function (string $uri, string $role) {
+test('asisten ulin chat widget and full accessibility suite render on all public and panel pages', function (string $uri, string $role) {
     $this->withSession(['ulin_role' => $role])
         ->get($uri)
         ->assertStatus(200)
         ->assertSee('Asisten Ulin')
         ->assertSee('asisten-ulin-toggle')
-        ->assertSee('asisten-ulin-panel');
+        ->assertSee('asisten-ulin-panel')
+        ->assertSee('Lewati ke konten utama')
+        ->assertSee('id="main-content"', false)
+        ->assertSee('ulin-a11y-toggle')
+        ->assertSee('ulin-a11y-panel');
 })->with([
     ['/', 'pimpinan'],
     ['/panel/login', 'pimpinan'],
