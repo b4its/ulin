@@ -1,7 +1,7 @@
 @extends('layouts.panel')
 
-@section('title', 'Command Center · ULin')
-@section('header_kicker', 'OPERATIONAL COMMAND CENTER')
+@section('title', 'Pusat Kendali · ULin')
+@section('header_kicker', 'PUSAT KENDALI OPERASIONAL')
 @section('header_title', 'Pusat Kendali Darurat & SLA')
 @section('header_subtitle', 'Ringkasan beban unit, kepatuhan SLA, dan antrean prioritas berdasarkan insiden aktif.')
 
@@ -43,7 +43,7 @@
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-900">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">SLA Compliance Rate</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Tingkat Kepatuhan SLA</p>
             <p class="mt-1.5 text-2xl font-bold tabular-nums text-emerald-600">{{ $slaComplianceRate }}%</p>
             <p class="mt-0.5 text-[11px] text-slate-500">Tepat waktu sesuai matriks</p>
         </div>

@@ -27,7 +27,7 @@
             <i class="fa-solid fa-paperclip mr-1.5"></i>Bukti &amp; Lampiran
         </button>
         <button type="button" data-drawer-tab="timeline" class="drawer-tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 py-2.5 px-3 cursor-pointer">
-            <i class="fa-solid fa-timeline mr-1.5"></i>Audit Timeline
+            <i class="fa-solid fa-timeline mr-1.5"></i>Linimasa Riwayat
         </button>
     </div>
 
@@ -40,7 +40,7 @@
                     <p id="drawer-status-label" class="mt-0.5 font-bold text-slate-900 dark:text-slate-100">-</p>
                 </div>
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                    <p class="text-[10px] uppercase tracking-wider text-slate-500">SLA Countdown</p>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500">Sisa Waktu SLA</p>
                     <p id="drawer-sla-label" class="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-100">-</p>
                 </div>
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">

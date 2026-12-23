@@ -1,7 +1,7 @@
 @extends('layouts.panel')
 
-@section('title', "Tracking {$ticket->ticket_code}")
-@section('header_kicker', 'LIVE TRACKING PEMOHON')
+@section('title', "Pemantauan {$ticket->ticket_code}")
+@section('header_kicker', 'PEMANTAUAN LANGSUNG PEMOHON')
 @section('header_title', "{$ticket->ticket_code} — {$ticket->title}")
 @section('header_subtitle', ($ticket->incident?->title ?? 'Insiden') . ' · ' . ($ticket->serviceCategory?->name ?? 'Layanan'))
 
@@ -44,12 +44,12 @@
             {{-- Active PIC & SLA Card --}}
             <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900 sm:grid-cols-3 text-xs">
                 <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">PIC Aktif Saat Ini</p>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Penanggung Jawab Aktif</p>
                     <p class="mt-1 font-bold text-slate-900 dark:text-slate-100">
                         @if ($ticket->assignedExecutor)
-                            {{ $ticket->assignedExecutor->name }} (Executor)
+                            {{ $ticket->assignedExecutor->name }} (Petugas Lapangan)
                         @elseif ($ticket->status === 'IN_APPROVAL')
-                            Approver L{{ $ticket->approval_step }} · {{ $ticket->assignedUnit?->name }}
+                            Persetujuan Tahap {{ $ticket->approval_step }} · {{ $ticket->assignedUnit?->name }}
                         @else
                             {{ $ticket->assignedUnit?->name }}
                         @endif
@@ -60,7 +60,7 @@
                     <p class="mt-1 font-bold text-slate-900 dark:text-slate-100">{{ \App\Support\UlinPrdService::humanUrgency($ticket->urgency_level) }} · {{ \App\Support\UlinPrdService::humanStatus($ticket->status, (int) $ticket->approval_step, (bool) $ticket->needs_revision) }}</p>
                 </div>
                 <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">SLA Countdown</p>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sisa Waktu SLA</p>
                     <p class="mt-1 font-bold tabular-nums {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
                         {{ $sla['label'] }}
                     </p>
@@ -131,7 +131,7 @@
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900 space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-                        <i class="fa-solid fa-timeline text-blue-600"></i> Audit Timeline
+                        <i class="fa-solid fa-timeline text-blue-600"></i> Linimasa Riwayat
                     </h2>
                     <button type="button" id="reset-step-filter" class="hidden text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Tampilkan Semua</button>
                 </div>

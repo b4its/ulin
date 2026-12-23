@@ -1,9 +1,9 @@
 @extends('layouts.panel')
 
-@section('title', 'Execution Kanban · Tindak Lanjut')
-@section('header_kicker', 'OPERATIONAL WORKSPACE / KANBAN EKSEKUSI')
+@section('title', 'Papan Eksekusi · Tindak Lanjut')
+@section('header_kicker', 'RUANG KERJA / PAPAN EKSEKUSI')
 @section('header_title', 'Papan Eksekusi Unit Pelaksana')
-@section('header_subtitle', 'Klaim tiket unit Anda, pindah kartu ke Sedang Dikerjakan, dan unggah bukti penyelesaian wajib melalui Proof Gate.')
+@section('header_subtitle', 'Klaim tiket unit Anda, pindah kartu ke Sedang Dikerjakan, dan unggah bukti penyelesaian wajib melalui panel bukti.')
 
 @section('content')
 <div class="space-y-6">
@@ -113,7 +113,7 @@
             <div>
                 <h2 class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
                     <i class="fa-solid fa-shield-check text-emerald-600"></i>
-                    Interactive Proof Gate — Unggah Bukti Penyelesaian
+                    Panel Unggah Bukti Penyelesaian
                 </h2>
                 <p id="proof-gate-subtitle" class="text-xs text-slate-500 dark:text-slate-400">
                     {{ $selected ? "Tiket aktif: {$selected->ticket_code} — {$selected->title}" : 'Pilih tiket pada kolom Sedang Dikerjakan untuk mengunggah bukti.' }}

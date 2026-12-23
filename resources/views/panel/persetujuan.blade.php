@@ -1,7 +1,7 @@
 @extends('layouts.panel')
 
-@section('title', 'Priority Table · Triase & Persetujuan')
-@section('header_kicker', 'OPERATIONAL WORKSPACE / PRIORITY TABLE')
+@section('title', 'Antrean Prioritas · Triase & Persetujuan')
+@section('header_kicker', 'RUANG KERJA / ANTREAN PRIORITAS')
 @section('header_title', 'Triase & Persetujuan Berjenjang')
 @section('header_subtitle', 'Antrean terurut berdasarkan urgensi tertinggi dan tenggat SLA terdekat. Klik baris untuk inspeksi & aksi langsung.')
 
@@ -44,7 +44,7 @@
                         <th class="px-4 py-3">Permohonan &amp; Lokasi</th>
                         <th class="px-4 py-3">Unit Tujuan</th>
                         <th class="px-4 py-3">Status &amp; Step</th>
-                        <th class="px-4 py-3">SLA Countdown</th>
+                        <th class="px-4 py-3">Sisa Waktu SLA</th>
                         <th class="px-4 py-3 text-right">Inspeksi</th>
                     </tr>
                 </thead>
@@ -119,7 +119,7 @@
     @if ($selected && in_array($canonicalRole, ['dispatcher', 'approver_l2', 'super_admin'], true))
         <div class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
             <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                <i class="fa-solid fa-route text-blue-600"></i> Triase Dispatcher Cepat ({{ $selected->ticket_code }})
+                <i class="fa-solid fa-route text-blue-600"></i> Triase Cepat Operator Posko ({{ $selected->ticket_code }})
             </h2>
             <form method="POST" action="{{ route('panel.persetujuan.triage') }}" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
                 @csrf
