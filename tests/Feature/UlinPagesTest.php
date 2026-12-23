@@ -1,13 +1,17 @@
 <?php
 
-test('beranda publik renders at root with ulin branding', function () {
+test('beranda publik renders at root with sticky header, footer, theme switch, and ulin branding', function () {
     $response = $this->get('/');
 
     $response->assertStatus(200)
         ->assertSee('Siaga Saat')
         ->assertSee('Dibutuhkan.')
-        ->assertSee('Ulin')
+        ->assertSee('sticky top-0', false)
+        ->assertSee('Alur Kerja Terstruktur')
+        ->assertSee('<footer', false)
+        ->assertSee('data-theme-toggle', false)
         ->assertSee('assets/logo/no_bg/primary_warna_no_bg.png')
+        ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
         ->assertSee('/panel/login');
 });
 
@@ -32,13 +36,18 @@ test('login and logout flow redirects properly', function () {
         ->assertRedirect('/panel/login');
 });
 
-test('panel dashboard renders kpis, leaflet map, and approval card', function () {
+test('panel dashboard renders kpis, free osm leaflet map, light sidebar logo, sidebar toggle, and toast container', function () {
     $response = $this->get('/panel/dashboard');
 
     $response->assertStatus(200)
         ->assertSee('3 keputusan menunggu Anda')
         ->assertSee('126')
         ->assertSee('dashboard-leaflet-map')
+        ->assertSee('tile.openstreetmap.org')
+        ->assertSee('assets/logo/no_bg/logo_no_bckg.png')
+        ->assertSee('desktop-sidebar-toggle')
+        ->assertSee('ulin-toast-container')
+        ->assertSee('data-theme-toggle', false)
         ->assertSee('Ruang aman berfilter udara')
         ->assertSee('Antrean prioritas');
 });
