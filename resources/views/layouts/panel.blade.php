@@ -224,42 +224,47 @@
 
     <x-peralatan-ulin />
 
-    {{-- Responsive Read-Only Role Notification Popover --}}
-    <div id="ulin-notif-popover"
-         role="region"
-         aria-label="Notifikasi peran {{ $activeUser['role'] }}"
-         class="hidden fixed top-16 right-4 sm:top-20 sm:right-8 z-[9992] w-[calc(100vw-2rem)] sm:w-80 rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden">
-        <div class="px-4 py-3 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-2">
+    {{-- Right Slide-Over Role Notification Drawer --}}
+    <div id="ulin-notif-backdrop" class="hidden fixed inset-0 z-[9970] bg-slate-900/40 backdrop-blur-[1px] transition-opacity"></div>
+    <aside id="ulin-notif-popover"
+           role="region"
+           aria-hidden="true"
+           aria-label="Notifikasi peran {{ $activeUser['role'] }}"
+           class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[440px] max-w-full translate-x-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-2xl transition-transform duration-200 flex flex-col">
+        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-2">
             <div>
-                <p class="text-xs font-bold">Notifikasi {{ $activeUser['role'] }}</p>
-                <p class="text-[10px] text-[#D4AD7A]">Maksimal 5 terbaru (maks. 2 minggu)</p>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Pusat Pemberitahuan</p>
+                <p class="text-sm font-bold text-slate-900 dark:text-slate-100">Notifikasi {{ $activeUser['role'] }}</p>
+                <p class="text-[10px] text-slate-500">Maksimal 5 terbaru (maks. 2 minggu)</p>
             </div>
-            <button type="button" id="ulin-notif-close" class="w-7 h-7 rounded-full hover:bg-white/10 text-xs flex items-center justify-center cursor-pointer" aria-label="Tutup notifikasi"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" id="ulin-notif-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer" aria-label="Tutup notifikasi">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
         </div>
-        <div id="ulin-notif-list" data-poll-url="{{ route('panel.api.notifications') }}" class="max-h-72 overflow-y-auto divide-y divide-ulin-border">
+        <div id="ulin-notif-list" data-poll-url="{{ route('panel.api.notifications') }}" class="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700 p-2 space-y-1">
             @forelse ($roleNotifications as $notif)
-                <div class="px-4 py-3 space-y-1">
+                <div class="px-3.5 py-3 space-y-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-semibold text-ulin-espresso">{{ $notif['title'] }}</p>
-                        <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
+                        <p class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ $notif['title'] }}</p>
+                        <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] tabular-nums text-slate-500 whitespace-nowrap">{{ $notif['time'] }}</span>
                     </div>
-                    <p class="text-[11px] text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{{ $notif['detail'] }}</p>
                 </div>
             @empty
-                <div class="px-4 py-6 text-center text-xs text-ulin-muted">
+                <div class="px-4 py-10 text-center text-xs text-slate-500">
                     Belum ada notifikasi baru untuk peran {{ $activeUser['role'] }}.
                 </div>
             @endforelse
         </div>
         @if (\App\Support\UlinAuthService::canAccess($activeUser['role_key'], 'notifikasi'))
-            <div class="px-4 py-2.5 border-t border-ulin-border bg-ulin-sand/40">
-                <a href="{{ route('panel.notifikasi') }}" class="flex items-center justify-center gap-2 text-xs font-semibold text-ulin-amber hover:underline">
+            <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+                <a href="{{ route('panel.notifikasi') }}" class="flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-blue-600">
                     <i class="fa-solid fa-bullhorn text-[11px]"></i>
                     <span>Buat Notifikasi Baru</span>
                 </a>
             </div>
         @endif
-    </div>
+    </aside>
 
     <script>
         (() => {
@@ -280,18 +285,27 @@
             closeBtn?.addEventListener('click', () => setMobileDrawer(false));
             backdrop?.addEventListener('click', () => setMobileDrawer(false));
 
-            const notifPopover = document.getElementById('ulin-notif-popover');
+            const notifDrawer = document.getElementById('ulin-notif-popover');
+            const notifBackdrop = document.getElementById('ulin-notif-backdrop');
             const notifClose = document.getElementById('ulin-notif-close');
+            const setNotifDrawer = (open) => {
+                if (!notifDrawer || !notifBackdrop) return;
+                notifDrawer.classList.toggle('translate-x-full', !open);
+                notifDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+                notifBackdrop.classList.toggle('hidden', !open);
+            };
             document.querySelectorAll('[data-notif-toggle]').forEach((btn) => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    notifPopover?.classList.toggle('hidden');
+                    const isClosed = notifDrawer?.classList.contains('translate-x-full');
+                    setNotifDrawer(Boolean(isClosed));
                 });
             });
-            notifClose?.addEventListener('click', () => notifPopover?.classList.add('hidden'));
-            document.addEventListener('click', (e) => {
-                if (notifPopover && !notifPopover.classList.contains('hidden') && !notifPopover.contains(e.target)) {
-                    notifPopover.classList.add('hidden');
+            notifClose?.addEventListener('click', () => setNotifDrawer(false));
+            notifBackdrop?.addEventListener('click', () => setNotifDrawer(false));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && notifDrawer && !notifDrawer.classList.contains('translate-x-full')) {
+                    setNotifDrawer(false);
                 }
             });
 
