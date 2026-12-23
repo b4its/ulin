@@ -97,10 +97,10 @@
                                     {{ $row['reference'] }}
                                 </a>
                             </td>
-                            <td class="py-3.5 px-4 font-bold whitespace-nowrap">
-                                <span>{{ $row['activity'] }}</span>
+                            <td class="py-3.5 px-4 font-bold whitespace-nowrap w-px">
+                                <span class="audit-activity-fit block whitespace-nowrap leading-tight">{{ $row['activity'] }}</span>
                                 @if (! empty($row['to_label']))
-                                    <div class="mt-1 text-[11px] font-semibold flex items-center gap-1.5">
+                                    <div class="mt-1 text-[11px] font-semibold flex items-center gap-1.5 whitespace-nowrap">
                                         <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">{{ $row['from_label'] }}</span>
                                         <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
                                         <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ $row['to_label'] }}</span>
@@ -157,7 +157,10 @@
                 </div>
                 <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
                     <p class="text-[10px] font-bold uppercase text-slate-500">Konteks Insiden</p>
-                    <p id="audit-modal-incident" class="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">-</p>
+                    <a id="audit-modal-incident-link" href="{{ route('panel.dashboard') }}" class="mt-0.5 inline-flex items-center gap-1.5 font-semibold text-ulin-amber hover:underline">
+                        <span id="audit-modal-incident">-</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
                 </div>
             </div>
 
@@ -196,6 +199,16 @@
         document.getElementById('audit-modal-done')?.addEventListener('click', closeModal);
         modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
+        // Auto-fit font size for long single-line Aktivitas text so it never wraps vertically
+        document.querySelectorAll('.audit-activity-fit').forEach((el) => {
+            const len = (el.textContent || '').trim().length;
+            if (len > 36) {
+                el.style.fontSize = '11px';
+            } else if (len > 26) {
+                el.style.fontSize = '12.5px';
+            }
+        });
+
         document.querySelectorAll('.audit-detail-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const row = JSON.parse(btn.getAttribute('data-audit-detail') || '{}');
@@ -204,6 +217,9 @@
                 document.getElementById('audit-modal-source').textContent = row.source || '-';
                 document.getElementById('audit-modal-actor').textContent = `${row.actor || '-'} (${row.actor_role || '-'})`;
                 document.getElementById('audit-modal-incident').textContent = row.incident_title || '-';
+                document.getElementById('audit-modal-incident-link').href = row.incident_id
+                    ? `/panel/dashboard?incident_id=${encodeURIComponent(row.incident_id)}`
+                    : '{{ route('panel.dashboard') }}';
                 document.getElementById('audit-modal-title').textContent = `${row.reference || ''} — ${row.ticket_title || ''}`;
                 document.getElementById('audit-modal-note').textContent = row.note || '-';
                 document.getElementById('audit-modal-link').href = '/panel/pelacakan/' + encodeURIComponent(row.reference || '');
