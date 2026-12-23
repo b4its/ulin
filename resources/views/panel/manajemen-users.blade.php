@@ -109,6 +109,19 @@
                                 </select>
                             </form>
 
+                            <button type="button"
+                                    data-edit-user
+                                    data-action="{{ route('panel.users.update', $uid) }}"
+                                    data-name="{{ $user['name'] }}"
+                                    data-email="{{ $user['email'] }}"
+                                    data-unit="{{ $user['unit'] }}"
+                                    data-role="{{ $uRole }}"
+                                    title="Edit user"
+                                    aria-label="Edit {{ $user['name'] }}"
+                                    class="w-8 h-8 rounded-full border border-ulin-border text-ulin-espresso hover:border-ulin-amber hover:text-ulin-amber flex items-center justify-center transition-colors cursor-pointer">
+                                <i class="fa-solid fa-pen-to-square text-xs"></i>
+                            </button>
+
                             @if ($uRole !== 'pimpinan')
                                 <form method="POST" action="{{ route('panel.users.destroy', $uid) }}">
                                     @csrf
@@ -127,4 +140,110 @@
             </div>
         </div>
     </div>
+
+    {{-- Responsive Edit User Modal --}}
+    <div id="edit-user-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="edit-user-title"
+         class="hidden fixed inset-0 z-[9996] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div class="w-full max-w-md rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Manajemen User</p>
+                    <h3 id="edit-user-title" class="font-editorial text-xl">Edit Data User</h3>
+                </div>
+                <button type="button" id="edit-user-close" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Tutup modal edit user">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="edit-user-form" method="POST" action="" class="p-5 space-y-3.5">
+                @csrf
+                @method('PUT')
+
+                <div class="space-y-1">
+                    <label for="edit-user-name" class="block text-xs font-semibold text-ulin-espresso">Nama Lengkap</label>
+                    <input id="edit-user-name" name="name" type="text" required
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                </div>
+
+                <div class="space-y-1">
+                    <label for="edit-user-email" class="block text-xs font-semibold text-ulin-espresso">Email</label>
+                    <input id="edit-user-email" name="email" type="email" required
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label for="edit-user-unit" class="block text-xs font-semibold text-ulin-espresso">Unit / Bagian</label>
+                        <input id="edit-user-unit" name="unit" type="text" required
+                               class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label for="edit-user-role" class="block text-xs font-semibold text-ulin-espresso">Peran (Role)</label>
+                        <select id="edit-user-role" name="role_key" required
+                                class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                            @foreach ($roles as $rKey => $rMeta)
+                                <option value="{{ $rKey }}">{{ $rMeta['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label for="edit-user-password" class="block text-xs font-semibold text-ulin-espresso">Kata Sandi Baru (Opsional)</label>
+                    <input id="edit-user-password" name="password" type="password" minlength="6" placeholder="Kosongkan jika tidak diubah"
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-3">
+                    <button type="button" id="edit-user-cancel" class="px-4 py-2 rounded-full border border-ulin-border text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold transition-colors cursor-pointer">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const modal = document.getElementById('edit-user-modal');
+        const form = document.getElementById('edit-user-form');
+        const closeBtn = document.getElementById('edit-user-close');
+        const cancelBtn = document.getElementById('edit-user-cancel');
+
+        const nameInput = document.getElementById('edit-user-name');
+        const emailInput = document.getElementById('edit-user-email');
+        const unitInput = document.getElementById('edit-user-unit');
+        const roleSelect = document.getElementById('edit-user-role');
+        const passInput = document.getElementById('edit-user-password');
+
+        document.querySelectorAll('[data-edit-user]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!form || !modal) return;
+                form.setAttribute('action', btn.getAttribute('data-action') || '');
+                if (nameInput) nameInput.value = btn.getAttribute('data-name') || '';
+                if (emailInput) emailInput.value = btn.getAttribute('data-email') || '';
+                if (unitInput) unitInput.value = btn.getAttribute('data-unit') || '';
+                if (roleSelect) roleSelect.value = btn.getAttribute('data-role') || 'pemohon';
+                if (passInput) passInput.value = '';
+                modal.classList.remove('hidden');
+            });
+        });
+
+        const closeModal = () => modal?.classList.add('hidden');
+        closeBtn?.addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+    });
+</script>
+@endpush
