@@ -35,7 +35,28 @@
             </div>
         </div>
 
-        <div id="asisten-ulin-messages" class="p-4 space-y-3 max-h-[260px] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
+        {{-- Live2D / Blender-Rigged Character Stage (Sari) --}}
+        <div id="avatar-stage" class="avatar-stage">
+            <div class="avatar-stage-viewport">
+                <div id="avatar-stage-canvas" class="avatar-stage-canvas" tabindex="0" role="button" aria-label="Interaksi karakter Live2D Sari"></div>
+                <div class="avatar-hud-top">
+                    <span class="avatar-nameplate">SARI · ASISTEN ULIN</span>
+                    <span class="avatar-status-pill">
+                        <span class="avatar-status-dot"></span>
+                        <span id="avatar-status-text">Siaga</span>
+                    </span>
+                </div>
+            </div>
+            <div class="avatar-caption-bar">
+                <p id="avatar-caption" class="avatar-caption truncate">Posko siap membantu layanan darurat ULin.</p>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-avatar-voice" class="avatar-mini-btn">Suara</button>
+                    <button type="button" id="btn-avatar-collapse" class="avatar-mini-btn">Ringkas</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="asisten-ulin-messages" class="p-4 space-y-3 max-h-[200px] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
             <div class="flex items-start gap-2.5">
                 <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs">
                     <p class="leading-relaxed">Halo! Saya <strong>Asisten Ulin</strong>. Ada yang bisa saya bantu terkait pengajuan darurat, pelacakan <strong>UL-0151</strong>, atau navigasi panel?</p>
@@ -318,6 +339,8 @@
     <button type="button" data-assist-action="back" title="Kembali" aria-label="Halaman Sebelumnya" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-left text-xs"></i></button>
     <button type="button" data-assist-action="home" title="Beranda" aria-label="Ke Beranda" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-house text-xs"></i></button>
 </div>
+
+<script src="{{ asset('js/ulin-avatar.js') }}?v={{ filemtime(public_path('js/ulin-avatar.js')) }}" defer></script>
 
 {{-- Live Caption / Transcribe Banner (shown when Live Caption enabled) --}}
 <div id="ulin-live-caption-bar"

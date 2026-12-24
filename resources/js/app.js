@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['max-h-[260px]']);
+    const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['max-h-[200px]']);
     const setA11yMode = (mode) => setPanelSlideMode(a11yPanel, 'data-panel-mode', a11yBody, a11yExpand, mode, A11Y_MODAL_CLASSES);
 
     const setMenuOpen = (open) => {
@@ -193,7 +193,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (open) {
             a11yPanel?.classList.add('hidden');
             setMenuOpen(false);
+            window.UlinAvatar?.mount();
+            window.UlinAvatar?.setOpen(true);
             chatInput?.focus();
+        } else {
+            window.UlinAvatar?.setOpen(false);
         }
     };
 
@@ -233,6 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatInput?.addEventListener('input', () => {
         if (chatInput.value.trim().length > 0) {
             setChatMode('slide');
+            window.UlinAvatar?.setState('listening');
         }
     });
 
@@ -288,8 +293,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!trimmed) return;
         setChatMode('slide');
         appendChatMessage(trimmed, true);
+        window.UlinAvatar?.setState('thinking');
         setTimeout(() => {
-            appendChatMessage(replyAsistenUlin(trimmed), false);
+            const reply = replyAsistenUlin(trimmed);
+            appendChatMessage(reply, false);
+            window.UlinAvatar?.speak(reply);
         }, 220);
     };
 
