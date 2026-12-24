@@ -41,6 +41,8 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
         ->assertSee('Get Started')
         ->assertSee('Cara Kerja')
         ->assertSee('Cara Kerja ULin di Samarinda')
+        ->assertSee('ck-modal-fixed')
+        ->assertSee('ck-modal-body')
         ->assertSee('/images/workflow-scenes/asap-1.webp')
         ->assertSee('/panel/login');
 
@@ -259,6 +261,9 @@ test('pengaturan page provides submenus, live preview, and saves global design s
         ->assertSee('ms-MY-YasminNeural')
         ->assertSee('tts_rate')
         ->assertSee('tts-preview-play-btn')
+        ->assertSee('data-option-group="font_scale"', false)
+        ->assertSee('focus-within:border-orange-500', false)
+        ->assertSee('syncOptionHighlights', false)
         ->assertDontSee('Ganti peran demo aktif');
 
     $this->post('/panel/pengaturan', [
