@@ -315,8 +315,8 @@
 
                     <div class="space-y-2">
                         <label for="font_family" class="block text-xs font-semibold text-ulin-espresso">Jenis Font Utama (Google Fonts)</label>
-                        <select id="font_family" name="font_family" data-searchable-select="Cari nama font (mis. Plus Jakarta, Serif, Mono)..."
-                                class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-4 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                        <select id="font_family" name="font_family" data-global-option data-saved-value="{{ $design['font_family'] }}" data-searchable-select="Cari nama font (mis. Plus Jakarta, Serif, Mono)..."
+                                class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-4 py-2.5 text-sm text-ulin-espresso transition-colors hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/35">
                             @foreach (\App\Support\UlinDesignSettings::groupedFonts() as $category => $items)
                                 <optgroup label="{{ $category }}">
                                     @foreach ($items as $key => $meta)
@@ -332,8 +332,8 @@
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                             @foreach (['90' => ['Kecil', '90%'], '100' => ['Normal', '100%'], '110' => ['Besar', '110%'], '120' => ['Ekstra Besar', '120%']] as $val => [$lbl, $sub])
                                 @php $isSaved = $design['font_scale'] === (string) $val; @endphp
-                                <label data-option-group="font_scale" data-saved="{{ $isSaved ? 'true' : 'false' }}"
-                                       class="relative flex flex-col items-center justify-center rounded-xl p-3 cursor-pointer transition-all {{ $isSaved ? 'border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 font-bold' : 'border border-ulin-border bg-ulin-cream/50 hover:border-orange-400' }}">
+                                <label data-option-group="font_scale" data-option-value="{{ $val }}" data-saved="{{ $isSaved ? 'true' : 'false' }}" data-selected="{{ $isSaved ? 'true' : 'false' }}"
+                                       class="relative flex flex-col items-center justify-center rounded-xl p-3 cursor-pointer transition-all hover:border-orange-500 focus-within:border-2 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/35 {{ $isSaved ? 'border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 font-bold' : 'border border-ulin-border bg-ulin-cream/50' }}">
                                     <input type="radio" name="font_scale" value="{{ $val }}" @checked($isSaved) class="sr-only">
                                     <span class="text-xs font-bold text-ulin-espresso">{{ $lbl }}</span>
                                     <span class="text-[11px] text-ulin-muted">{{ $sub }}</span>
@@ -347,14 +347,14 @@
                         <input type="hidden" id="accent_color_input" name="accent_color" value="{{ $design['accent_color'] }}">
                         <div class="flex flex-wrap items-center gap-3">
                             <button type="button" id="accent-current-btn" data-saved-color="{{ $design['accent_color'] }}"
-                                    class="inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 px-3.5 py-2.5 cursor-pointer">
+                                    class="inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 hover:border-orange-500 focus:outline-none focus-visible:border-orange-500 focus-visible:ring-2 focus-visible:ring-orange-500/35 px-3.5 py-2.5 transition-all cursor-pointer">
                                 <span id="accent-current-dot" class="w-6 h-6 rounded-full border border-white/50 shrink-0" style="background-color: {{ $design['accent_color'] }}"></span>
                                 <span class="text-left">
                                     <span id="accent-current-label" class="block text-xs font-bold text-ulin-espresso">{{ strtoupper($design['accent_color']) }}</span>
                                     <span id="accent-current-sub" class="block text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">Tersimpan · Klik ubah</span>
                                 </span>
                             </button>
-                            <button type="button" id="accent-prev-btn" class="hidden inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 px-3.5 py-2.5 cursor-pointer">
+                            <button type="button" id="accent-prev-btn" class="hidden inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 hover:border-orange-500 focus:outline-none focus-visible:border-orange-500 focus-visible:ring-2 focus-visible:ring-orange-500/35 px-3.5 py-2.5 transition-all cursor-pointer">
                                 <span id="accent-prev-dot" class="w-6 h-6 rounded-full shrink-0" style="background-color: {{ $design['accent_color'] }}"></span>
                                 <span class="text-left">
                                     <span id="accent-prev-label" class="block text-xs font-bold text-ulin-espresso">{{ strtoupper($design['accent_color']) }}</span>
@@ -367,7 +367,8 @@
                     <div class="grid sm:grid-cols-3 gap-4">
                         <div class="space-y-1.5">
                             <label for="default_theme" class="block text-xs font-semibold text-ulin-espresso">Tema Default</label>
-                            <select id="default_theme" name="default_theme" class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm">
+                            <select id="default_theme" name="default_theme" data-global-option data-saved-value="{{ $design['default_theme'] }}"
+                                    class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm transition-colors hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/35">
                                 <option value="system" @selected($design['default_theme'] === 'system')>Sesuai Pengguna</option>
                                 <option value="light" @selected($design['default_theme'] === 'light')>Terang</option>
                                 <option value="dark" @selected($design['default_theme'] === 'dark')>Gelap</option>
@@ -375,7 +376,8 @@
                         </div>
                         <div class="space-y-1.5">
                             <label for="border_radius" class="block text-xs font-semibold text-ulin-espresso">Sudut Kartu</label>
-                            <select id="border_radius" name="border_radius" class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm">
+                            <select id="border_radius" name="border_radius" data-global-option data-saved-value="{{ $design['border_radius'] }}"
+                                    class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm transition-colors hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/35">
                                 <option value="8" @selected($design['border_radius'] === '8')>Minimal (8px)</option>
                                 <option value="16" @selected($design['border_radius'] === '16')>Standar (16px)</option>
                                 <option value="24" @selected($design['border_radius'] === '24')>Membulat (24px)</option>
@@ -383,7 +385,8 @@
                         </div>
                         <div class="space-y-1.5">
                             <label for="layout_density" class="block text-xs font-semibold text-ulin-espresso">Kerapatan Halaman</label>
-                            <select id="layout_density" name="layout_density" class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm">
+                            <select id="layout_density" name="layout_density" data-global-option data-saved-value="{{ $design['layout_density'] }}"
+                                    class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm transition-colors hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/35">
                                 <option value="compact" @selected($design['layout_density'] === 'compact')>Ringkas (Compact)</option>
                                 <option value="comfortable" @selected($design['layout_density'] === 'comfortable')>Nyaman (Standar)</option>
                                 <option value="spacious" @selected($design['layout_density'] === 'spacious')>Lega (Spacious)</option>
@@ -397,7 +400,8 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div class="space-y-1">
                                 <label for="tts_voice_profile" class="block text-xs font-semibold">Varian Suara</label>
-                                <select id="tts_voice_profile" name="tts_voice_profile" data-searchable-select="Cari varian suara..." class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
+                                <select id="tts_voice_profile" name="tts_voice_profile" data-global-option data-saved-value="{{ $design['tts_voice_profile'] ?? 'ramah_jelas' }}" data-searchable-select="Cari varian suara..."
+                                        class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs transition-colors hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/35">
                                     @foreach (\App\Support\UlinDesignSettings::ttsVariants() as $vKey => $vMeta)
                                         <option value="{{ $vKey }}" @selected(($design['tts_voice_profile'] ?? 'ramah_jelas') === $vKey)>{{ $vMeta['label'] }}</option>
                                     @endforeach
@@ -405,7 +409,8 @@
                             </div>
                             <div class="space-y-1">
                                 <label for="tts_voice_speaker" class="block text-xs font-semibold">Pengisi Suara</label>
-                                <select id="tts_voice_speaker" name="tts_voice_speaker" data-searchable-select="Cari pengisi suara..." class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
+                                <select id="tts_voice_speaker" name="tts_voice_speaker" data-global-option data-saved-value="{{ $design['tts_voice_speaker'] ?? 'sari_wanita_id' }}" data-searchable-select="Cari pengisi suara..."
+                                        class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs transition-colors hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/35">
                                     <optgroup label="Persona ULin">
                                         @foreach (\App\Support\UlinDesignSettings::ttsSpeakers() as $sKey => $sMeta)
                                             @if (empty($sMeta['neural']) || ! str_starts_with($sKey, $sMeta['neural']))
@@ -425,7 +430,8 @@
                             </div>
                             <div class="space-y-1">
                                 <label for="tts_rate" class="block text-xs font-semibold">Kecepatan Bicara</label>
-                                <select id="tts_rate" name="tts_rate" class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
+                                <select id="tts_rate" name="tts_rate" data-global-option data-saved-value="{{ $design['tts_rate'] ?? '1.0' }}"
+                                        class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs transition-colors hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/35">
                                     @foreach (['0.75' => '0.75x', '0.9' => '0.90x', '1.0' => '1.00x', '1.15' => '1.15x', '1.3' => '1.30x'] as $rVal => $rLabel)
                                         <option value="{{ $rVal }}" @selected(($design['tts_rate'] ?? '1.0') === $rVal)>{{ $rLabel }}</option>
                                     @endforeach
@@ -568,6 +574,48 @@
             }
         };
 
+        const syncOptionHighlights = () => {
+            document.querySelectorAll('label[data-option-group="font_scale"]').forEach((lbl) => {
+                const radio = lbl.querySelector('input[type="radio"]');
+                const isSelected = Boolean(radio?.checked);
+                const isSaved = lbl.getAttribute('data-saved') === 'true';
+
+                lbl.setAttribute('data-selected', isSelected ? 'true' : 'false');
+                lbl.classList.remove(
+                    'border', 'border-2',
+                    'border-emerald-600', 'border-emerald-600/60', 'bg-emerald-50/70', 'bg-emerald-50/40', 'dark:bg-emerald-500/15', 'dark:bg-emerald-500/10',
+                    'border-orange-500', 'bg-orange-500/15', 'dark:bg-orange-500/20', 'ring-2', 'ring-orange-500/30',
+                    'border-ulin-border', 'bg-ulin-cream/50', 'font-bold'
+                );
+
+                if (isSelected && !isSaved) {
+                    lbl.classList.add('border-2', 'border-orange-500', 'bg-orange-500/15', 'dark:bg-orange-500/20', 'ring-2', 'ring-orange-500/30', 'font-bold');
+                } else if (isSelected && isSaved) {
+                    lbl.classList.add('border-2', 'border-emerald-600', 'bg-emerald-50/70', 'dark:bg-emerald-500/15', 'font-bold');
+                } else if (isSaved) {
+                    lbl.classList.add('border', 'border-emerald-600/60', 'bg-emerald-50/40', 'dark:bg-emerald-500/10');
+                } else {
+                    lbl.classList.add('border', 'border-ulin-border', 'bg-ulin-cream/50');
+                }
+            });
+
+            document.querySelectorAll('select[data-global-option]').forEach((sel) => {
+                const savedVal = sel.getAttribute('data-saved-value');
+                const isChanged = savedVal !== null && sel.value !== savedVal;
+                const ssBtn = sel.closest('.ulin-searchable-select')?.querySelector('button[aria-haspopup="listbox"]');
+                const targets = ssBtn ? [sel, ssBtn] : [sel];
+                targets.forEach((el) => {
+                    el.setAttribute('data-changed-option', isChanged ? 'true' : 'false');
+                    el.classList.remove('border-2', 'border-orange-500', 'ring-2', 'ring-orange-500/25', 'border-ulin-border');
+                    if (isChanged) {
+                        el.classList.add('border-2', 'border-orange-500', 'ring-2', 'ring-orange-500/25');
+                    } else {
+                        el.classList.add('border-ulin-border');
+                    }
+                });
+            });
+        };
+
         const setAccentColor = (hex) => {
             const normalized = hex.toUpperCase();
             if (!/^#[0-9A-F]{6}$/.test(normalized)) return;
@@ -577,8 +625,24 @@
             if (nativePicker) nativePicker.value = normalized;
             if (hexInput) hexInput.value = normalized;
             const isChanged = normalized !== savedAccent;
+            if (currentBtn) {
+                currentBtn.setAttribute('data-selected', isChanged ? 'true' : 'false');
+                currentBtn.classList.remove(
+                    'border-emerald-600', 'bg-emerald-50/70', 'dark:bg-emerald-500/15',
+                    'border-orange-500', 'bg-orange-500/15', 'dark:bg-orange-500/20', 'ring-2', 'ring-orange-500/30'
+                );
+                if (isChanged) {
+                    currentBtn.classList.add('border-orange-500', 'bg-orange-500/15', 'dark:bg-orange-500/20', 'ring-2', 'ring-orange-500/30');
+                } else {
+                    currentBtn.classList.add('border-emerald-600', 'bg-emerald-50/70', 'dark:bg-emerald-500/15');
+                }
+            }
             if (currentSub && prevBtn) {
                 currentSub.textContent = isChanged ? 'Sementara · Klik ubah' : 'Tersimpan · Klik ubah';
+                currentSub.classList.toggle('text-orange-700', isChanged);
+                currentSub.classList.toggle('dark:text-orange-300', isChanged);
+                currentSub.classList.toggle('text-emerald-700', !isChanged);
+                currentSub.classList.toggle('dark:text-emerald-300', !isChanged);
                 prevBtn.classList.toggle('hidden', !isChanged);
                 prevBtn.classList.toggle('inline-flex', isChanged);
             }
@@ -621,8 +685,14 @@
         nativePicker?.addEventListener('input', (e) => setAccentColor(e.target.value));
         hexInput?.addEventListener('input', (e) => { if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) setAccentColor(e.target.value); });
         prevBtn?.addEventListener('click', () => setAccentColor(savedAccent));
-        [fontSelect, radiusSelect, densitySelect, themeSelect, pagePreviewToggle].forEach((el) => el?.addEventListener('change', applyLivePreview));
-        document.querySelectorAll('input[name="font_scale"]').forEach((el) => el.addEventListener('change', applyLivePreview));
+        [fontSelect, radiusSelect, densitySelect, themeSelect, pagePreviewToggle].forEach((el) => el?.addEventListener('change', () => {
+            syncOptionHighlights();
+            applyLivePreview();
+        }));
+        document.querySelectorAll('input[name="font_scale"]').forEach((el) => el.addEventListener('change', () => {
+            syncOptionHighlights();
+            applyLivePreview();
+        }));
 
         const ttsProfiles = @json(\App\Support\UlinDesignSettings::ttsProfiles());
         const ttsSpeakers = @json(\App\Support\UlinDesignSettings::ttsSpeakers());
@@ -673,8 +743,11 @@
         [ttsProfileEl, ttsSpeakerEl, ttsRateEl].forEach((el) => {
             el?.addEventListener('change', () => {
                 window.ULIN_TTS_CONFIG = buildTtsCfg();
+                syncOptionHighlights();
             });
         });
+
+        setTimeout(syncOptionHighlights, 0);
 
         ttsPlayBtn?.addEventListener('click', () => {
             const text = (ttsTextEl?.value || '').trim();
