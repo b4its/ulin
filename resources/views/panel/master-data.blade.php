@@ -10,9 +10,25 @@
         <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Atur unit kerja tujuan, pengarahan otomatis kategori layanan, kewajiban persetujuan tahap 1 &amp; tahap 2, serta target batas waktu per tingkat urgensi.</p>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {{-- Master Unit Kerja --}}
-        <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
+    {{-- Tabs Master Data --}}
+    <div class="flex flex-wrap gap-2 border-b border-ulin-border pb-3 dark:border-white/10">
+        <button type="button" data-master-tab="units" class="master-tab-btn inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-4 py-2 text-xs font-semibold text-white cursor-pointer">
+            <i class="fa-solid fa-building"></i>
+            <span>Unit Kerja ({{ $units->count() }})</span>
+        </button>
+        <button type="button" data-master-tab="categories" class="master-tab-btn inline-flex items-center gap-2 rounded-xl border border-ulin-border bg-ulin-card px-4 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Kategori Layanan ({{ $categories->count() }})</span>
+        </button>
+        <button type="button" data-master-tab="matrices" class="master-tab-btn inline-flex items-center gap-2 rounded-xl border border-ulin-border bg-ulin-card px-4 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Matriks Persetujuan &amp; Batas Waktu</span>
+        </button>
+    </div>
+
+    <div>
+        {{-- Tab 1: Master Unit Kerja --}}
+        <div data-master-pane="units" class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
             <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
                 <i class="fa-solid fa-building text-ulin-amber"></i>
                 Master Unit Kerja ({{ $units->count() }})
@@ -38,8 +54,8 @@
             </form>
         </div>
 
-        {{-- Master Kategori Layanan --}}
-        <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
+        {{-- Tab 2: Master Kategori Layanan --}}
+        <div data-master-pane="categories" class="hidden rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
             <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
                 <i class="fa-solid fa-layer-group text-ulin-amber"></i>
                 Kategori Layanan &amp; Auto-Routing ({{ $categories->count() }})
@@ -73,8 +89,8 @@
         </div>
     </div>
 
-    {{-- Matriks Approval & Aturan SLA --}}
-    <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
+    {{-- Tab 3: Matriks Approval & Aturan SLA --}}
+    <div data-master-pane="matrices" class="hidden rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
         <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
             <i class="fa-solid fa-sliders text-ulin-amber"></i>
             Matriks Persetujuan Berjenjang &amp; Target Batas Waktu Layanan per Urgensi
@@ -125,3 +141,27 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const tabBtns = document.querySelectorAll('.master-tab-btn');
+    const tabPanes = document.querySelectorAll('[data-master-pane]');
+    tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-master-tab');
+            tabPanes.forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-master-pane') !== target));
+            tabBtns.forEach((b) => {
+                const active = b === btn;
+                b.classList.toggle('bg-ulin-amber', active);
+                b.classList.toggle('text-white', active);
+                b.classList.toggle('border', !active);
+                b.classList.toggle('border-ulin-border', !active);
+                b.classList.toggle('bg-ulin-card', !active);
+                b.classList.toggle('text-ulin-espresso', !active);
+            });
+        });
+    });
+});
+</script>
+@endpush
