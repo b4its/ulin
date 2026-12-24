@@ -437,6 +437,29 @@ test('asisten ulin guided pengajuan wizard provides options and submits existing
     ]);
 });
 
+test('asisten ulin triggers navigation tool for authorized pages and explains target page', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    // Authorized module: Peta Respons
+    $this->postJson('/panel/api/assistant', ['message' => 'Buka peta respons'])
+        ->assertStatus(200)
+        ->assertJsonPath('tool.type', 'navigate')
+        ->assertJsonPath('tool.page_key', 'peta')
+        ->assertJsonPath('tool.url', route('panel.peta'))
+        ->assertSee('Selamat datang di Peta Respons');
+
+    $streamRes = $this->post('/panel/api/assistant/stream', ['message' => 'Buka peta respons']);
+    $streamRes->assertStatus(200);
+    expect($streamRes->streamedContent())->toContain('"type":"navigate"');
+
+    // Unauthorized module for Pemohon: Persetujuan must NOT emit navigate tool
+    $resDenied = $this->postJson('/panel/api/assistant', ['message' => 'Buka persetujuan'])
+        ->assertStatus(200)
+        ->json();
+    expect($resDenied['tool'] ?? null)->toBeNull();
+});
+
 test('incident safe close requires explicit decision when active tickets exist', function () {
     UlinPrdService::ensureSeeded(force: true);
     $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();

@@ -76,7 +76,7 @@
             @foreach ([
                 'Cara buat pengajuan?',
                 'Info insiden aktif',
-                'Tugas menunggu saya',
+                'Tugas yang menunggu saya',
                 'Buka peta respons',
             ] as $prompt)
                 <button type="button"

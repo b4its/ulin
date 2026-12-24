@@ -302,6 +302,7 @@ test('peralatan ulin unified launcher with asisten ulin and accessibility render
         ->assertSee('peralatan-ulin-menu')
         ->assertSee('Asisten Ulin')
         ->assertSee('asisten-ulin-panel')
+        ->assertSee('Tugas yang menunggu saya')
         ->assertSee('asisten-chat-map-clear')
         ->assertSee('asisten-chat-file-preview')
         ->assertSee('asisten-chat-file-change')

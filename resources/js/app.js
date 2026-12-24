@@ -1135,6 +1135,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let fullReply = '';
                 let finalLinks = [];
                 let finalActions = [];
+                let finalTool = null;
 
                 while (true) {
                     const { value, done } = await reader.read();
@@ -1156,6 +1157,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (evt.done) {
                                 if (Array.isArray(evt.links)) finalLinks = evt.links;
                                 if (Array.isArray(evt.actions)) finalActions = evt.actions;
+                                if (evt.tool) finalTool = evt.tool;
                             }
                         } catch {
                             // ignore malformed chunk
@@ -1163,7 +1165,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
                 if (fullReply.trim() !== '') {
-                    return { reply: fullReply, links: finalLinks, actions: finalActions };
+                    return { reply: fullReply, links: finalLinks, actions: finalActions, tool: finalTool };
                 }
             }
         } catch {
@@ -1237,7 +1239,47 @@ document.addEventListener('DOMContentLoaded', () => {
         chatHistory.push({ role: 'assistant', content: replyText });
         if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
         window.UlinAvatar?.speak(stripMarkdownForSpeech(replyText));
+
+        if (data?.tool?.type === 'navigate' && data.tool.url) {
+            try {
+                sessionStorage.setItem('ulin_asisten_resume', JSON.stringify({
+                    mode: chatPanel?.getAttribute('data-chat-mode') || 'slide',
+                    history: chatHistory.slice(-8),
+                    intro: data.tool.intro || `Anda sekarang berada di halaman **${data.tool.page_title || 'ULin'}**.`,
+                }));
+            } catch {
+                // ignore storage errors
+            }
+            setTimeout(() => {
+                window.location.href = data.tool.url;
+            }, 350);
+        }
     };
+
+    // Restore Asisten Chat open state + explain page after a navigation tool action
+    try {
+        const resumeRaw = sessionStorage.getItem('ulin_asisten_resume');
+        if (resumeRaw && chatPanel) {
+            sessionStorage.removeItem('ulin_asisten_resume');
+            const resumeData = JSON.parse(resumeRaw);
+            setChatMode(resumeData.mode || 'slide');
+            if (Array.isArray(resumeData.history)) {
+                resumeData.history.forEach((turn) => {
+                    if (turn?.content) {
+                        appendChatMessage(turn.content, turn.role === 'user');
+                        chatHistory.push({ role: turn.role, content: turn.content });
+                    }
+                });
+            }
+            if (resumeData.intro) {
+                appendChatMessage(resumeData.intro, false);
+                chatHistory.push({ role: 'assistant', content: resumeData.intro });
+                setTimeout(() => window.UlinAvatar?.speak(stripMarkdownForSpeech(resumeData.intro)), 400);
+            }
+        }
+    } catch {
+        // ignore storage errors
+    }
 
     chatForm?.addEventListener('submit', (e) => {
         e.preventDefault();
