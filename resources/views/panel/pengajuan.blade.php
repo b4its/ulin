@@ -63,7 +63,7 @@
                                     <label class="flex items-start gap-2.5 rounded-xl border border-ulin-border bg-ulin-card p-3 cursor-pointer hover:border-ulin-amber">
                                         <input type="radio" name="incident_mode" value="existing" @checked(old('incident_mode', $draftPayload['incident_mode'] ?? ($activeIncidents->isNotEmpty() ? 'existing' : 'new')) === 'existing') class="mt-0.5 h-4 w-4">
                                         <span>
-                                            <span class="block font-bold text-ulin-espresso">A. Insiden yang Sudah Aktif</span>
+                                            <span class="block font-bold text-ulin-espresso">A. Insiden yang Sedang Terjadi</span>
                                             <span class="block text-[11px] font-normal text-ulin-muted mt-0.5">Pilih kejadian resmi yang telah diverifikasi Posko.</span>
                                         </span>
                                     </label>
