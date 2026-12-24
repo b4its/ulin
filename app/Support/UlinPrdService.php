@@ -43,6 +43,8 @@ class UlinPrdService
         'SUBMIT' => 'Pengajuan Dikirim',
         'AUTO_ROUTE' => 'Diteruskan ke Unit',
         'TRIAGE_OVERRIDE' => 'Triase & Penyesuaian Unit',
+        'TRIAGE_APPROVE' => 'Triase Posko Disetujui & Diteruskan',
+        'APPROVE_TRIAGE' => 'Triase Posko Disetujui & Diteruskan',
         'VERIFIED_NEW_INCIDENT' => 'Laporan Diverifikasi & Insiden Ditetapkan',
         'LINKED_EXISTING_INCIDENT' => 'Laporan Dihubungkan ke Insiden Aktif',
         'REQUEST_ADDITIONAL_INFO' => 'Diminta Kelengkapan Informasi',
@@ -109,7 +111,9 @@ class UlinPrdService
 
     public static function humanAction(string $action): string
     {
-        return self::ACTION_LABELS[strtoupper($action)] ?? $action;
+        $key = strtoupper(trim($action));
+
+        return self::ACTION_LABELS[$key] ?? ucwords(strtolower(str_replace('_', ' ', $action)));
     }
 
     public static function statusBadgeClass(string $status, bool $needsRevision = false): string
