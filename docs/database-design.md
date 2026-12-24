@@ -22,7 +22,7 @@ Struktur database ULin mempertahankan seluruh tabel dan data lama serta menambah
    - `ticket_logs`: `actor_role`, `before_values` (JSON), `after_values` (JSON), `reason`.
 
 4. **`2026_12_25_000004_enhance_notifications_and_audit_logs.php`**
-   - `notifications`: `scope` (`PERSONAL`, `UNIT`, `ROLE`, `BROADCAST`), `priority`, `role_key`, `unit_id`, `action_url`, `dedup_key` (untuk pencegahan duplikasi notifikasi scheduler/event).
+   - `notifications`: `scope` (`PERSONAL`, `UNIT`, `ROLE`, `BROADCAST`), `priority`, `role_key`, `unit_id`, `action_url`, `dedup_key` (untuk pencegahan duplikasi notifikasi scheduler/kejadian).
    - `audit_logs`: `actor_id` (FK nullable -> `users.id`), `actor_role`, `object_type`, `object_id`, `before_values` (JSON), `after_values` (JSON), `reason`, `occurred_at`.
 
 5. **`2026_12_25_000005_ensure_ticket_coordinates_nullable.php`**
