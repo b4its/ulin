@@ -24,7 +24,17 @@ class UlinDesignSettings
             'timezone' => (string) config('ulin.timezone', 'Asia/Jakarta'),
             'auto_close_enabled' => config('ulin.auto_close_enabled', true) ? '1' : '0',
             'auto_close_hours' => (string) config('ulin.auto_close_hours', 48),
+            'ai_review_default_status' => 'PERLU_DIPERTIMBANGKAN',
         ];
+    }
+
+    public static function aiReviewDefaultStatus(): string
+    {
+        $val = strtoupper(trim((string) (self::current()['ai_review_default_status'] ?? 'PERLU_DIPERTIMBANGKAN')));
+
+        return in_array($val, ['PERLU_DIPERTIMBANGKAN', 'LOLOS_JIKA_TANPA_MASALAH'], true)
+            ? $val
+            : 'PERLU_DIPERTIMBANGKAN';
     }
 
     public static function timezone(): string
