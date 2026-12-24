@@ -19,7 +19,6 @@ class ManajemenAksesController extends Controller
         $modules = [
             'pengajuan' => 'Pengajuan',
             'verifikasi_triase' => 'Verifikasi & Triase',
-            'insiden' => 'Manajemen Insiden',
             'persetujuan' => 'Persetujuan',
             'peta' => 'Peta Respons',
             'tindak_lanjut' => 'Tindak Lanjut',
@@ -39,7 +38,7 @@ class ManajemenAksesController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $input = $request->input('permissions', []);
-        $allowedModules = ['pengajuan', 'verifikasi_triase', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit', 'notifikasi'];
+        $allowedModules = ['pengajuan', 'verifikasi_triase', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit', 'notifikasi'];
         $sanitized = [];
 
         foreach (['pemohon', 'verifikator', 'kepala_unit', 'pimpinan', 'petugas'] as $role) {

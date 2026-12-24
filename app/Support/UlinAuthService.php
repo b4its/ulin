@@ -542,12 +542,6 @@ class UlinAuthService
                     'active' => request()->routeIs('panel.verifikasi-triase*'),
                     'icon_class' => 'fa-solid fa-clipboard-question',
                 ],
-                'insiden' => [
-                    'label' => 'Manajemen Insiden',
-                    'route' => 'panel.insiden',
-                    'active' => request()->routeIs('panel.insiden*'),
-                    'icon_class' => 'fa-solid fa-triangle-exclamation',
-                ],
                 'persetujuan' => [
                     'label' => 'Persetujuan',
                     'route' => 'panel.persetujuan',
@@ -654,11 +648,11 @@ class UlinAuthService
     {
         return [
             'pemohon' => ['dashboard', 'pengajuan', 'pelacakan', 'peta', 'audit'],
-            'verifikator' => ['dashboard', 'verifikasi_triase', 'insiden', 'persetujuan', 'peta', 'pelacakan', 'laporan', 'audit'],
+            'verifikator' => ['dashboard', 'verifikasi_triase', 'persetujuan', 'peta', 'pelacakan', 'laporan', 'audit'],
             'kepala_unit' => ['dashboard', 'pengajuan', 'persetujuan', 'peta', 'pelacakan', 'laporan', 'audit'],
-            'pimpinan' => ['dashboard', 'persetujuan', 'insiden', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit'],
+            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit'],
             'petugas' => ['dashboard', 'pengajuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
-            'super_admin' => ['dashboard', 'pengajuan', 'verifikasi_triase', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'pengaturan'],
+            'super_admin' => ['dashboard', 'pengajuan', 'verifikasi_triase', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'pengaturan'],
         ];
     }
 

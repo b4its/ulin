@@ -6,11 +6,14 @@ use App\Models\Ticket;
 use App\Models\UlinNotification;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\IncidentService;
+use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -26,7 +29,6 @@ test('p0 security: unauthenticated requests to all private pages and internal ap
     ['GET', '/panel/dashboard/export'],
     ['GET', '/panel/peta-respons'],
     ['GET', '/panel/verifikasi-triase'],
-    ['GET', '/panel/insiden'],
     ['GET', '/panel/pengajuan'],
     ['GET', '/panel/persetujuan'],
     ['GET', '/panel/tindak-lanjut'],
@@ -312,15 +314,16 @@ test('incident safe close requires explicit decision when active tickets exist',
     $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
 
     $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
-    $this->post("/panel/insiden/{$incident->id}/status", [
-        'status' => 'CLOSED',
-    ])->assertSessionHasErrors('open_tickets_decision');
+    $actor = UlinAuthService::activeUser();
 
-    $this->post("/panel/insiden/{$incident->id}/status", [
-        'status' => 'CLOSED',
+    expect(fn () => IncidentService::updateStatus($incident, 'CLOSED', $actor, [
+        'closing_reason' => 'Test tanpa keputusan tiket aktif.',
+    ]))->toThrow(ValidationException::class);
+
+    IncidentService::updateStatus($incident, 'CLOSED', $actor, [
         'open_tickets_decision' => 'KEEP_RUNNING',
         'closing_reason' => 'Kualitas udara membaik, tiket tersisa tetap diselesaikan unit.',
-    ])->assertRedirect('/panel/insiden');
+    ]);
 
     $this->assertDatabaseHas('incidents', ['id' => $incident->id, 'status' => 'CLOSED']);
     // Existing active tickets are NOT automatically closed or deleted!

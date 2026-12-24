@@ -5,7 +5,9 @@ use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\UlinNotification;
 use App\Models\User;
+use App\Services\IncidentService;
 use App\Support\EdgeTtsService;
+use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -630,16 +632,19 @@ test('prd dispatcher can create incident with broadcast and admin manages users'
     UlinPrdService::ensureSeeded();
     loginAsEmail($this, 'rina@ulin.b4its.cloud', 'UlinVerifikator2026!');
 
-    $this->get('/panel/insiden')->assertStatus(200)->assertSee('Manajemen Insiden');
+    $this->get('/panel/insiden')->assertStatus(404);
 
-    $this->post('/panel/insiden', [
+    $dispatcher = UlinAuthService::activeUser();
+    $created = IncidentService::createOfficial([
         'title' => 'Banjir Bandang Kampus Selatan',
         'type' => 'Banjir',
         'severity_level' => 'CRITICAL',
         'status' => 'ACTIVE',
         'description' => 'Evakuasi ruang bawah tanah.',
-        'broadcast' => '1',
-    ])->assertRedirect('/panel/insiden');
+        'broadcast' => true,
+    ], $dispatcher);
+
+    expect($created)->not->toBeNull();
 
     $this->assertDatabaseHas('incidents', ['title' => 'Banjir Bandang Kampus Selatan', 'status' => 'ACTIVE']);
 
@@ -895,7 +900,6 @@ test('admin-only crud enforces 403 for non-admin and allows search pagination', 
     ]);
 
     $this->get('/panel/dashboard')->assertStatus(200)->assertSee('data-ulin-search="dashboard-pq"', false)->assertSee('data-per-page="4"', false);
-    $this->get('/panel/insiden')->assertStatus(200)->assertSee('data-ulin-search="insiden-list"', false)->assertSee('data-per-page="4"', false);
 });
 
 test('requester reports new incident as PENDING_VERIFICATION which operator verifies and activates', function () {

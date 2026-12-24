@@ -4,7 +4,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Panel\AssistantController;
 use App\Http\Controllers\Panel\AuditTrailController;
 use App\Http\Controllers\Panel\DashboardController;
-use App\Http\Controllers\Panel\InsidenController;
 use App\Http\Controllers\Panel\LaporanController;
 use App\Http\Controllers\Panel\ManajemenAksesController;
 use App\Http\Controllers\Panel\ManajemenUserController;
@@ -56,14 +55,6 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
             Route::get('/verifikasi-triase', [VerifikasiTriaseController::class, 'index'])->name('verifikasi-triase');
             Route::post('/verifikasi-triase/report/{reportCode}', [VerifikasiTriaseController::class, 'verifyReport'])->name('verifikasi-triase.verify-report');
             Route::post('/verifikasi-triase/reassignment/{code}', [VerifikasiTriaseController::class, 'decideReassignment'])->name('verifikasi-triase.reassign');
-        });
-
-        Route::middleware(EnsureUlinRoleAccess::class.':insiden')->group(function (): void {
-            Route::get('/insiden', [InsidenController::class, 'index'])->name('insiden');
-            Route::post('/insiden', [InsidenController::class, 'store'])->name('insiden.store');
-            Route::put('/insiden/{id}', [InsidenController::class, 'update'])->name('insiden.update');
-            Route::delete('/insiden/{id}', [InsidenController::class, 'destroy'])->name('insiden.destroy');
-            Route::post('/insiden/{id}/status', [InsidenController::class, 'updateStatus'])->name('insiden.status');
         });
 
         Route::middleware(EnsureUlinRoleAccess::class.':pengajuan')->group(function (): void {

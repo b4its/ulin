@@ -25,11 +25,11 @@ Modul yang dapat diakses melalui Manajemen Akses (dan ditegakkan oleh middleware
 | Role | Modul Default yang Diizinkan |
 |---|---|
 | `pemohon` | `dashboard`, `pengajuan`, `pelacakan`, `peta`, `audit` *(notifikasi pribadi selalu terbuka)* |
-| `verifikator` | `dashboard`, `verifikasi_triase`, `insiden`, `persetujuan`, `peta`, `pelacakan`, `laporan`, `audit` |
+| `verifikator` | `dashboard`, `verifikasi_triase`, `persetujuan`, `peta`, `pelacakan`, `laporan`, `audit` |
 | `kepala_unit` | `dashboard`, `pengajuan`, `persetujuan`, `peta`, `pelacakan`, `laporan`, `audit` |
-| `pimpinan` | `dashboard`, `persetujuan`, `insiden`, `peta`, `tindak_lanjut`, `pelacakan`, `laporan`, `audit` |
+| `pimpinan` | `dashboard`, `persetujuan`, `peta`, `tindak_lanjut`, `pelacakan`, `laporan`, `audit` |
 | `petugas` | `dashboard`, `pengajuan`, `peta`, `tindak_lanjut`, `pelacakan`, `audit` |
-| `super_admin` | Seluruh modul operasional & administrasi (`dashboard`, `pengajuan`, `verifikasi_triase`, `insiden`, `persetujuan`, `peta`, `tindak_lanjut`, `pelacakan`, `laporan`, `audit`, `notifikasi`, `manajemen_akses`, `users`, `pengaturan`) |
+| `super_admin` | Seluruh modul operasional & administrasi (`dashboard`, `pengajuan`, `verifikasi_triase`, `persetujuan`, `peta`, `tindak_lanjut`, `pelacakan`, `laporan`, `audit`, `notifikasi`, `manajemen_akses`, `users`, `pengaturan`) |
 
 ## 3. Aturan Scoping Data (`TicketPolicy` & Query Scope)
 
