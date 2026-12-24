@@ -2,15 +2,9 @@
     'mapId' => 'ulin-response-map',
     'requests' => [],
     'heightClass' => 'h-[320px] sm:h-[360px]',
-    'showBadge' => true,
 ])
 
 <div class="relative isolate z-0 rounded-2xl overflow-hidden border border-ulin-border bg-ulin-sand {{ $heightClass }}">
-    @if ($showBadge)
-        <div class="pointer-events-none absolute top-3.5 left-3.5 z-[400] px-3.5 py-1.5 rounded-full border border-white/25 bg-[#2E1E16]/90 backdrop-blur-sm text-xs font-medium text-[#FAF6F0] shadow-sm">
-            Peta respons · Indonesia
-        </div>
-    @endif
     <div id="{{ $mapId }}-loader" class="pointer-events-none absolute inset-0 z-[350] flex items-center justify-center bg-ulin-sand/85 text-xs font-semibold text-ulin-muted transition-opacity duration-300">
         <span class="inline-flex items-center gap-2 rounded-full border border-ulin-border bg-ulin-card px-3.5 py-1.5 shadow-xs">
             <i class="fa-solid fa-spinner fa-spin text-ulin-amber"></i> Memuat peta respons...
