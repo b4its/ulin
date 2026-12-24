@@ -10,7 +10,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="relative w-full sm:w-80">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
-            <input type="text" data-ulin-search="kanban-queued" placeholder="Cari tiket tindak lanjut..."
+            <input type="text" data-ulin-search="kanban-queued,kanban-ready,kanban-progress,kanban-verify,kanban-fix" placeholder="Cari tiket tindak lanjut..."
                    class="w-full rounded-xl border border-ulin-border bg-ulin-card pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
         </div>
     </div>

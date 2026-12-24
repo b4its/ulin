@@ -486,10 +486,14 @@
             @endif
 
             <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-2xs space-y-3">
-                <h2 class="flex items-center gap-2 text-sm font-bold text-ulin-espresso">
-                    <i class="fa-solid fa-pen-to-square text-ulin-amber"></i>
-                    Perlu Revisi / Kelengkapan ({{ $revisions->count() }})
-                </h2>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="flex items-center gap-2 text-sm font-bold text-ulin-espresso">
+                        <i class="fa-solid fa-pen-to-square text-ulin-amber"></i>
+                        Perlu Revisi / Kelengkapan ({{ $revisions->count() }})
+                    </h2>
+                    <input type="text" data-ulin-search="pengajuan-revisions" placeholder="Cari revisi..."
+                           class="w-full sm:w-40 rounded-lg border border-ulin-border bg-ulin-cream/80 px-2.5 py-1 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                </div>
                 <p class="text-xs text-ulin-muted">Perbaiki permohonan langsung pada tiket yang sama tanpa membuat pengajuan duplikat.</p>
 
                 <div class="space-y-2.5" data-ulin-list="pengajuan-revisions" data-per-page="4">

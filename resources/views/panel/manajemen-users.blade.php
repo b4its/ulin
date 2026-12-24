@@ -38,6 +38,7 @@
                     <input id="user-search-input"
                            name="q"
                            type="text"
+                           data-ulin-search="users-list"
                            value="{{ $query ?? '' }}"
                            placeholder="Cari nama user..."
                            class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 pl-9 pr-4 py-2.5 text-sm text-ulin-espresso placeholder:text-ulin-muted/70 focus:outline-none focus:ring-2 focus:ring-ulin-amber">

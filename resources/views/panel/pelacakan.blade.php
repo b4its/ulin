@@ -12,7 +12,7 @@
         </div>
 
         <form method="GET" action="{{ route('panel.pelacakan') }}" class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <input type="text" name="q" value="{{ $query }}" placeholder="Cari kode ULIN-2026... atau judul"
+            <input type="text" name="q" value="{{ $query }}" data-ulin-search="pelacakan-grid" placeholder="Cari kode ULIN-2026... atau judul"
                    class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso sm:w-64">
             <button type="submit" class="rounded-xl bg-ulin-amber px-4 py-2 text-xs font-semibold text-white hover:bg-ulin-amber-hover">
                 <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari

@@ -881,13 +881,21 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-ulin-list]').forEach((container) => {
         const listId = container.getAttribute('data-ulin-list');
         const perPage = Math.max(1, Number(container.getAttribute('data-per-page') || 4));
-        const searchInput = document.querySelector(`[data-ulin-search="${listId}"]`);
+        const searchInput = Array.from(document.querySelectorAll('[data-ulin-search]')).find((el) =>
+            (el.getAttribute('data-ulin-search') || '')
+                .split(',')
+                .map((s) => s.trim())
+                .includes(listId)
+        );
         let pagerEl = document.querySelector(`[data-ulin-pager="${listId}"]`);
 
         if (!pagerEl) {
             pagerEl = document.createElement('div');
             pagerEl.setAttribute('data-ulin-pager', listId);
             pagerEl.className = 'mt-4 w-full flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-ulin-border/70 pt-3 px-1 text-xs';
+            if (container.classList.contains('sm:hidden')) {
+                pagerEl.classList.add('sm:hidden');
+            }
 
             let anchor = container;
             if (container.tagName === 'TBODY') {

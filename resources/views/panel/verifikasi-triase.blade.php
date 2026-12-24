@@ -231,6 +231,11 @@
                 <h2 class="text-sm font-bold text-ulin-espresso">Antrean Triase &amp; Pengalihan Unit</h2>
                 <p class="text-xs text-ulin-muted">Tetapkan urgensi final, unit tujuan, atau proses pengajuan pengalihan unit dari petugas.</p>
             </div>
+            <div class="relative w-full sm:w-56">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                <input type="text" data-ulin-search="verif-open-tickets" placeholder="Cari tiket triase..."
+                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+            </div>
         </div>
 
         <div class="overflow-x-auto">
