@@ -418,6 +418,13 @@ document.addEventListener('DOMContentLoaded', () => {
         a11yPrefs = { ...defaultA11y };
     }
 
+    let cachedVoices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices?.() || []) : [];
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+            cachedVoices = window.speechSynthesis.getVoices?.() || [];
+        });
+    }
+
     const speakText = (text, customCfg = null) => {
         if (!text || !('speechSynthesis' in window)) return;
         const cfg = customCfg || window.ULIN_TTS_CONFIG || { lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
@@ -427,7 +434,7 @@ document.addEventListener('DOMContentLoaded', () => {
         utt.pitch = Number(cfg.pitch || 1.0);
         utt.rate = Number(cfg.rate || 1.0);
 
-        const voices = window.speechSynthesis.getVoices?.() || [];
+        const voices = window.speechSynthesis.getVoices?.() || cachedVoices;
         if (voices.length) {
             if (cfg.speakerName) {
                 const exactVoice = voices.find((v) => v.name === cfg.speakerName);
@@ -438,15 +445,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (!utt.voice) {
                 const langPrefix = (utt.lang || 'id').split('-')[0].toLowerCase();
-                const matching = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(langPrefix));
-                if (matching.length) {
-                    const isMale = cfg.gender === 'male';
-                    const picked = matching.find((v) => {
-                        const n = (v.name || '').toLowerCase();
-                        return isMale ? (n.includes('male') || n.includes('ardi') || n.includes('david') || n.includes('guy')) : (n.includes('female') || n.includes('gadis') || n.includes('damayanti') || n.includes('siti') || n.includes('aria'));
-                    }) || matching[0];
-                    if (picked) utt.voice = picked;
-                }
+                const matching = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(langPrefix) || (langPrefix === 'id' && (v.lang || '').toLowerCase().startsWith('ms')));
+                const pool = matching.length ? matching : voices;
+                const isMale = cfg.gender === 'male';
+                const picked = pool.find((v) => {
+                    const n = (v.name || '').toLowerCase();
+                    return isMale
+                        ? (n.includes('male') || n.includes('ardi') || n.includes('andika') || n.includes('david') || n.includes('guy') || n.includes('man'))
+                        : (n.includes('female') || n.includes('gadis') || n.includes('damayanti') || n.includes('siti') || n.includes('aria') || n.includes('zira') || n.includes('jenny') || n.includes('woman'));
+                }) || (matching.length ? matching[0] : null);
+                if (picked) utt.voice = picked;
             }
         }
 

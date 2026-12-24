@@ -32,37 +32,37 @@ class UlinDesignSettings
     public static function ttsVariants(): array
     {
         return [
-            'ramah_jelas' => ['label' => 'Ramah & Jelas (Standar Layanan)', 'lang' => 'id-ID', 'pitch' => 1.06, 'rate' => 1.00],
-            'tegas_resmi' => ['label' => 'Tegas & Resmi (Komando Pimpinan)', 'lang' => 'id-ID', 'pitch' => 0.90, 'rate' => 0.96],
-            'darurat_siaga' => ['label' => 'Siaga Darurat (Peringatan Cepat)', 'lang' => 'id-ID', 'pitch' => 1.08, 'rate' => 1.12],
-            'tenang_empatik' => ['label' => 'Tenang & Empatik (Pendampingan)', 'lang' => 'id-ID', 'pitch' => 0.96, 'rate' => 0.90],
-            'artikulasi_pelan' => ['label' => 'Artikulasi Pelan (Disabilitas Netra)', 'lang' => 'id-ID', 'pitch' => 1.00, 'rate' => 0.78],
-            'narator_berita' => ['label' => 'Narator Berita (Informatif)', 'lang' => 'id-ID', 'pitch' => 1.00, 'rate' => 1.02],
-            'ringkas_cepat' => ['label' => 'Ringkas & Cepat (Navigasi Efisien)', 'lang' => 'id-ID', 'pitch' => 1.04, 'rate' => 1.24],
-            'asisten_hangat' => ['label' => 'Asisten Hangat (Interaktif)', 'lang' => 'id-ID', 'pitch' => 1.12, 'rate' => 1.00],
-            'edukasi_panduan' => ['label' => 'Panduan Edukasi (Langkah demi Langkah)', 'lang' => 'id-ID', 'pitch' => 1.02, 'rate' => 0.92],
-            'internasional_en' => ['label' => 'Internasional (English Support)', 'lang' => 'en-US', 'pitch' => 1.00, 'rate' => 1.00],
+            'ramah_jelas' => ['label' => 'Ramah & Jelas (Standar Layanan)', 'lang' => 'id-ID', 'pitchOffset' => 0.05, 'rate' => 1.00],
+            'tegas_resmi' => ['label' => 'Tegas & Resmi (Komando Pimpinan)', 'lang' => 'id-ID', 'pitchOffset' => -0.10, 'rate' => 0.94],
+            'darurat_siaga' => ['label' => 'Siaga Darurat (Peringatan Cepat)', 'lang' => 'id-ID', 'pitchOffset' => 0.12, 'rate' => 1.18],
+            'tenang_empatik' => ['label' => 'Tenang & Empatik (Pendampingan)', 'lang' => 'id-ID', 'pitchOffset' => -0.05, 'rate' => 0.86],
+            'artikulasi_pelan' => ['label' => 'Artikulasi Pelan (Disabilitas Netra)', 'lang' => 'id-ID', 'pitchOffset' => 0.00, 'rate' => 0.72],
+            'narator_berita' => ['label' => 'Narator Berita (Informatif)', 'lang' => 'id-ID', 'pitchOffset' => 0.02, 'rate' => 1.05],
+            'ringkas_cepat' => ['label' => 'Ringkas & Cepat (Navigasi Efisien)', 'lang' => 'id-ID', 'pitchOffset' => 0.06, 'rate' => 1.32],
+            'asisten_hangat' => ['label' => 'Asisten Hangat (Interaktif)', 'lang' => 'id-ID', 'pitchOffset' => 0.15, 'rate' => 1.00],
+            'edukasi_panduan' => ['label' => 'Panduan Edukasi (Langkah demi Langkah)', 'lang' => 'id-ID', 'pitchOffset' => 0.04, 'rate' => 0.88],
+            'internasional_en' => ['label' => 'Internasional (English Support)', 'lang' => 'en-US', 'pitchOffset' => 0.00, 'rate' => 1.00],
         ];
     }
 
     /**
      * Daftar pengisi suara (10 persona + dukungan suara perangkat).
      *
-     * @return array<string, array{label: string, gender: string, pitchOffset: float, lang: string}>
+     * @return array<string, array{label: string, gender: string, basePitch: float, lang: string}>
      */
     public static function ttsSpeakers(): array
     {
         return [
-            'sari_wanita_id' => ['label' => 'Sari · Pengisi Suara Wanita (Indonesia)', 'gender' => 'female', 'pitchOffset' => 0.08, 'lang' => 'id-ID'],
-            'ardi_pria_id' => ['label' => 'Ardi · Pengisi Suara Pria (Indonesia)', 'gender' => 'male', 'pitchOffset' => -0.14, 'lang' => 'id-ID'],
-            'gadis_lembut_id' => ['label' => 'Gadis · Suara Wanita Lembut (Indonesia)', 'gender' => 'female', 'pitchOffset' => 0.14, 'lang' => 'id-ID'],
-            'bima_komandan_id' => ['label' => 'Bima · Suara Pria Berat (Komando)', 'gender' => 'male', 'pitchOffset' => -0.20, 'lang' => 'id-ID'],
-            'nadia_narator_id' => ['label' => 'Nadia · Pembaca Berita Wanita (Indonesia)', 'gender' => 'female', 'pitchOffset' => 0.04, 'lang' => 'id-ID'],
-            'dimas_petugas_id' => ['label' => 'Dimas · Petugas Lapangan Pria (Indonesia)', 'gender' => 'male', 'pitchOffset' => -0.08, 'lang' => 'id-ID'],
-            'maya_edukator_id' => ['label' => 'Maya · Pemandu Aksesibilitas Wanita', 'gender' => 'female', 'pitchOffset' => 0.10, 'lang' => 'id-ID'],
-            'putra_cepat_id' => ['label' => 'Putra · Operator Posko Pria', 'gender' => 'male', 'pitchOffset' => -0.05, 'lang' => 'id-ID'],
-            'aria_en_female' => ['label' => 'Aria · English Female Speaker', 'gender' => 'female', 'pitchOffset' => 0.06, 'lang' => 'en-US'],
-            'guy_en_male' => ['label' => 'Guy · English Male Speaker', 'gender' => 'male', 'pitchOffset' => -0.12, 'lang' => 'en-US'],
+            'sari_wanita_id' => ['label' => 'Sari · Pengisi Suara Wanita (Indonesia)', 'gender' => 'female', 'basePitch' => 1.24, 'lang' => 'id-ID'],
+            'ardi_pria_id' => ['label' => 'Ardi · Pengisi Suara Pria (Indonesia)', 'gender' => 'male', 'basePitch' => 0.72, 'lang' => 'id-ID'],
+            'gadis_lembut_id' => ['label' => 'Gadis · Suara Wanita Lembut (Indonesia)', 'gender' => 'female', 'basePitch' => 1.38, 'lang' => 'id-ID'],
+            'bima_komandan_id' => ['label' => 'Bima · Suara Pria Berat (Komando)', 'gender' => 'male', 'basePitch' => 0.58, 'lang' => 'id-ID'],
+            'nadia_narator_id' => ['label' => 'Nadia · Pembaca Berita Wanita (Indonesia)', 'gender' => 'female', 'basePitch' => 1.18, 'lang' => 'id-ID'],
+            'dimas_petugas_id' => ['label' => 'Dimas · Petugas Lapangan Pria (Indonesia)', 'gender' => 'male', 'basePitch' => 0.78, 'lang' => 'id-ID'],
+            'maya_edukator_id' => ['label' => 'Maya · Pemandu Aksesibilitas Wanita', 'gender' => 'female', 'basePitch' => 1.30, 'lang' => 'id-ID'],
+            'putra_cepat_id' => ['label' => 'Putra · Operator Posko Pria', 'gender' => 'male', 'basePitch' => 0.82, 'lang' => 'id-ID'],
+            'aria_en_female' => ['label' => 'Aria · English Female Speaker', 'gender' => 'female', 'basePitch' => 1.22, 'lang' => 'en-US'],
+            'guy_en_male' => ['label' => 'Guy · English Male Speaker', 'gender' => 'male', 'basePitch' => 0.70, 'lang' => 'en-US'],
         ];
     }
 
@@ -78,16 +78,17 @@ class UlinDesignSettings
             $out[$k] = [
                 'label' => $v['label'],
                 'lang' => $v['lang'],
-                'pitch' => $v['pitch'],
+                'pitch' => 1.0 + $v['pitchOffset'],
+                'pitchOffset' => $v['pitchOffset'],
                 'rate' => $v['rate'],
                 'gender' => 'female',
             ];
         }
-        $out['id_female'] = ['label' => 'Suara Wanita Indonesia (Ramah & Jelas)', 'lang' => 'id-ID', 'pitch' => 1.12, 'rate' => 1.0, 'gender' => 'female'];
-        $out['id_male'] = ['label' => 'Suara Pria Indonesia (Tegas & Resmi)', 'lang' => 'id-ID', 'pitch' => 0.85, 'rate' => 0.96, 'gender' => 'male'];
-        $out['id_slow'] = ['label' => 'Suara Pelan & Artikulasi Jelas', 'lang' => 'id-ID', 'pitch' => 1.0, 'rate' => 0.82, 'gender' => 'female'];
-        $out['id_fast'] = ['label' => 'Suara Cepat & Ringkas', 'lang' => 'id-ID', 'pitch' => 1.05, 'rate' => 1.22, 'gender' => 'female'];
-        $out['en_neutral'] = ['label' => 'English Neutral (Internasional)', 'lang' => 'en-US', 'pitch' => 1.0, 'rate' => 1.0, 'gender' => 'female'];
+        $out['id_female'] = ['label' => 'Suara Wanita Indonesia (Ramah & Jelas)', 'lang' => 'id-ID', 'pitch' => 1.24, 'pitchOffset' => 0.05, 'rate' => 1.0, 'gender' => 'female'];
+        $out['id_male'] = ['label' => 'Suara Pria Indonesia (Tegas & Resmi)', 'lang' => 'id-ID', 'pitch' => 0.72, 'pitchOffset' => -0.10, 'rate' => 0.96, 'gender' => 'male'];
+        $out['id_slow'] = ['label' => 'Suara Pelan & Artikulasi Jelas', 'lang' => 'id-ID', 'pitch' => 1.0, 'pitchOffset' => 0.0, 'rate' => 0.78, 'gender' => 'female'];
+        $out['id_fast'] = ['label' => 'Suara Cepat & Ringkas', 'lang' => 'id-ID', 'pitch' => 1.1, 'pitchOffset' => 0.05, 'rate' => 1.25, 'gender' => 'female'];
+        $out['en_neutral'] = ['label' => 'English Neutral (Internasional)', 'lang' => 'en-US', 'pitch' => 1.0, 'pitchOffset' => 0.0, 'rate' => 1.0, 'gender' => 'female'];
 
         return $out;
     }
@@ -108,16 +109,17 @@ class UlinDesignSettings
         $speakerMeta = $speakers[$speakerKey] ?? null;
         $speakerName = $speakerMeta ? null : $speakerKey;
 
-        $basePitch = $meta['pitch'] + ($speakerMeta['pitchOffset'] ?? 0.0);
-        $rate = is_numeric($s['tts_rate'] ?? null) ? (float) $s['tts_rate'] : $meta['rate'];
+        $basePitch = ($speakerMeta['basePitch'] ?? $meta['pitch']) + ($meta['pitchOffset'] ?? 0.0);
+        $userRate = is_numeric($s['tts_rate'] ?? null) ? (float) $s['tts_rate'] : 1.0;
+        $effectiveRate = $meta['rate'] * $userRate;
 
         return [
             'profile' => $key,
             'speaker' => $speakerKey,
             'speakerName' => $speakerName,
             'lang' => $speakerMeta['lang'] ?? $meta['lang'],
-            'pitch' => max(0.6, min(1.5, $basePitch)),
-            'rate' => max(0.6, min(1.6, $rate)),
+            'pitch' => round(max(0.5, min(1.6, $basePitch)), 2),
+            'rate' => round(max(0.55, min(1.75, $effectiveRate)), 2),
             'gender' => $speakerMeta['gender'] ?? ($meta['gender'] ?? 'female'),
         ];
     }

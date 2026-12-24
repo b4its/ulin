@@ -557,16 +557,25 @@
             const meta = ttsProfiles[pKey] || ttsProfiles.ramah_jelas;
             const sKey = ttsSpeakerEl?.value || 'sari_wanita_id';
             const sMeta = ttsSpeakers[sKey] || null;
+            const basePitch = Number(sMeta?.basePitch ?? meta.pitch ?? 1.0) + Number(meta.pitchOffset || 0);
+            const userRate = Number(ttsRateEl?.value || 1.0);
+            const effectiveRate = Number(meta.rate || 1.0) * userRate;
             return {
                 profile: pKey,
                 speaker: sKey,
                 speakerName: sMeta ? null : sKey,
                 lang: sMeta?.lang || meta.lang,
-                pitch: Math.max(0.6, Math.min(1.5, Number(meta.pitch) + Number(sMeta?.pitchOffset || 0))),
-                rate: Number(ttsRateEl?.value || meta.rate || 1.0),
+                pitch: Number(Math.max(0.5, Math.min(1.6, basePitch)).toFixed(2)),
+                rate: Number(Math.max(0.55, Math.min(1.75, effectiveRate)).toFixed(2)),
                 gender: sMeta?.gender || meta.gender || 'female',
             };
         };
+
+        [ttsProfileEl, ttsSpeakerEl, ttsRateEl].forEach((el) => {
+            el?.addEventListener('change', () => {
+                window.ULIN_TTS_CONFIG = buildTtsCfg();
+            });
+        });
 
         ttsPlayBtn?.addEventListener('click', () => {
             const text = (ttsTextEl?.value || '').trim();
