@@ -4,9 +4,9 @@
 
 **Kategori:** B (Organizational Management & Governance)
 
-**Tim:** [Nama Tim]
+**Tim:** Oryphem
 
-**Perguruan Tinggi:** [Nama Perguruan Tinggi]
+**Perguruan Tinggi:** Politeknik Negeri Samarinda
 
 **Status proyek:** Siap dinilai
 
