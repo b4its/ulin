@@ -47,7 +47,7 @@
                             </div>
                             <span class="rounded-md bg-ulin-amber/15 px-2 py-1 text-xs font-bold text-ulin-amber">{{ $unit->code }}</span>
                         </div>
-                        @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                        @if ($isPimpinan ?? \App\Support\UlinAuthService::isAdmin())
                             <details class="border-t border-ulin-border/50 pt-1.5 text-xs">
                                 <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus</summary>
                                 <form method="POST" action="{{ route('panel.master-data.units.update', $unit->id) }}" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -101,7 +101,7 @@
                                 <span>{{ $cat->defaultUnit?->name }}</span>
                             </span>
                         </div>
-                        @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                        @if ($isPimpinan ?? \App\Support\UlinAuthService::isAdmin())
                             <details class="border-t border-ulin-border/50 pt-1.5 text-xs">
                                 <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus</summary>
                                 <form method="POST" action="{{ route('panel.master-data.categories.update', $cat->id) }}" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">

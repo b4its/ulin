@@ -44,7 +44,7 @@ class ManajemenUserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150'],
             'unit' => ['required', 'string', 'max:150'],
-            'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas'],
+            'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas,super_admin'],
             'password' => ['required', 'string', 'min:6'],
         ]);
 
@@ -57,7 +57,7 @@ class ManajemenUserController extends Controller
     public function updateRole(Request $request, string $id): RedirectResponse
     {
         $validated = $request->validate([
-            'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas'],
+            'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas,super_admin'],
         ]);
 
         UlinAuthService::updateUserRole($id, $validated['role_key']);
@@ -72,7 +72,7 @@ class ManajemenUserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150'],
             'unit' => ['required', 'string', 'max:150'],
-            'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas'],
+            'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas,super_admin'],
             'password' => ['nullable', 'string', 'min:6'],
         ]);
 

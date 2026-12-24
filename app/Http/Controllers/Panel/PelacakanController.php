@@ -47,7 +47,7 @@ class PelacakanController extends Controller
             'statusFilter' => $statusFilter,
             'tickets' => $tickets,
             'user' => $user,
-            'isPimpinan' => UlinAuthService::isPimpinan($user),
+            'isPimpinan' => UlinAuthService::isAdmin($user),
         ]);
     }
 
@@ -117,7 +117,7 @@ class PelacakanController extends Controller
 
     public function update(Request $request, string $code): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengubah data tiket secara langsung.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengubah data tiket secara langsung.');
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
 
         $validated = $request->validate([
@@ -134,7 +134,7 @@ class PelacakanController extends Controller
 
     public function destroy(string $code): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat menghapus tiket.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat menghapus tiket.');
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
         $ticketCode = $ticket->ticket_code;
         $ticket->delete();

@@ -22,13 +22,13 @@ class MasterDataController extends Controller
             'units' => Unit::query()->orderBy('id')->get(),
             'categories' => ServiceCategory::query()->with('defaultUnit')->orderBy('id')->get(),
             'matrices' => ApprovalMatrix::query()->with('serviceCategory')->orderBy('service_category_id')->get(),
-            'isPimpinan' => UlinAuthService::isPimpinan(),
+            'isPimpinan' => UlinAuthService::isAdmin(),
         ]);
     }
 
     public function storeUnit(Request $request): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengelola master unit kerja.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengelola master unit kerja.');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'code' => ['required', 'string', 'max:16', 'unique:units,code'],
@@ -46,7 +46,7 @@ class MasterDataController extends Controller
 
     public function storeCategory(Request $request): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengelola kategori layanan.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengelola kategori layanan.');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'default_unit_id' => ['required', 'exists:units,id'],
@@ -96,7 +96,7 @@ class MasterDataController extends Controller
 
     public function updateUnit(Request $request, int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengubah unit kerja.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengubah unit kerja.');
         $unit = Unit::query()->findOrFail($id);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -115,7 +115,7 @@ class MasterDataController extends Controller
 
     public function destroyUnit(int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat menghapus unit kerja.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat menghapus unit kerja.');
         $unit = Unit::query()->findOrFail($id);
         if (ServiceCategory::query()->where('default_unit_id', $unit->id)->exists()) {
             return redirect()->route('panel.master-data')->with('status', 'Unit kerja yang masih digunakan kategori layanan tidak dapat dihapus.');
@@ -128,7 +128,7 @@ class MasterDataController extends Controller
 
     public function updateCategory(Request $request, int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengubah kategori layanan.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengubah kategori layanan.');
         $cat = ServiceCategory::query()->findOrFail($id);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -147,7 +147,7 @@ class MasterDataController extends Controller
 
     public function destroyCategory(int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat menghapus kategori layanan.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat menghapus kategori layanan.');
         $cat = ServiceCategory::query()->withCount('tickets')->findOrFail($id);
         if ($cat->tickets_count > 0) {
             return redirect()->route('panel.master-data')->with('status', 'Kategori yang sudah memiliki tiket layanan tidak dapat dihapus.');

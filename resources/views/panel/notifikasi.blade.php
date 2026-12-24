@@ -86,7 +86,7 @@
                             <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
                         </div>
                         <p class="text-xs text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
-                        @if (($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan()) && !empty($notif['id']))
+                        @if (($isPimpinan ?? \App\Support\UlinAuthService::isAdmin()) && !empty($notif['id']))
                             <details class="border-t border-ulin-border/50 pt-1.5 text-[11px]">
                                 <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus (Pimpinan)</summary>
                                 <form method="POST" action="{{ route('panel.notifikasi.update', $notif['id']) }}" class="mt-2 space-y-1.5">

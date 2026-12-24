@@ -30,13 +30,13 @@ class NotifikasiController extends Controller
         return view('panel.notifikasi', [
             'roles' => UlinAuthService::roleDefinitions(),
             'myNotifications' => UlinWorkflowStore::notificationsForRole($user['role_key']),
-            'isPimpinan' => UlinAuthService::isPimpinan($user),
+            'isPimpinan' => UlinAuthService::isAdmin($user),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat membuat notifikasi.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat membuat notifikasi.');
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'detail' => ['required', 'string', 'max:400'],
@@ -57,7 +57,7 @@ class NotifikasiController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengubah notifikasi.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengubah notifikasi.');
         $notif = RoleNotification::query()->findOrFail($id);
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
@@ -72,7 +72,7 @@ class NotifikasiController extends Controller
 
     public function destroy(int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat menghapus notifikasi.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat menghapus notifikasi.');
         $notif = RoleNotification::query()->findOrFail($id);
         $title = $notif->title;
         $notif->delete();

@@ -125,7 +125,7 @@
                         </form>
                     </div>
 
-                    @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                    @if ($isPimpinan ?? \App\Support\UlinAuthService::isAdmin())
                         <details class="border-t border-ulin-border/60 pt-2 text-xs">
                             <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus Insiden (Pimpinan)</summary>
                             <form method="POST" action="{{ route('panel.insiden.update', $incident->id) }}" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -25,7 +25,7 @@ class InsidenController extends Controller
 
         return view('panel.insiden', [
             'incidents' => $incidents,
-            'isPimpinan' => UlinAuthService::isPimpinan(),
+            'isPimpinan' => UlinAuthService::isAdmin(),
         ]);
     }
 
@@ -86,7 +86,7 @@ class InsidenController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang berhak mengubah data insiden.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang berhak mengubah data insiden.');
         UlinPrdService::ensureSeeded();
         $incident = Incident::query()->findOrFail($id);
 
@@ -113,7 +113,7 @@ class InsidenController extends Controller
 
     public function destroy(int $id): RedirectResponse
     {
-        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang berhak menghapus insiden.');
+        abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang berhak menghapus insiden.');
         $incident = Incident::query()->withCount('tickets')->findOrFail($id);
         if ($incident->tickets_count > 0) {
             return redirect()->route('panel.insiden')

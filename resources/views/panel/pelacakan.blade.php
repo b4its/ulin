@@ -40,7 +40,7 @@
                     </span>
                 </div>
 
-                @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                @if ($isPimpinan ?? \App\Support\UlinAuthService::isAdmin())
                     <details class="border-t border-ulin-border/50 pt-2 text-xs">
                         <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Kelola (Pimpinan)</summary>
                         <form method="POST" action="{{ route('panel.pelacakan.update', $t->ticket_code) }}" class="mt-2 space-y-2">
