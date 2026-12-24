@@ -446,13 +446,13 @@
      class="hidden fixed inset-0 z-[9998] items-center justify-center p-2.5 sm:p-6 bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-300 ease-out overflow-hidden">
     <div id="cara-kerja-modal-panel"
          class="ck-modal-fixed w-full min-w-0 flex flex-col rounded-2xl sm:rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300 ease-out">
-        <div class="px-3.5 sm:px-5 py-3 sm:py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-2.5 border-b border-white/10 shrink-0 min-w-0">
-            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <div class="px-3.5 sm:px-5 py-3 sm:py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-2 border-b border-white/10 shrink-0 min-w-0">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                 <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-ulin-amber/20 border border-[#D4AD7A]/40 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-play text-xs text-[#D4AD7A]"></i>
                 </span>
                 <div class="min-w-0 flex-1">
-                    <h2 id="cara-kerja-modal-title" class="font-editorial text-base sm:text-xl text-[#FAF6F0] truncate">Cara Kerja ULin di Samarinda</h2>
+                    <h2 id="cara-kerja-modal-title" class="font-editorial text-sm sm:text-xl text-[#FAF6F0] leading-tight">Cara Kerja ULin di Samarinda</h2>
                     <p class="text-[10px] sm:text-[11px] text-[#D4AD7A] truncate">Satu penanggung jawab utama, koordinasi tercatat · 8 skenario Samarinda.</p>
                 </div>
             </div>
@@ -469,9 +469,9 @@
             </div>
         </div>
 
-        <div class="ck-modal-body flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3.5 sm:space-y-4">
-            {{-- Scenario Selector Tabs (Flush Left Scrollable Bar - Never Left-Clipped) --}}
-            <div id="ck-scenario-tabs" role="tablist" aria-label="Pilih skenario Samarinda" class="w-full min-w-0 flex items-center justify-start gap-1.5 overflow-x-auto pb-1.5 snap-x"></div>
+        <div class="ck-modal-body flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-4">
+            {{-- Scenario Selector Tabs (Wrapped Responsive Pills - Zero Edge Clipping) --}}
+            <div id="ck-scenario-tabs" role="tablist" aria-label="Pilih skenario Samarinda" class="w-full min-w-0 flex flex-wrap items-center justify-start gap-1.5 pb-0.5"></div>
 
             {{-- Cartoon / Illustrated WebP Player --}}
             <div id="ck-cartoon-player" class="cartoon-player w-full min-w-0">
@@ -774,7 +774,7 @@
             tabsEl.innerHTML = CASES.map((c, idx) => {
                 const active = idx === caseIdx;
                 return `<button type="button" role="tab" aria-selected="${active}" data-ck-case="${idx}"
-                    class="shrink-0 snap-start whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-ulin-amber text-[#FAF6F0] shadow-2xs' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber'}">${esc(c.tab)}</button>`;
+                    class="rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-ulin-amber text-[#FAF6F0] shadow-2xs' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber'}">${esc(c.tab)}</button>`;
             }).join('');
             tabsEl.querySelectorAll('[data-ck-case]').forEach((btn) => {
                 btn.addEventListener('click', () => {

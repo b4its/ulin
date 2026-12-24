@@ -655,13 +655,19 @@ input[type="password"]::-ms-clear {
 }
 
 .ck-modal-fixed {
-    width: min(calc(100vw - 1.25rem), 896px);
-    height: min(calc(100vh - 1.5rem), 760px);
-    height: min(calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 760px);
-    max-width: 896px;
+    width: calc(100vw - 1.25rem);
+    max-width: 860px;
+    height: auto;
     max-height: calc(100vh - 1.5rem);
     max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     box-sizing: border-box;
+}
+@media (min-width: 768px) {
+    .ck-modal-fixed {
+        width: min(calc(100vw - 3rem), 860px);
+        height: min(760px, calc(100vh - 2.5rem));
+        height: min(760px, calc(100dvh - 2.5rem));
+    }
 }
 
 .ck-modal-body {
@@ -727,8 +733,9 @@ input[type="password"]::-ms-clear {
 .cartoon-viewport {
     position: relative;
     width: 100%;
-    height: clamp(168px, 34vh, 330px);
-    height: clamp(168px, 34dvh, 330px);
+    aspect-ratio: 20 / 9;
+    min-height: 0;
+    max-height: 360px;
     overflow: hidden;
 }
 
@@ -1170,22 +1177,42 @@ input[type="password"]::-ms-clear {
 
 @media (max-width: 520px) {
     .wf-callout {
-        max-width: min(210px, 80%);
-        padding: 5px 9px;
-        gap: 6px;
-        border-radius: 10px;
+        max-width: min(175px, 68%);
+        padding: 4px 8px;
+        gap: 5px;
+        border-width: 1.5px;
+        border-radius: 9px;
     }
     .wf-callout-icon {
-        width: 21px;
-        height: 21px;
+        width: 18px;
+        height: 18px;
+    }
+    .wf-callout-icon svg {
+        width: 10px;
+        height: 10px;
     }
     .wf-callout-head {
-        font-size: 11px;
+        font-size: 9.5px;
     }
     .wf-callout.tone-verified.is-single .wf-callout-head {
-        font-size: 11.5px;
+        font-size: 10px;
     }
     .wf-callout-sub {
-        font-size: 10px;
+        font-size: 8.5px;
+    }
+}
+@media (max-width: 320px) {
+    .wf-callout {
+        padding: 2px 6px;
+        gap: 4px;
+        border-radius: 7px;
+    }
+    .wf-callout-icon {
+        width: 14px;
+        height: 14px;
+    }
+    .wf-callout-head,
+    .wf-callout.tone-verified.is-single .wf-callout-head {
+        font-size: 8.5px;
     }
 }
