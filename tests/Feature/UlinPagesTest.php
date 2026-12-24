@@ -203,8 +203,13 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->assertSee('border-emerald-600')
         ->assertSee('accent-wheel-modal')
         ->assertSee('accent-prev-btn')
+        ->assertSee('tts_voice_profile')
+        ->assertSee('tts_rate')
+        ->assertSee('tts-preview-play-btn')
         ->assertDontSee('Simpan Desain Global')
         ->assertDontSee('Ganti peran demo aktif');
+
+    $this->post('/panel/pengajuan', []); // no-op check skipped
 
     $this->post('/panel/pengaturan', [
         'font_family' => 'editorial_serif',
@@ -213,13 +218,17 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         'border_radius' => '24',
         'default_theme' => 'dark',
         'layout_density' => 'spacious',
+        'tts_voice_profile' => 'id_male',
+        'tts_rate' => '1.15',
     ])->assertRedirect('/panel/pengaturan');
 
-    // Global design changes are visible on public home "/" for all visitors
+    // Global design + TTS voice changes are visible on public home "/" for all visitors
     $this->get('/')
         ->assertStatus(200)
         ->assertSee('font-size: 110%', false)
-        ->assertSee('#2563EB', false);
+        ->assertSee('#2563EB', false)
+        ->assertSee('ULIN_TTS_CONFIG')
+        ->assertSee('id_male');
 });
 
 test('peralatan ulin unified launcher with asisten ulin and accessibility renders on all pages', function (string $uri, string $role) {
@@ -241,6 +250,7 @@ test('peralatan ulin unified launcher with asisten ulin and accessibility render
         ->assertSee('Aksesibilitas')
         ->assertSee('ulin-a11y-panel')
         ->assertSee('ulin-a11y-expand')
+        ->assertSee('data-a11y-toggle="tts_enabled"', false)
         ->assertSee('1. Penglihatan (Visual)')
         ->assertSee('2. Pendengaran (Audio)')
         ->assertSee('4. Kognitif');
