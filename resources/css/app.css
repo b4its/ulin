@@ -392,9 +392,19 @@ input[type="password"]::-ms-clear {
 /* Sidebar collapsed state */
 @media (min-width: 1024px) {
     #panel-sidebar.is-collapsed {
-        width: 5rem;
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
+        width: 4.5rem;
+        padding-left: 0.625rem;
+        padding-right: 0.625rem;
+    }
+
+    #panel-sidebar.is-collapsed .sidebar-scroll-area {
+        padding-right: 0;
+    }
+
+    #panel-sidebar.is-collapsed .sidebar-brand-row {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
     }
 
     #panel-sidebar.is-collapsed .sidebar-label {
@@ -403,18 +413,24 @@ input[type="password"]::-ms-clear {
 
     #panel-sidebar.is-collapsed .sidebar-nav-link {
         justify-content: center;
-        padding-left: 0;
-        padding-right: 0;
+        gap: 0;
+        width: 2.75rem;
+        height: 2.75rem;
+        min-height: 2.75rem;
+        margin-left: auto;
+        margin-right: auto;
+        padding: 0;
     }
 
     #panel-sidebar.is-collapsed .sidebar-brand {
         justify-content: center;
+        width: 100%;
         padding-left: 0;
         padding-right: 0;
     }
 
     #panel-sidebar.is-collapsed ~ #main-content {
-        padding-left: 5rem;
+        padding-left: 4.5rem;
     }
 }
 

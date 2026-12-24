@@ -71,8 +71,8 @@
 
         {{-- Espresso Sidebar (Grouped Navigation, Fixed 256px / Collapsible 80px) --}}
         <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 h-dvh lg:flex lg:flex-col lg:w-64 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F7F3EE] px-3.5 py-4 border-r border-black/20 transition-all duration-200">
-            <div class="flex-1 min-h-0 overflow-y-auto pr-1">
-                <div class="flex items-center justify-between lg:justify-start gap-2 mb-5 px-1">
+            <div class="sidebar-scroll-area flex-1 min-h-0 overflow-y-auto pr-1">
+                <div class="sidebar-brand-row flex items-center justify-between lg:justify-start gap-2 mb-5 px-1">
                     <a href="{{ route('panel.dashboard') }}" class="sidebar-brand flex items-center gap-3 px-1.5 group min-w-0">
                         <img src="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}" alt="Logo ULin" class="h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105 dark:hidden">
                         <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_dark.png')) }}" alt="Logo ULin" class="hidden dark:block h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105">
@@ -224,8 +224,8 @@
                             </span>
                             <span class="font-semibold text-ulin-espresso truncate">{{ $activeIncidentBar->title }}</span>
                             @if ($openCriticalCount > 0)
-                                <span class="rounded-md bg-ulin-card border border-ulin-border px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#B42318]">
-                                    {{ $openCriticalCount }} Kritis Aktif
+                                <span class="rounded-md bg-[#7F1D1D] dark:bg-[#4A100D] border border-[#991B1B]/40 dark:border-rose-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#FDE2E1] dark:text-[#EBB4B0]">
+                                    Kritis Aktif
                                 </span>
                             @endif
                         </div>
