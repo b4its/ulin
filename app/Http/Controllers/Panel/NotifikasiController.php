@@ -29,9 +29,22 @@ class NotifikasiController extends Controller
 
     public function history(Request $request): View
     {
+        return $this->renderUnifiedPage($request);
+    }
+
+    public function index(Request $request): View
+    {
+        return $this->renderUnifiedPage($request);
+    }
+
+    private function renderUnifiedPage(Request $request): View
+    {
         $user = UlinAuthService::activeUser();
+        $isAdmin = UlinAuthService::isAdmin($user);
+        $roles = UlinAuthService::roleDefinitions();
         $category = (string) $request->query('kategori', 'ALL');
         $readState = (string) $request->query('status', 'all');
+        $selectedRole = (string) $request->query('role', 'MY');
 
         $notifications = NotificationService::paginateHistoryForUser((int) $user['id'], $category, $readState);
         $unreadCount = UlinNotification::query()
@@ -39,52 +52,8 @@ class NotifikasiController extends Controller
             ->whereNull('read_at')
             ->count();
 
-        return view('panel.notifikasi-riwayat', [
-            'notifications' => $notifications,
-            'unreadCount' => $unreadCount,
-            'selectedCategory' => $category,
-            'selectedReadState' => $readState,
-            'canBroadcast' => UlinAuthService::isAdmin($user) || UlinAuthService::canAccess($user['role_key'], 'notifikasi'),
-        ]);
-    }
-
-    public function markRead(Request $request, int $id): RedirectResponse|JsonResponse
-    {
-        $user = UlinAuthService::activeUser();
-        $ok = NotificationService::markRead($id, (int) $user['id']);
-
-        if (! $ok) {
-            abort(403, 'Notifikasi ini tidak dapat diakses.');
-        }
-
-        if ($request->expectsJson()) {
-            return response()->json(['ok' => true]);
-        }
-
-        return back()->with('status', 'Notifikasi ditandai sudah dibaca.');
-    }
-
-    public function markAllRead(Request $request): RedirectResponse|JsonResponse
-    {
-        $user = UlinAuthService::activeUser();
-        NotificationService::markAllRead((int) $user['id']);
-
-        if ($request->expectsJson()) {
-            return response()->json(['ok' => true]);
-        }
-
-        return back()->with('status', 'Seluruh notifikasi Anda ditandai sudah dibaca.');
-    }
-
-    public function index(Request $request): View
-    {
-        $user = UlinAuthService::activeUser();
-        $isAdmin = UlinAuthService::isAdmin($user);
-        $roles = UlinAuthService::roleDefinitions();
-        $selectedRole = (string) $request->query('role', 'ALL');
-
         $roleGroups = [];
-        $flatAdminNotifications = collect();
+        $adminNotifications = collect();
 
         if ($isAdmin) {
             if (UlinNotification::query()->count() < 5) {
@@ -128,19 +97,53 @@ class NotifikasiController extends Controller
                 ];
             }
 
-            $flatAdminNotifications = $selectedRole !== 'ALL' && isset($roleGroups[$selectedRole])
-                ? $roleGroups[$selectedRole]['items']
-                : $allNotifs->values();
+            if ($selectedRole === 'ALL') {
+                $adminNotifications = $allNotifs->values();
+            } elseif (isset($roleGroups[$selectedRole])) {
+                $adminNotifications = $roleGroups[$selectedRole]['items'];
+            }
         }
 
-        return view('panel.notifikasi', [
+        return view('panel.notifikasi-riwayat', [
+            'notifications' => $notifications,
+            'unreadCount' => $unreadCount,
+            'selectedCategory' => $category,
+            'selectedReadState' => $readState,
+            'canBroadcast' => $isAdmin || UlinAuthService::canAccess($user['role_key'], 'notifikasi'),
+            'isAdmin' => $isAdmin,
             'roles' => $roles,
-            'myNotifications' => NotificationService::dropdownForUser((int) $user['id'])['items'],
-            'isPimpinan' => $isAdmin,
             'selectedRole' => $selectedRole,
             'roleGroups' => $roleGroups,
-            'adminNotifications' => $flatAdminNotifications,
+            'adminNotifications' => $adminNotifications,
         ]);
+    }
+
+    public function markRead(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $user = UlinAuthService::activeUser();
+        $ok = NotificationService::markRead($id, (int) $user['id']);
+
+        if (! $ok) {
+            abort(403, 'Notifikasi ini tidak dapat diakses.');
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return back()->with('status', 'Notifikasi ditandai sudah dibaca.');
+    }
+
+    public function markAllRead(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = UlinAuthService::activeUser();
+        NotificationService::markAllRead((int) $user['id']);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return back()->with('status', 'Seluruh notifikasi Anda ditandai sudah dibaca.');
     }
 
     public function store(Request $request): RedirectResponse

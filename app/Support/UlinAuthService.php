@@ -573,17 +573,11 @@ class UlinAuthService
                 'notifikasi_riwayat' => [
                     'label' => 'Notifikasi',
                     'route' => 'panel.notifikasi.riwayat',
-                    'active' => request()->routeIs('panel.notifikasi.riwayat*'),
+                    'active' => request()->routeIs('panel.notifikasi*'),
                     'icon_class' => 'fa-solid fa-bell',
                 ],
             ],
             'ADMINISTRASI' => [
-                'notifikasi' => [
-                    'label' => 'Buat Notifikasi',
-                    'route' => 'panel.notifikasi',
-                    'active' => request()->routeIs('panel.notifikasi'),
-                    'icon_class' => 'fa-solid fa-bullhorn',
-                ],
                 'users' => [
                     'label' => 'Manajemen User',
                     'route' => 'panel.users',
