@@ -41,10 +41,6 @@
                 <div id="avatar-stage-canvas" class="avatar-stage-canvas" tabindex="0" role="button" aria-label="Interaksi karakter Live2D Sari"></div>
                 <div class="avatar-hud-top">
                     <span class="avatar-nameplate">SARI · ASISTEN ULIN</span>
-                    <span class="avatar-status-pill">
-                        <span class="avatar-status-dot"></span>
-                        <span id="avatar-status-text">Siaga</span>
-                    </span>
                 </div>
             </div>
             <div class="avatar-caption-bar">
