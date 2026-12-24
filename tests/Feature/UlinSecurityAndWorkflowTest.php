@@ -9,6 +9,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\IncidentService;
 use App\Support\UlinAuthService;
+use App\Support\UlinDesignSettings;
 use App\Support\UlinPrdService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -662,4 +663,180 @@ test('ulin:seed-traffic seeds realistic high-traffic workflow data idempotently'
     // Re-running must remain idempotent
     $this->artisan('ulin:seed-traffic')->assertExitCode(0);
     expect(Ticket::query()->count())->toBe($ticketCount);
+});
+
+test('ai sari document review flags mismatched documents as perlu dipertimbangkan and advances matching documents', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    expect(UlinDesignSettings::aiReviewDefaultStatus())->toBe('PERLU_DIPERTIMBANGKAN');
+
+    config([
+        'services.holver_ai.api_key' => 'test-holver-key',
+        'services.holver_ai.base_url' => 'https://api.holver.id/v1',
+        'services.holver_ai.model' => 'agnes-3.0-flash',
+    ]);
+
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->firstOrFail();
+
+    // Sequence 3 responses from Holver AI Sari: 1) false (ticket), 2) true (ticket), 3) false (report)
+    Http::fake([
+        'https://api.holver.id/v1/chat/completions' => Http::sequence()
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => '{"sesuai": false, "alasan": "Gambar tidak memperlihatkan kondisi banjir ataupun kerusakan lapangan."}',
+                    ],
+                ]],
+            ], 200)
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => '{"sesuai": true, "alasan": "Gambar menunjukkan situasi genangan dan kebutuhan penanganan darurat yang sesuai."}',
+                    ],
+                ]],
+            ], 200)
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => '{"sesuai": false, "alasan": "Lampiran bukan merupakan bukti kejadian darurat di lapangan."}',
+                    ],
+                ]],
+            ], 200),
+    ]);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    // 1. Mismatched image -> AI Sari marks "Perlu Dipertimbangkan" and holds ticket in OPEN
+    $badImage = UploadedFile::fake()->image('foto-makanan-acak.png', 100, 100);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Pompa Drainase Jl. Antasari Tidak Sesuai',
+        'location' => 'Jl. Antasari, Samarinda Ulu',
+        'description' => 'Permohonan pompa dengan lampiran yang tidak relevan.',
+        'supporting_attachment' => $badImage,
+    ])->assertRedirect();
+
+    $mismatchTicket = Ticket::query()->where('title', 'Pompa Drainase Jl. Antasari Tidak Sesuai')->firstOrFail();
+    expect($mismatchTicket->needs_consideration)->toBeTrue()
+        ->and($mismatchTicket->ai_review_status)->toBe('PERLU_DIPERTIMBANGKAN')
+        ->and($mismatchTicket->status)->toBe('OPEN')
+        ->and($mismatchTicket->ai_review_note)->toContain('Perlu Dipertimbangkan');
+
+    // 2. Valid image -> AI Sari returns sesuai=true and advances ticket to IN_APPROVAL
+    $goodImage = UploadedFile::fake()->image('banjir-sempaja-valid.jpg', 120, 120);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Pompa Drainase Sempaja Sesuai',
+        'location' => 'Sempaja Selatan, Samarinda Utara',
+        'description' => 'Permohonan pompa dengan bukti lapangan valid.',
+        'supporting_attachment' => $goodImage,
+    ])->assertRedirect();
+
+    $validTicket = Ticket::query()->where('title', 'Pompa Drainase Sempaja Sesuai')->firstOrFail();
+    expect($validTicket->needs_consideration)->toBeFalse()
+        ->and($validTicket->ai_review_status)->toBe('SESUAI')
+        ->and($validTicket->status)->toBe('IN_APPROVAL')
+        ->and($validTicket->ai_review_note)->toContain('Lolos pemeriksaan AI Sari');
+
+    // 3. New incident report with mismatched attachment -> marked Perlu Dipertimbangkan
+    $badReportImg = UploadedFile::fake()->image('gambar-acak.png', 80, 80);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Longsor Sungai Kunjang Bukti Salah',
+        'new_incident_type' => 'Tanah Longsor',
+        'new_incident_location' => 'Sungai Kunjang, Samarinda',
+        'new_incident_description' => 'Laporan baru dengan dokumen tidak sesuai.',
+        'report_attachment' => $badReportImg,
+    ])->assertRedirect('/panel/pengajuan');
+
+    $mismatchReport = IncidentReport::query()->where('title', 'Longsor Sungai Kunjang Bukti Salah')->firstOrFail();
+    expect($mismatchReport->needs_consideration)->toBeTrue()
+        ->and($mismatchReport->ai_review_status)->toBe('PERLU_DIPERTIMBANGKAN');
+});
+
+test('pengaturan default flags submissions as perlu dipertimbangkan and admin can bulk reject only flagged items', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    config([
+        'services.holver_ai.api_key' => 'test-holver-key',
+        'services.holver_ai.base_url' => 'https://api.holver.id/v1',
+        'services.holver_ai.model' => 'agnes-3.0-flash',
+    ]);
+
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->firstOrFail();
+
+    // Pemohon submits one request WITHOUT attachment (inherits default PERLU_DIPERTIMBANGKAN) and one WITH AI-approved file
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Pengajuan Default Perlu Dipertimbangkan',
+        'location' => 'Rapak Dalam, Samarinda',
+        'description' => 'Tanpa lampiran bukti.',
+    ])->assertRedirect();
+
+    Http::fake([
+        'https://api.holver.id/v1/chat/completions' => Http::response([
+            'choices' => [[
+                'message' => [
+                    'content' => '{"sesuai": true, "alasan": "Foto lapangan valid sesuai kejadian."}',
+                ],
+            ]],
+        ], 200),
+    ]);
+
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Pengajuan Lolos AI Sari Tetap Aman',
+        'location' => 'Palaran, Samarinda',
+        'description' => 'Dilengkapi bukti foto valid.',
+        'supporting_attachment' => UploadedFile::fake()->image('foto-palaran-valid.jpg', 100, 100),
+    ])->assertRedirect();
+
+    $defaultFlagged = Ticket::query()->where('title', 'Pengajuan Default Perlu Dipertimbangkan')->firstOrFail();
+    $verifiedSafe = Ticket::query()->where('title', 'Pengajuan Lolos AI Sari Tetap Aman')->firstOrFail();
+    expect($defaultFlagged->needs_consideration)->toBeTrue()
+        ->and($verifiedSafe->needs_consideration)->toBeFalse();
+
+    // Non-admin cannot bulk reject or change AI policy in Pengaturan
+    $this->post('/panel/pengaturan/tolak-semua-pertimbangan')->assertStatus(403);
+    $this->post('/panel/pengaturan/pertimbangan-policy', ['ai_review_default_status' => 'LOLOS_JIKA_TANPA_MASALAH'])->assertStatus(403);
+
+    // Admin views Pengaturan AI Sari & Pertimbangan tab and triggers Tolak Semua yang Perlu Pertimbangan
+    $this->post('/panel/login', ['email' => 'admin@ulin.b4its.cloud', 'password' => 'UlinAdmin2026!']);
+    $this->get('/panel/pengaturan?tab=pertimbangan')
+        ->assertStatus(200)
+        ->assertSee('Tolak Semua yang Perlu Pertimbangan')
+        ->assertSee('Pengajuan Default Perlu Dipertimbangkan');
+
+    $this->post('/panel/pengaturan/tolak-semua-pertimbangan', [
+        'rejection_reason' => 'Ditolak massal karena dokumen belum memenuhi verifikasi AI Sari.',
+    ])->assertRedirect('/panel/pengaturan?tab=pertimbangan');
+
+    // Default flagged ticket was rejected, while AI-verified ticket remains active IN_APPROVAL
+    expect($defaultFlagged->fresh()->status)->toBe('REJECTED')
+        ->and($defaultFlagged->fresh()->needs_consideration)->toBeFalse()
+        ->and($verifiedSafe->fresh()->status)->toBe('IN_APPROVAL')
+        ->and($verifiedSafe->fresh()->needs_consideration)->toBeFalse();
+
+    // Verify Admin can update policy setting as well
+    $this->post('/panel/pengaturan/pertimbangan-policy', [
+        'ai_review_default_status' => 'LOLOS_JIKA_TANPA_MASALAH',
+    ])->assertRedirect('/panel/pengaturan?tab=pertimbangan');
+    expect(UlinDesignSettings::aiReviewDefaultStatus())->toBe('LOLOS_JIKA_TANPA_MASALAH');
 });
