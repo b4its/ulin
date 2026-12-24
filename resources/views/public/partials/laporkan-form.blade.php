@@ -296,9 +296,20 @@
                     <div id="laporkan-preview-map" class="h-[150px] w-full rounded-lg border border-ulin-border overflow-hidden"></div>
                 </div>
             </div>
-            <div class="flex justify-between gap-3">
-                <span class="font-semibold text-ulin-muted">Lampiran Bukti</span>
-                <span id="lp-val-file" class="font-semibold text-ulin-espresso text-right">-</span>
+            <div class="space-y-2 border-t border-ulin-border/60 pt-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-semibold text-ulin-muted">Lampiran Bukti</span>
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        <span id="lp-val-file" class="font-semibold text-ulin-espresso text-right break-all">-</span>
+                        <button type="button" id="lp-val-file-btn" style="display: none;"
+                                class="shrink-0 rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover cursor-pointer inline-flex items-center gap-1">
+                            <i class="fa-solid fa-eye"></i> Lihat Dokumen
+                        </button>
+                    </div>
+                </div>
+                <div id="laporkan-preview-doc-wrap" class="hidden pt-1">
+                    <div id="laporkan-preview-doc-body" class="rounded-lg border border-ulin-border bg-ulin-cream/40 overflow-hidden"></div>
+                </div>
             </div>
         </div>
         <div class="px-5 py-3.5 border-t border-ulin-border bg-ulin-cream/60 flex items-center justify-end gap-2.5 shrink-0">
@@ -407,9 +418,87 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 220);
     });
 
+    if (previewModal && previewModal.parentElement !== document.body) {
+        document.body.appendChild(previewModal);
+    }
+
+    let previewDocUrl = null;
+    const fileTextEl = document.getElementById('lp-val-file');
+    const fileBtnEl = document.getElementById('lp-val-file-btn');
+    const docWrapEl = document.getElementById('laporkan-preview-doc-wrap');
+    const docBodyEl = document.getElementById('laporkan-preview-doc-body');
+
+    const toggleDocPreview = () => {
+        if (!docWrapEl || !fileBtnEl || !docBodyEl?.childElementCount) return;
+        const willShow = docWrapEl.classList.contains('hidden');
+        docWrapEl.classList.toggle('hidden', !willShow);
+        fileBtnEl.innerHTML = willShow
+            ? '<i class="fa-solid fa-eye-slash"></i> Sembunyikan'
+            : '<i class="fa-solid fa-eye"></i> Lihat Dokumen';
+    };
+
+    const renderPreviewAttachment = (file) => {
+        if (previewDocUrl) {
+            URL.revokeObjectURL(previewDocUrl);
+            previewDocUrl = null;
+        }
+        if (docBodyEl) docBodyEl.innerHTML = '';
+        if (docWrapEl) docWrapEl.classList.add('hidden');
+
+        if (!file) {
+            if (fileTextEl) {
+                fileTextEl.textContent = 'Tidak ada lampiran';
+                fileTextEl.classList.remove('cursor-pointer', 'underline', 'decoration-ulin-amber/60', 'hover:text-ulin-amber');
+                fileTextEl.onclick = null;
+            }
+            if (fileBtnEl) {
+                fileBtnEl.style.display = 'none';
+                fileBtnEl.onclick = null;
+            }
+            return;
+        }
+
+        const sizeKb = Math.max(1, Math.round(file.size / 1024));
+        if (fileTextEl) {
+            fileTextEl.textContent = `${file.name} (${sizeKb} KB)`;
+            fileTextEl.classList.add('cursor-pointer', 'underline', 'decoration-ulin-amber/60', 'hover:text-ulin-amber');
+            fileTextEl.onclick = toggleDocPreview;
+        }
+
+        if (docBodyEl) {
+            previewDocUrl = URL.createObjectURL(file);
+            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+            if (isPdf) {
+                const frame = document.createElement('iframe');
+                frame.src = previewDocUrl;
+                frame.title = file.name;
+                frame.className = 'w-full h-[260px] bg-white';
+                docBodyEl.appendChild(frame);
+            } else {
+                const img = document.createElement('img');
+                img.src = previewDocUrl;
+                img.alt = file.name;
+                img.className = 'w-full max-h-[260px] object-contain bg-black/5 mx-auto';
+                docBodyEl.appendChild(img);
+            }
+        }
+
+        if (fileBtnEl) {
+            fileBtnEl.style.display = 'inline-flex';
+            fileBtnEl.innerHTML = '<i class="fa-solid fa-eye"></i> Lihat Dokumen';
+            fileBtnEl.onclick = toggleDocPreview;
+        }
+    };
+
     const closePreview = () => {
         previewModal?.classList.add('hidden');
         previewModal?.classList.remove('flex');
+        if (previewDocUrl) {
+            URL.revokeObjectURL(previewDocUrl);
+            previewDocUrl = null;
+        }
+        if (docBodyEl) docBodyEl.innerHTML = '';
+        if (docWrapEl) docWrapEl.classList.add('hidden');
     };
     previewClose?.addEventListener('click', closePreview);
     previewCancel?.addEventListener('click', closePreview);
@@ -441,6 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let latVal = '';
         let lngVal = '';
+        let selectedFile = null;
 
         if (mode === 'new') {
             const nTitle = document.getElementById('darurat-new-title')?.value?.trim() || '';
@@ -462,8 +552,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('lp-val-title').textContent = nTitle;
             document.getElementById('lp-val-desc').textContent = nDesc;
             document.getElementById('lp-val-location').textContent = nLoc || 'Kota Samarinda';
-            const f = document.getElementById('darurat-new-file')?.files?.[0];
-            document.getElementById('lp-val-file').textContent = f ? f.name : 'Tidak ada lampiran';
+            selectedFile = document.getElementById('darurat-new-file')?.files?.[0] || null;
         } else {
             const titleVal = document.getElementById('darurat-title')?.value?.trim() || '';
             const descVal = document.getElementById('darurat-desc')?.value?.trim() || '';
@@ -490,9 +579,10 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('lp-val-title').textContent = titleVal;
             document.getElementById('lp-val-desc').textContent = descVal;
             document.getElementById('lp-val-location').textContent = locVal;
-            const f = document.getElementById('darurat-file')?.files?.[0];
-            document.getElementById('lp-val-file').textContent = f ? f.name : 'Tidak ada lampiran';
+            selectedFile = document.getElementById('darurat-file')?.files?.[0] || null;
         }
+
+        renderPreviewAttachment(selectedFile);
 
         const pMapWrap = document.getElementById('laporkan-preview-map-wrap');
         const pMapEl = document.getElementById('laporkan-preview-map');
