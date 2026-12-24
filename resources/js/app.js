@@ -442,10 +442,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const resolvePracticeElement = (step) => {
         if (!step?.selector) return undefined;
         const selectors = String(step.selector).split(',').map((s) => s.trim()).filter(Boolean);
-        for (const sel of selectors) {
-            const raw = document.querySelector(sel);
-            if (!(raw instanceof HTMLElement)) continue;
-            revealHiddenWizardPaneFor(raw);
+
+        const toHighlightTarget = (raw) => {
             let target = raw;
             if (target.tagName === 'SELECT') {
                 const ssWrap = target.closest('.ulin-searchable-select');
@@ -454,17 +452,138 @@ document.addEventListener('DOMContentLoaded', () => {
                 const labelCard = target.closest('label');
                 if (labelCard instanceof HTMLElement) target = labelCard;
             }
-            const rect = target.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-                return target;
+            return target;
+        };
+
+        // Pass 1: prefer already-visible element
+        for (const sel of selectors) {
+            for (const raw of document.querySelectorAll(sel)) {
+                if (!(raw instanceof HTMLElement)) continue;
+                const target = toHighlightTarget(raw);
+                const rect = target.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    return target;
+                }
+            }
+        }
+
+        // Pass 2: reveal hidden wizard pane for matching element
+        for (const sel of selectors) {
+            for (const raw of document.querySelectorAll(sel)) {
+                if (!(raw instanceof HTMLElement)) continue;
+                revealHiddenWizardPaneFor(raw);
+                const target = toHighlightTarget(raw);
+                const rect = target.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    return target;
+                }
             }
         }
         return undefined;
     };
 
+    const createSamplePracticeImageFile = (filename, caption) => {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 480;
+            canvas.height = 280;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.fillStyle = '#2E1E16';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#9E5A28';
+                ctx.fillRect(24, 24, canvas.width - 48, 44);
+                ctx.fillStyle = '#FAF6F0';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText('CONTOH PRAKTEK DOKUMEN ULIN', 38, 52);
+                ctx.fillStyle = '#D4AD7A';
+                ctx.font = 'bold 15px sans-serif';
+                ctx.fillText(String(caption || 'Kota Samarinda · Kalimantan Timur').slice(0, 44), 28, 128);
+                ctx.fillStyle = '#E4D9CE';
+                ctx.font = '13px sans-serif';
+                ctx.fillText('Dokumen simulasi otomatis untuk latihan penggunaan sistem.', 28, 162);
+                ctx.fillText('Dapat diganti dengan foto/PDF asli kapan saja.', 28, 186);
+                ctx.strokeStyle = '#D4AD7A';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
+            }
+            const dataUrl = canvas.toDataURL('image/png');
+            const bin = atob(dataUrl.split(',')[1] || '');
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new File([bytes], filename || 'contoh-praktek-ulin.png', { type: 'image/png' });
+        } catch {
+            return null;
+        }
+    };
+
+    const applyPracticeSampleData = (step) => {
+        const sample = step?.sample;
+        if (!sample || typeof sample !== 'object') return;
+
+        if (Array.isArray(sample.checks)) {
+            sample.checks.forEach((chk) => {
+                const el = chk?.sel ? document.querySelector(chk.sel) : null;
+                if (el instanceof HTMLInputElement) {
+                    el.checked = Boolean(chk.checked);
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
+
+        if (Array.isArray(sample.fields)) {
+            sample.fields.forEach((item) => {
+                const el = item?.sel ? document.querySelector(item.sel) : null;
+                if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return;
+                if (item.onlyIfEmpty && String(el.value || '').trim() !== '') return;
+                el.value = String(item.val ?? '');
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
+
+        if (Array.isArray(sample.textUpdates)) {
+            sample.textUpdates.forEach((upd) => {
+                const el = upd?.sel ? document.querySelector(upd.sel) : null;
+                if (el && upd.text !== undefined) {
+                    el.textContent = String(upd.text);
+                }
+            });
+        }
+
+        if (sample.sampleFile?.sel) {
+            const fileInput = document.querySelector(sample.sampleFile.sel);
+            if (fileInput instanceof HTMLInputElement && fileInput.type === 'file' && (!fileInput.files || fileInput.files.length === 0)) {
+                const fileObj = createSamplePracticeImageFile(sample.sampleFile.filename, sample.sampleFile.caption);
+                if (fileObj && typeof DataTransfer !== 'undefined') {
+                    const dt = new DataTransfer();
+                    dt.items.add(fileObj);
+                    fileInput.files = dt.files;
+                    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        }
+    };
+
     const preparePracticeContext = (step) => {
         setPanduanOpen(false);
         if (!step) return { redirected: false, waitMs: 0 };
+
+        if (step.trigger === 'focus_laporkan_btn') {
+            const triggerBtn = document.querySelector('[data-open-laporkan-modal]');
+            if (!triggerBtn) {
+                isNavigatingPracticePage = true;
+                sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+                window.location.href = step.url || '/';
+                return { redirected: true, waitMs: 0 };
+            }
+            const drawer = document.getElementById('public-laporkan-modal');
+            if (drawer && !drawer.classList.contains('translate-x-full')) {
+                document.getElementById('public-laporkan-close')?.click();
+                return { redirected: false, waitMs: 220 };
+            }
+            return { redirected: false, waitMs: 60 };
+        }
 
         if (step.trigger === 'open_laporkan') {
             const triggerBtn = document.querySelector('[data-open-laporkan-modal]');
@@ -533,6 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setTimeout(() => {
             if (!practiceTourState) return;
+            applyPracticeSampleData(step);
             const resolvedEl = resolvePracticeElement(step);
             if (!activeDriver) {
                 activeDriver = buildDriverInstance(steps);
