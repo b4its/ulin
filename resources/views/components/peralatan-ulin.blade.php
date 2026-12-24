@@ -1,3 +1,10 @@
+@php
+    $chatActiveUser = \App\Support\UlinAuthService::activeUser();
+    $initialSariGreeting = 'Halo! Saya Sari yang akan memandu anda, tanyakan tentang pengajuan, insiden aktif, dan apa yang bisa anda lakukan';
+    $chatSessionSubtitle = $chatActiveUser
+        ? "Sesi: {$chatActiveUser['name']} ({$chatActiveUser['role']})"
+        : 'Siaga · Siap membantu';
+@endphp
 {{-- Unified "Peralatan Ulin" Floating Launcher (Bottom-Right, All Pages) --}}
 <div id="peralatan-ulin-root" class="fixed bottom-5 right-5 z-[9990] flex flex-col items-end gap-3">
     {{-- 1. Asisten Ulin Chat Panel (Modal -> Auto Right Slide-Over on Typing) --}}
@@ -16,11 +23,17 @@
                     <h2 class="text-sm font-bold leading-tight text-[#FAF6F0]">Asisten Ulin</h2>
                     <p class="text-[11px] text-[#D4AD7A] flex items-center gap-1.5 mt-0.5">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span>Siaga · Siap membantu</span>
+                        <span>{{ $chatSessionSubtitle }}</span>
                     </p>
                 </div>
             </div>
             <div class="flex items-center gap-1">
+                <button type="button" id="asisten-ulin-reset"
+                        class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
+                        title="Mulai sesi obrolan baru"
+                        aria-label="Mulai sesi obrolan baru">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </button>
                 <button type="button" id="asisten-ulin-expand"
                         class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
                         title="Layar penuh (Slide kanan)"
@@ -64,10 +77,12 @@
             <span class="avatar-resize-grip"></span>
         </div>
 
-        <div id="asisten-ulin-messages" class="p-3.5 sm:p-4 space-y-3 flex-1 min-h-[120px] max-h-[40dvh] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
+        <div id="asisten-ulin-messages"
+             data-default-greeting="{{ $initialSariGreeting }}"
+             class="p-3.5 sm:p-4 space-y-3 flex-1 min-h-[120px] max-h-[40dvh] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
             <div class="flex items-start gap-2.5">
                 <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs">
-                    <p class="leading-relaxed">Halo! Saya Sari yang akan memandu anda, tanyakan tentang pengajuan, insiden aktif, dan apa yang bisa anda lakukan</p>
+                    <p class="leading-relaxed">{{ $initialSariGreeting }}</p>
                 </div>
             </div>
         </div>

@@ -839,7 +839,67 @@ document.addEventListener('DOMContentLoaded', () => {
         sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
     }
 
+    const chatAccountScope = (window.ULIN_ACCOUNT_SCOPE && String(window.ULIN_ACCOUNT_SCOPE).trim()) || 'guest';
+    const CHAT_STORAGE_KEY = `ulin_chat_session:${chatAccountScope}`;
+    const CHAT_RESUME_KEY = `ulin_asisten_resume:${chatAccountScope}`;
+    try {
+        sessionStorage.removeItem('ulin_asisten_resume');
+    } catch { /* ignore */ }
+
     const chatHistory = [];
+    const chatSessionTurns = [];
+    let chatUserHasSentLocally = false;
+
+    const persistLocalChatSession = () => {
+        try {
+            localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatSessionTurns.slice(-40)));
+        } catch {
+            // ignore storage errors
+        }
+    };
+
+    const renderSessionGreeting = (greetingText) => {
+        if (!chatMessages) return;
+        const msgText = greetingText || chatMessages.getAttribute('data-default-greeting') || 'Halo! Saya Sari yang akan memandu Anda.';
+        chatMessages.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-start gap-2.5';
+        const bubble = document.createElement('div');
+        bubble.className = 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs';
+        const p = document.createElement('p');
+        p.className = 'leading-relaxed';
+        p.textContent = msgText;
+        bubble.appendChild(p);
+        wrap.appendChild(bubble);
+        chatMessages.appendChild(wrap);
+    };
+
+    const replayStoredTurns = (turns, greetingText) => {
+        chatHistory.length = 0;
+        chatSessionTurns.length = 0;
+        renderSessionGreeting(greetingText);
+        if (!Array.isArray(turns)) return;
+        turns.forEach((turn) => {
+            if (!turn?.content) return;
+            const isUser = turn.role === 'user';
+            const handle = appendChatMessage(turn.content, isUser);
+            if (!isUser && handle) {
+                handle.setItems?.(turn.items || []);
+                handle.setLinks?.(turn.links || []);
+                handle.setActions?.(turn.actions || []);
+            }
+            chatHistory.push({ role: isUser ? 'user' : 'assistant', content: String(turn.content) });
+            chatSessionTurns.push({
+                role: isUser ? 'user' : 'assistant',
+                content: String(turn.content),
+                items: turn.items || [],
+                links: turn.links || [],
+                actions: turn.actions || [],
+            });
+        });
+        if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
+        persistLocalChatSession();
+    };
 
     const escapeChatHtml = (str) =>
         String(str ?? '')
@@ -1591,10 +1651,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const json = await res.json();
             if (res.ok && json.ok) {
+                const links = json.detail_url ? [{ label: `Lihat ${json.code}`, url: json.detail_url }] : [];
                 botBubble?.setText(json.message);
-                if (json.detail_url) {
-                    botBubble?.setLinks([{ label: `Lihat ${json.code}`, url: json.detail_url }]);
+                if (links.length) {
+                    botBubble?.setLinks(links);
                 }
+                chatSessionTurns.push({ role: 'assistant', content: json.message, links });
+                persistLocalChatSession();
                 window.UlinAvatar?.speak(stripMarkdownForSpeech(json.message));
                 resetWizard();
                 return;
@@ -1709,9 +1772,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (act.id === 'navigate_tool' && act.url) {
             try {
-                sessionStorage.setItem('ulin_asisten_resume', JSON.stringify({
+                sessionStorage.setItem(CHAT_RESUME_KEY, JSON.stringify({
                     mode: chatPanel?.getAttribute('data-chat-mode') || 'slide',
-                    history: chatHistory.slice(-8),
+                    history: chatSessionTurns.slice(-12),
                     intro: act.intro || `Anda sekarang berada di halaman **${act.page_title || 'ULin'}**.`,
                 }));
             } catch {
@@ -1825,8 +1888,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const handleChatSend = async (text) => {
         const trimmed = text.trim();
         if (!trimmed) return;
+        chatUserHasSentLocally = true;
         setChatMode('slide');
         appendChatMessage(trimmed, true);
+        chatSessionTurns.push({ role: 'user', content: trimmed });
+        persistLocalChatSession();
 
         if (wizardState.active) {
             if (wizardState.step === 'input_title') {
@@ -1837,6 +1903,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     wizardState.data.title = trimmed;
                     await advanceWizardStep('input_description');
                 }
+                persistLocalChatSession();
                 return;
             }
             if (wizardState.step === 'input_description') {
@@ -1845,6 +1912,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     wizardState.data.description = trimmed;
                 }
+                persistLocalChatSession();
                 await advanceWizardStep('location');
                 return;
             }
@@ -1861,13 +1929,21 @@ document.addEventListener('DOMContentLoaded', () => {
         chatHistory.push({ role: 'user', content: trimmed });
         chatHistory.push({ role: 'assistant', content: replyText });
         if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
+        chatSessionTurns.push({
+            role: 'assistant',
+            content: replyText,
+            items: data?.items || [],
+            links: data?.links || [],
+            actions: data?.actions || [],
+        });
+        persistLocalChatSession();
         window.UlinAvatar?.speak(stripMarkdownForSpeech(replyText));
 
         if (data?.tool?.type === 'navigate' && data.tool.url) {
             try {
-                sessionStorage.setItem('ulin_asisten_resume', JSON.stringify({
+                sessionStorage.setItem(CHAT_RESUME_KEY, JSON.stringify({
                     mode: chatPanel?.getAttribute('data-chat-mode') || 'slide',
-                    history: chatHistory.slice(-8),
+                    history: chatSessionTurns.slice(-12),
                     intro: data.tool.intro || `Anda sekarang berada di halaman **${data.tool.page_title || 'ULin'}**.`,
                 }));
             } catch {
@@ -1879,31 +1955,79 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Restore Asisten Chat open state + explain page after a navigation tool action
+    // Hydrate per-user chat session (local cache immediately, then authoritative per-user DB session)
+    let resumedIntroText = null;
     try {
-        const resumeRaw = sessionStorage.getItem('ulin_asisten_resume');
+        const resumeRaw = sessionStorage.getItem(CHAT_RESUME_KEY);
         if (resumeRaw && chatPanel) {
-            sessionStorage.removeItem('ulin_asisten_resume');
+            sessionStorage.removeItem(CHAT_RESUME_KEY);
             const resumeData = JSON.parse(resumeRaw);
             setChatOpen(true);
             setChatMode(resumeData.mode || 'slide');
-            if (Array.isArray(resumeData.history)) {
-                resumeData.history.forEach((turn) => {
-                    if (turn?.content) {
-                        appendChatMessage(turn.content, turn.role === 'user');
-                        chatHistory.push({ role: turn.role, content: turn.content });
-                    }
-                });
+            if (Array.isArray(resumeData.history) && resumeData.history.length > 0) {
+                replayStoredTurns(resumeData.history);
             }
             if (resumeData.intro) {
+                resumedIntroText = resumeData.intro;
                 appendChatMessage(resumeData.intro, false);
                 chatHistory.push({ role: 'assistant', content: resumeData.intro });
+                chatSessionTurns.push({ role: 'assistant', content: resumeData.intro });
+                persistLocalChatSession();
                 setTimeout(() => window.UlinAvatar?.speak(stripMarkdownForSpeech(resumeData.intro)), 400);
+            }
+        } else {
+            const cachedRaw = localStorage.getItem(CHAT_STORAGE_KEY);
+            if (cachedRaw) {
+                const parsedTurns = JSON.parse(cachedRaw);
+                if (Array.isArray(parsedTurns) && parsedTurns.length > 0) {
+                    replayStoredTurns(parsedTurns);
+                }
             }
         }
     } catch {
         // ignore storage errors
     }
+
+    if (chatAccountScope !== 'guest' && chatMessages) {
+        fetch('/panel/api/assistant/session', { headers: { 'Accept': 'application/json' } })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((sessionData) => {
+                if (!sessionData || chatUserHasSentLocally) return;
+                const serverTurns = Array.isArray(sessionData.messages) ? sessionData.messages : [];
+                replayStoredTurns(serverTurns, sessionData.greeting);
+                if (resumedIntroText) {
+                    appendChatMessage(resumedIntroText, false);
+                    chatHistory.push({ role: 'assistant', content: resumedIntroText });
+                    chatSessionTurns.push({ role: 'assistant', content: resumedIntroText });
+                    persistLocalChatSession();
+                }
+            })
+            .catch(() => { /* fallback to local per-user cache */ });
+    }
+
+    document.getElementById('asisten-ulin-reset')?.addEventListener('click', async () => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        let nextGreeting = chatMessages?.getAttribute('data-default-greeting') || '';
+        if (chatAccountScope !== 'guest') {
+            try {
+                const res = await fetch('/panel/api/assistant/session', {
+                    method: 'DELETE',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data?.greeting) nextGreeting = data.greeting;
+                }
+            } catch { /* ignore */ }
+        }
+        try {
+            localStorage.removeItem(CHAT_STORAGE_KEY);
+            sessionStorage.removeItem(CHAT_RESUME_KEY);
+        } catch { /* ignore */ }
+        chatUserHasSentLocally = false;
+        replayStoredTurns([], nextGreeting);
+        window.ulinToast?.('Sesi Asisten Sari dimulai ulang khusus untuk akun Anda.');
+    });
 
     chatForm?.addEventListener('submit', (e) => {
         e.preventDefault();
