@@ -47,7 +47,7 @@ class TindakLanjutController extends Controller
         $verificationTickets = $queue->where('status', 'VERIFICATION')->values();
         $needsFixTickets = $queue->where('status', 'IN_PROGRESS')->where('reopened_count', '>', 0)->values();
 
-        $selectedCode = strtoupper(trim((string) $request->query('kode', '')));
+        $selectedCode = strtoupper(trim((string) ($request->query('kode') ?: $request->query('selected') ?: '')));
         $selected = $selectedCode !== ''
             ? ($queue->firstWhere('ticket_code', $selectedCode) ?? $queue->where('status', 'IN_PROGRESS')->first() ?? $queue->first())
             : ($queue->where('status', 'IN_PROGRESS')->first() ?? $queue->first());
