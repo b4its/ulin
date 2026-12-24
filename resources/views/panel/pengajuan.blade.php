@@ -96,7 +96,7 @@
                                 </div>
 
                                 <div>
-                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Kategori Layanan (Auto-Route) *</label>
+                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Kategori Layanan *</label>
                                     <select name="service_category_id" required id="service-category-select"
                                             class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
                                         @foreach ($categories as $cat)
@@ -111,10 +111,10 @@
                             </div>
 
                             <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Tingkat Urgensi &amp; Target Batas Waktu Layanan *</label>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Tingkat Urgensi *</label>
                                 <select name="urgency_level" required
                                         class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                                    @foreach (['CRITICAL' => 'CRITICAL (Respon <= 2j, Selesai <= 6j)', 'HIGH' => 'HIGH (Respon <= 4j, Selesai <= 24j)', 'MEDIUM' => 'MEDIUM (Respon <= 12j, Selesai <= 48j)', 'LOW' => 'LOW (Respon <= 24j, Selesai <= 72j)'] as $key => $label)
+                                    @foreach (['CRITICAL' => 'Kritis', 'HIGH' => 'Tinggi', 'MEDIUM' => 'Sedang', 'LOW' => 'Rendah'] as $key => $label)
                                         <option value="{{ $key }}" @selected(($editTicket?->urgency_level ?? old('urgency_level', 'HIGH')) === $key)>{{ $label }}</option>
                                     @endforeach
                                 </select>
