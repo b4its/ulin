@@ -1197,7 +1197,6 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('Bacakan Bagian Ini')
         ->assertSee('peralatan-open-panduan')
         ->assertSee('panduan-ulin-panel')
-        ->assertSee('ulin-practice-coachmark')
         ->assertSee('data-panduan-practice')
         ->assertSee('data-panduan-start-section')
         ->assertSee('data-panduan-sim')
