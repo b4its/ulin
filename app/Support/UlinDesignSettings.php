@@ -46,23 +46,57 @@ class UlinDesignSettings
     }
 
     /**
-     * Daftar pengisi suara (10 persona + dukungan suara perangkat).
+     * Daftar pengisi suara (persona ULin + katalog AI Voices Neural seperti json2video.com/ai-voices).
      *
-     * @return array<string, array{label: string, gender: string, basePitch: float, lang: string}>
+     * @return array<string, array{label: string, gender: string, basePitch: float, lang: string, neural?: string}>
      */
     public static function ttsSpeakers(): array
     {
         return [
-            'sari_wanita_id' => ['label' => 'Sari · Pengisi Suara Wanita (Indonesia)', 'gender' => 'female', 'basePitch' => 1.24, 'lang' => 'id-ID'],
-            'ardi_pria_id' => ['label' => 'Ardi · Pengisi Suara Pria (Indonesia)', 'gender' => 'male', 'basePitch' => 0.72, 'lang' => 'id-ID'],
-            'gadis_lembut_id' => ['label' => 'Gadis · Suara Wanita Lembut (Indonesia)', 'gender' => 'female', 'basePitch' => 1.38, 'lang' => 'id-ID'],
-            'bima_komandan_id' => ['label' => 'Bima · Suara Pria Berat (Komando)', 'gender' => 'male', 'basePitch' => 0.58, 'lang' => 'id-ID'],
-            'nadia_narator_id' => ['label' => 'Nadia · Pembaca Berita Wanita (Indonesia)', 'gender' => 'female', 'basePitch' => 1.18, 'lang' => 'id-ID'],
-            'dimas_petugas_id' => ['label' => 'Dimas · Petugas Lapangan Pria (Indonesia)', 'gender' => 'male', 'basePitch' => 0.78, 'lang' => 'id-ID'],
-            'maya_edukator_id' => ['label' => 'Maya · Pemandu Aksesibilitas Wanita', 'gender' => 'female', 'basePitch' => 1.30, 'lang' => 'id-ID'],
-            'putra_cepat_id' => ['label' => 'Putra · Operator Posko Pria', 'gender' => 'male', 'basePitch' => 0.82, 'lang' => 'id-ID'],
-            'aria_en_female' => ['label' => 'Aria · English Female Speaker', 'gender' => 'female', 'basePitch' => 1.22, 'lang' => 'en-US'],
-            'guy_en_male' => ['label' => 'Guy · English Male Speaker', 'gender' => 'male', 'basePitch' => 0.70, 'lang' => 'en-US'],
+            // Persona Indonesia (GadisNeural & ArdiNeural)
+            'sari_wanita_id' => ['label' => 'Sari · Pengisi Suara Wanita (Indonesia)', 'gender' => 'female', 'basePitch' => 1.24, 'lang' => 'id-ID', 'neural' => 'id-ID-GadisNeural'],
+            'ardi_pria_id' => ['label' => 'Ardi · Pengisi Suara Pria (Indonesia)', 'gender' => 'male', 'basePitch' => 0.72, 'lang' => 'id-ID', 'neural' => 'id-ID-ArdiNeural'],
+            'gadis_lembut_id' => ['label' => 'Gadis · Suara Wanita Lembut (Indonesia)', 'gender' => 'female', 'basePitch' => 1.38, 'lang' => 'id-ID', 'neural' => 'id-ID-GadisNeural'],
+            'bima_komandan_id' => ['label' => 'Bima · Suara Pria Berat (Komando)', 'gender' => 'male', 'basePitch' => 0.58, 'lang' => 'id-ID', 'neural' => 'id-ID-ArdiNeural'],
+            'nadia_narator_id' => ['label' => 'Nadia · Pembaca Berita Wanita (Indonesia)', 'gender' => 'female', 'basePitch' => 1.18, 'lang' => 'id-ID', 'neural' => 'id-ID-GadisNeural'],
+            'dimas_petugas_id' => ['label' => 'Dimas · Petugas Lapangan Pria (Indonesia)', 'gender' => 'male', 'basePitch' => 0.78, 'lang' => 'id-ID', 'neural' => 'id-ID-ArdiNeural'],
+            'maya_edukator_id' => ['label' => 'Maya · Pemandu Aksesibilitas Wanita', 'gender' => 'female', 'basePitch' => 1.30, 'lang' => 'id-ID', 'neural' => 'id-ID-GadisNeural'],
+            'putra_cepat_id' => ['label' => 'Putra · Operator Posko Pria', 'gender' => 'male', 'basePitch' => 0.82, 'lang' => 'id-ID', 'neural' => 'id-ID-ArdiNeural'],
+
+            // Katalog AI Voices (json2video.com/ai-voices / Microsoft Neural)
+            'id-ID-GadisNeural' => ['label' => 'id-ID-GadisNeural · Indonesia (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'id-ID', 'neural' => 'id-ID-GadisNeural'],
+            'id-ID-ArdiNeural' => ['label' => 'id-ID-ArdiNeural · Indonesia (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'id-ID', 'neural' => 'id-ID-ArdiNeural'],
+            'ms-MY-YasminNeural' => ['label' => 'ms-MY-YasminNeural · Melayu (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'ms-MY', 'neural' => 'ms-MY-YasminNeural'],
+            'ms-MY-OsmanNeural' => ['label' => 'ms-MY-OsmanNeural · Melayu (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'ms-MY', 'neural' => 'ms-MY-OsmanNeural'],
+            'en-US-EmmaMultilingualNeural' => ['label' => 'en-US-EmmaMultilingualNeural · Multilingual (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-EmmaMultilingualNeural'],
+            'en-US-AndrewMultilingualNeural' => ['label' => 'en-US-AndrewMultilingualNeural · Multilingual (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-AndrewMultilingualNeural'],
+            'en-US-AvaMultilingualNeural' => ['label' => 'en-US-AvaMultilingualNeural · Multilingual (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-AvaMultilingualNeural'],
+            'en-US-BrianMultilingualNeural' => ['label' => 'en-US-BrianMultilingualNeural · Multilingual (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-BrianMultilingualNeural'],
+            'en-US-AriaNeural' => ['label' => 'en-US-AriaNeural · English US (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-AriaNeural'],
+            'en-US-GuyNeural' => ['label' => 'en-US-GuyNeural · English US (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-GuyNeural'],
+            'en-US-JennyNeural' => ['label' => 'en-US-JennyNeural · English US (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-JennyNeural'],
+            'en-US-AvaNeural' => ['label' => 'en-US-AvaNeural · English US (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-AvaNeural'],
+            'en-US-AndrewNeural' => ['label' => 'en-US-AndrewNeural · English US (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-AndrewNeural'],
+            'en-US-BrianNeural' => ['label' => 'en-US-BrianNeural · English US (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-BrianNeural'],
+            'en-US-ChristopherNeural' => ['label' => 'en-US-ChristopherNeural · English US (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-ChristopherNeural'],
+            'en-US-EricNeural' => ['label' => 'en-US-EricNeural · English US (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-EricNeural'],
+            'en-US-MichelleNeural' => ['label' => 'en-US-MichelleNeural · English US (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-MichelleNeural'],
+            'en-US-RogerNeural' => ['label' => 'en-US-RogerNeural · English US (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-RogerNeural'],
+            'en-US-SteffanNeural' => ['label' => 'en-US-SteffanNeural · English US (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-SteffanNeural'],
+            'en-US-AnaNeural' => ['label' => 'en-US-AnaNeural · English US (Anak/Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-US', 'neural' => 'en-US-AnaNeural'],
+            'en-GB-HollieNeural' => ['label' => 'en-GB-HollieNeural · English UK (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'en-GB', 'neural' => 'en-GB-HollieNeural'],
+            'en-GB-OliverNeural' => ['label' => 'en-GB-OliverNeural · English UK (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'en-GB', 'neural' => 'en-GB-OliverNeural'],
+            'ja-JP-NanamiNeural' => ['label' => 'ja-JP-NanamiNeural · Jepang (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'ja-JP', 'neural' => 'ja-JP-NanamiNeural'],
+            'ja-JP-KeitaNeural' => ['label' => 'ja-JP-KeitaNeural · Jepang (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'ja-JP', 'neural' => 'ja-JP-KeitaNeural'],
+            'ko-KR-SunHiNeural' => ['label' => 'ko-KR-SunHiNeural · Korea (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'ko-KR', 'neural' => 'ko-KR-SunHiNeural'],
+            'ko-KR-InJoonNeural' => ['label' => 'ko-KR-InJoonNeural · Korea (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'ko-KR', 'neural' => 'ko-KR-InJoonNeural'],
+            'ko-KR-HyunsuMultilingualNeural' => ['label' => 'ko-KR-HyunsuMultilingualNeural · Korea Multilingual (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'ko-KR', 'neural' => 'ko-KR-HyunsuMultilingualNeural'],
+            'ar-SA-ZariyahNeural' => ['label' => 'ar-SA-ZariyahNeural · Arab Saudi (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'ar-SA', 'neural' => 'ar-SA-ZariyahNeural'],
+            'ar-SA-HamedNeural' => ['label' => 'ar-SA-HamedNeural · Arab Saudi (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'ar-SA', 'neural' => 'ar-SA-HamedNeural'],
+            'zh-CN-XiaoxiaoNeural' => ['label' => 'zh-CN-XiaoxiaoNeural · Mandarin (Wanita)', 'gender' => 'female', 'basePitch' => 1.00, 'lang' => 'zh-CN', 'neural' => 'zh-CN-XiaoxiaoNeural'],
+            'zh-CN-YunxiNeural' => ['label' => 'zh-CN-YunxiNeural · Mandarin (Pria)', 'gender' => 'male', 'basePitch' => 1.00, 'lang' => 'zh-CN', 'neural' => 'zh-CN-YunxiNeural'],
+            'aria_en_female' => ['label' => 'Aria · English Female Speaker', 'gender' => 'female', 'basePitch' => 1.22, 'lang' => 'en-US', 'neural' => 'en-US-AriaNeural'],
+            'guy_en_male' => ['label' => 'Guy · English Male Speaker', 'gender' => 'male', 'basePitch' => 0.70, 'lang' => 'en-US', 'neural' => 'en-US-GuyNeural'],
         ];
     }
 

@@ -42,13 +42,18 @@ class EdgeTtsService
     {
         $lang = (string) ($cfg['lang'] ?? 'id-ID');
         $gender = (string) ($cfg['gender'] ?? 'female');
+        $explicitNeural = (string) ($cfg['neural'] ?? '');
 
-        $voice = match (true) {
-            str_starts_with(strtolower($lang), 'en') && $gender === 'male' => 'en-US-GuyNeural',
-            str_starts_with(strtolower($lang), 'en') => 'en-US-AriaNeural',
-            $gender === 'male' => 'id-ID-ArdiNeural',
-            default => 'id-ID-GadisNeural',
-        };
+        if ($explicitNeural !== '' && preg_match('/^[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9]+Neural$/', $explicitNeural)) {
+            $voice = $explicitNeural;
+        } else {
+            $voice = match (true) {
+                str_starts_with(strtolower($lang), 'en') && $gender === 'male' => 'en-US-GuyNeural',
+                str_starts_with(strtolower($lang), 'en') => 'en-US-AriaNeural',
+                $gender === 'male' => 'id-ID-ArdiNeural',
+                default => 'id-ID-GadisNeural',
+            };
+        }
 
         $rateFloat = (float) ($cfg['rate'] ?? 1.0);
         $ratePct = (int) round(($rateFloat - 1.0) * 100);

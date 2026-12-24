@@ -33,6 +33,7 @@ class TtsController extends Controller
         $effectiveRate = $vMeta['rate'] * $userRate;
 
         $resolved = EdgeTtsService::resolveVoiceAndProsody([
+            'neural' => $sMeta['neural'] ?? (preg_match('/^[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9]+Neural$/', (string) $speakerKey) ? $speakerKey : ''),
             'lang' => $sMeta['lang'] ?? $vMeta['lang'],
             'gender' => $sMeta['gender'] ?? ($vMeta['gender'] ?? 'female'),
             'pitch' => max(0.5, min(1.6, $basePitch)),
