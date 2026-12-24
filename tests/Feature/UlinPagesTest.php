@@ -206,6 +206,9 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->assertSee('accent-prev-btn')
         ->assertSee('tts_voice_profile')
         ->assertSee('tts_voice_speaker')
+        ->assertSee('data-searchable-select')
+        ->assertSee('en-US-EmmaMultilingualNeural')
+        ->assertSee('ms-MY-YasminNeural')
         ->assertSee('tts_rate')
         ->assertSee('tts-preview-play-btn')
         ->assertDontSee('Simpan Desain Global')
@@ -237,6 +240,8 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->toBe('id-ID-GadisNeural');
     expect(EdgeTtsService::resolveVoiceAndProsody(['lang' => 'id-ID', 'gender' => 'male', 'pitch' => 0.7, 'rate' => 1.0])['voice'])
         ->toBe('id-ID-ArdiNeural');
+    expect(EdgeTtsService::resolveVoiceAndProsody(['neural' => 'en-US-EmmaMultilingualNeural', 'lang' => 'en-US', 'gender' => 'female', 'pitch' => 1.0, 'rate' => 1.0])['voice'])
+        ->toBe('en-US-EmmaMultilingualNeural');
     $this->getJson('/panel/api/tts')->assertStatus(422);
 });
 
