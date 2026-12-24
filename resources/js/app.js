@@ -1236,4 +1236,49 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     document.querySelectorAll('select').forEach(enhanceSearchableSelect);
+
+    // 9. Global Center Delete Confirmation Modal ([data-ulin-confirm-delete])
+    const delModal = document.getElementById('ulin-delete-confirm-modal');
+    const delMsg = document.getElementById('ulin-delete-confirm-message');
+    const delCancel = document.getElementById('ulin-delete-confirm-cancel');
+    const delSubmit = document.getElementById('ulin-delete-confirm-submit');
+    let pendingDeleteForm = null;
+
+    const closeDeleteModal = () => {
+        if (!delModal) return;
+        delModal.classList.add('hidden');
+        delModal.classList.remove('flex');
+        pendingDeleteForm = null;
+    };
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        const msg = form.getAttribute('data-ulin-confirm-delete');
+        if (!msg || form.dataset.ulinDeleteConfirmed === '1') return;
+        e.preventDefault();
+        pendingDeleteForm = form;
+        if (delMsg) delMsg.textContent = msg;
+        if (delModal) {
+            delModal.classList.remove('hidden');
+            delModal.classList.add('flex');
+        }
+    });
+
+    delCancel?.addEventListener('click', closeDeleteModal);
+    delModal?.addEventListener('click', (e) => {
+        if (e.target === delModal) closeDeleteModal();
+    });
+    delSubmit?.addEventListener('click', () => {
+        if (!pendingDeleteForm) return;
+        const target = pendingDeleteForm;
+        target.dataset.ulinDeleteConfirmed = '1';
+        closeDeleteModal();
+        target.submit();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && delModal && !delModal.classList.contains('hidden')) {
+            closeDeleteModal();
+        }
+    });
 });

@@ -38,51 +38,47 @@
                     <h2 class="font-editorial text-xl text-ulin-espresso">Unit Organisasi</h2>
                     <p class="text-xs text-ulin-muted mt-0.5">Daftar unit kerja pelaksana di instansi yang bertanggung jawab menangani permohonan layanan sesuai bidangnya.</p>
                 </div>
-                <div class="relative w-full sm:w-64">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
-                    <input type="text" data-ulin-search="pengaturan-units" placeholder="Cari kode atau nama unit..."
-                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative w-full sm:w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                        <input type="text" data-ulin-search="pengaturan-units" placeholder="Cari kode atau nama unit..."
+                               class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                    </div>
+                    <button type="button"
+                            data-pengaturan-unit-create
+                            data-action="{{ route('panel.pengaturan.unit') }}"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-ulin-amber px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer shrink-0">
+                        <i class="fa-solid fa-plus"></i> Tambah Unit
+                    </button>
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('panel.pengaturan.unit') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 rounded-xl border border-ulin-border bg-ulin-cream/55 p-3.5 text-xs">
-                @csrf
-                <input type="text" name="code" required placeholder="Kode (mis. IT)" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2 uppercase">
-                <input type="text" name="name" required placeholder="Nama Unit Organisasi" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
-                <input type="text" name="description" placeholder="Deskripsi singkat unit..." class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
-                <button type="submit" class="rounded-lg bg-ulin-amber px-4 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
-                    <i class="fa-solid fa-plus mr-1"></i> Tambah Unit
-                </button>
-            </form>
-
             <div class="divide-y divide-ulin-border text-xs" data-ulin-list="pengaturan-units" data-per-page="4">
                 @foreach ($units as $u)
-                    <div data-ulin-item class="py-3 space-y-2.5">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="font-bold text-ulin-espresso">{{ $u->name }} <span class="font-mono text-ulin-amber">({{ $u->code }})</span></p>
-                                <p class="text-ulin-muted mt-0.5">{{ $u->description ?: 'Tidak ada deskripsi tambahan.' }}</p>
-                            </div>
-                            <form method="POST" action="{{ route('panel.pengaturan.unit.destroy', $u->id) }}" onsubmit="return confirm('Hapus unit {{ $u->name }}?')" class="shrink-0">
+                    <div data-ulin-item class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-ulin-espresso">{{ $u->name }} <span class="font-mono text-ulin-amber">({{ $u->code }})</span></p>
+                            <p class="text-ulin-muted mt-0.5">{{ $u->description ?: 'Tidak ada deskripsi tambahan.' }}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button"
+                                    data-pengaturan-unit-edit
+                                    data-action="{{ route('panel.pengaturan.unit.update', $u->id) }}"
+                                    data-code="{{ $u->code }}"
+                                    data-name="{{ $u->name }}"
+                                    data-description="{{ $u->description }}"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-cream px-3 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                <i class="fa-solid fa-pen-to-square text-ulin-amber"></i> Edit
+                            </button>
+                            <form method="POST" action="{{ route('panel.pengaturan.unit.destroy', $u->id) }}"
+                                  data-ulin-confirm-delete="Hapus unit {{ $u->name }} ({{ $u->code }})?" class="shrink-0">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
-                                    Hapus
+                                <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-300 dark:border-rose-500/40 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
+                                    <i class="fa-solid fa-trash-can"></i> Hapus
                                 </button>
                             </form>
                         </div>
-
-                        <details class="rounded-xl border border-ulin-border/70 bg-ulin-cream/40 px-3 py-2">
-                            <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit Unit</summary>
-                            <form method="POST" action="{{ route('panel.pengaturan.unit.update', $u->id) }}" class="mt-2.5 grid grid-cols-1 sm:grid-cols-4 gap-2">
-                                @csrf
-                                @method('PUT')
-                                <input type="text" name="code" value="{{ $u->code }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5 uppercase">
-                                <input type="text" name="name" value="{{ $u->name }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
-                                <input type="text" name="description" value="{{ $u->description }}" placeholder="Deskripsi..." class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
-                                <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1.5 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">Simpan Perubahan</button>
-                            </form>
-                        </details>
                     </div>
                 @endforeach
             </div>
@@ -95,59 +91,47 @@
                     <h2 class="font-editorial text-xl text-ulin-espresso">Kategori Layanan</h2>
                     <p class="text-xs text-ulin-muted mt-0.5">Jenis layanan darurat yang dapat dipilih pemohon dan otomatis diarahkan ke Unit Organisasi penanggung jawabnya.</p>
                 </div>
-                <div class="relative w-full sm:w-64">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
-                    <input type="text" data-ulin-search="pengaturan-categories" placeholder="Cari kategori atau unit..."
-                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative w-full sm:w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                        <input type="text" data-ulin-search="pengaturan-categories" placeholder="Cari kategori atau unit..."
+                               class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                    </div>
+                    <button type="button"
+                            data-pengaturan-category-create
+                            data-action="{{ route('panel.pengaturan.category') }}"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-ulin-amber px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer shrink-0">
+                        <i class="fa-solid fa-plus"></i> Tambah Kategori
+                    </button>
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('panel.pengaturan.category') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 rounded-xl border border-ulin-border bg-ulin-cream/55 p-3.5 text-xs">
-                @csrf
-                <input type="text" name="name" required placeholder="Nama Kategori Layanan" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
-                <select name="default_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
-                    @foreach ($units as $u)
-                        <option value="{{ $u->id }}">{{ $u->name }}</option>
-                    @endforeach
-                </select>
-                <input type="text" name="description" placeholder="Deskripsi layanan..." class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
-                <button type="submit" class="rounded-lg bg-ulin-amber px-4 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
-                    <i class="fa-solid fa-plus mr-1"></i> Tambah Kategori
-                </button>
-            </form>
-
             <div class="divide-y divide-ulin-border text-xs" data-ulin-list="pengaturan-categories" data-per-page="4">
                 @foreach ($categories as $c)
-                    <div data-ulin-item class="py-3 space-y-2.5">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="font-bold text-ulin-espresso">{{ $c->name }}</p>
-                                <p class="text-ulin-muted mt-0.5">Unit penanggung jawab: <span class="font-semibold text-ulin-espresso">{{ $c->defaultUnit?->name ?? '-' }}</span>{{ $c->description ? " · {$c->description}" : '' }}</p>
-                            </div>
-                            <form method="POST" action="{{ route('panel.pengaturan.category.destroy', $c->id) }}" onsubmit="return confirm('Hapus kategori {{ $c->name }}?')" class="shrink-0">
+                    <div data-ulin-item class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-ulin-espresso">{{ $c->name }}</p>
+                            <p class="text-ulin-muted mt-0.5">Unit penanggung jawab: <span class="font-semibold text-ulin-espresso">{{ $c->defaultUnit?->name ?? '-' }}</span>{{ $c->description ? " · {$c->description}" : '' }}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button"
+                                    data-pengaturan-category-edit
+                                    data-action="{{ route('panel.pengaturan.category.update', $c->id) }}"
+                                    data-name="{{ $c->name }}"
+                                    data-unit-id="{{ $c->default_unit_id }}"
+                                    data-description="{{ $c->description }}"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-cream px-3 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                <i class="fa-solid fa-pen-to-square text-ulin-amber"></i> Edit
+                            </button>
+                            <form method="POST" action="{{ route('panel.pengaturan.category.destroy', $c->id) }}"
+                                  data-ulin-confirm-delete="Hapus kategori layanan {{ $c->name }}?" class="shrink-0">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
-                                    Hapus
+                                <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-300 dark:border-rose-500/40 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
+                                    <i class="fa-solid fa-trash-can"></i> Hapus
                                 </button>
                             </form>
                         </div>
-
-                        <details class="rounded-xl border border-ulin-border/70 bg-ulin-cream/40 px-3 py-2">
-                            <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit Kategori</summary>
-                            <form method="POST" action="{{ route('panel.pengaturan.category.update', $c->id) }}" class="mt-2.5 grid grid-cols-1 sm:grid-cols-4 gap-2">
-                                @csrf
-                                @method('PUT')
-                                <input type="text" name="name" value="{{ $c->name }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
-                                <select name="default_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
-                                    @foreach ($units as $u)
-                                        <option value="{{ $u->id }}" @selected($c->default_unit_id === $u->id)>{{ $u->name }}</option>
-                                    @endforeach
-                                </select>
-                                <input type="text" name="description" value="{{ $c->description }}" placeholder="Deskripsi..." class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
-                                <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1.5 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">Simpan Perubahan</button>
-                            </form>
-                        </details>
                     </div>
                 @endforeach
             </div>
@@ -609,4 +593,151 @@
     });
 </script>
 @endpush
+@endif
+
+@if (in_array($activeTab, ['unit', 'kategori'], true))
+    <div id="pengaturan-crud-backdrop" class="hidden fixed inset-0 z-[9995] bg-black/50 backdrop-blur-[1px]"></div>
+    <aside id="pengaturan-crud-drawer" role="dialog" aria-modal="true" aria-labelledby="pengaturan-crud-title"
+           class="fixed inset-y-0 right-0 z-[9996] w-full max-w-md translate-x-full bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
+        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between shrink-0">
+            <div>
+                <p id="pengaturan-crud-kicker" class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Pengaturan Sistem</p>
+                <h3 id="pengaturan-crud-title" class="font-editorial text-xl">Kelola Data</h3>
+            </div>
+            <button type="button" id="pengaturan-crud-close" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Tutup panel">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="pengaturan-crud-form" method="POST" action="" class="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
+            @csrf
+            <input type="hidden" name="_method" id="pengaturan-crud-method" value="POST" disabled>
+
+            <div id="pengaturan-crud-code-wrap" class="space-y-1">
+                <label class="block font-semibold text-ulin-espresso">Kode Unit</label>
+                <input id="pengaturan-crud-code" type="text" name="code" placeholder="Mis. IT" class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso uppercase">
+            </div>
+
+            <div class="space-y-1">
+                <label id="pengaturan-crud-name-label" class="block font-semibold text-ulin-espresso">Nama</label>
+                <input id="pengaturan-crud-name" type="text" name="name" required class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso">
+            </div>
+
+            <div id="pengaturan-crud-unit-wrap" class="hidden space-y-1">
+                <label class="block font-semibold text-ulin-espresso">Unit Penanggung Jawab</label>
+                <select id="pengaturan-crud-unit" name="default_unit_id" class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso">
+                    @foreach ($units as $u)
+                        <option value="{{ $u->id }}">{{ $u->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="space-y-1">
+                <label class="block font-semibold text-ulin-espresso">Deskripsi</label>
+                <textarea id="pengaturan-crud-desc" name="description" rows="3" placeholder="Deskripsi singkat..." class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso"></textarea>
+            </div>
+
+            <div class="pt-3 flex items-center justify-end gap-3 border-t border-ulin-border/60">
+                <button type="button" id="pengaturan-crud-cancel" class="px-4 py-2 rounded-full border border-ulin-border text-xs font-semibold text-ulin-espresso cursor-pointer">Batal</button>
+                <button type="submit" id="pengaturan-crud-submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold cursor-pointer">Simpan</button>
+            </div>
+        </form>
+    </aside>
+
+    @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const drawer = document.getElementById('pengaturan-crud-drawer');
+            const backdrop = document.getElementById('pengaturan-crud-backdrop');
+            const form = document.getElementById('pengaturan-crud-form');
+            const methodInput = document.getElementById('pengaturan-crud-method');
+            const kickerEl = document.getElementById('pengaturan-crud-kicker');
+            const titleEl = document.getElementById('pengaturan-crud-title');
+            const codeWrap = document.getElementById('pengaturan-crud-code-wrap');
+            const codeInput = document.getElementById('pengaturan-crud-code');
+            const nameLabel = document.getElementById('pengaturan-crud-name-label');
+            const nameInput = document.getElementById('pengaturan-crud-name');
+            const unitWrap = document.getElementById('pengaturan-crud-unit-wrap');
+            const unitSelect = document.getElementById('pengaturan-crud-unit');
+            const descInput = document.getElementById('pengaturan-crud-desc');
+            const submitBtn = document.getElementById('pengaturan-crud-submit');
+
+            const closeDrawer = () => {
+                backdrop?.classList.add('hidden');
+                drawer?.classList.add('translate-x-full');
+            };
+
+            const openDrawer = ({ mode, kind, action, code = '', name = '', unitId = '', description = '' }) => {
+                if (!form || !drawer) return;
+                form.setAttribute('action', action);
+                if (mode === 'edit') {
+                    methodInput.disabled = false;
+                    methodInput.value = 'PUT';
+                } else {
+                    methodInput.disabled = true;
+                }
+
+                const isUnit = kind === 'unit';
+                if (kickerEl) kickerEl.textContent = isUnit ? 'Unit Organisasi' : 'Kategori Layanan';
+                if (titleEl) titleEl.textContent = (mode === 'edit' ? 'Edit ' : 'Tambah ') + (isUnit ? 'Unit Organisasi' : 'Kategori Layanan');
+                if (nameLabel) nameLabel.textContent = isUnit ? 'Nama Unit Organisasi' : 'Nama Kategori Layanan';
+                if (submitBtn) submitBtn.textContent = mode === 'edit' ? 'Simpan Perubahan' : (isUnit ? 'Tambah Unit' : 'Tambah Kategori');
+
+                codeWrap?.classList.toggle('hidden', !isUnit);
+                if (codeInput) {
+                    codeInput.required = isUnit;
+                    codeInput.disabled = !isUnit;
+                    codeInput.value = code;
+                }
+
+                unitWrap?.classList.toggle('hidden', isUnit);
+                if (unitSelect) {
+                    unitSelect.required = !isUnit;
+                    unitSelect.disabled = isUnit;
+                    if (unitId) {
+                        unitSelect.value = unitId;
+                        unitSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+
+                if (nameInput) nameInput.value = name;
+                if (descInput) descInput.value = description;
+
+                backdrop?.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+            };
+
+            document.querySelectorAll('[data-pengaturan-unit-create]').forEach((btn) => {
+                btn.addEventListener('click', () => openDrawer({ mode: 'create', kind: 'unit', action: btn.getAttribute('data-action') || '' }));
+            });
+            document.querySelectorAll('[data-pengaturan-unit-edit]').forEach((btn) => {
+                btn.addEventListener('click', () => openDrawer({
+                    mode: 'edit',
+                    kind: 'unit',
+                    action: btn.getAttribute('data-action') || '',
+                    code: btn.getAttribute('data-code') || '',
+                    name: btn.getAttribute('data-name') || '',
+                    description: btn.getAttribute('data-description') || '',
+                }));
+            });
+            document.querySelectorAll('[data-pengaturan-category-create]').forEach((btn) => {
+                btn.addEventListener('click', () => openDrawer({ mode: 'create', kind: 'category', action: btn.getAttribute('data-action') || '' }));
+            });
+            document.querySelectorAll('[data-pengaturan-category-edit]').forEach((btn) => {
+                btn.addEventListener('click', () => openDrawer({
+                    mode: 'edit',
+                    kind: 'category',
+                    action: btn.getAttribute('data-action') || '',
+                    name: btn.getAttribute('data-name') || '',
+                    unitId: btn.getAttribute('data-unit-id') || '',
+                    description: btn.getAttribute('data-description') || '',
+                }));
+            });
+
+            document.getElementById('pengaturan-crud-close')?.addEventListener('click', closeDrawer);
+            document.getElementById('pengaturan-crud-cancel')?.addEventListener('click', closeDrawer);
+            backdrop?.addEventListener('click', closeDrawer);
+        });
+    </script>
+    @endpush
 @endif

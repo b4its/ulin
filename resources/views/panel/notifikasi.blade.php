@@ -124,21 +124,24 @@
                         <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
                         <p class="text-xs text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
                         @if (($isPimpinan ?? \App\Support\UlinAuthService::isAdmin()) && !empty($notif['id']))
-                            <details class="border-t border-ulin-border/50 pt-1.5 text-[11px]">
-                                <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus (Admin)</summary>
-                                <form method="POST" action="{{ route('panel.notifikasi.update', $notif['id']) }}" class="mt-2 space-y-1.5">
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="text" name="title" value="{{ $notif['title'] }}" required class="w-full rounded-lg border border-ulin-border bg-ulin-card px-2 py-1 text-xs text-ulin-espresso">
-                                    <textarea name="detail" rows="2" required class="w-full rounded-lg border border-ulin-border bg-ulin-card px-2 py-1 text-xs text-ulin-espresso">{{ $notif['detail'] }}</textarea>
-                                    <button type="submit" class="rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer">Simpan</button>
-                                </form>
-                                <form method="POST" action="{{ route('panel.notifikasi.destroy', $notif['id']) }}" class="mt-1" onsubmit="return confirm('Hapus notifikasi ini?')">
+                            <div class="flex items-center justify-end gap-2 border-t border-ulin-border/50 pt-2 text-[11px]">
+                                <button type="button"
+                                        data-notif-edit
+                                        data-action="{{ route('panel.notifikasi.update', $notif['id']) }}"
+                                        data-title="{{ $notif['title'] }}"
+                                        data-detail="{{ $notif['detail'] }}"
+                                        class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square text-ulin-amber"></i> Edit
+                                </button>
+                                <form method="POST" action="{{ route('panel.notifikasi.destroy', $notif['id']) }}"
+                                      data-ulin-confirm-delete="Hapus notifikasi &quot;{{ $notif['title'] }}&quot;?">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">Hapus</button>
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-300 dark:border-rose-500/40 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
+                                        <i class="fa-solid fa-trash-can"></i> Hapus
+                                    </button>
                                 </form>
-                            </details>
+                            </div>
                         @endif
                     </div>
                 @empty
@@ -147,6 +150,38 @@
             </div>
         </aside>
     </div>
+
+    @if ($isPimpinan ?? \App\Support\UlinAuthService::isAdmin())
+        <div id="notif-edit-backdrop" class="hidden fixed inset-0 z-[9995] bg-black/50 backdrop-blur-[1px]"></div>
+        <aside id="notif-edit-drawer" role="dialog" aria-modal="true" aria-labelledby="notif-edit-title"
+               class="fixed inset-y-0 right-0 z-[9996] w-full max-w-md translate-x-full bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
+            <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between shrink-0">
+                <div>
+                    <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Manajemen Notifikasi</p>
+                    <h3 id="notif-edit-title" class="font-editorial text-xl">Edit Notifikasi</h3>
+                </div>
+                <button type="button" id="notif-edit-close" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Tutup panel edit notifikasi">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="notif-edit-form" method="POST" action="" class="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
+                @csrf
+                @method('PUT')
+                <div class="space-y-1">
+                    <label class="block font-semibold text-ulin-espresso">Judul Notifikasi</label>
+                    <input id="notif-edit-title-input" type="text" name="title" required class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso">
+                </div>
+                <div class="space-y-1">
+                    <label class="block font-semibold text-ulin-espresso">Isi Pesan</label>
+                    <textarea id="notif-edit-detail-input" name="detail" rows="4" required class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-3.5 py-2.5 text-sm text-ulin-espresso"></textarea>
+                </div>
+                <div class="pt-3 flex items-center justify-end gap-3 border-t border-ulin-border/60">
+                    <button type="button" id="notif-edit-cancel" class="px-4 py-2 rounded-full border border-ulin-border text-xs font-semibold text-ulin-espresso cursor-pointer">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold cursor-pointer">Simpan Perubahan</button>
+                </div>
+            </form>
+        </aside>
+    @endif
 @endsection
 
 @push('scripts')
@@ -155,6 +190,34 @@
         document.querySelectorAll('.role-target-checkbox').forEach((cb) => {
             cb.checked = true;
         });
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const drawer = document.getElementById('notif-edit-drawer');
+        const backdrop = document.getElementById('notif-edit-backdrop');
+        const form = document.getElementById('notif-edit-form');
+        const titleInput = document.getElementById('notif-edit-title-input');
+        const detailInput = document.getElementById('notif-edit-detail-input');
+
+        const closeDrawer = () => {
+            backdrop?.classList.add('hidden');
+            drawer?.classList.add('translate-x-full');
+        };
+
+        document.querySelectorAll('[data-notif-edit]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!form || !drawer) return;
+                form.setAttribute('action', btn.getAttribute('data-action') || '');
+                if (titleInput) titleInput.value = btn.getAttribute('data-title') || '';
+                if (detailInput) detailInput.value = btn.getAttribute('data-detail') || '';
+                backdrop?.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+            });
+        });
+
+        document.getElementById('notif-edit-close')?.addEventListener('click', closeDrawer);
+        document.getElementById('notif-edit-cancel')?.addEventListener('click', closeDrawer);
+        backdrop?.addEventListener('click', closeDrawer);
     });
 </script>
 @endpush

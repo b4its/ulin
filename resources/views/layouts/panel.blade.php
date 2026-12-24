@@ -266,6 +266,38 @@
 
     <x-peralatan-ulin />
 
+    {{-- Global Center Delete Confirmation Modal --}}
+    <div id="ulin-delete-confirm-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="ulin-delete-confirm-title"
+         class="hidden fixed inset-0 z-[9999] items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div class="w-full max-w-sm rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden">
+            <div class="p-5 space-y-3">
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-base"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 id="ulin-delete-confirm-title" class="font-editorial text-lg text-ulin-espresso">Konfirmasi Hapus Data</h3>
+                        <p id="ulin-delete-confirm-message" class="mt-1 text-xs text-ulin-muted leading-relaxed">Apakah Anda yakin ingin menghapus data ini?</p>
+                    </div>
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-ulin-border/60">
+                    <button type="button" id="ulin-delete-confirm-cancel"
+                            class="px-4 py-2 rounded-xl border border-ulin-border bg-ulin-cream text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="button" id="ulin-delete-confirm-submit"
+                            class="px-4 py-2 rounded-xl bg-[#B42318] hover:bg-[#911B12] text-xs font-semibold text-[#FAF6F0] cursor-pointer inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can text-[11px]"></i>
+                        <span>Ya, Hapus</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Right Slide-Over Personal Notification Drawer --}}
     <div id="ulin-notif-backdrop" class="hidden fixed inset-0 z-[9970] bg-black/40 backdrop-blur-[1px] transition-opacity"></div>
     <aside id="ulin-notif-popover"
