@@ -17,6 +17,7 @@ use App\Models\UlinNotification;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\NotificationService;
 use App\Support\UlinPrdService;
 use Illuminate\Console\Command;
 
@@ -664,5 +665,7 @@ class SeedHighTrafficCommand extends Command
                 );
             }
         }
+
+        NotificationService::syncFromExistingWorkflowData();
     }
 }

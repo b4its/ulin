@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\Incident;
+use App\Models\IncidentReport;
 use App\Models\RoleNotification;
+use App\Models\Ticket;
 use App\Models\UlinNotification;
 use App\Models\User;
 use App\Support\UlinAuthService;
+use App\Support\UlinPrdService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class NotificationService
@@ -172,6 +175,8 @@ class NotificationService
                     'action_url' => $url,
                     'timestamp' => $ts,
                     'time' => self::formatRelativeTimeId($ts, $nowTs),
+                    'date_label' => $n->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y') ?? '-',
+                    'time_label' => $n->created_at?->timezone('Asia/Jakarta')->format('H:i').' WIB',
                 ];
             })
             ->all();
@@ -250,5 +255,205 @@ class NotificationService
         $days = min(14, intdiv($diff, 86400));
 
         return "{$days} hari yang lalu";
+    }
+
+    /**
+     * Generate structured, audit-aligned notifications from existing workflow records
+     * with timestamps matching actual incident, report, and ticket milestones.
+     */
+    public static function syncFromExistingWorkflowData(): int
+    {
+        $created = 0;
+        $usersByRole = User::query()
+            ->where('is_active', true)
+            ->get()
+            ->groupBy('role_key');
+
+        $upsert = static function (array $payload) use (&$created, $usersByRole): void {
+            $roleKey = $payload['role_key'];
+            $targetUserId = $payload['user_id'] ?? $usersByRole->get($roleKey)?->first()?->id;
+            if (! $targetUserId) {
+                return;
+            }
+
+            $ts = $payload['occurred_at'] ?? now();
+            $existing = UlinNotification::query()
+                ->where('user_id', $targetUserId)
+                ->where('dedup_key', $payload['dedup_key'])
+                ->first();
+
+            if ($existing) {
+                $existing->timestamps = false;
+                $existing->update([
+                    'role_key' => $roleKey,
+                    'ticket_id' => $payload['ticket_id'] ?? $existing->ticket_id,
+                    'incident_id' => $payload['incident_id'] ?? $existing->incident_id,
+                    'type' => $payload['type'],
+                    'scope' => $payload['scope'] ?? 'ROLE',
+                    'priority' => $payload['priority'] ?? 'MEDIUM',
+                    'title' => $payload['title'],
+                    'message' => $payload['message'],
+                    'action_url' => $payload['action_url'] ?? $existing->action_url,
+                    'created_at' => $ts,
+                    'updated_at' => $ts,
+                ]);
+
+                return;
+            }
+
+            $notif = new UlinNotification([
+                'user_id' => $targetUserId,
+                'role_key' => $roleKey,
+                'ticket_id' => $payload['ticket_id'] ?? null,
+                'incident_id' => $payload['incident_id'] ?? null,
+                'type' => $payload['type'],
+                'scope' => $payload['scope'] ?? 'ROLE',
+                'priority' => $payload['priority'] ?? 'MEDIUM',
+                'title' => $payload['title'],
+                'message' => $payload['message'],
+                'action_url' => $payload['action_url'] ?? null,
+                'dedup_key' => $payload['dedup_key'],
+                'read_at' => $payload['read_at'] ?? null,
+            ]);
+            $notif->timestamps = false;
+            $notif->created_at = $ts;
+            $notif->updated_at = $ts;
+            $notif->save();
+            $created++;
+        };
+
+        foreach (Incident::query()->orderByDesc('started_at')->limit(6)->get() as $inc) {
+            $incTime = $inc->started_at ?? $inc->created_at ?? now();
+            $statusLabel = UlinPrdService::incidentStatusLabel($inc->status);
+            $code = $inc->code ?: "INC-{$inc->id}";
+
+            $upsert([
+                'dedup_key' => "audit-sync-inc-admin-{$inc->id}",
+                'role_key' => 'super_admin',
+                'incident_id' => $inc->id,
+                'type' => 'INCIDENT_BROADCAST',
+                'scope' => 'ROLE',
+                'priority' => $inc->severity_level ?? 'HIGH',
+                'title' => "Audit Insiden {$code}: {$inc->title}",
+                'message' => "Status {$statusLabel} · Wilayah: {$inc->affected_area}. Pantau kepatuhan batas waktu layanan & distribusi unit.",
+                'action_url' => route('panel.dashboard', ['incident_id' => $inc->id], false),
+                'occurred_at' => $incTime,
+            ]);
+        }
+
+        foreach (IncidentReport::query()->where('status', 'PENDING_VERIFICATION')->orderByDesc('created_at')->limit(5)->get() as $rep) {
+            $upsert([
+                'dedup_key' => "audit-sync-rep-{$rep->id}",
+                'role_key' => 'verifikator',
+                'type' => 'TRIAGE_REQUIRED',
+                'scope' => 'ROLE',
+                'priority' => $rep->severity_level ?? 'HIGH',
+                'title' => "Verifikasi Kejadian Baru: {$rep->report_code}",
+                'message' => "{$rep->title} di {$rep->location_text} menunggu verifikasi & routing Operator Posko.",
+                'action_url' => route('panel.verifikasi-triase', ['report_id' => $rep->id], false),
+                'occurred_at' => $rep->created_at ?? now(),
+            ]);
+        }
+
+        $tickets = Ticket::query()->with(['assignedUnit', 'incident', 'requester'])->orderByDesc('updated_at')->limit(15)->get();
+        foreach ($tickets as $t) {
+            $unitName = $t->assignedUnit?->name ?? 'Unit Terkait';
+            $detailUrl = route('panel.pelacakan.detail', $t->ticket_code, false);
+
+            if ($t->status === 'OPEN') {
+                $upsert([
+                    'dedup_key' => "audit-sync-tkt-open-{$t->id}",
+                    'role_key' => 'verifikator',
+                    'ticket_id' => $t->id,
+                    'incident_id' => $t->incident_id,
+                    'type' => 'TRIAGE_REQUIRED',
+                    'scope' => 'ROLE',
+                    'priority' => $t->urgency_level,
+                    'title' => "Triase Permohonan: {$t->ticket_code}",
+                    'message' => "{$t->title} ({$unitName}) menunggu validasi urgensi & penerusan ke Kepala Unit.",
+                    'action_url' => route('panel.verifikasi-triase', [], false),
+                    'occurred_at' => $t->created_at ?? now(),
+                ]);
+            } elseif ($t->status === 'IN_APPROVAL') {
+                $targetRole = $t->approval_step === 2 ? 'pimpinan' : 'kepala_unit';
+                $stageLabel = $t->approval_step === 2 ? 'Persetujuan Pimpinan (Tahap 2)' : 'Persetujuan Kepala Unit (Tahap 1)';
+                $upsert([
+                    'dedup_key' => "audit-sync-tkt-app-{$t->id}-s{$t->approval_step}",
+                    'role_key' => $targetRole,
+                    'ticket_id' => $t->id,
+                    'incident_id' => $t->incident_id,
+                    'type' => $t->escalated_at ? 'ESCALATED' : 'APPROVAL_QUEUE',
+                    'scope' => 'ROLE',
+                    'priority' => $t->urgency_level,
+                    'title' => ($t->escalated_at ? 'Eskalasi Darurat: ' : "{$stageLabel}: ").$t->ticket_code,
+                    'message' => "{$t->title} ({$unitName}) menunggu keputusan persetujuan.",
+                    'action_url' => route('panel.persetujuan', [], false),
+                    'occurred_at' => $t->escalated_at ?? $t->updated_at ?? $t->created_at ?? now(),
+                ]);
+            } elseif (in_array($t->status, ['QUEUED', 'IN_PROGRESS'], true)) {
+                $upsert([
+                    'dedup_key' => "audit-sync-tkt-exec-{$t->id}",
+                    'role_key' => 'petugas',
+                    'ticket_id' => $t->id,
+                    'incident_id' => $t->incident_id,
+                    'type' => 'EXECUTOR_QUEUE',
+                    'scope' => 'ROLE',
+                    'priority' => $t->urgency_level,
+                    'title' => ($t->status === 'QUEUED' ? 'Antrean Unit Siap Dikerjakan: ' : 'Sedang Dikerjakan: ').$t->ticket_code,
+                    'message' => "{$t->title} di {$t->location} ({$unitName}).",
+                    'action_url' => route('panel.tindak-lanjut', [], false),
+                    'occurred_at' => $t->claimed_at ?? $t->updated_at ?? $t->created_at ?? now(),
+                ]);
+            } elseif ($t->status === 'VERIFICATION') {
+                $upsert([
+                    'dedup_key' => "audit-sync-tkt-verif-{$t->id}",
+                    'role_key' => 'pemohon',
+                    'user_id' => $t->requester_id,
+                    'ticket_id' => $t->id,
+                    'incident_id' => $t->incident_id,
+                    'type' => 'STATUS_CHANGED',
+                    'scope' => 'PERSONAL',
+                    'priority' => $t->urgency_level,
+                    'title' => "Bukti Penyelesaian Siap Dikonfirmasi: {$t->ticket_code}",
+                    'message' => "Petugas telah mengunggah bukti realisasi untuk {$t->title}. Mohon periksa dan konfirmasi.",
+                    'action_url' => $detailUrl,
+                    'occurred_at' => $t->resolved_at ?? $t->updated_at ?? now(),
+                ]);
+            } elseif ($t->status === 'CLOSED') {
+                $upsert([
+                    'dedup_key' => "audit-sync-tkt-closed-{$t->id}",
+                    'role_key' => 'super_admin',
+                    'ticket_id' => $t->id,
+                    'incident_id' => $t->incident_id,
+                    'type' => 'STATUS_CHANGED',
+                    'scope' => 'ROLE',
+                    'priority' => $t->urgency_level,
+                    'title' => "Audit Selesai: {$t->ticket_code}",
+                    'message' => "{$t->title} ({$unitName}) telah selesai dan terkonfirmasi dalam jejak audit.",
+                    'action_url' => $detailUrl,
+                    'occurred_at' => $t->closed_at ?? $t->updated_at ?? now(),
+                    'read_at' => $t->closed_at ?? $t->updated_at ?? now(),
+                ]);
+            }
+
+            if ($t->requester_id && in_array($t->status, ['IN_APPROVAL', 'QUEUED', 'IN_PROGRESS'], true)) {
+                $upsert([
+                    'dedup_key' => "audit-sync-tkt-pemohon-{$t->id}-{$t->status}",
+                    'role_key' => 'pemohon',
+                    'user_id' => $t->requester_id,
+                    'ticket_id' => $t->id,
+                    'incident_id' => $t->incident_id,
+                    'type' => 'STATUS_CHANGED',
+                    'scope' => 'PERSONAL',
+                    'priority' => $t->urgency_level,
+                    'title' => "Pembaruan Progres: {$t->ticket_code}",
+                    'message' => "{$t->title} saat ini berstatus ".UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision, $t->sub_status).'.',
+                    'action_url' => $detailUrl,
+                    'occurred_at' => $t->updated_at ?? $t->created_at ?? now(),
+                ]);
+            }
+        }
+
+        return $created;
     }
 }

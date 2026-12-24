@@ -56,7 +56,9 @@
                         @endif
                         <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($n->priority ?? 'MEDIUM') }}">{{ \App\Support\UlinPrdService::humanUrgency($n->priority ?? 'MEDIUM') }}</span>
                         <span class="rounded bg-ulin-sand px-2 py-0.5 text-[10px] font-semibold text-ulin-muted">{{ $n->scope ?? 'PERSONAL' }}</span>
-                        <span class="text-[11px] text-ulin-muted">{{ $n->created_at?->diffForHumans() }}</span>
+                        <span class="text-[11px] tabular-nums text-ulin-muted">
+                            {{ $n->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') }} WIB ({{ $n->created_at?->diffForHumans() }})
+                        </span>
                     </div>
                     <p class="text-sm font-bold text-ulin-espresso">{{ $n->title }}</p>
                     <p class="text-xs text-ulin-muted">{{ $n->message }}</p>

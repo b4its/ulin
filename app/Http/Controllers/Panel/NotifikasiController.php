@@ -76,14 +76,70 @@ class NotifikasiController extends Controller
         return back()->with('status', 'Seluruh notifikasi Anda ditandai sudah dibaca.');
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = UlinAuthService::activeUser();
+        $isAdmin = UlinAuthService::isAdmin($user);
+        $roles = UlinAuthService::roleDefinitions();
+        $selectedRole = (string) $request->query('role', 'ALL');
+
+        $roleGroups = [];
+        $flatAdminNotifications = collect();
+
+        if ($isAdmin) {
+            if (UlinNotification::query()->count() < 5) {
+                NotificationService::syncFromExistingWorkflowData();
+            }
+
+            $allNotifs = UlinNotification::query()
+                ->with(['ticket', 'user'])
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(120)
+                ->get()
+                ->map(function (UlinNotification $n) use ($roles): array {
+                    $rKey = $n->role_key ?: ($n->user?->role_key ?? 'pemohon');
+                    $dt = $n->created_at?->timezone('Asia/Jakarta');
+
+                    return [
+                        'id' => $n->id,
+                        'role_key' => $rKey,
+                        'role_label' => $roles[$rKey]['label'] ?? ucfirst(str_replace('_', ' ', $rKey)),
+                        'title' => $n->title,
+                        'detail' => $n->message,
+                        'priority' => $n->priority ?? 'MEDIUM',
+                        'date_label' => $dt?->translatedFormat('d M Y') ?? '-',
+                        'time_label' => $dt ? $dt->format('H:i').' WIB' : '-',
+                        'time' => $n->created_at?->diffForHumans() ?? 'Baru saja',
+                        'timestamp' => $n->created_at?->timestamp ?? time(),
+                        'action_url' => $n->action_url ?: ($n->ticket ? route('panel.pelacakan.detail', $n->ticket->ticket_code) : null),
+                        'is_read' => $n->read_at !== null,
+                    ];
+                });
+
+            foreach ($roles as $rKey => $rMeta) {
+                $items = $allNotifs->where('role_key', $rKey)->values();
+                $roleGroups[$rKey] = [
+                    'key' => $rKey,
+                    'label' => $rMeta['label'],
+                    'initials' => $rMeta['initials'],
+                    'count' => $items->count(),
+                    'items' => $items,
+                ];
+            }
+
+            $flatAdminNotifications = $selectedRole !== 'ALL' && isset($roleGroups[$selectedRole])
+                ? $roleGroups[$selectedRole]['items']
+                : $allNotifs->values();
+        }
 
         return view('panel.notifikasi', [
-            'roles' => UlinAuthService::roleDefinitions(),
+            'roles' => $roles,
             'myNotifications' => NotificationService::dropdownForUser((int) $user['id'])['items'],
-            'isPimpinan' => UlinAuthService::isAdmin($user),
+            'isPimpinan' => $isAdmin,
+            'selectedRole' => $selectedRole,
+            'roleGroups' => $roleGroups,
+            'adminNotifications' => $flatAdminNotifications,
         ]);
     }
 
@@ -132,12 +188,22 @@ class NotifikasiController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengubah notifikasi.');
-        $notif = RoleNotification::query()->findOrFail($id);
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'detail' => ['required', 'string', 'max:400'],
         ]);
 
+        if ($ulinNotif = UlinNotification::query()->find($id)) {
+            $ulinNotif->update([
+                'title' => $validated['title'],
+                'message' => $validated['detail'],
+            ]);
+
+            return redirect()->route('panel.notifikasi')
+                ->with('status', "Notifikasi \"{$ulinNotif->title}\" berhasil diperbarui.");
+        }
+
+        $notif = RoleNotification::query()->findOrFail($id);
         $notif->update($validated);
 
         return redirect()->route('panel.notifikasi')
@@ -147,6 +213,14 @@ class NotifikasiController extends Controller
     public function destroy(int $id): RedirectResponse
     {
         abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat menghapus notifikasi.');
+        if ($ulinNotif = UlinNotification::query()->find($id)) {
+            $title = $ulinNotif->title;
+            $ulinNotif->delete();
+
+            return redirect()->route('panel.notifikasi')
+                ->with('status', "Notifikasi \"{$title}\" berhasil dihapus.");
+        }
+
         $notif = RoleNotification::query()->findOrFail($id);
         $title = $notif->title;
         $notif->delete();

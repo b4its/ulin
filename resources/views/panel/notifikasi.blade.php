@@ -74,21 +74,58 @@
 
         <aside class="lg:col-span-5 rounded-2xl bg-ulin-card border border-ulin-border p-5 sm:p-6 space-y-4">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <h3 class="font-editorial text-xl text-ulin-espresso">Notifikasi Aktif Anda</h3>
+                <div>
+                    <h3 class="font-editorial text-xl text-ulin-espresso">
+                        {{ ($isPimpinan ?? false) ? 'Notifikasi Sistem per Role' : 'Notifikasi Aktif Anda' }}
+                    </h3>
+                    @if ($isPimpinan ?? false)
+                        <p class="text-[11px] text-ulin-muted">Pembagian notifikasi terstruktur berdasarkan role &amp; waktu kejadian.</p>
+                    @endif
+                </div>
                 <input type="text" data-ulin-search="notif-list" placeholder="Cari notifikasi..."
                        class="w-full sm:w-44 rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
             </div>
+
+            @if (($isPimpinan ?? false) && !empty($roleGroups))
+                <div class="flex flex-wrap gap-1.5">
+                    <a href="{{ route('panel.notifikasi', ['role' => 'ALL']) }}"
+                       class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors {{ ($selectedRole ?? 'ALL') === 'ALL' ? 'bg-ulin-amber text-[#FAF6F0]' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber' }}">
+                        Semua Role ({{ collect($roleGroups)->sum('count') }})
+                    </a>
+                    @foreach ($roleGroups as $rg)
+                        <a href="{{ route('panel.notifikasi', ['role' => $rg['key']]) }}"
+                           class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors {{ ($selectedRole ?? 'ALL') === $rg['key'] ? 'bg-ulin-amber text-[#FAF6F0]' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber' }}">
+                            {{ $rg['label'] }} ({{ $rg['count'] }})
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+
+            @php
+                $displayNotifs = ($isPimpinan ?? false) ? ($adminNotifications ?? collect()) : collect($myNotifications);
+            @endphp
+
             <div class="space-y-2.5" data-ulin-list="notif-list" data-per-page="4">
-                @forelse ($myNotifications as $notif)
+                @forelse ($displayNotifs as $notif)
                     <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
-                            <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @if (!empty($notif['role_label']))
+                                    <span class="rounded-md bg-ulin-sand px-2 py-0.5 text-[10px] font-bold text-ulin-espresso">{{ $notif['role_label'] }}</span>
+                                @endif
+                                @if (!empty($notif['priority']))
+                                    <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($notif['priority']) }}">{{ \App\Support\UlinPrdService::humanUrgency($notif['priority']) }}</span>
+                                @endif
+                            </div>
+                            <span class="text-[10px] tabular-nums text-ulin-muted whitespace-nowrap">
+                                {{ $notif['date_label'] ?? '' }}{{ !empty($notif['time_label']) ? ' · '.$notif['time_label'] : ($notif['time'] ?? '') }}
+                            </span>
                         </div>
+                        <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
                         <p class="text-xs text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
                         @if (($isPimpinan ?? \App\Support\UlinAuthService::isAdmin()) && !empty($notif['id']))
                             <details class="border-t border-ulin-border/50 pt-1.5 text-[11px]">
-                                <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus (Pimpinan)</summary>
+                                <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus (Admin)</summary>
                                 <form method="POST" action="{{ route('panel.notifikasi.update', $notif['id']) }}" class="mt-2 space-y-1.5">
                                     @csrf
                                     @method('PUT')
