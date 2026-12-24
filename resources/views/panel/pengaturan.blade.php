@@ -158,14 +158,27 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="space-y-1">
-                            <label for="tts_voice_profile" class="block text-xs font-semibold text-ulin-espresso">Jenis Suara</label>
+                            <label for="tts_voice_profile" class="block text-xs font-semibold text-ulin-espresso">Varian Suara</label>
                             <select id="tts_voice_profile" name="tts_voice_profile"
                                     class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
-                                @foreach (\App\Support\UlinDesignSettings::ttsProfiles() as $vKey => $vMeta)
-                                    <option value="{{ $vKey }}" @selected(($design['tts_voice_profile'] ?? 'id_female') === $vKey)>{{ $vMeta['label'] }}</option>
+                                @foreach (\App\Support\UlinDesignSettings::ttsVariants() as $vKey => $vMeta)
+                                    <option value="{{ $vKey }}" @selected(($design['tts_voice_profile'] ?? 'ramah_jelas') === $vKey)>{{ $vMeta['label'] }}</option>
                                 @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label for="tts_voice_speaker" class="block text-xs font-semibold text-ulin-espresso">Pengisi Suara</label>
+                            <select id="tts_voice_speaker" name="tts_voice_speaker"
+                                    class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                                <optgroup label="Persona Pengisi Suara ULin">
+                                    @foreach (\App\Support\UlinDesignSettings::ttsSpeakers() as $sKey => $sMeta)
+                                        <option value="{{ $sKey }}" @selected(($design['tts_voice_speaker'] ?? 'sari_wanita_id') === $sKey)>{{ $sMeta['label'] }}</option>
+                                    @endforeach
+                                </optgroup>
+                                <optgroup id="tts-device-voices-group" label="Suara Perangkat / Browser"></optgroup>
                             </select>
                         </div>
 
@@ -508,24 +521,50 @@
                 applyLivePreview();
             });
         });
-        // Text-to-Speech Live Audio Preview
+        // Text-to-Speech Live Audio Preview (Varian Suara + Pengisi Suara)
         const ttsProfiles = @json(\App\Support\UlinDesignSettings::ttsProfiles());
+        const ttsSpeakers = @json(\App\Support\UlinDesignSettings::ttsSpeakers());
+        const savedSpeaker = @json($design['tts_voice_speaker'] ?? 'sari_wanita_id');
         const ttsProfileEl = document.getElementById('tts_voice_profile');
+        const ttsSpeakerEl = document.getElementById('tts_voice_speaker');
+        const ttsDeviceGroup = document.getElementById('tts-device-voices-group');
         const ttsRateEl = document.getElementById('tts_rate');
         const ttsTextEl = document.getElementById('tts-preview-text');
         const ttsPlayBtn = document.getElementById('tts-preview-play-btn');
         const ttsStopBtn = document.getElementById('tts-preview-stop-btn');
         const ttsStatusEl = document.getElementById('tts-preview-status');
 
+        const populateDeviceVoices = () => {
+            if (!ttsDeviceGroup || !('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices?.() || [];
+            if (!voices.length) return;
+            ttsDeviceGroup.innerHTML = '';
+            voices.forEach((v) => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.textContent = `${v.name} (${v.lang})`;
+                if (savedSpeaker === v.name) opt.selected = true;
+                ttsDeviceGroup.appendChild(opt);
+            });
+        };
+        populateDeviceVoices();
+        if ('speechSynthesis' in window && 'onvoiceschanged' in window.speechSynthesis) {
+            window.speechSynthesis.onvoiceschanged = populateDeviceVoices;
+        }
+
         const buildTtsCfg = () => {
-            const pKey = ttsProfileEl?.value || 'id_female';
-            const meta = ttsProfiles[pKey] || ttsProfiles.id_female;
+            const pKey = ttsProfileEl?.value || 'ramah_jelas';
+            const meta = ttsProfiles[pKey] || ttsProfiles.ramah_jelas;
+            const sKey = ttsSpeakerEl?.value || 'sari_wanita_id';
+            const sMeta = ttsSpeakers[sKey] || null;
             return {
                 profile: pKey,
-                lang: meta.lang,
-                pitch: meta.pitch,
+                speaker: sKey,
+                speakerName: sMeta ? null : sKey,
+                lang: sMeta?.lang || meta.lang,
+                pitch: Math.max(0.6, Math.min(1.5, Number(meta.pitch) + Number(sMeta?.pitchOffset || 0))),
                 rate: Number(ttsRateEl?.value || meta.rate || 1.0),
-                gender: meta.gender,
+                gender: sMeta?.gender || meta.gender || 'female',
             };
         };
 
@@ -538,8 +577,9 @@
                 window.ulinSpeakText(text, cfg);
             }
             if (ttsStatusEl) {
-                const label = ttsProfiles[cfg.profile]?.label || cfg.profile;
-                ttsStatusEl.textContent = `Memutar pratinjau: ${label} (${cfg.rate}x)`;
+                const vLabel = ttsProfiles[cfg.profile]?.label || cfg.profile;
+                const sLabel = ttsSpeakers[cfg.speaker]?.label || cfg.speaker;
+                ttsStatusEl.textContent = `Memutar: ${vLabel} · ${sLabel} (${cfg.rate}x)`;
             }
         });
 
