@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $isAuthenticated = (bool) session('ulin_authenticated', false);
+    $isAuthenticated = \App\Support\UlinAuthService::activeUser() !== null;
 @endphp
 <div class="relative bg-ulin-cream">
     {{-- Sticky / Following Top Navigation --}}

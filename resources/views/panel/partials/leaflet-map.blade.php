@@ -23,7 +23,16 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        if (typeof window.L === 'undefined') return;
+        if (typeof window.L === 'undefined') {
+            document.getElementById('ulin-map-fallback')?.classList.remove('hidden');
+            return;
+        }
+
+        const esc = (val) => {
+            const d = document.createElement('div');
+            d.textContent = String(val ?? '-');
+            return d.innerHTML;
+        };
 
         const ulinMaps = [];
         window.ulinMapRegistry = window.ulinMapRegistry || {};
@@ -39,7 +48,6 @@
                 scrollWheelZoom: false,
             });
 
-            // Free, unlimited OpenStreetMap tile layer (no API key required)
             const tileLayer = window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19,
@@ -55,6 +63,9 @@
                 setTimeout(() => loaderEl.classList.add('hidden'), 280);
             };
             tileLayer.once('load', hideLoader);
+            tileLayer.on('tileerror', () => {
+                document.getElementById('ulin-map-fallback')?.classList.remove('hidden');
+            });
             setTimeout(hideLoader, 2500);
 
             const bounds = [];
@@ -64,9 +75,7 @@
                 const isCritical = item.priority === 'Kritis';
                 const markerColor = isCritical ? '#DC2626' : (item.priority === 'Tinggi' ? '#EA580C' : (item.priority === 'Sedang' ? '#EAB308' : '#0284C7'));
                 const ringColor = isCritical ? 'rgba(220,38,38,0.32)' : (item.priority === 'Tinggi' ? 'rgba(234,88,12,0.30)' : (item.priority === 'Sedang' ? 'rgba(234,179,8,0.30)' : 'rgba(2,132,199,0.28)'));
-                const markerHtml = `
-                    <div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ringColor};"></div>
-                `;
+                const markerHtml = `<div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ringColor};"></div>`;
 
                 const icon = window.L.divIcon({
                     className: 'ulin-custom-marker',
@@ -77,40 +86,41 @@
 
                 const latNum = Number(item.lat);
                 const lngNum = Number(item.lng);
-                const coordsText = (!Number.isNaN(latNum) && !Number.isNaN(lngNum)) ? `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}` : '-';
+                if (Number.isNaN(latNum) || Number.isNaN(lngNum)) return;
+
+                const coordsText = `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`;
+                const safeDetailUrl = (item.detail_url && String(item.detail_url).startsWith('/')) || String(item.detail_url || '').startsWith(window.location.origin)
+                    ? String(item.detail_url)
+                    : '#';
+
                 const marker = window.L.marker([latNum, lngNum], { icon }).addTo(map);
                 marker.bindPopup(`
-                    <div style="width:max-content;max-width:min(260px,68vw);overflow-wrap:anywhere;font-family:'Josefin Sans',sans-serif;line-height:1.45;">
+                    <div style="width:max-content;max-width:min(260px,68vw);overflow-wrap:anywhere;font-family:'Plus Jakarta Sans',sans-serif;line-height:1.45;">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                            <span style="font-weight:800;font-size:11px;color:#9E5A28;">${item.code || '-'}</span>
-                            <span style="font-weight:700;font-size:10px;padding:2px 7px;border-radius:6px;background:${markerColor};color:#fff;white-space:nowrap;">${item.priority || '-'}</span>
+                            <span style="font-weight:800;font-size:11px;color:#9E5A28;">${esc(item.code)}</span>
+                            <span style="font-weight:700;font-size:10px;padding:2px 7px;border-radius:6px;background:${markerColor};color:#fff;white-space:nowrap;">${esc(item.priority)}</span>
                         </div>
-                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:5px;">${item.title || '-'}</div>
-                        <div style="font-size:11px;color:#2E1E16;margin-top:4px;"><strong>Lokasi:</strong> ${item.location || '-'}</div>
-                        <div style="font-size:10px;color:#6E5B4F;font-family:monospace;margin-top:2px;">Koordinat: ${coordsText}</div>
+                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:5px;">${esc(item.title)}</div>
+                        <div style="font-size:11px;color:#2E1E16;margin-top:4px;"><strong>Lokasi:</strong> ${esc(item.location)}</div>
+                        <div style="font-size:10px;color:#6E5B4F;font-family:monospace;margin-top:2px;">Koordinat: ${esc(coordsText)}</div>
                         <div style="font-size:11px;color:#6E5B4F;margin-top:5px;">
-                            ${item.status ? `<strong>Status:</strong> ${item.status}<br>` : ''}
-                            ${item.unit ? `<strong>Unit:</strong> ${item.unit}<br>` : ''}
-                            ${item.remaining ? `<strong>Batas Waktu:</strong> ${item.remaining}<br>` : ''}
-                            ${item.current_handler ? `<strong>PJ:</strong> ${item.current_handler}` : ''}
+                            ${item.status ? `<strong>Status:</strong> ${esc(item.status)}<br>` : ''}
+                            ${item.unit ? `<strong>Unit:</strong> ${esc(item.unit)}<br>` : ''}
+                            ${item.remaining ? `<strong>Batas Waktu:</strong> ${esc(item.remaining)}<br>` : ''}
+                            ${item.current_handler ? `<strong>PJ:</strong> ${esc(item.current_handler)}` : ''}
                         </div>
-                        ${item.detail_url ? `<div style="margin-top:6px;"><a href="${item.detail_url}" style="font-size:11px;font-weight:700;color:#9E5A28;text-decoration:underline;">Buka Detail Permohonan →</a></div>` : ''}
+                        ${item.detail_url ? `<div style="margin-top:6px;"><a href="${esc(safeDetailUrl)}" style="font-size:11px;font-weight:700;color:#9E5A28;text-decoration:underline;">Buka Detail Permohonan →</a></div>` : ''}
                     </div>
                 `, { maxWidth: 300, autoPanPadding: [24, 24] });
 
                 if (item.code) markersByCode[item.code] = marker;
                 bounds.push([latNum, lngNum]);
 
-                if (index === 0) {
-                    marker.openPopup();
-                }
+                if (index === 0) marker.openPopup();
             });
 
-            if (bounds.length > 1) {
-                map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
-            } else if (bounds.length === 1) {
-                map.setView(bounds[0], 16);
-            }
+            if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
+            else if (bounds.length === 1) map.setView(bounds[0], 16);
 
             window.ulinMapRegistry[el.id] = { map, markersByCode };
             ulinMaps.push(map);

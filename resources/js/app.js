@@ -267,50 +267,79 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    const appendChatMessage = (text, isUser = false) => {
+    const appendChatMessage = (text, isUser = false, links = []) => {
         if (!chatMessages) return;
         const wrapper = document.createElement('div');
         wrapper.className = isUser ? 'flex justify-end' : 'flex items-start gap-2.5';
 
         const bubble = document.createElement('div');
         bubble.className = isUser
-            ? 'max-w-[85%] rounded-2xl rounded-tr-sm bg-ulin-amber text-[#FAF6F0] px-3.5 py-2.5 shadow-xs'
-            : 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs';
-        bubble.textContent = text;
+            ? 'max-w-[85%] rounded-2xl rounded-tr-sm bg-ulin-amber text-[#FAF6F0] px-3.5 py-2.5 shadow-xs space-y-2'
+            : 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs space-y-2';
+
+        const p = document.createElement('p');
+        p.textContent = text;
+        bubble.appendChild(p);
+
+        if (Array.isArray(links) && links.length > 0) {
+            const linksWrap = document.createElement('div');
+            linksWrap.className = 'flex flex-wrap gap-1.5 pt-1';
+            links.forEach((lnk) => {
+                if (!lnk?.url) return;
+                const a = document.createElement('a');
+                a.href = lnk.url;
+                a.className = 'inline-flex items-center gap-1 rounded-lg bg-ulin-amber/15 px-2.5 py-1 text-[11px] font-semibold text-ulin-amber hover:underline';
+                a.textContent = lnk.label || 'Buka';
+                linksWrap.appendChild(a);
+            });
+            bubble.appendChild(linksWrap);
+        }
 
         wrapper.appendChild(bubble);
         chatMessages.appendChild(wrapper);
         chatMessages.scrollTop = chatMessages.scrollHeight;
     };
 
-    const replyAsistenUlin = (query) => {
-        const q = query.toLowerCase();
-        if (q.includes('pengajuan')) {
-            return 'Buka menu Pengajuan (/panel/pengajuan), lalu klik "Isi data contoh" atau isi kolom kebutuhan dan klik "Tinjau pengajuan".';
+    const replyAsistenUlin = async (query) => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        try {
+            const res = await fetch('/panel/api/assistant', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ message: query }),
+            });
+            if (res.status === 401) {
+                return {
+                    reply: 'Silakan masuk ke panel ULin terlebih dahulu untuk memeriksa data tiket, insiden aktif, atau tugas Anda.',
+                    links: [{ label: 'Masuk ke Panel', url: '/panel/login' }],
+                };
+            }
+            if (res.ok) {
+                return await res.json();
+            }
+        } catch {
+            // Fallback below
         }
-        if (q.includes('lacak') || q.includes('ul-0151') || q.includes('rg-0151')) {
-            return 'Status UL-0151 (Ruang aman berfilter udara): Menunggu keputusan pimpinan. Cek detailnya di menu Pelacakan Permohonan (/panel/pelacakan/UL-0151).';
-        }
-        if (q.includes('demo') || q.includes('akun') || q.includes('login')) {
-            return 'Pada halaman Masuk (/panel/login), klik "Isi akun demo" untuk masuk sebagai Ibu Ratna (Pimpinan), atau ganti peran di menu Pengaturan.';
-        }
-        if (q.includes('peta') || q.includes('map') || q.includes('lokasi')) {
-            return 'Peta respons interaktif menggunakan Leaflet OpenStreetMap tersedia di Dashboard dan menu Peta Respons (/panel/peta-respons).';
-        }
-        return 'Terima kasih! Anda dapat menelusuri Dashboard, Pengajuan, Persetujuan, Peta Respons, Tindak Lanjut, Pelacakan, atau Audit Trail melalui menu panel.';
+        return {
+            reply: 'Layanan Asisten ULin sedang sibuk. Silakan gunakan menu Pelacakan atau Pengajuan di sidebar.',
+            links: [],
+        };
     };
 
-    const handleChatSend = (text) => {
+    const handleChatSend = async (text) => {
         const trimmed = text.trim();
         if (!trimmed) return;
         setChatMode('slide');
         appendChatMessage(trimmed, true);
         window.UlinAvatar?.setState('thinking');
-        setTimeout(() => {
-            const reply = replyAsistenUlin(trimmed);
-            appendChatMessage(reply, false);
-            window.UlinAvatar?.speak(reply);
-        }, 220);
+        const data = await replyAsistenUlin(trimmed);
+        const replyText = data?.reply || '-';
+        appendChatMessage(replyText, false, data?.links || []);
+        window.UlinAvatar?.speak(replyText);
     };
 
     chatForm?.addEventListener('submit', (e) => {
@@ -350,48 +379,65 @@ document.addEventListener('DOMContentLoaded', () => {
         setInterval(refreshNotifTimes, 5000);
     }
 
-    // 7. Real-time DB polling for role notifications (every 5 seconds)
+    // 7. Optimized DB polling for personal notifications (pauses when browser tab is hidden)
     const notifList = document.getElementById('ulin-notif-list');
     const pollUrl = notifList?.getAttribute('data-poll-url');
     if (notifList && pollUrl) {
-        const escapeHtml = (str) => {
-            const div = document.createElement('div');
-            div.textContent = str || '';
-            return div.innerHTML;
-        };
-
         const pollNotifications = async () => {
+            if (document.hidden) return;
             try {
                 const res = await fetch(pollUrl, { headers: { Accept: 'application/json' } });
                 if (!res.ok) return;
                 const data = await res.json();
                 const items = (data.notifications || []).slice(0, 5);
+                const unread = Number(data.unread_count ?? items.filter((n) => !n.is_read).length);
 
                 document.querySelectorAll('[data-notif-badge]').forEach((badge) => {
-                    badge.textContent = String(items.length);
-                    badge.classList.toggle('hidden', items.length === 0);
+                    badge.textContent = String(unread);
+                    badge.classList.toggle('hidden', unread === 0);
                 });
 
+                notifList.innerHTML = '';
                 if (items.length === 0) {
-                    notifList.innerHTML = `<div class="px-4 py-6 text-center text-xs text-ulin-muted">Belum ada notifikasi baru.</div>`;
+                    const empty = document.createElement('div');
+                    empty.className = 'px-4 py-8 text-center text-xs text-ulin-muted';
+                    empty.textContent = 'Belum ada notifikasi baru.';
+                    notifList.appendChild(empty);
                     return;
                 }
 
-                notifList.innerHTML = items.map((n) => `
-                    <div class="px-4 py-3 space-y-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs font-semibold text-ulin-espresso">${escapeHtml(n.title)}</p>
-                            <span data-notif-time="${n.timestamp}" class="text-[10px] text-ulin-muted whitespace-nowrap">${formatRelativeId(n.timestamp)}</span>
-                        </div>
-                        <p class="text-[11px] text-ulin-muted leading-snug">${escapeHtml(n.detail)}</p>
-                    </div>
-                `).join('');
+                items.forEach((n) => {
+                    const row = document.createElement('a');
+                    row.href = n.action_url || '/panel/notifikasi/riwayat';
+                    row.className = `block px-3.5 py-3 space-y-1 rounded-lg hover:bg-ulin-sand/50 transition-colors ${!n.is_read ? 'bg-ulin-amber/5 border-l-2 border-ulin-amber' : ''}`;
+
+                    const top = document.createElement('div');
+                    top.className = 'flex items-center justify-between gap-2';
+                    const titleP = document.createElement('p');
+                    titleP.className = 'text-xs font-bold text-ulin-espresso';
+                    titleP.textContent = n.title || '';
+                    const timeSpan = document.createElement('span');
+                    timeSpan.setAttribute('data-notif-time', String(n.timestamp || ''));
+                    timeSpan.className = 'text-[10px] tabular-nums text-ulin-muted whitespace-nowrap';
+                    timeSpan.textContent = formatRelativeId(Number(n.timestamp || 0));
+                    top.append(titleP, timeSpan);
+
+                    const detailP = document.createElement('p');
+                    detailP.className = 'text-xs text-ulin-muted leading-relaxed';
+                    detailP.textContent = n.detail || '';
+
+                    row.append(top, detailP);
+                    notifList.appendChild(row);
+                });
             } catch {
                 // Ignore transient network errors during background polling
             }
         };
 
-        setInterval(pollNotifications, 5000);
+        setInterval(pollNotifications, 15000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) pollNotifications();
+        });
     }
 
     // 8. Full 4-Category Accessibility (A11y) Controls

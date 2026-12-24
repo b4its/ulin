@@ -8,23 +8,23 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Josefin Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Josefin Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'DM Serif Display', Georgia, Cambria, serif;
 
-    /* Ulin Brand Palette — harmonized with /public/assets/logo */
-    --color-ulin-cream: #F6EFE6;
-    --color-ulin-card: #FAF6F0;
-    --color-ulin-sand: #EAE0D2;
-    --color-ulin-sand-deep: #DFD1BE;
+    /* ULin Institutional Warm Command Center Palette */
+    --color-ulin-cream: #F7F3EE;
+    --color-ulin-card: #FFFFFF;
+    --color-ulin-sand: #F2ECE5;
+    --color-ulin-sand-deep: #E4D9CE;
     --color-ulin-espresso: #2E1E16;
-    --color-ulin-espresso-light: #3E2A20;
+    --color-ulin-espresso-light: #5B3827;
     --color-ulin-charcoal: #1E140E;
     --color-ulin-amber: #9E5A28;
-    --color-ulin-amber-hover: #83471D;
+    --color-ulin-amber-hover: #80451E;
     --color-ulin-gold: #D4AD7A;
-    --color-ulin-muted: #6E5B4F;
-    --color-ulin-border: #D9CBB9;
+    --color-ulin-muted: #695B52;
+    --color-ulin-border: #E4D9CE;
 }
 
 .dark {

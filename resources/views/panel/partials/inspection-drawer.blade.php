@@ -349,66 +349,118 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         }
 
-        // Supporting Attachment + Evidences Tab (All Documents Previewable)
+        // Supporting Attachment + Evidences Tab (Safe DOM rendering, zero innerHTML XSS)
         const attBox = document.getElementById('drawer-attachment-box');
         if (attBox) {
+            attBox.innerHTML = '';
             if (ticket.supporting_attachment) {
                 const attUrl = ticket.supporting_attachment;
-                const attName = attUrl.split('/').pop() || 'Lampiran Pendukung';
-                attBox.innerHTML = `
-                    <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-muted">Lampiran Kondisi Terdampak</p>
-                        <div class="mt-1.5 flex items-center justify-between gap-2">
-                            <span class="truncate font-semibold text-ulin-espresso ">${attName}</span>
-                            <button type="button" onclick="window.openUlinDocPreview('${attUrl}', '${attName}')" class="shrink-0 rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
-                                <i class="fa-solid fa-eye mr-1"></i> Pratinjau
-                            </button>
-                        </div>
-                    </div>
-                `;
-            } else {
-                attBox.innerHTML = '';
+                const attName = ticket.supporting_attachment_name || 'Lampiran Pendukung';
+                const card = document.createElement('div');
+                card.className = 'rounded-lg border border-ulin-border bg-ulin-cream/80 p-3';
+                const heading = document.createElement('p');
+                heading.className = 'text-[10px] font-bold uppercase tracking-wider text-ulin-muted';
+                heading.textContent = 'Lampiran Kondisi Terdampak';
+                const row = document.createElement('div');
+                row.className = 'mt-1.5 flex items-center justify-between gap-2';
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'truncate font-semibold text-ulin-espresso';
+                nameSpan.textContent = attName;
+                const previewBtn = document.createElement('button');
+                previewBtn.type = 'button';
+                previewBtn.className = 'shrink-0 rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer';
+                previewBtn.innerHTML = '<i class="fa-solid fa-eye mr-1"></i> Pratinjau';
+                previewBtn.addEventListener('click', () => window.openUlinDocPreview(attUrl, attName));
+                row.append(nameSpan, previewBtn);
+                card.append(heading, row);
+                attBox.appendChild(card);
             }
         }
 
         const evWrap = document.getElementById('drawer-evidences-list');
-        evWrap.innerHTML = ticket.evidences.length
-            ? ticket.evidences.map(e => `
-                <div class="rounded-lg border border-ulin-border p-3  space-y-2">
-                    <div class="flex items-center justify-between font-semibold">
-                        <span class="truncate">${e.file_name}</span>
-                        <span class="text-[10px] text-ulin-muted shrink-0">${e.created_at || ''}</span>
-                    </div>
-                    <p class="text-ulin-muted ">${e.notes}</p>
-                    <div class="flex items-center gap-2 pt-1">
-                        <button type="button" onclick="window.openUlinDocPreview('${e.file_url}', '${e.file_name}')" class="inline-flex items-center gap-1 rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
-                            <i class="fa-solid fa-eye"></i> Pratinjau Dokumen
-                        </button>
-                        <a href="${e.file_url}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Tab Baru
-                        </a>
-                    </div>
-                </div>
-            `).join('')
-            : '<p class="text-ulin-muted">Belum ada bukti penyelesaian.</p>';
+        evWrap.innerHTML = '';
+        if (!ticket.evidences || ticket.evidences.length === 0) {
+            const emptyP = document.createElement('p');
+            emptyP.className = 'text-ulin-muted';
+            emptyP.textContent = 'Belum ada bukti penyelesaian.';
+            evWrap.appendChild(emptyP);
+        } else {
+            ticket.evidences.forEach((e) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-lg border border-ulin-border p-3 space-y-2';
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between font-semibold';
+                const fnSpan = document.createElement('span');
+                fnSpan.className = 'truncate';
+                fnSpan.textContent = `v${e.version || 1} · ${e.file_name || 'Bukti'}`;
+                const dtSpan = document.createElement('span');
+                dtSpan.className = 'text-[10px] text-ulin-muted shrink-0';
+                dtSpan.textContent = e.created_at || '';
+                topRow.append(fnSpan, dtSpan);
 
-        // Timeline Tab
+                const notesP = document.createElement('p');
+                notesP.className = 'text-ulin-muted';
+                notesP.textContent = e.notes || '';
+
+                const btnRow = document.createElement('div');
+                btnRow.className = 'flex items-center gap-2 pt-1';
+                const prevBtn = document.createElement('button');
+                prevBtn.type = 'button';
+                prevBtn.className = 'inline-flex items-center gap-1 rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer';
+                prevBtn.innerHTML = '<i class="fa-solid fa-eye"></i> Pratinjau Dokumen';
+                prevBtn.addEventListener('click', () => window.openUlinDocPreview(e.file_url, e.file_name));
+
+                const tabLink = document.createElement('a');
+                tabLink.href = e.file_url;
+                tabLink.target = '_blank';
+                tabLink.rel = 'noopener noreferrer';
+                tabLink.className = 'inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline';
+                tabLink.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square"></i> Tab Baru';
+                btnRow.append(prevBtn, tabLink);
+
+                card.append(topRow, notesP, btnRow);
+                evWrap.appendChild(card);
+            });
+        }
+
+        // Timeline Tab (Safe DOM rendering)
         const tlWrap = document.getElementById('drawer-timeline-list');
-        tlWrap.innerHTML = ticket.logs.map(l => `
-            <div class="border-l-2 border-ulin-border  pl-3">
-                <div class="flex items-center justify-between text-[11px]">
-                    <span class="font-bold text-ulin-espresso ">${l.action}</span>
-                    <span class="tabular-nums text-ulin-muted">${l.created_at || ''}</span>
-                </div>
-                <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                    <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">${l.from_status}</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] text-ulin-muted"></i>
-                    <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">${l.to_status}</span>
-                </div>
-                <p class="mt-0.5 text-ulin-espresso ">${l.note || '-'}</p>
-                <p class="text-[10px] text-ulin-muted">Oleh: ${l.actor}</p>
-            </div>
-        `).join('');
+        tlWrap.innerHTML = '';
+        (ticket.logs || []).forEach((l) => {
+            const item = document.createElement('div');
+            item.className = 'border-l-2 border-ulin-border pl-3';
+            const top = document.createElement('div');
+            top.className = 'flex items-center justify-between text-[11px]';
+            const actSpan = document.createElement('span');
+            actSpan.className = 'font-bold text-ulin-espresso';
+            actSpan.textContent = l.action || '-';
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'tabular-nums text-ulin-muted';
+            timeSpan.textContent = l.created_at || '';
+            top.append(actSpan, timeSpan);
+
+            const badges = document.createElement('div');
+            badges.className = 'mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold';
+            const fromB = document.createElement('span');
+            fromB.className = 'rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300';
+            fromB.textContent = l.from_status || 'Baru';
+            const arrowI = document.createElement('i');
+            arrowI.className = 'fa-solid fa-arrow-right text-[10px] text-ulin-muted';
+            const toB = document.createElement('span');
+            toB.className = 'rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+            toB.textContent = l.to_status || '-';
+            badges.append(fromB, arrowI, toB);
+
+            const noteP = document.createElement('p');
+            noteP.className = 'mt-0.5 text-ulin-espresso';
+            noteP.textContent = l.note || '-';
+            const actorP = document.createElement('p');
+            actorP.className = 'text-[10px] text-ulin-muted';
+            actorP.textContent = `Oleh: ${l.actor || 'Sistem'}`;
+
+            item.append(top, badges, noteP, actorP);
+            tlWrap.appendChild(item);
+        });
     };
 })();
 </script>

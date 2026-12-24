@@ -1,7 +1,9 @@
 @php
     $activeUser = $activeUser ?? \App\Support\UlinAuthService::activeUser();
-    $navItems = \App\Support\UlinAuthService::menuForRole($activeUser['role_key']);
-    $roleNotifications = \App\Support\UlinWorkflowStore::notificationsForRole($activeUser['role_key']);
+    $groupedNav = $activeUser ? \App\Support\UlinAuthService::groupedMenuForRole($activeUser['role_key']) : [];
+    $notifData = $activeUser ? \App\Services\NotificationService::dropdownForUser((int) $activeUser['id']) : ['unread_count' => 0, 'items' => []];
+    $roleNotifications = $notifData['items'];
+    $unreadNotifCount = $notifData['unread_count'];
     $globalDesign = \App\Support\UlinDesignSettings::current();
 @endphp
 <!DOCTYPE html>
@@ -31,206 +33,210 @@
     <script>window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());</script>
     @stack('styles')
 </head>
-<body class="bg-ulin-cream text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">
+<body class="bg-ulin-cream text-[#28211D] dark:text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#2E1E16] focus:text-[#FAF6F0] focus:text-xs focus:font-semibold focus:shadow-lg">
         Lewati ke konten utama
     </a>
-    {{-- Top-right Fade-in / Fade-out Toast Container --}}
     <div id="ulin-toast-container" class="pointer-events-none fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 items-end"></div>
     @if (session('status'))
         <div id="ulin-flash-message" data-message="{{ session('status') }}" class="hidden"></div>
     @endif
 
     <div class="min-h-dvh flex flex-col lg:flex-row">
-        {{-- Mobile Top Bar --}}
-        <div class="lg:hidden flex items-center justify-between px-5 py-3.5 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] border-b border-white/10">
-            <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}" alt="Logo Ulin" class="h-7 w-7 rounded-lg object-contain dark:hidden">
-                <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_dark.png')) }}" alt="Logo Ulin" class="hidden dark:block h-7 w-7 rounded-lg object-contain">
-                <span class="font-semibold text-base tracking-tight">Ulin</span>
+        {{-- Mobile / Tablet Compact Top Bar --}}
+        <div class="lg:hidden flex items-center justify-between px-4 py-3 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F7F3EE] border-b border-white/10">
+            <a href="{{ route('panel.dashboard') }}" class="flex items-center gap-2.5 min-h-[44px]">
+                <img src="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}" alt="Logo ULin" class="h-7 w-7 rounded-lg object-contain dark:hidden">
+                <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_dark.png')) }}" alt="Logo ULin" class="hidden dark:block h-7 w-7 rounded-lg object-contain">
+                <span class="font-bold text-base tracking-tight">ULin</span>
             </a>
             <div class="flex items-center gap-2">
                 <button type="button"
                         data-notif-toggle
                         aria-label="Notifikasi peran"
-                        class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-[#3E2A20] text-[#F6EFE6] cursor-pointer">
+                        class="relative inline-flex items-center justify-center w-11 h-11 rounded-xl border border-white/15 bg-[#3E2A20] text-[#F7F3EE] cursor-pointer">
                     <i class="fa-solid fa-bell text-sm"></i>
-                    <span data-notif-badge class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center {{ count($roleNotifications) > 0 ? '' : 'hidden' }}">{{ count($roleNotifications) }}</span>
+                    <span data-notif-badge class="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center {{ $unreadNotifCount > 0 ? '' : 'hidden' }}">{{ $unreadNotifCount }}</span>
                 </button>
-                <x-theme-toggle class="!bg-[#3E2A20] !text-[#F6EFE6] !border-white/15" />
-                <button type="button" id="mobile-sidebar-toggle" class="p-2 rounded-lg border border-white/15 text-[#F6EFE6] hover:bg-white/10 cursor-pointer" aria-label="Buka atau tutup menu navigasi">
+                <x-theme-toggle class="!bg-[#3E2A20] !text-[#F7F3EE] !border-white/15 !w-11 !h-11" />
+                <button type="button" id="mobile-sidebar-toggle" class="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-white/15 text-[#F7F3EE] hover:bg-white/10 cursor-pointer" aria-label="Buka atau tutup menu navigasi">
                     <i class="fa-solid fa-bars text-sm"></i>
                 </button>
             </div>
         </div>
 
-        {{-- Mobile Drawer Backdrop --}}
         <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-[9980] bg-black/50 backdrop-blur-xs lg:hidden"></div>
 
-        {{-- Dark Espresso Sidebar (Fixed on all screen sizes, dvh-safe for tablet/mobile landscape) --}}
-        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 h-dvh lg:flex lg:flex-col lg:w-64 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-4 border-r border-black/20 transition-all duration-200">
-            {{-- Top Section (Scrollable Navigation) --}}
+        {{-- Espresso Sidebar (Grouped Navigation, Fixed 256px / Collapsible 80px) --}}
+        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 h-dvh lg:flex lg:flex-col lg:w-64 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F7F3EE] px-3.5 py-4 border-r border-black/20 transition-all duration-200">
             <div class="flex-1 min-h-0 overflow-y-auto pr-1">
                 <div class="flex items-center justify-between lg:justify-start gap-2 mb-5 px-1">
-                    <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
-                        <img src="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}" alt="Logo Ulin" class="h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105 dark:hidden">
-                        <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_dark.png')) }}" alt="Logo Ulin" class="hidden dark:block h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105">
+                    <a href="{{ route('panel.dashboard') }}" class="sidebar-brand flex items-center gap-3 px-1.5 group min-w-0">
+                        <img src="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}" alt="Logo ULin" class="h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105 dark:hidden">
+                        <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_dark.png')) }}" alt="Logo ULin" class="hidden dark:block h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105">
                         <div class="sidebar-label flex flex-col truncate">
-                            <span class="font-bold text-lg tracking-tight leading-none text-[#F6EFE6]">ULin</span>
+                            <span class="font-bold text-lg tracking-tight leading-none text-[#F7F3EE]">ULin</span>
                             <span class="text-[10px] uppercase tracking-wider text-[#D4AD7A] mt-1 truncate">Unit Layanan Insiden</span>
                         </div>
                     </a>
 
                     <button type="button" id="mobile-sidebar-close"
-                            class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 text-[#F6EFE6]/80 hover:text-[#F6EFE6] hover:bg-white/10 cursor-pointer shrink-0"
+                            class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-white/15 text-[#F7F3EE]/80 hover:text-[#F7F3EE] hover:bg-white/10 cursor-pointer shrink-0"
                             aria-label="Tutup menu navigasi">
                         <i class="fa-solid fa-xmark text-sm"></i>
                     </button>
                 </div>
 
-                <nav class="space-y-1.5 pb-2" aria-label="Navigasi utama">
-                    @foreach ($navItems as $item)
-                        <a href="{{ route($item['route']) }}"
-                           title="{{ $item['label'] }}"
-                           class="sidebar-nav-link flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-colors {{ $item['active'] ? 'bg-[#9E5A28] text-[#FAF6F0] shadow-sm' : 'text-[#F6EFE6]/85 hover:bg-white/10 hover:text-[#F6EFE6]' }}">
-                            <i class="{{ $item['icon_class'] }} w-4 text-center shrink-0"></i>
-                            <span class="sidebar-label truncate">{{ $item['label'] }}</span>
-                        </a>
+                <nav class="space-y-4 pb-3" aria-label="Navigasi utama">
+                    @foreach ($groupedNav as $groupTitle => $items)
+                        <div class="space-y-1">
+                            <p class="sidebar-label px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#D4AD7A]/75">{{ $groupTitle }}</p>
+                            @foreach ($items as $item)
+                                <a href="{{ route($item['route']) }}"
+                                   title="{{ $item['label'] }}"
+                                   class="sidebar-nav-link flex items-center gap-3 px-3.5 py-2.5 min-h-[40px] rounded-xl text-[13px] font-medium transition-colors {{ $item['active'] ? 'bg-[#9E5A28] text-[#FAF6F0] shadow-xs font-semibold' : 'text-[#F7F3EE]/85 hover:bg-white/10 hover:text-[#F7F3EE]' }}">
+                                    <i class="{{ $item['icon_class'] }} w-4 text-center shrink-0"></i>
+                                    <span class="sidebar-label truncate">{{ $item['label'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
                     @endforeach
                 </nav>
             </div>
 
-            {{-- Bottom Section (Pinned Profile & Back Link) --}}
-            <div class="shrink-0 pt-3 mt-2 border-t border-white/10 space-y-1.5">
-                {{-- Active Account Profile with Right-Side Dropdown --}}
-                <div class="relative" id="sidebar-profile-wrapper">
-                    <button type="button"
-                            id="sidebar-profile-toggle"
-                            aria-expanded="false"
-                            aria-controls="sidebar-profile-dropdown"
-                            class="sidebar-nav-link w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-left transition-colors cursor-pointer">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-8 h-8 rounded-full bg-[#9E5A28] text-[#FAF6F0] text-xs font-bold flex items-center justify-center shrink-0">
-                                {{ $activeUser['initials'] }}
-                            </span>
-                            <div class="sidebar-label min-w-0">
-                                <p class="text-xs font-semibold text-[#FAF6F0] truncate">{{ $activeUser['name'] }}</p>
-                                <p class="text-[11px] text-[#D4AD7A] truncate">{{ $activeUser['role'] }}</p>
+            {{-- Bottom Section: Active Profile & Logout --}}
+            @if ($activeUser)
+                <div class="shrink-0 pt-3 mt-2 border-t border-white/10 space-y-1.5">
+                    <div class="relative" id="sidebar-profile-wrapper">
+                        <button type="button"
+                                id="sidebar-profile-toggle"
+                                aria-expanded="false"
+                                aria-controls="sidebar-profile-dropdown"
+                                class="sidebar-nav-link w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-left transition-colors cursor-pointer">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-8 h-8 rounded-full bg-[#9E5A28] text-[#FAF6F0] text-xs font-bold flex items-center justify-center shrink-0">
+                                    {{ $activeUser['initials'] }}
+                                </span>
+                                <div class="sidebar-label min-w-0">
+                                    <p class="text-xs font-semibold text-[#FAF6F0] truncate">{{ $activeUser['name'] }}</p>
+                                    <p class="text-[11px] text-[#D4AD7A] truncate">{{ $activeUser['role'] }}</p>
+                                </div>
+                            </div>
+                            <i class="sidebar-label fa-solid fa-chevron-right text-[10px] text-[#F7F3EE]/60 shrink-0"></i>
+                        </button>
+
+                        <div id="sidebar-profile-dropdown"
+                             class="hidden absolute bottom-full left-0 mb-2 w-full lg:bottom-0 lg:left-full lg:mb-0 lg:ml-3 lg:w-52 rounded-2xl border border-ulin-border bg-ulin-card text-ulin-espresso shadow-2xl overflow-hidden z-[9993]">
+                            <div class="px-4 py-2.5 border-b border-ulin-border bg-ulin-sand/70">
+                                <p class="text-xs font-bold truncate">{{ $activeUser['name'] }}</p>
+                                <p class="text-[11px] text-ulin-muted truncate">{{ $activeUser['role'] }}</p>
+                            </div>
+                            <div class="p-1.5 space-y-1">
+                                <a href="{{ route('panel.profil') }}"
+                                   class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand transition-colors">
+                                    <i class="fa-solid fa-user-pen text-ulin-amber w-4 text-center"></i>
+                                    <span>Edit Profil</span>
+                                </a>
+                                <form method="POST" action="{{ route('panel.logout') }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer">
+                                        <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
+                                        <span>Logout</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
-                        <i class="sidebar-label fa-solid fa-chevron-right text-[10px] text-[#F6EFE6]/60 shrink-0"></i>
-                    </button>
-
-                    {{-- Dropdown (Right-side on Desktop, Upward on Mobile) --}}
-                    <div id="sidebar-profile-dropdown"
-                         class="hidden absolute bottom-full left-0 mb-2 w-full lg:bottom-0 lg:left-full lg:mb-0 lg:ml-3 lg:w-52 rounded-2xl border border-ulin-border bg-ulin-card text-ulin-espresso shadow-2xl overflow-hidden z-[9993]">
-                        <div class="px-4 py-2.5 border-b border-ulin-border bg-ulin-sand/50">
-                            <p class="text-xs font-bold truncate">{{ $activeUser['name'] }}</p>
-                            <p class="text-[11px] text-ulin-muted truncate">{{ $activeUser['role'] }}</p>
-                        </div>
-                        <div class="p-1.5 space-y-1">
-                            <a href="{{ route('panel.profil') }}"
-                               class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand transition-colors">
-                                <i class="fa-solid fa-user-pen text-ulin-amber w-4 text-center"></i>
-                                <span>Edit Profil</span>
-                            </a>
-                            <form method="POST" action="{{ route('panel.logout') }}">
-                                @csrf
-                                <button type="submit"
-                                        class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer">
-                                    <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
-                                    <span>Logout</span>
-                                </button>
-                            </form>
-                        </div>
                     </div>
-                </div>
 
-                {{-- Back to Public Home ("Kembali") --}}
-                <a href="{{ route('home') }}"
-                   title="Kembali"
-                   class="sidebar-nav-link w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-[#F6EFE6]/80 hover:bg-white/10 hover:text-[#F6EFE6] transition-colors">
-                    <i class="fa-solid fa-arrow-left w-4 text-center shrink-0"></i>
-                    <span class="sidebar-label">Kembali</span>
-                </a>
-            </div>
+                    <a href="{{ route('home') }}"
+                       title="Kembali"
+                       class="sidebar-nav-link w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-[#F7F3EE]/75 hover:bg-white/10 hover:text-[#F7F3EE] transition-colors">
+                        <i class="fa-solid fa-arrow-left w-4 text-center shrink-0"></i>
+                        <span class="sidebar-label">Kembali</span>
+                    </a>
+                </div>
+            @endif
         </aside>
 
-        {{-- Main Content (offset for fixed sidebar on desktop) --}}
+        {{-- Main Content Area --}}
         <main id="main-content" tabindex="-1" class="flex-1 min-w-0 lg:pl-64 overflow-x-hidden outline-none transition-all duration-200">
-            <div class="max-w-6xl mx-auto space-y-5 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7 pb-24">
+            <div class="max-w-[1400px] mx-auto space-y-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 pb-24">
+                {{-- Compact Institutional Topbar --}}
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ulin-border bg-ulin-card px-4 py-3 sm:px-5 shadow-2xs">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button type="button" id="desktop-sidebar-toggle"
+                                class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-ulin-border bg-ulin-sand/70 text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer shrink-0"
+                                aria-label="Buka atau tutup sidebar"
+                                title="Buka / Tutup Sidebar">
+                            <i class="fa-solid fa-bars text-sm"></i>
+                        </button>
+                        <div class="min-w-0">
+                            @hasSection('header_kicker')
+                                <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-ulin-amber truncate">@yield('header_kicker')</p>
+                            @endif
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-ulin-espresso truncate">
+                                @hasSection('header_title') @yield('header_title') @else @yield('title', 'ULin') @endif
+                            </h1>
+                            @hasSection('header_subtitle')
+                                <p class="text-xs text-ulin-muted truncate hidden sm:block">@yield('header_subtitle')</p>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if ($activeUser)
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <button type="button"
+                                    data-notif-toggle
+                                    aria-label="Notifikasi peran"
+                                    title="Notifikasi {{ $activeUser['role'] }}"
+                                    class="hidden lg:inline-flex relative items-center justify-center w-10 h-10 rounded-xl border border-ulin-border bg-ulin-sand/60 text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
+                                <i class="fa-solid fa-bell text-sm"></i>
+                                <span data-notif-badge class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B42318] text-[10px] font-bold text-white flex items-center justify-center {{ $unreadNotifCount > 0 ? '' : 'hidden' }}">{{ $unreadNotifCount }}</span>
+                            </button>
+
+                            <x-theme-toggle class="hidden lg:inline-flex !w-10 !h-10 !rounded-xl" />
+
+                            <a href="{{ route('panel.profil') }}" class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-ulin-border bg-ulin-sand/50 hover:border-ulin-amber transition-colors">
+                                <span class="w-7 h-7 rounded-full bg-[#2E1E16] text-[#FAF6F0] text-[11px] font-bold flex items-center justify-center shrink-0">{{ $activeUser['initials'] }}</span>
+                                <span class="hidden sm:block text-left">
+                                    <span class="block text-xs font-semibold text-ulin-espresso leading-tight">{{ $activeUser['name'] }}</span>
+                                    <span class="block text-[10px] text-ulin-muted leading-tight">{{ $activeUser['role'] }}</span>
+                                </span>
+                            </a>
+                        </div>
+                    @endif
+                </div>
+
                 @php
                     $activeIncidentBar = \App\Models\Incident::query()->where('status', 'ACTIVE')->orderByDesc('id')->first();
                     $openCriticalCount = $activeIncidentBar
-                        ? \App\Models\Ticket::query()->where('incident_id', $activeIncidentBar->id)->where('urgency_level', 'CRITICAL')->whereNotIn('status', ['CLOSED', 'REJECTED'])->count()
+                        ? \App\Models\Ticket::query()->where('incident_id', $activeIncidentBar->id)->where('urgency_level', 'CRITICAL')->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED'])->count()
                         : 0;
                 @endphp
                 @if ($activeIncidentBar)
-                    {{-- Persistent Incident Bar (40px strip) --}}
-                    <div id="persistent-incident-bar" class="min-h-[40px] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-4 py-1.5 text-xs shadow-xs">
-                        <div class="flex flex-wrap items-center gap-2.5 min-w-0">
-                            <span class="inline-flex items-center gap-1.5 rounded-md border border-rose-300/70 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200">
-                                <i class="fa-solid fa-circle-dot"></i> Siaga {{ \App\Support\UlinPrdService::humanUrgency($activeIncidentBar->severity_level) }}
+                    <div id="persistent-incident-bar" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B42318]/25 bg-[#B42318]/5 dark:bg-[#B42318]/15 px-4 py-2 text-xs">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span class="inline-flex items-center gap-1.5 rounded-md bg-[#B42318] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Siaga {{ \App\Support\UlinPrdService::humanUrgency($activeIncidentBar->severity_level) }}
                             </span>
                             <span class="font-semibold text-ulin-espresso truncate">{{ $activeIncidentBar->title }}</span>
-                            <span class="rounded-md bg-ulin-sand/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-rose-800 dark:text-rose-300">
-                                {{ $openCriticalCount }} Kritis Terbuka
-                            </span>
+                            @if ($openCriticalCount > 0)
+                                <span class="rounded-md bg-ulin-card border border-ulin-border px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#B42318]">
+                                    {{ $openCriticalCount }} Kritis Aktif
+                                </span>
+                            @endif
                         </div>
-                        <a href="{{ route('panel.pengajuan') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber px-3 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover transition-colors">
-                            <i class="fa-solid fa-plus"></i> Ajukan Layanan
-                        </a>
+                        @if ($activeUser && \App\Support\UlinAuthService::canAccess($activeUser['role_key'], 'pengajuan'))
+                            <a href="{{ route('panel.pengajuan') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover transition-colors">
+                                <i class="fa-solid fa-plus"></i> Ajukan Layanan
+                            </a>
+                        @endif
                     </div>
                 @endif
-                {{-- Top Editorial Header Banner --}}
-                <header class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2E1E16] via-[#3E2A20] to-[#9E5A28]/90 dark:from-[#140E0A] dark:via-[#221813] dark:to-[#83471D] text-[#F6EFE6] px-5 py-5 sm:px-8 sm:py-6 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                        <div class="flex items-start gap-3.5">
-                            <button type="button" id="desktop-sidebar-toggle"
-                                    class="hidden lg:inline-flex items-center justify-center w-9 h-9 mt-0.5 rounded-xl border border-[#D4AD7A]/35 bg-[#1E140E]/45 text-[#FAF6F0] hover:bg-[#1E140E]/75 hover:border-[#D4AD7A] transition-colors cursor-pointer shrink-0"
-                                    aria-label="Buka atau tutup sidebar"
-                                    title="Buka / Tutup Sidebar">
-                                <i class="fa-solid fa-bars text-sm"></i>
-                            </button>
-                            <div class="space-y-1">
-                                @hasSection('header_kicker')
-                                    <p class="text-[11px] uppercase tracking-[0.18em] text-[#D4AD7A] font-medium">@yield('header_kicker')</p>
-                                @endif
-                                <h1 class="font-editorial text-2xl sm:text-3xl lg:text-[34px] leading-tight tracking-tight text-[#FAF6F0]">
-                                    @yield('header_title')
-                                </h1>
-                                @hasSection('header_subtitle')
-                                    <p class="text-xs sm:text-sm text-[#F6EFE6]/80">@yield('header_subtitle')</p>
-                                @endif
-                            </div>
-                        </div>
 
-                        <div class="flex items-center gap-2.5 sm:gap-3 self-start sm:self-center">
-                            {{-- Role-Specific Read-Only Notification Bell --}}
-                            <div class="relative hidden lg:block">
-                                <button type="button"
-                                        data-notif-toggle
-                                        aria-label="Notifikasi peran"
-                                        title="Notifikasi {{ $activeUser['role'] }}"
-                                        class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#D4AD7A]/35 bg-[#1E140E]/55 text-[#FAF6F0] hover:border-[#D4AD7A] transition-colors cursor-pointer">
-                                    <i class="fa-solid fa-bell text-sm"></i>
-                                    <span data-notif-badge class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#9E5A28] text-[10px] font-bold text-[#FAF6F0] flex items-center justify-center {{ count($roleNotifications) > 0 ? '' : 'hidden' }}">{{ count($roleNotifications) }}</span>
-                                </button>
-                            </div>
-
-                            <x-theme-toggle class="hidden lg:inline-flex !bg-[#1E140E]/55 !text-[#FAF6F0] !border-[#D4AD7A]/35 hover:!border-[#D4AD7A]" />
-                            <a href="{{ $activeUser['role_key'] === 'pimpinan' ? route('panel.pengaturan') : route('panel.profil') }}" class="inline-flex flex-col px-4 py-2 rounded-xl border border-[#D4AD7A]/35 bg-[#1E140E]/45 hover:bg-[#1E140E]/65 transition-colors text-left min-w-[140px]">
-                                <span class="text-xs font-semibold text-[#FAF6F0]">{{ $activeUser['name'] }}</span>
-                                <span class="text-[11px] text-[#F6EFE6]/75">{{ $activeUser['role'] }}</span>
-                            </a>
-                        </div>
-                    </div>
-                </header>
-
-                {{-- Initial Assets & Page Skeleton (hidden automatically once loaded) --}}
                 <div id="ulin-page-skeleton" class="space-y-4 animate-pulse" aria-hidden="true">
                     <div class="h-10 rounded-xl bg-ulin-sand/70"></div>
-                    <div class="h-28 rounded-2xl bg-ulin-sand/60"></div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
                         <div class="h-24 rounded-xl bg-ulin-sand/60"></div>
                         <div class="h-24 rounded-xl bg-ulin-sand/60"></div>
@@ -240,6 +246,16 @@
                 </div>
 
                 <div id="ulin-page-ready" class="hidden space-y-5">
+                    @if ($errors->any())
+                        <div class="rounded-xl border border-[#B42318]/40 bg-[#B42318]/10 px-4 py-3 text-xs text-[#B42318] dark:text-rose-200">
+                            <p class="font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i> Terdapat isian yang perlu diperbaiki:</p>
+                            <ul class="mt-1 list-disc list-inside space-y-0.5">
+                                @foreach ($errors->all() as $err)
+                                    <li>{{ $err }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                     @yield('content')
                 </div>
             </div>
@@ -248,46 +264,60 @@
 
     <x-peralatan-ulin />
 
-    {{-- Right Slide-Over Role Notification Drawer --}}
+    {{-- Right Slide-Over Personal Notification Drawer --}}
     <div id="ulin-notif-backdrop" class="hidden fixed inset-0 z-[9970] bg-black/40 backdrop-blur-[1px] transition-opacity"></div>
     <aside id="ulin-notif-popover"
            role="region"
            aria-hidden="true"
-           aria-label="Notifikasi peran {{ $activeUser['role'] }}"
+           aria-label="Notifikasi {{ $activeUser['role'] ?? 'Pengguna' }}"
            class="fixed inset-y-0 right-0 z-[9975] w-full sm:w-[440px] max-w-full translate-x-full bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
-        <div class="px-5 py-3.5 border-b border-ulin-border bg-ulin-sand/50 flex items-center justify-between gap-2">
+        <div class="px-5 py-3.5 border-b border-ulin-border bg-ulin-sand/60 flex items-center justify-between gap-2">
             <div>
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Pusat Pemberitahuan</p>
-                <p class="text-sm font-bold text-ulin-espresso">Notifikasi {{ $activeUser['role'] }}</p>
-                <p class="text-[10px] text-ulin-muted">Maksimal 5 terbaru (maks. 2 minggu)</p>
+                <p class="text-sm font-bold text-ulin-espresso">Notifikasi {{ $activeUser['role'] ?? '' }}</p>
+                <p class="text-[10px] text-ulin-muted">Menampilkan hingga 5 terbaru (14 hari terakhir)</p>
             </div>
-            <button type="button" id="ulin-notif-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ulin-border bg-ulin-cream text-ulin-espresso hover:bg-ulin-sand cursor-pointer" aria-label="Tutup notifikasi">
-                <i class="fa-solid fa-xmark text-sm"></i>
-            </button>
+            <div class="flex items-center gap-1.5">
+                @if ($unreadNotifCount > 0)
+                    <form method="POST" action="{{ route('panel.notifikasi.read-all') }}">
+                        @csrf
+                        <button type="submit" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                            Tandai semua dibaca
+                        </button>
+                    </form>
+                @endif
+                <button type="button" id="ulin-notif-close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ulin-border bg-ulin-cream text-ulin-espresso hover:bg-ulin-sand cursor-pointer" aria-label="Tutup notifikasi">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
         </div>
         <div id="ulin-notif-list" data-poll-url="{{ route('panel.api.notifications') }}" class="flex-1 overflow-y-auto divide-y divide-ulin-border p-2 space-y-1">
             @forelse ($roleNotifications as $notif)
-                <div class="px-3.5 py-3 space-y-1 rounded-lg hover:bg-ulin-sand/40 transition-colors">
+                <a href="{{ $notif['action_url'] ?? route('panel.notifikasi.riwayat') }}" class="block px-3.5 py-3 space-y-1 rounded-lg hover:bg-ulin-sand/50 transition-colors {{ ! ($notif['is_read'] ?? true) ? 'bg-ulin-amber/5 border-l-2 border-ulin-amber' : '' }}">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
                         <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] tabular-nums text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
                     </div>
                     <p class="text-xs text-ulin-muted leading-relaxed">{{ $notif['detail'] }}</p>
-                </div>
+                </a>
             @empty
                 <div class="px-4 py-10 text-center text-xs text-ulin-muted">
-                    Belum ada notifikasi baru untuk peran {{ $activeUser['role'] }}.
+                    Belum ada notifikasi baru.
                 </div>
             @endforelse
         </div>
-        @if (\App\Support\UlinAuthService::canAccess($activeUser['role_key'], 'notifikasi'))
-            <div class="px-5 py-3.5 border-t border-ulin-border bg-ulin-sand/40">
-                <a href="{{ route('panel.notifikasi') }}" class="flex items-center justify-center gap-2 rounded-lg bg-ulin-amber px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover transition-colors">
+        <div class="px-5 py-3.5 border-t border-ulin-border bg-ulin-sand/40 flex flex-wrap items-center justify-between gap-2">
+            <a href="{{ route('panel.notifikasi.riwayat') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber transition-colors">
+                <i class="fa-solid fa-clock-rotate-left text-[11px]"></i>
+                <span>Riwayat Lengkap</span>
+            </a>
+            @if ($activeUser && \App\Support\UlinAuthService::canAccess($activeUser['role_key'], 'notifikasi'))
+                <a href="{{ route('panel.notifikasi') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover transition-colors">
                     <i class="fa-solid fa-bullhorn text-[11px]"></i>
-                    <span>Buat Notifikasi Baru</span>
+                    <span>Buat Siaran</span>
                 </a>
-            </div>
-        @endif
+            @endif
+        </div>
     </aside>
 
     <script>
@@ -362,7 +392,7 @@
                 revealPage();
             } else {
                 window.addEventListener('load', revealPage, { once: true });
-                document.addEventListener('DOMContentLoaded', function () { setTimeout(revealPage, 120); });
+                document.addEventListener('DOMContentLoaded', function () { setTimeout(revealPage, 100); });
             }
         })();
     </script>

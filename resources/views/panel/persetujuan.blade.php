@@ -2,13 +2,12 @@
 
 @section('title', 'Antrean Prioritas · Triase & Persetujuan')
 @section('header_kicker', 'RUANG KERJA / ANTREAN PRIORITAS')
-@section('header_title', 'Triase & Persetujuan Berjenjang')
-@section('header_subtitle', 'Antrean terurut berdasarkan urgensi tertinggi dan tenggat batas waktu terdekat. Klik baris untuk inspeksi & aksi langsung.')
+@section('header_title', 'Persetujuan Berjenjang & Penugasan')
+@section('header_subtitle', 'Antrean terurut berdasarkan urgensi, pelanggaran SLA, dan tenggat waktu terdekat.')
 
 @section('content')
 <div class="space-y-4">
-    {{-- Quick Filter Chips + Instant Search (Reactive, no page reload) --}}
-    <div class="flex flex-col gap-3 rounded-xl border border-ulin-border bg-ulin-card p-3.5  lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex flex-col gap-3 rounded-xl border border-ulin-border bg-ulin-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-ulin-muted mr-1"><i class="fa-solid fa-filter mr-1"></i>Filter:</span>
             @foreach ([
@@ -21,7 +20,7 @@
             ] as $chipKey => $chipLabel)
                 <button type="button"
                         data-filter-chip="{{ $chipKey }}"
-                        class="filter-chip rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer {{ $chipKey === 'all' ? 'bg-ulin-amber text-[#FAF6F0] dark:bg-blue-600' : 'border border-ulin-border bg-ulin-cream/80 text-ulin-espresso hover:bg-ulin-sand/70  ' }}">
+                        class="filter-chip rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer {{ $chipKey === 'all' ? 'bg-ulin-amber text-[#FAF6F0]' : 'border border-ulin-border bg-ulin-cream/80 text-ulin-espresso hover:bg-ulin-sand/70' }}">
                     {{ $chipLabel }}
                 </button>
             @endforeach
@@ -29,38 +28,31 @@
         <div class="relative w-full lg:w-64">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
             <input type="text" id="priority-instant-search" placeholder="Cari kode, judul, atau lokasi..."
-                   class="w-full rounded-lg border border-ulin-border bg-ulin-cream/80 pl-8 pr-3 py-1.5 text-xs text-ulin-espresso focus:border-slate-400 focus:outline-none  ">
+                   class="w-full rounded-lg border border-ulin-border bg-ulin-cream/80 pl-8 pr-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
         </div>
     </div>
 
-    {{-- Priority Table --}}
-    <div class="rounded-xl border border-ulin-border bg-ulin-card shadow-xs  overflow-hidden">
+    <div class="rounded-xl border border-ulin-border bg-ulin-card shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-ulin-border text-left text-xs ">
-                <thead class="bg-ulin-cream/80 text-[11px] font-bold uppercase tracking-wider text-ulin-muted  ">
+            <table class="min-w-full divide-y divide-ulin-border text-left text-xs">
+                <thead class="bg-ulin-cream/80 text-[11px] font-bold uppercase tracking-wider text-ulin-muted">
                     <tr>
                         <th class="px-4 py-3">Kode Tiket</th>
                         <th class="px-4 py-3">Urgensi &amp; Sinyal</th>
                         <th class="px-4 py-3">Permohonan &amp; Lokasi</th>
                         <th class="px-4 py-3">Unit Tujuan</th>
-                        <th class="px-4 py-3">Status &amp; Step</th>
-                        <th class="px-4 py-3">Sisa Waktu Penanganan</th>
+                        <th class="px-4 py-3">Status &amp; Tahap</th>
+                        <th class="px-4 py-3">Sisa Waktu</th>
                         <th class="px-4 py-3 text-right">Inspeksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-ulin-border " data-ulin-list="persetujuan-queue" data-per-page="4">
+                <tbody class="divide-y divide-ulin-border" data-ulin-list="persetujuan-queue" data-per-page="4">
                     @forelse ($queue as $item)
                         @php
                             $sla = \App\Support\UlinPrdService::slaMeta($item);
-                            $needsMyAction = ($canonicalRole === 'approver_l1' && $item->status === 'IN_APPROVAL' && (int) $item->approval_step === 1)
-                                || (in_array($canonicalRole, ['approver_l2', 'super_admin'], true) && (($item->status === 'IN_APPROVAL' && (int) $item->approval_step === 2) || $item->is_escalated))
+                            $needsMyAction = ($canonicalRole === 'approver_l1' && $item->status === 'IN_APPROVAL' && (int) $item->approval_step === 1 && ! $item->needs_revision)
+                                || (in_array($canonicalRole, ['approver_l2', 'super_admin'], true) && (($item->status === 'IN_APPROVAL' && (int) $item->approval_step === 2 && ! $item->needs_revision) || $item->is_escalated))
                                 || ($canonicalRole === 'dispatcher' && $item->status === 'OPEN');
-                            $urgBadge = match ($item->urgency_level) {
-                                'CRITICAL' => 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200',
-                                'HIGH' => 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200',
-                                'MEDIUM' => 'border border-sky-300/70 bg-sky-500/15 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200',
-                                default => 'bg-slate-200 text-ulin-espresso',
-                            };
                         @endphp
                         <tr data-ulin-item onclick="window.openUlinDrawer('{{ $item->ticket_code }}')"
                             data-ticket-row
@@ -70,44 +62,44 @@
                             data-near-sla="{{ ($sla['warning'] || $sla['breached']) ? '1' : '0' }}"
                             data-revision="{{ $item->needs_revision ? '1' : '0' }}"
                             data-escalated="{{ $item->is_escalated ? '1' : '0' }}"
-                            class="cursor-pointer transition hover:bg-ulin-cream/80 ">
-                            <td class="px-4 py-3 font-mono font-bold tabular-nums text-ulin-espresso  whitespace-nowrap">
+                            class="cursor-pointer transition hover:bg-ulin-cream/80">
+                            <td class="px-3 py-3 font-mono font-bold tabular-nums text-ulin-espresso whitespace-nowrap">
                                 {{ $item->ticket_code }}
                             </td>
-                            <td class="px-4 py-3 whitespace-nowrap">
+                            <td class="px-3 py-3">
                                 <div class="flex flex-wrap items-center gap-1">
                                     <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($item->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($item->urgency_level) }}</span>
                                     @if ($item->is_escalated)
-                                        <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Eskalasi Darurat</span>
+                                        <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">Eskalasi Darurat</span>
                                     @endif
                                     @if ($item->needs_revision)
-                                        <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Perlu Revisi</span>
+                                        <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">Perlu Revisi</span>
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-4 py-3">
-                                <p class="font-semibold text-ulin-espresso ">{{ $item->title }}</p>
-                                <p class="text-[11px] text-ulin-muted ">{{ $item->requester?->name }} · {{ $item->location }}</p>
+                            <td class="px-3 py-3">
+                                <p class="font-semibold text-ulin-espresso">{{ $item->title }}</p>
+                                <p class="text-[11px] text-ulin-muted">{{ $item->requester?->name }} · {{ $item->location }}</p>
                             </td>
-                            <td class="px-4 py-3 text-ulin-espresso  whitespace-nowrap">{{ $item->assignedUnit?->name }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap">
-                                <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($item->status, (bool) $item->needs_revision) }}">
-                                    {{ \App\Support\UlinPrdService::humanStatus($item->status, (int) $item->approval_step, (bool) $item->needs_revision) }}
+                            <td class="px-3 py-3 text-ulin-espresso">{{ $item->assignedUnit?->name }}</td>
+                            <td class="px-3 py-3">
+                                <span class="inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($item->status, (bool) $item->needs_revision) }}">
+                                    {{ \App\Support\UlinPrdService::humanStatus($item->status, (int) $item->approval_step, (bool) $item->needs_revision, $item->sub_status) }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 font-semibold tabular-nums whitespace-nowrap {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
+                            <td class="px-3 py-3 font-semibold tabular-nums whitespace-nowrap {{ $sla['breached'] ? 'text-[#B42318]' : ($sla['warning'] ? 'text-[#B54708]' : 'text-[#067647]') }}">
                                 {{ $sla['label'] }}
                             </td>
-                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <td class="px-3 py-3 text-right whitespace-nowrap">
                                 <button type="button" onclick="event.stopPropagation(); window.openUlinDrawer('{{ $item->ticket_code }}')"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:bg-ulin-sand/70  cursor-pointer">
+                                        class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:bg-ulin-sand/70 cursor-pointer">
                                     <i class="fa-solid fa-up-right-from-square"></i> Buka
                                 </button>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-8 text-center text-ulin-muted">Tidak ada tiket dalam antrean persetujuan.</td>
+                            <td colspan="7" class="px-4 py-8 text-center text-ulin-muted">Tidak ada tiket dalam antrean persetujuan Anda.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -115,31 +107,53 @@
         </div>
     </div>
 
+    {{-- Penugasan Petugas oleh Kepala Unit (untuk tiket QUEUED) --}}
+    @if ($selected && $selected->status === 'QUEUED' && in_array($canonicalRole, ['approver_l1', 'approver_l2', 'super_admin'], true) && $unitExecutors->isNotEmpty())
+        <div class="rounded-xl border border-ulin-border bg-ulin-card p-5 space-y-3">
+            <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso">
+                <i class="fa-solid fa-user-check text-ulin-amber"></i> Penugasan Petugas Lapangan ({{ $selected->ticket_code }})
+            </h2>
+            <form method="POST" action="{{ route('panel.persetujuan.assign') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+                @csrf
+                <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
+                <select name="executor_id" required class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
+                    @foreach ($unitExecutors as $ex)
+                        <option value="{{ $ex->id }}" @selected($selected->assigned_executor_id === $ex->id)>{{ $ex->name }} ({{ $ex->unit }})</option>
+                    @endforeach
+                </select>
+                <input type="text" name="note" placeholder="Instruksi penugasan petugas..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
+                <button type="submit" class="rounded-lg bg-ulin-amber px-4 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                    Tugaskan Petugas
+                </button>
+            </form>
+        </div>
+    @endif
+
     {{-- Dispatcher Triage Override Panel --}}
     @if ($selected && in_array($canonicalRole, ['dispatcher', 'approver_l2', 'super_admin'], true))
-        <div class="rounded-xl border border-ulin-border bg-ulin-card p-5 ">
-            <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso ">
-                <i class="fa-solid fa-route text-blue-600"></i> Triase Cepat Operator Posko ({{ $selected->ticket_code }})
+        <div class="rounded-xl border border-ulin-border bg-ulin-card p-5">
+            <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso">
+                <i class="fa-solid fa-route text-[#175CD3]"></i> Triase Cepat Operator Posko ({{ $selected->ticket_code }})
             </h2>
             <form method="POST" action="{{ route('panel.persetujuan.triage') }}" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
                 @csrf
                 <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
-                <select name="urgency_level" class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs  ">
+                <select name="urgency_level" class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs">
                     @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $urg)
-                        <option value="{{ $urg }}" @selected($selected->urgency_level === $urg)>{{ $urg }}</option>
+                        <option value="{{ $urg }}" @selected($selected->urgency_level === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
                     @endforeach
                 </select>
-                <select name="assigned_unit_id" class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs  ">
+                <select name="assigned_unit_id" class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs">
                     @foreach ($units as $unit)
                         <option value="{{ $unit->id }}" @selected($selected->assigned_unit_id === $unit->id)>{{ $unit->name }}</option>
                     @endforeach
                 </select>
-                <input type="text" name="note" placeholder="Catatan triase / alasan revisi..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs  ">
+                <input type="text" name="note" placeholder="Catatan triase / alasan revisi..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs">
                 <div class="flex flex-wrap gap-2">
                     <button type="submit" name="triage_action" value="APPROVE_TRIAGE" class="flex-1 rounded-lg bg-ulin-amber px-3 py-2 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
                         Tetapkan &amp; Teruskan
                     </button>
-                    <button type="submit" name="triage_action" value="REQUEST_REVISION" class="rounded-lg border border-amber-400 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 dark:text-amber-200 cursor-pointer">
+                    <button type="submit" name="triage_action" value="REQUEST_REVISION" class="rounded-lg border border-amber-400 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer">
                         Minta Revisi
                     </button>
                 </div>
@@ -174,17 +188,16 @@ document.addEventListener('DOMContentLoaded', () => {
         chip.addEventListener('click', () => {
             activeChip = chip.getAttribute('data-filter-chip');
             chips.forEach((c) => {
-                c.classList.remove('bg-slate-900', 'text-white', 'dark:bg-blue-600');
+                c.classList.remove('bg-ulin-amber', 'text-[#FAF6F0]');
                 c.classList.add('border', 'border-ulin-border', 'bg-ulin-cream/80', 'text-ulin-espresso');
             });
-            chip.classList.add('bg-slate-900', 'text-white', 'dark:bg-blue-600');
+            chip.classList.add('bg-ulin-amber', 'text-[#FAF6F0]');
             chip.classList.remove('border', 'border-ulin-border', 'bg-ulin-cream/80', 'text-ulin-espresso');
             applyFilters();
         });
     });
 
     searchInput?.addEventListener('input', applyFilters);
-
     document.addEventListener('ulin:ticket-updated', () => window.location.reload());
 });
 </script>

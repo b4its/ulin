@@ -126,6 +126,12 @@
             return 'rgba(234,179,8,0.30)';
         };
 
+        const esc = (val) => {
+            const d = document.createElement('div');
+            d.textContent = String(val ?? '-');
+            return d.innerHTML;
+        };
+
         const renderMarkers = (filterKey = 'semua') => {
             if (!fullMap || !markerLayer) return;
             markerLayer.clearLayers();
@@ -153,19 +159,19 @@
                 const coordsText = (!Number.isNaN(latNum) && !Number.isNaN(lngNum)) ? `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}` : '-';
                 const marker = window.L.marker([latNum, lngNum], { icon }).addTo(markerLayer);
                 marker.bindPopup(`
-                    <div style="width:max-content;max-width:min(260px,68vw);overflow-wrap:anywhere;font-family:'Josefin Sans',sans-serif;line-height:1.45;">
+                    <div style="width:max-content;max-width:min(260px,68vw);overflow-wrap:anywhere;font-family:'Plus Jakarta Sans',sans-serif;line-height:1.45;">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                            <span style="font-weight:800;font-size:11px;color:#9E5A28;">${item.code || '-'}</span>
-                            <span style="font-weight:700;font-size:10px;padding:2px 7px;border-radius:6px;background:${color};color:#fff;white-space:nowrap;">${item.priority || '-'}</span>
+                            <span style="font-weight:800;font-size:11px;color:#9E5A28;">${esc(item.code)}</span>
+                            <span style="font-weight:700;font-size:10px;padding:2px 7px;border-radius:6px;background:${color};color:#fff;white-space:nowrap;">${esc(item.priority)}</span>
                         </div>
-                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:5px;">${item.title || '-'}</div>
-                        <div style="font-size:11px;color:#2E1E16;margin-top:4px;"><strong>Lokasi:</strong> ${item.location || '-'}</div>
-                        <div style="font-size:10px;color:#6E5B4F;font-family:monospace;margin-top:2px;">Koordinat: ${coordsText}</div>
+                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:5px;">${esc(item.title)}</div>
+                        <div style="font-size:11px;color:#2E1E16;margin-top:4px;"><strong>Lokasi:</strong> ${esc(item.location)}</div>
+                        <div style="font-size:10px;color:#6E5B4F;font-family:monospace;margin-top:2px;">Koordinat: ${esc(coordsText)}</div>
                         <div style="font-size:11px;color:#6E5B4F;margin-top:5px;">
-                            ${item.status ? `<strong>Status:</strong> ${item.status}<br>` : ''}
-                            ${item.unit ? `<strong>Unit:</strong> ${item.unit}<br>` : ''}
-                            ${item.remaining ? `<strong>Batas Waktu:</strong> ${item.remaining}<br>` : ''}
-                            ${item.current_handler ? `<strong>PJ:</strong> ${item.current_handler}` : ''}
+                            ${item.status ? `<strong>Status:</strong> ${esc(item.status)}<br>` : ''}
+                            ${item.unit ? `<strong>Unit:</strong> ${esc(item.unit)}<br>` : ''}
+                            ${item.remaining ? `<strong>Batas Waktu:</strong> ${esc(item.remaining)}<br>` : ''}
+                            ${item.current_handler ? `<strong>PJ:</strong> ${esc(item.current_handler)}` : ''}
                         </div>
                     </div>
                 `, { maxWidth: 300, autoPanPadding: [24, 24] });

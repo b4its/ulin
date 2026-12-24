@@ -55,7 +55,7 @@
         <div id="asisten-ulin-messages" class="p-4 space-y-3 max-h-[200px] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
             <div class="flex items-start gap-2.5">
                 <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs">
-                    <p class="leading-relaxed">Halo! Saya <strong>Asisten Ulin</strong>. Ada yang bisa saya bantu terkait pengajuan darurat, pelacakan <strong>UL-0151</strong>, atau navigasi panel?</p>
+                    <p class="leading-relaxed">Halo! Saya <strong>Asisten ULin</strong>. Ketik kode tiket Anda (mis. <strong>ULIN-2026-XXXX</strong>) atau tanyakan tentang pengajuan, insiden aktif, dan tugas Anda.</p>
                 </div>
             </div>
         </div>
@@ -63,8 +63,8 @@
         <div class="px-4 py-2.5 border-t border-ulin-border bg-ulin-card flex flex-wrap gap-1.5 shrink-0">
             @foreach ([
                 'Cara buat pengajuan?',
-                'Lacak UL-0151',
-                'Info akun demo',
+                'Info insiden aktif',
+                'Tugas menunggu saya',
                 'Buka peta respons',
             ] as $prompt)
                 <button type="button"

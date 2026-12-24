@@ -1,278 +1,472 @@
 @extends('layouts.panel')
 
-@section('title', 'Pengajuan Layanan Darurat')
+@section('title', 'Pengajuan Layanan Darurat · ULin')
+@section('header_kicker', 'LAYANAN PEMOHON')
+@section('header_title', $editTicket ? "Perbaiki Permohonan {$editTicket->ticket_code}" : 'Ajukan Layanan Darurat')
+@section('header_subtitle', 'Lengkapi tiga langkah pengajuan secara terstruktur. Draf dapat disimpan sewaktu-waktu.')
 
 @section('content')
+@php
+    $draftPayload = $draft?->payload ?? [];
+    $initStep = $editTicket ? 2 : (int) ($draft?->step ?? 1);
+@endphp
 <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-widest text-ulin-amber">Layanan Pemohon</p>
-            <h1 class="mt-1 font-editorial text-2xl text-ulin-espresso dark:text-ulin-espresso sm:text-3xl">
-                {{ $editTicket ? "Edit Permohonan {$editTicket->ticket_code}" : 'Ajukan Layanan Darurat' }}
-            </h1>
-            <p class="mt-1 text-sm text-ulin-muted dark:text-ulin-espresso/70">Pilih insiden aktif dan kategori layanan. Sistem otomatis mengarahkan permohonan ke unit terkait dan menghitung target batas waktu layanan.</p>
-        </div>
-        @if ($editTicket)
-            <a href="{{ route('panel.pengajuan') }}" class="inline-flex items-center gap-2 rounded-xl border border-ulin-border px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:bg-ulin-cream dark:border-white/15 dark:text-ulin-espresso">
-                <i class="fa-solid fa-plus"></i> Buat Pengajuan Baru
+    @if ($editTicket)
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div>
+                <p class="font-bold"><i class="fa-solid fa-rotate-left mr-1"></i> Mode Perbaikan In-Place ({{ $editTicket->ticket_code }})</p>
+                <p class="mt-0.5">{{ $editTicket->revision_note ?: 'Silakan lengkapi atau perbaiki rincian permohonan Anda lalu kirim ulang.' }}</p>
+            </div>
+            <a href="{{ route('panel.pengajuan') }}" class="rounded-lg border border-amber-400 bg-white/80 px-3 py-1.5 font-semibold text-amber-900 hover:bg-white">
+                Buat Pengajuan Baru
             </a>
-        @endif
-    </div>
+        </div>
+    @endif
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div class="xl:col-span-8">
-            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60 sm:p-6">
-                    <form method="POST"
-                          id="pengajuan-wizard-form"
-                          action="{{ $editTicket ? route('panel.pengajuan.update', $editTicket->ticket_code) : route('panel.pengajuan.store') }}"
-                          enctype="multipart/form-data"
-                          class="space-y-5">
-                        @csrf
-                        @if ($editTicket)
-                            @method('PUT')
-                        @endif
+            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-2xs sm:p-6">
+                <form method="POST"
+                      id="pengajuan-wizard-form"
+                      action="{{ $editTicket ? route('panel.pengajuan.update', $editTicket->ticket_code) : route('panel.pengajuan.store') }}"
+                      enctype="multipart/form-data"
+                      class="space-y-5">
+                    @csrf
+                    @if ($editTicket)
+                        @method('PUT')
+                    @endif
 
-                        {{-- Step-by-Step Indicator --}}
-                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 border-b border-ulin-border pb-4 dark:border-white/10">
-                            @foreach ([
-                                1 => ['icon' => 'fa-shield-halved', 'title' => '1. Insiden & Layanan'],
-                                2 => ['icon' => 'fa-file-lines', 'title' => '2. Rincian & Lokasi'],
-                                3 => ['icon' => 'fa-paperclip', 'title' => '3. Lampiran & Kirim'],
-                            ] as $stepNum => $stepMeta)
-                                <button type="button"
-                                        data-pengajuan-step="{{ $stepNum }}"
-                                        class="pengajuan-step-btn flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition cursor-pointer {{ $stepNum === 1 ? 'border-ulin-amber bg-ulin-amber text-white' : 'border-ulin-border bg-ulin-cream/70 text-ulin-espresso hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/50' }}">
-                                    <i class="fa-solid {{ $stepMeta['icon'] }}"></i>
-                                    <span class="truncate">{{ $stepMeta['title'] }}</span>
-                                </button>
-                            @endforeach
-                        </div>
+                    {{-- 3-Step Indicator --}}
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 border-b border-ulin-border pb-4">
+                        @foreach ([
+                            1 => ['icon' => 'fa-shield-halved', 'title' => '1. Informasi Insiden'],
+                            2 => ['icon' => 'fa-file-lines', 'title' => '2. Kebutuhan Layanan'],
+                            3 => ['icon' => 'fa-paperclip', 'title' => '3. Lampiran & Konfirmasi'],
+                        ] as $stepNum => $stepMeta)
+                            <button type="button"
+                                    data-pengajuan-step="{{ $stepNum }}"
+                                    class="pengajuan-step-btn flex items-center gap-2 rounded-xl border px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold transition cursor-pointer {{ $stepNum === 1 ? 'border-ulin-amber bg-ulin-amber text-[#FAF6F0]' : 'border-ulin-border bg-ulin-cream/70 text-ulin-espresso hover:border-ulin-amber' }}">
+                                <i class="fa-solid {{ $stepMeta['icon'] }}"></i>
+                                <span class="truncate">{{ $stepMeta['title'] }}</span>
+                            </button>
+                        @endforeach
+                    </div>
 
-                        {{-- Step 1: Insiden & Layanan --}}
-                        <div data-pengajuan-pane="1" class="space-y-4">
-                            @if (! $editTicket)
-                                <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-3 dark:border-white/10 dark:bg-ulin-sand/40">
-                                    <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-ulin-espresso">
-                                        <label class="inline-flex items-center gap-2 cursor-pointer">
-                                            <input type="radio" name="incident_mode" value="existing" @checked($activeIncidents->isNotEmpty()) class="h-4 w-4">
-                                            <span>Pilih Event Insiden Aktif</span>
-                                        </label>
-                                        <label class="inline-flex items-center gap-2 cursor-pointer">
-                                            <input type="radio" name="incident_mode" value="new" @checked($activeIncidents->isEmpty()) class="h-4 w-4">
-                                            <span>Laporkan Insiden Baru (Ditetapkan Operator Posko)</span>
-                                        </label>
-                                    </div>
-
-                                    <div id="pengajuan-new-incident-fields" class="{{ $activeIncidents->isEmpty() ? '' : 'hidden' }} grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div>
-                                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Nama Kejadian / Insiden Baru *</label>
-                                            <input type="text" name="new_incident_title" id="new-incident-title-input"
-                                                   placeholder="Contoh: Banjir Area Fakultas Teknik"
-                                                   class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Jenis Darurat</label>
-                                            <select name="new_incident_type" class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                                @foreach (['Kabut Asap', 'Banjir', 'Gempa Bumi', 'Kebakaran', 'Gangguan Operasional'] as $it)
-                                                    <option value="{{ $it }}">{{ $it }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div id="pengajuan-existing-incident-wrap" class="{{ $activeIncidents->isEmpty() && ! $editTicket ? 'hidden' : '' }}">
-                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Event Insiden Aktif *</label>
-                                    <select name="incident_id" @disabled((bool) $editTicket)
-                                            class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                                        @foreach ($activeIncidents as $inc)
-                                            <option value="{{ $inc->id }}" @selected(($editTicket?->incident_id ?? old('incident_id')) == $inc->id)>
-                                                {{ $inc->title }} ({{ $inc->status === 'MONITORING' ? 'Usulan Pemohon · Menunggu Penetapan' : $inc->severity_level }})
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Kategori Layanan *</label>
-                                    <select name="service_category_id" required id="service-category-select"
-                                            class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                                        @foreach ($categories as $cat)
-                                            <option value="{{ $cat->id }}"
-                                                    data-unit="{{ $cat->defaultUnit?->name }}"
-                                                    @selected(($editTicket?->service_category_id ?? old('service_category_id')) == $cat->id)>
-                                                {{ $cat->name }} · {{ $cat->defaultUnit?->name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
+                    {{-- ============================================================
+                         STEP 1: INFORMASI INSIDEN
+                         ============================================================ --}}
+                    <div data-pengajuan-pane="1" class="space-y-4">
+                        @if (! $editTicket)
+                            <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-4 space-y-3">
+                                <p class="text-xs font-bold text-ulin-espresso">Apakah permohonan ini berkaitan dengan insiden aktif?</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-semibold">
+                                    <label class="flex items-start gap-2.5 rounded-xl border border-ulin-border bg-ulin-card p-3 cursor-pointer hover:border-ulin-amber">
+                                        <input type="radio" name="incident_mode" value="existing" @checked(old('incident_mode', $draftPayload['incident_mode'] ?? ($activeIncidents->isNotEmpty() ? 'existing' : 'new')) === 'existing') class="mt-0.5 h-4 w-4">
+                                        <span>
+                                            <span class="block font-bold text-ulin-espresso">A. Insiden yang Sudah Aktif</span>
+                                            <span class="block text-[11px] font-normal text-ulin-muted mt-0.5">Pilih kejadian resmi yang telah diverifikasi Posko.</span>
+                                        </span>
+                                    </label>
+                                    <label class="flex items-start gap-2.5 rounded-xl border border-ulin-border bg-ulin-card p-3 cursor-pointer hover:border-ulin-amber">
+                                        <input type="radio" name="incident_mode" value="new" @checked(old('incident_mode', $draftPayload['incident_mode'] ?? ($activeIncidents->isEmpty() ? 'new' : 'existing')) === 'new') class="mt-0.5 h-4 w-4">
+                                        <span>
+                                            <span class="block font-bold text-ulin-espresso">B. Laporkan Kejadian Baru</span>
+                                            <span class="block text-[11px] font-normal text-ulin-muted mt-0.5">Laporan menunggu verifikasi Posko sebelum diaktifkan.</span>
+                                        </span>
+                                    </label>
                                 </div>
                             </div>
 
+                            {{-- Mode A: Verified Active Incidents (No other users' PII) --}}
+                            <div id="pengajuan-existing-incident-wrap" class="space-y-3">
+                                <label for="pengajuan-incident-id" class="block text-xs font-semibold text-ulin-espresso">Event Insiden Aktif *</label>
+                                <select id="pengajuan-incident-id" name="incident_id"
+                                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    @foreach ($activeIncidents as $inc)
+                                        <option value="{{ $inc->id }}"
+                                                data-type="{{ $inc->type }}"
+                                                data-area="{{ $inc->affected_area ?: 'Area Institusi' }}"
+                                                data-started="{{ $inc->started_at?->format('d M Y H:i') ?? '-' }}"
+                                                data-desc="{{ $inc->description }}"
+                                                @selected(old('incident_id', $draftPayload['incident_id'] ?? '') == $inc->id)>
+                                            {{ $inc->title }} ({{ \App\Support\UlinPrdService::humanUrgency($inc->severity_level) }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <div id="existing-incident-summary" class="rounded-xl border border-ulin-border bg-ulin-sand/50 p-3.5 text-xs space-y-1">
+                                    <p class="font-bold text-ulin-espresso" id="inc-summary-meta">-</p>
+                                    <p class="text-ulin-muted" id="inc-summary-desc">-</p>
+                                </div>
+                            </div>
+
+                            {{-- Mode B: Report New Incident (Creates IncidentReport PENDING_VERIFICATION) --}}
+                            <div id="pengajuan-new-incident-fields" class="hidden space-y-3 rounded-xl border border-ulin-border bg-ulin-cream/55 p-4">
+                                <div class="rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                                    <i class="fa-solid fa-shield-halved mr-1"></i> Kejadian baru yang Anda laporkan berstatus <strong>Menunggu Verifikasi</strong> dan tidak langsung disiarkan hingga Operator Posko memvalidasinya.
+                                </div>
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Nama Kejadian Baru *</label>
+                                        <input type="text" name="new_incident_title" id="new-incident-title-input"
+                                               value="{{ old('new_incident_title', $draftPayload['new_incident_title'] ?? '') }}"
+                                               placeholder="Contoh: Banjir Area Gedung Olahraga"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Jenis Kejadian *</label>
+                                        <select name="new_incident_type" class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                            @foreach (['Kabut Asap', 'Banjir', 'Gempa Bumi', 'Kebakaran', 'Gangguan Operasional'] as $it)
+                                                <option value="{{ $it }}" @selected(old('new_incident_type', $draftPayload['new_incident_type'] ?? '') === $it)>{{ $it }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Waktu Kejadian</label>
+                                        <input type="datetime-local" name="new_incident_occurred_at" value="{{ old('new_incident_occurred_at') }}"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Lokasi Terdampak Kejadian</label>
+                                        <input type="text" name="new_incident_location" value="{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? '') }}"
+                                               placeholder="Area / gedung terdampak"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Cakupan Dampak</label>
+                                        <input type="text" name="impact_scope" value="{{ old('impact_scope', $draftPayload['impact_scope'] ?? '') }}"
+                                               placeholder="Mis. 1 Gedung / 1 Fakultas / Lintas Area"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Perkiraan Jumlah Terdampak</label>
+                                        <input type="number" min="1" name="estimated_affected_count" value="{{ old('estimated_affected_count', $draftPayload['estimated_affected_count'] ?? '') }}"
+                                               placeholder="Opsional (angka)"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Deskripsi Kejadian</label>
+                                    <textarea name="new_incident_description" rows="2" placeholder="Ceritakan kronologi singkat kejadian yang terjadi..."
+                                              class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">{{ old('new_incident_description', $draftPayload['new_incident_description'] ?? '') }}</textarea>
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Bukti Pendukung Kejadian (Opsional, JPG/PNG/PDF)</label>
+                                    <input type="file" name="report_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+                                </div>
+                            </div>
+                        @else
+                            <div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3.5 text-xs">
+                                <p class="font-bold text-ulin-espresso">Konteks Kejadian:</p>
+                                <p class="mt-0.5 text-ulin-muted">{{ $editTicket->incident?->title ?? ($editTicket->incidentReport ? "Laporan {$editTicket->incidentReport->report_code}: {$editTicket->incidentReport->title}" : '-') }}</p>
+                            </div>
+                        @endif
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                            <button type="button" data-save-draft class="rounded-xl border border-ulin-border bg-ulin-sand/70 px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                <i class="fa-regular fa-floppy-disk mr-1"></i> Simpan Draf
+                            </button>
+                            <button type="button" data-pengajuan-next="2"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 min-h-[44px] text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                                <span>Lanjut ke Kebutuhan Layanan</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- ============================================================
+                         STEP 2: KEBUTUHAN LAYANAN + DYNAMIC CATEGORY FIELDS + MAP
+                         ============================================================ --}}
+                    <div data-pengajuan-pane="2" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Tingkat Urgensi *</label>
-                                <select name="urgency_level" required
-                                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                                    @foreach (['CRITICAL' => 'Kritis', 'HIGH' => 'Tinggi', 'MEDIUM' => 'Sedang', 'LOW' => 'Rendah'] as $key => $label)
-                                        <option value="{{ $key }}" @selected(($editTicket?->urgency_level ?? old('urgency_level', 'HIGH')) === $key)>{{ $label }}</option>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Kategori Layanan *</label>
+                                <select name="service_category_id" required id="service-category-select"
+                                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    @foreach ($categories as $cat)
+                                        <option value="{{ $cat->id }}"
+                                                data-name="{{ strtolower($cat->name) }}"
+                                                data-unit="{{ $cat->defaultUnit?->name }}"
+                                                @selected(($editTicket?->service_category_id ?? old('service_category_id', $draftPayload['service_category_id'] ?? '')) == $cat->id)>
+                                            {{ $cat->name }} · {{ $cat->defaultUnit?->name }}
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
-
-                            <div class="flex justify-end pt-2">
-                                <button type="button" data-pengajuan-next="2"
-                                        class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
-                                    <span>Lanjut ke Rincian</span>
-                                    <i class="fa-solid fa-arrow-right"></i>
-                                </button>
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Urgensi yang Diusulkan Pemohon *</label>
+                                <select name="urgency_level" required id="pengajuan-urgency"
+                                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    @foreach (['CRITICAL' => 'Kritis (Darurat Segera)', 'HIGH' => 'Tinggi', 'MEDIUM' => 'Sedang', 'LOW' => 'Rendah'] as $key => $label)
+                                        <option value="{{ $key }}" @selected(($editTicket?->urgency_level ?? old('urgency_level', $draftPayload['urgency_level'] ?? 'HIGH')) === $key)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
 
-                        {{-- Step 2: Rincian & Lokasi --}}
-                        <div data-pengajuan-pane="2" class="hidden space-y-4">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Judul Permohonan *</label>
+                            <input type="text" name="title" id="pengajuan-title" required
+                                   value="{{ old('title', $editTicket?->title ?? ($draftPayload['title'] ?? '')) }}"
+                                   placeholder="Contoh: Dispensasi Kuliah Terdampak Kabut Asap"
+                                   class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Judul Permohonan *</label>
-                                <input type="text" name="title" required
-                                       value="{{ old('title', $editTicket?->title) }}"
-                                       placeholder="Contoh: Dispensasi Kuliah Terdampak Kabut Asap"
-                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Jumlah Kebutuhan</label>
+                                <input type="text" name="quantity" value="{{ old('quantity', $editTicket?->quantity ?? ($draftPayload['quantity'] ?? '')) }}"
+                                       placeholder="Mis. 150 / 1 ruang"
+                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
                             </div>
-
-                            {{-- Interactive Leaflet Map & Coordinates Picker --}}
-                            <div class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 space-y-3 dark:border-white/10 dark:bg-ulin-sand/40">
-                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                    <div>
-                                        <label class="block text-xs font-bold text-ulin-espresso">Lokasi Kejadian / Titik Koordinat Peta *</label>
-                                        <p class="text-[11px] text-ulin-muted">Klik peta, geser pin, cari nama tempat, atau gunakan GPS untuk mengisi nama tempat &amp; koordinat akurat.</p>
-                                    </div>
-                                    <button type="button" id="pengajuan-gps-btn"
-                                            class="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-ulin-espresso px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber transition-colors cursor-pointer">
-                                        <i class="fa-solid fa-location-crosshairs"></i>
-                                        <span>Gunakan Lokasi Saya</span>
-                                    </button>
-                                </div>
-
-                                <div class="flex flex-col gap-2 sm:flex-row">
-                                    <input type="text" id="pengajuan-map-search" placeholder="Cari nama gedung, jalan, atau lokasi di peta..."
-                                           class="flex-1 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                    <button type="button" id="pengajuan-map-search-btn"
-                                            class="rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
-                                        <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari di Peta
-                                    </button>
-                                </div>
-
-                                <div id="pengajuan-map" class="ulin-leaflet-map h-[230px] sm:h-[260px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
-
-                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                                    <div class="sm:col-span-6">
-                                        <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Nama Tempat / Alamat Lengkap *</label>
-                                        <input type="text" name="location" id="pengajuan-location-input" required
-                                               value="{{ old('location', $editTicket?->location) }}"
-                                               placeholder="Contoh: Gedung Kuliah A, Jl. Ganesha No. 10"
-                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                    </div>
-                                    <div class="sm:col-span-3">
-                                        <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Latitude (Garis Lintang)</label>
-                                        <input type="number" step="0.000001" name="lat" id="pengajuan-lat"
-                                               value="{{ old('lat', $editTicket?->lat ?? '-6.891500') }}"
-                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                    </div>
-                                    <div class="sm:col-span-3">
-                                        <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Longitude (Garis Bujur)</label>
-                                        <input type="number" step="0.000001" name="lng" id="pengajuan-lng"
-                                               value="{{ old('lng', $editTicket?->lng ?? '107.610700') }}"
-                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                    </div>
-                                </div>
-
-                                <div id="pengajuan-location-summary" class="rounded-lg border border-ulin-border/70 bg-ulin-card px-3 py-2 text-[11px] text-ulin-espresso">
-                                    <span class="font-bold text-ulin-amber"><i class="fa-solid fa-map-pin mr-1"></i>Titik Terpilih:</span>
-                                    <span id="pengajuan-summary-place">{{ old('location', $editTicket?->location ?: 'Klik peta atau cari lokasi untuk menentukan titik') }}</span>
-                                    <span class="mx-1.5 text-ulin-muted">·</span>
-                                    <span id="pengajuan-summary-coords" class="font-mono tabular-nums text-ulin-muted">{{ old('lat', $editTicket?->lat ?? '-6.891500') }}, {{ old('lng', $editTicket?->lng ?? '107.610700') }}</span>
-                                </div>
-                            </div>
-
                             <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Rincian Kebutuhan &amp; Kondisi Terdampak *</label>
-                                <textarea name="description" rows="4" required
-                                          placeholder="Jelaskan jumlah kebutuhan, dampak darurat, dan kontak penanggung jawab di lokasi..."
-                                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">{{ old('description', $editTicket?->description) }}</textarea>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Satuan</label>
+                                <input type="text" name="unit_measure" value="{{ old('unit_measure', $editTicket?->unit_measure ?? ($draftPayload['unit_measure'] ?? '')) }}"
+                                       placeholder="Pcs / Orang / Ruang / Hari"
+                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Waktu Dibutuhkan</label>
+                                <input type="datetime-local" name="needed_at" value="{{ old('needed_at', $editTicket?->needed_at?->format('Y-m-d\TH:i')) }}"
+                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                            </div>
+                        </div>
+
+                        {{-- Dynamic Category-Specific Fields --}}
+                        @php $dyn = old('dynamic_fields', $editTicket?->dynamic_fields ?? ($draftPayload['dynamic_fields'] ?? [])); @endphp
+                        <div id="dynamic-category-box" class="rounded-xl border border-ulin-border bg-ulin-sand/45 p-4 space-y-3">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber" id="dynamic-category-heading">Informasi Tambahan Kategori</p>
+
+                            <div data-dyn-group="dispensasi" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <label class="mb-1 block font-semibold">NIM / NIP / Identitas Akademik</label>
+                                    <input type="text" name="dynamic_fields[academic_id]" value="{{ $dyn['academic_id'] ?? '' }}" placeholder="Contoh: 13522001 / Fakultas" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block font-semibold">Periode Dispensasi</label>
+                                    <input type="text" name="dynamic_fields[dispensation_period]" value="{{ $dyn['dispensation_period'] ?? '' }}" placeholder="Mis. 24–28 Des 2026" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="mb-1 block font-semibold">Kegiatan / Mata Kuliah Terdampak</label>
+                                    <input type="text" name="dynamic_fields[affected_activity]" value="{{ $dyn['affected_activity'] ?? '' }}" placeholder="Contoh: Praktikum & Kuliah Luring" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
                             </div>
 
-                            <div class="flex items-center justify-between gap-3 pt-2">
-                                <button type="button" data-pengajuan-prev="1"
-                                        class="inline-flex items-center gap-2 rounded-xl border border-ulin-border px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/60 cursor-pointer">
-                                    <i class="fa-solid fa-arrow-left"></i>
-                                    <span>Sebelumnya</span>
+                            <div data-dyn-group="logistik" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <label class="mb-1 block font-semibold">Jenis Barang / Logistik</label>
+                                    <input type="text" name="dynamic_fields[item_type]" value="{{ $dyn['item_type'] ?? '' }}" placeholder="Contoh: Masker N95, Tabung Oksigen" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block font-semibold">Titik Distribusi / Penerima</label>
+                                    <input type="text" name="dynamic_fields[distribution_point]" value="{{ $dyn['distribution_point'] ?? '' }}" placeholder="Contoh: Posko Kesehatan Gedung B" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
+                            </div>
+
+                            <div data-dyn-group="fasilitas" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <div>
+                                    <label class="mb-1 block font-semibold">Jenis Fasilitas</label>
+                                    <input type="text" name="dynamic_fields[facility_type]" value="{{ $dyn['facility_type'] ?? '' }}" placeholder="Contoh: Ruang Aman Berfilter" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block font-semibold">Kapasitas Dibutuhkan</label>
+                                    <input type="text" name="dynamic_fields[capacity]" value="{{ $dyn['capacity'] ?? '' }}" placeholder="Mis. 50 orang" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block font-semibold">Durasi Penggunaan</label>
+                                    <input type="text" name="dynamic_fields[duration]" value="{{ $dyn['duration'] ?? '' }}" placeholder="Mis. 3 hari" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Interactive Leaflet Map & Manual Location Picker --}}
+                        <div class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 space-y-3">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <label class="block text-xs font-bold text-ulin-espresso">Lokasi Layanan &amp; Titik Peta *</label>
+                                    <p class="text-[11px] text-ulin-muted">Isi nama lokasi secara manual atau pilih titik pada peta / GPS. Koordinat hanya disimpan jika Anda tentukan.</p>
+                                </div>
+                                <button type="button" id="pengajuan-gps-btn"
+                                        class="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-ulin-espresso px-3 py-2 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-location-crosshairs"></i>
+                                    <span>Gunakan Lokasi Saya</span>
+                                </button>
+                            </div>
+
+                            <div class="flex flex-col gap-2 sm:flex-row">
+                                <input type="text" id="pengajuan-map-search" placeholder="Cari nama gedung, jalan, atau lokasi di peta..."
+                                       class="flex-1 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                <button type="button" id="pengajuan-map-search-btn"
+                                        class="rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                    <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari di Peta
+                                </button>
+                            </div>
+
+                            <div id="pengajuan-map" class="ulin-leaflet-map h-[220px] sm:h-[250px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                                <div class="sm:col-span-6">
+                                    <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Nama Tempat / Alamat Lengkap *</label>
+                                    <input type="text" name="location" id="pengajuan-location-input" required
+                                           value="{{ old('location', $editTicket?->location ?? ($draftPayload['location'] ?? '')) }}"
+                                           placeholder="Contoh: Gedung Kuliah A, Lantai 2"
+                                           class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Latitude (Opsional)</label>
+                                    <input type="number" step="0.000001" name="lat" id="pengajuan-lat"
+                                           value="{{ old('lat', $editTicket?->lat ?? ($draftPayload['lat'] ?? '')) }}"
+                                           placeholder="-6.891500"
+                                           class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Longitude (Opsional)</label>
+                                    <input type="number" step="0.000001" name="lng" id="pengajuan-lng"
+                                           value="{{ old('lng', $editTicket?->lng ?? ($draftPayload['lng'] ?? '')) }}"
+                                           placeholder="107.610700"
+                                           class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div id="pengajuan-location-summary" class="rounded-lg border border-ulin-border/70 bg-ulin-card px-3 py-2 text-[11px] text-ulin-espresso">
+                                <span class="font-bold text-ulin-amber"><i class="fa-solid fa-map-pin mr-1"></i>Lokasi:</span>
+                                <span id="pengajuan-summary-place">{{ old('location', $editTicket?->location ?: 'Isi alamat atau pilih titik pada peta') }}</span>
+                                <span class="mx-1.5 text-ulin-muted">·</span>
+                                <span id="pengajuan-summary-coords" class="font-mono tabular-nums text-ulin-muted">{{ old('lat', $editTicket?->lat ?: '-') }}, {{ old('lng', $editTicket?->lng ?: '-') }}</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Alasan Kebutuhan</label>
+                                <textarea name="reason" rows="3" placeholder="Jelaskan dampak langsung yang mendasari kebutuhan layanan ini..."
+                                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">{{ old('reason', $editTicket?->reason ?? ($draftPayload['reason'] ?? '')) }}</textarea>
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Rincian Kebutuhan &amp; Kondisi *</label>
+                                <textarea name="description" id="pengajuan-description" rows="3" required
+                                          placeholder="Jelaskan spesifikasi, kondisi di lapangan, dan kontak penanggung jawab..."
+                                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">{{ old('description', $editTicket?->description ?? ($draftPayload['description'] ?? '')) }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                            <button type="button" data-pengajuan-prev="1"
+                                    class="inline-flex items-center gap-2 rounded-xl border border-ulin-border px-4 py-2.5 min-h-[44px] text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/60 cursor-pointer">
+                                <i class="fa-solid fa-arrow-left"></i>
+                                <span>Sebelumnya</span>
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" data-save-draft class="rounded-xl border border-ulin-border bg-ulin-sand/70 px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                    <i class="fa-regular fa-floppy-disk mr-1"></i> Simpan Draf
                                 </button>
                                 <button type="button" data-pengajuan-next="3"
-                                        class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
-                                    <span>Lanjut ke Lampiran</span>
+                                        class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 min-h-[44px] text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                                    <span>Tinjau &amp; Lampiran</span>
                                     <i class="fa-solid fa-arrow-right"></i>
                                 </button>
                             </div>
                         </div>
+                    </div>
 
-                        {{-- Step 3: Lampiran & Kirim --}}
-                        <div data-pengajuan-pane="3" class="hidden space-y-4">
-                            <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lampiran Kondisi Terdampak (Hanya Gambar JPG/PNG/WEBP atau Dokumen PDF, maks 5MB)</label>
-                                <input type="file" name="supporting_attachment" id="pengajuan-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf"
-                                       class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-ulin-sand dark:text-ulin-espresso/75">
-                                <div id="pengajuan-file-preview" class="hidden mt-2 flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs dark:border-white/10 dark:bg-ulin-sand/50">
-                                    <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso"></span>
-                                    <button type="button" id="pengajuan-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
-                                        <i class="fa-solid fa-eye mr-1"></i> Pratinjau
-                                    </button>
-                                </div>
-                            </div>
-
-                            <label class="flex items-center gap-2 text-xs text-ulin-muted dark:text-ulin-espresso/75">
-                                <input type="checkbox" name="needs_triage" value="1" class="h-4 w-4 rounded border-ulin-border text-ulin-amber">
-                                Minta validasi Dispatcher (Triase Posko) sebelum masuk antrean unit
-                            </label>
-
-                            <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-                                <button type="button" data-pengajuan-prev="2"
-                                        class="inline-flex items-center justify-center gap-2 rounded-xl border border-ulin-border px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/60 cursor-pointer">
-                                    <i class="fa-solid fa-arrow-left"></i>
-                                    <span>Sebelumnya</span>
-                                </button>
-                                <button type="submit"
-                                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ulin-amber-hover cursor-pointer">
-                                    <i class="fa-solid fa-paper-plane"></i>
-                                    {{ $editTicket ? 'Kirim Ulang Revisi (Step L' . $editTicket->approval_step . ')' : 'Kirim Permohonan Sekarang' }}
+                    {{-- ============================================================
+                         STEP 3: LAMPIRAN, RINGKASAN & KONFIRMASI
+                         ============================================================ --}}
+                    <div data-pengajuan-pane="3" class="hidden space-y-4">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Lampiran Pendukung (Gambar JPG/PNG/WEBP atau PDF, maks 5MB)</label>
+                            <input type="file" name="supporting_attachment" id="pengajuan-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                   class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                            <div id="pengajuan-file-preview" class="hidden mt-2 flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs">
+                                <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso"></span>
+                                <button type="button" id="pengajuan-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                    <i class="fa-solid fa-eye mr-1"></i> Pratinjau
                                 </button>
                             </div>
                         </div>
-                    </form>
+
+                        {{-- Ringkasan Seluruh Isian --}}
+                        <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-4 text-xs space-y-2">
+                            <p class="font-bold uppercase tracking-wider text-ulin-amber">Ringkasan Pengajuan</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <p><span class="text-ulin-muted">Judul:</span> <strong id="summary-title">-</strong></p>
+                                <p><span class="text-ulin-muted">Kategori:</span> <strong id="summary-category">-</strong></p>
+                                <p><span class="text-ulin-muted">Urgensi Usulan:</span> <strong id="summary-urgency">-</strong></p>
+                                <p><span class="text-ulin-muted">Lokasi:</span> <strong id="summary-location">-</strong></p>
+                            </div>
+                            <p><span class="text-ulin-muted">Rincian:</span> <span id="summary-description">-</span></p>
+                        </div>
+
+                        <div class="space-y-2 text-xs">
+                            <label class="flex items-start gap-2 text-ulin-espresso cursor-pointer">
+                                <input type="checkbox" name="location_confirmed" value="1" checked class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
+                                <span>Saya mengonfirmasi alamat dan titik lokasi layanan di atas sudah sesuai.</span>
+                            </label>
+                            <label class="flex items-start gap-2 text-ulin-espresso cursor-pointer">
+                                <input type="checkbox" id="truth-declaration" required checked class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
+                                <span>Saya menyatakan informasi dan kebutuhan yang diajukan adalah benar sesuai kondisi darurat di lapangan.</span>
+                            </label>
+                            @if (! $editTicket)
+                                <label class="flex items-start gap-2 text-ulin-muted cursor-pointer">
+                                    <input type="checkbox" name="needs_triage" value="1" class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
+                                    <span>Minta pemeriksaan &amp; triase Operator Posko terlebih dahulu sebelum diteruskan ke unit.</span>
+                                </label>
+                            @endif
+                        </div>
+
+                        <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                            <button type="button" data-pengajuan-prev="2"
+                                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-ulin-border px-4 py-2.5 min-h-[44px] text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/60 cursor-pointer">
+                                <i class="fa-solid fa-arrow-left"></i>
+                                <span>Sebelumnya</span>
+                            </button>
+                            <button type="submit" id="pengajuan-submit-btn"
+                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 min-h-[44px] text-sm font-semibold text-[#FAF6F0] shadow-xs transition hover:bg-ulin-amber-hover cursor-pointer disabled:opacity-60">
+                                <i class="fa-solid fa-paper-plane" id="pengajuan-submit-icon"></i>
+                                <span id="pengajuan-submit-label">{{ $editTicket ? 'Kirim Ulang Perbaikan (Tahap L' . $editTicket->approval_step . ')' : 'Kirim Permohonan Sekarang' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
             </div>
         </div>
 
-        {{-- Daftar Revisi In-Place Pemohon --}}
+        {{-- Right Sidebar: Draf Tersimpan & Daftar Revisi --}}
         <div class="xl:col-span-4 space-y-4">
-            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
-                <h2 class="flex items-center gap-2 text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">
-                    <i class="fa-solid fa-pen-to-square text-ulin-amber"></i>
-                    Perlu Revisi ({{ $revisions->count() }})
-                </h2>
-                <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/65">Tiket yang diminta revisi dapat diperbaiki in-place tanpa mengulang progres persetujuan.</p>
+            @if ($draft && ! $editTicket)
+                <div class="rounded-2xl border border-ulin-amber/40 bg-ulin-card p-5 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-ulin-amber"><i class="fa-solid fa-file-pen mr-1"></i> Draf Tersimpan</span>
+                        <span class="text-[11px] text-ulin-muted">{{ $draft->updated_at?->diffForHumans() }}</span>
+                    </div>
+                    <p class="text-ulin-espresso font-semibold">{{ $draftPayload['title'] ?? 'Draf Pengajuan Layanan' }}</p>
+                    <form method="POST" action="{{ route('panel.pengajuan.draft.clear') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-[11px] font-semibold text-[#B42318] hover:underline cursor-pointer">Hapus Draf</button>
+                    </form>
+                </div>
+            @endif
 
-                <div class="mt-4 space-y-3">
+            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-2xs space-y-3">
+                <h2 class="flex items-center gap-2 text-sm font-bold text-ulin-espresso">
+                    <i class="fa-solid fa-pen-to-square text-ulin-amber"></i>
+                    Perlu Revisi / Kelengkapan ({{ $revisions->count() }})
+                </h2>
+                <p class="text-xs text-ulin-muted">Perbaiki permohonan langsung pada tiket yang sama tanpa membuat pengajuan duplikat.</p>
+
+                <div class="space-y-2.5">
                     @forelse ($revisions as $d)
                         <a href="{{ route('panel.pengajuan', ['edit' => $d->ticket_code]) }}"
-                           class="block rounded-xl border border-ulin-border/80 bg-ulin-cream/60 p-3.5 transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/50">
+                           class="block rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 transition hover:border-ulin-amber">
                             <div class="flex items-center justify-between">
                                 <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $d->ticket_code }}</span>
-                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">REVISI L{{ $d->approval_step }}</span>
+                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Perlu Perbaikan</span>
                             </div>
-                            <p class="mt-1 text-sm font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $d->title }}</p>
-                            <p class="mt-0.5 text-[11px] text-ulin-muted dark:text-ulin-espresso/65">{{ $d->revision_note }}</p>
+                            <p class="mt-1 text-xs font-bold text-ulin-espresso">{{ $d->title }}</p>
+                            <p class="mt-0.5 text-[11px] text-ulin-muted">{{ $d->revision_note }}</p>
                         </a>
                     @empty
-                        <p class="rounded-xl bg-ulin-cream p-3 text-xs text-ulin-muted dark:bg-ulin-card/5 dark:text-ulin-espresso/60">Belum ada tiket yang memerlukan revisi.</p>
+                        <p class="rounded-xl bg-ulin-cream p-3 text-xs text-ulin-muted">Belum ada permohonan yang memerlukan perbaikan.</p>
                     @endforelse
                 </div>
             </div>
@@ -284,6 +478,55 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const form = document.getElementById('pengajuan-wizard-form');
+    const submitBtn = document.getElementById('pengajuan-submit-btn');
+    const submitIcon = document.getElementById('pengajuan-submit-icon');
+    const submitLabel = document.getElementById('pengajuan-submit-label');
+
+    // Prevent double submit & show loading indicator
+    form?.addEventListener('submit', (e) => {
+        if (submitBtn?.dataset.submitting === '1') {
+            e.preventDefault();
+            return;
+        }
+        if (submitBtn) {
+            submitBtn.dataset.submitting = '1';
+            submitBtn.disabled = true;
+            if (submitIcon) submitIcon.className = 'fa-solid fa-spinner fa-spin';
+            if (submitLabel) submitLabel.textContent = 'Mengirim permohonan...';
+        }
+    });
+
+    // Incident summary preview (Mode A)
+    const incSelect = document.getElementById('pengajuan-incident-id');
+    const syncIncidentSummary = () => {
+        const opt = incSelect?.selectedOptions?.[0];
+        if (!opt) return;
+        const metaEl = document.getElementById('inc-summary-meta');
+        const descEl = document.getElementById('inc-summary-desc');
+        if (metaEl) metaEl.textContent = `${opt.dataset.type || '-'} · Wilayah: ${opt.dataset.area || '-'} · Mulai: ${opt.dataset.started || '-'}`;
+        if (descEl) descEl.textContent = opt.dataset.desc || '-';
+    };
+    incSelect?.addEventListener('change', syncIncidentSummary);
+    syncIncidentSummary();
+
+    // Dynamic category fields
+    const catSelect = document.getElementById('service-category-select');
+    const syncDynamicCategory = () => {
+        const opt = catSelect?.selectedOptions?.[0];
+        const name = (opt?.dataset?.name || opt?.textContent || '').toLowerCase();
+        const groups = document.querySelectorAll('[data-dyn-group]');
+        groups.forEach((g) => g.classList.add('hidden'));
+        let activeKey = 'fasilitas';
+        if (name.includes('dispensasi') || name.includes('akademik')) activeKey = 'dispensasi';
+        else if (name.includes('logistik') || name.includes('kesehatan') || name.includes('masker')) activeKey = 'logistik';
+        document.querySelector(`[data-dyn-group="${activeKey}"]`)?.classList.remove('hidden');
+    };
+    catSelect?.addEventListener('change', syncDynamicCategory);
+    syncDynamicCategory();
+
+    // File preview
     const input = document.getElementById('pengajuan-file-input');
     const box = document.getElementById('pengajuan-file-preview');
     const nameEl = document.getElementById('pengajuan-file-name');
@@ -303,148 +546,39 @@ document.addEventListener('DOMContentLoaded', () => {
         if (objUrl) window.openUlinDocPreview(objUrl, nameEl?.textContent || '');
     });
 
+    // Multi-step navigation & summary population
     const stepBtns = document.querySelectorAll('.pengajuan-step-btn');
     const stepPanes = document.querySelectorAll('[data-pengajuan-pane]');
+    let currentStep = {{ $initStep }};
     let pengajuanMap = null;
+
+    const refreshStep3Summary = () => {
+        document.getElementById('summary-title').textContent = document.getElementById('pengajuan-title')?.value || '-';
+        document.getElementById('summary-category').textContent = catSelect?.selectedOptions?.[0]?.textContent?.trim() || '-';
+        const urgSel = document.getElementById('pengajuan-urgency');
+        document.getElementById('summary-urgency').textContent = urgSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
+        document.getElementById('summary-location').textContent = document.getElementById('pengajuan-location-input')?.value || '-';
+        document.getElementById('summary-description').textContent = document.getElementById('pengajuan-description')?.value || '-';
+    };
+
     function goToStep(step) {
+        currentStep = Number(step);
         stepPanes.forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-pengajuan-pane') !== String(step)));
         stepBtns.forEach((b) => {
             const active = b.getAttribute('data-pengajuan-step') === String(step);
             b.classList.toggle('border-ulin-amber', active);
             b.classList.toggle('bg-ulin-amber', active);
-            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-[#FAF6F0]', active);
             b.classList.toggle('border-ulin-border', !active);
             b.classList.toggle('bg-ulin-cream/70', !active);
             b.classList.toggle('text-ulin-espresso', !active);
         });
-        if (String(step) === '2' && pengajuanMap) {
+        if (currentStep === 2 && pengajuanMap) {
             setTimeout(() => pengajuanMap.invalidateSize(), 60);
         }
-    }
-
-    // Leaflet OpenStreetMap Location Picker
-    const mapEl = document.getElementById('pengajuan-map');
-    const latInput = document.getElementById('pengajuan-lat');
-    const lngInput = document.getElementById('pengajuan-lng');
-    const locInput = document.getElementById('pengajuan-location-input');
-    const summaryPlace = document.getElementById('pengajuan-summary-place');
-    const summaryCoords = document.getElementById('pengajuan-summary-coords');
-    const gpsBtn = document.getElementById('pengajuan-gps-btn');
-    const searchInput = document.getElementById('pengajuan-map-search');
-    const searchBtn = document.getElementById('pengajuan-map-search-btn');
-
-    if (mapEl && typeof window.L !== 'undefined') {
-        const initLat = parseFloat(latInput?.value || '-6.891500') || -6.891500;
-        const initLng = parseFloat(lngInput?.value || '107.610700') || 107.610700;
-
-        pengajuanMap = window.L.map(mapEl).setView([initLat, initLng], 16);
-        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap',
-        }).addTo(pengajuanMap);
-
-        const marker = window.L.marker([initLat, initLng], { draggable: true }).addTo(pengajuanMap);
-
-        const updateSummary = (placeText, latVal, lngVal) => {
-            if (summaryPlace && placeText) summaryPlace.textContent = placeText;
-            if (summaryCoords) summaryCoords.textContent = `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
-        };
-
-        const reverseGeocode = async (latVal, lngVal) => {
-            updateSummary('Mencari nama tempat...', latVal, lngVal);
-            try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latVal)}&lon=${encodeURIComponent(lngVal)}&accept-language=id`);
-                if (res.ok) {
-                    const data = await res.json();
-                    const place = data.name || data.address?.building || data.address?.amenity || data.address?.road || '';
-                    const full = data.display_name || place || `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
-                    if (locInput) locInput.value = full;
-                    updateSummary(full, latVal, lngVal);
-                    marker.bindPopup(`<div style="font-family:'Josefin Sans',sans-serif;font-size:12px;"><strong>${full}</strong><br><code>${latVal.toFixed(6)}, ${lngVal.toFixed(6)}</code></div>`).openPopup();
-                    return;
-                }
-            } catch (e) { /* fallback below */ }
-            const fallback = locInput?.value || `Titik Koordinat (${latVal.toFixed(6)}, ${lngVal.toFixed(6)})`;
-            updateSummary(fallback, latVal, lngVal);
-        };
-
-        const setPoint = (latVal, lngVal, doReverse = true) => {
-            const latFixed = Number(latVal.toFixed(6));
-            const lngFixed = Number(lngVal.toFixed(6));
-            if (latInput) latInput.value = latFixed.toFixed(6);
-            if (lngInput) lngInput.value = lngFixed.toFixed(6);
-            marker.setLatLng([latFixed, lngFixed]);
-            pengajuanMap.panTo([latFixed, lngFixed]);
-            if (doReverse) {
-                reverseGeocode(latFixed, lngFixed);
-            } else {
-                updateSummary(locInput?.value || 'Titik kustom', latFixed, lngFixed);
-            }
-        };
-
-        pengajuanMap.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng, true));
-        marker.on('dragend', () => {
-            const pos = marker.getLatLng();
-            setPoint(pos.lat, pos.lng, true);
-        });
-
-        [latInput, lngInput].forEach((inp) => {
-            inp?.addEventListener('change', () => {
-                const lt = parseFloat(latInput.value);
-                const lg = parseFloat(lngInput.value);
-                if (!Number.isNaN(lt) && !Number.isNaN(lg) && lt >= -90 && lt <= 90 && lg >= -180 && lg <= 180) {
-                    setPoint(lt, lg, true);
-                }
-            });
-        });
-
-        locInput?.addEventListener('input', () => {
-            if (summaryPlace) summaryPlace.textContent = locInput.value || '-';
-        });
-
-        gpsBtn?.addEventListener('click', () => {
-            if (!navigator.geolocation) {
-                window.ulinToast?.('Browser Anda tidak mendukung GPS.', true);
-                return;
-            }
-            navigator.geolocation.getCurrentPosition(
-                (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, true),
-                () => window.ulinToast?.('Izin lokasi ditolak atau tidak tersedia.', true),
-                { enableHighAccuracy: true, timeout: 8000 }
-            );
-        });
-
-        const searchPlace = async () => {
-            const q = searchInput?.value?.trim();
-            if (!q) return;
-            try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}&accept-language=id`);
-                if (res.ok) {
-                    const list = await res.json();
-                    if (list.length > 0) {
-                        const hit = list[0];
-                        const lt = parseFloat(hit.lat);
-                        const lg = parseFloat(hit.lon);
-                        if (locInput) locInput.value = hit.display_name || q;
-                        pengajuanMap.setView([lt, lg], 17);
-                        setPoint(lt, lg, false);
-                        updateSummary(hit.display_name || q, lt, lg);
-                    } else {
-                        window.ulinToast?.('Lokasi tidak ditemukan di peta.', true);
-                    }
-                }
-            } catch (e) {
-                window.ulinToast?.('Gagal mencari lokasi di peta.', true);
-            }
-        };
-
-        searchBtn?.addEventListener('click', searchPlace);
-        searchInput?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                searchPlace();
-            }
-        });
+        if (currentStep === 3) {
+            refreshStep3Summary();
+        }
     }
 
     function validatePane(paneNum) {
@@ -471,17 +605,145 @@ document.addEventListener('DOMContentLoaded', () => {
         b.addEventListener('click', () => goToStep(b.getAttribute('data-pengajuan-prev')));
     });
 
+    // Server-side draft saving
+    document.querySelectorAll('[data-save-draft]').forEach((saveBtn) => {
+        saveBtn.addEventListener('click', async () => {
+            const fd = new FormData(form);
+            const payload = {};
+            for (const [k, v] of fd.entries()) {
+                if (typeof v === 'string' && k !== '_token' && k !== '_method') {
+                    payload[k] = v;
+                }
+            }
+            const res = await fetch('{{ route('panel.pengajuan.draft.save') }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: JSON.stringify({ step: currentStep, payload }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                window.ulinToast?.(data.message || 'Draf pengajuan tersimpan.');
+            }
+        });
+    });
+
+    // Toggle Mode A / Mode B
     const newIncBox = document.getElementById('pengajuan-new-incident-fields');
     const existingIncWrap = document.getElementById('pengajuan-existing-incident-wrap');
     const newIncTitle = document.getElementById('new-incident-title-input');
-    document.querySelectorAll('input[name="incident_mode"]').forEach((radio) => {
-        radio.addEventListener('change', () => {
-            const isNew = radio.value === 'new' && radio.checked;
-            newIncBox?.classList.toggle('hidden', !isNew);
-            existingIncWrap?.classList.toggle('hidden', isNew);
-            if (newIncTitle) newIncTitle.required = isNew;
+    const syncIncidentMode = () => {
+        const checked = document.querySelector('input[name="incident_mode"]:checked');
+        const isNew = checked?.value === 'new';
+        newIncBox?.classList.toggle('hidden', !isNew);
+        existingIncWrap?.classList.toggle('hidden', isNew);
+        if (newIncTitle) newIncTitle.required = isNew;
+    };
+    document.querySelectorAll('input[name="incident_mode"]').forEach((radio) => radio.addEventListener('change', syncIncidentMode));
+    syncIncidentMode();
+
+    // Leaflet OpenStreetMap Picker (does NOT auto-write default coordinates unless user clicks/searches/GPS)
+    const mapEl = document.getElementById('pengajuan-map');
+    const latInput = document.getElementById('pengajuan-lat');
+    const lngInput = document.getElementById('pengajuan-lng');
+    const locInput = document.getElementById('pengajuan-location-input');
+    const summaryPlace = document.getElementById('pengajuan-summary-place');
+    const summaryCoords = document.getElementById('pengajuan-summary-coords');
+    const gpsBtn = document.getElementById('pengajuan-gps-btn');
+    const searchInput = document.getElementById('pengajuan-map-search');
+    const searchBtn = document.getElementById('pengajuan-map-search-btn');
+
+    if (mapEl && typeof window.L !== 'undefined') {
+        const hasInitCoords = latInput?.value && lngInput?.value;
+        const viewLat = hasInitCoords ? parseFloat(latInput.value) : -6.8915;
+        const viewLng = hasInitCoords ? parseFloat(lngInput.value) : 107.6107;
+
+        pengajuanMap = window.L.map(mapEl).setView([viewLat, viewLng], 16);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+        }).addTo(pengajuanMap);
+
+        const marker = window.L.marker([viewLat, viewLng], { draggable: true }).addTo(pengajuanMap);
+
+        const updateSummary = (placeText, latVal, lngVal) => {
+            if (summaryPlace && placeText) summaryPlace.textContent = placeText;
+            if (summaryCoords) summaryCoords.textContent = `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
+        };
+
+        const reverseGeocode = async (latVal, lngVal) => {
+            updateSummary('Mencari nama tempat...', latVal, lngVal);
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latVal)}&lon=${encodeURIComponent(lngVal)}&accept-language=id`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const full = data.display_name || `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
+                    if (locInput && !locInput.value) locInput.value = full;
+                    updateSummary(locInput?.value || full, latVal, lngVal);
+                    return;
+                }
+            } catch { /* fallback */ }
+            updateSummary(locInput?.value || `Titik (${latVal.toFixed(6)}, ${lngVal.toFixed(6)})`, latVal, lngVal);
+        };
+
+        const setPoint = (latVal, lngVal, doReverse = true) => {
+            const latFixed = Number(latVal.toFixed(6));
+            const lngFixed = Number(lngVal.toFixed(6));
+            if (latInput) latInput.value = latFixed.toFixed(6);
+            if (lngInput) lngInput.value = lngFixed.toFixed(6);
+            marker.setLatLng([latFixed, lngFixed]);
+            pengajuanMap.panTo([latFixed, lngFixed]);
+            if (doReverse) reverseGeocode(latFixed, lngFixed);
+            else updateSummary(locInput?.value || 'Titik terpilih', latFixed, lngFixed);
+        };
+
+        pengajuanMap.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng, true));
+        marker.on('dragend', () => {
+            const pos = marker.getLatLng();
+            setPoint(pos.lat, pos.lng, true);
         });
-    });
+
+        gpsBtn?.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                window.ulinToast?.('Browser tidak mendukung GPS. Silakan isi alamat secara manual.');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, true),
+                () => window.ulinToast?.('Izin lokasi ditolak. Silakan klik peta atau isi alamat manual.'),
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        });
+
+        const searchPlace = async () => {
+            const q = searchInput?.value?.trim();
+            if (!q) return;
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}&accept-language=id`);
+                if (res.ok) {
+                    const list = await res.json();
+                    if (list.length > 0) {
+                        const hit = list[0];
+                        const lt = parseFloat(hit.lat);
+                        const lg = parseFloat(hit.lon);
+                        if (locInput) locInput.value = hit.display_name || q;
+                        pengajuanMap.setView([lt, lg], 17);
+                        setPoint(lt, lg, false);
+                    } else {
+                        window.ulinToast?.('Lokasi tidak ditemukan di peta.');
+                    }
+                }
+            } catch {
+                window.ulinToast?.('Layanan pencarian peta sedang tidak tersedia. Gunakan input lokasi manual.');
+            }
+        };
+
+        searchBtn?.addEventListener('click', searchPlace);
+        searchInput?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); searchPlace(); }
+        });
+    }
+
+    goToStep(currentStep);
 });
 </script>
 @endpush
