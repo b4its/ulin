@@ -1289,4 +1289,109 @@ document.addEventListener('DOMContentLoaded', () => {
             closeDeleteModal();
         }
     });
+
+    // 10. Universal Full-Text Hover Tooltip for Truncated / Clipped Elements
+    const fullTip = document.createElement('div');
+    fullTip.id = 'ulin-fulltext-tooltip';
+    fullTip.setAttribute('role', 'tooltip');
+    fullTip.className =
+        'fixed z-[10050] pointer-events-none hidden max-w-sm rounded-xl border border-[#D4AD7A]/40 bg-[#2E1E16] dark:bg-[#140E0A] px-3.5 py-2.5 text-xs font-normal leading-relaxed text-[#FAF6F0] shadow-2xl whitespace-pre-wrap break-words opacity-0 transition-opacity duration-150';
+    document.body.appendChild(fullTip);
+
+    let activeTipTarget = null;
+
+    const hideFullTip = () => {
+        activeTipTarget = null;
+        fullTip.classList.remove('opacity-100');
+        fullTip.classList.add('opacity-0', 'hidden');
+    };
+
+    const findTruncatedTarget = (node) => {
+        let cur = node instanceof Element ? node : node?.parentElement;
+        let depth = 0;
+        while (cur && cur !== document.body && depth < 6) {
+            const tag = cur.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION' || tag === 'SVG') {
+                return null;
+            }
+            if (cur.closest('#ulin-fulltext-tooltip, .leaflet-container, .avatar-stage')) {
+                return null;
+            }
+
+            const cls = cur.classList;
+            const hasClamp = cls.contains('truncate') || Array.from(cls).some((c) => c.startsWith('line-clamp-'));
+            const explicitText = cur.getAttribute('data-full-text');
+            const isClippedX = cur.scrollWidth > cur.clientWidth + 2;
+            const isClippedY = cur.scrollHeight > cur.clientHeight + 2;
+
+            if (explicitText) {
+                return { el: cur, text: explicitText.trim() };
+            }
+
+            if (hasClamp && (isClippedX || isClippedY)) {
+                const txt = (cur.textContent || '').replace(/\s+/g, ' ').trim();
+                if (txt.length > 0) return { el: cur, text: txt };
+            }
+
+            if ((isClippedX || isClippedY) && cur.children.length <= 2) {
+                const cs = window.getComputedStyle(cur);
+                if (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.overflowX === 'hidden') {
+                    const txt = (cur.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (txt.length > 12) return { el: cur, text: txt };
+                }
+            }
+
+            cur = cur.parentElement;
+            depth++;
+        }
+        return null;
+    };
+
+    const positionFullTip = (targetEl) => {
+        const rect = targetEl.getBoundingClientRect();
+        fullTip.classList.remove('hidden');
+        const tipRect = fullTip.getBoundingClientRect();
+        const pad = 10;
+
+        let left = rect.left;
+        if (left + tipRect.width > window.innerWidth - pad) {
+            left = Math.max(pad, window.innerWidth - tipRect.width - pad);
+        }
+        left = Math.max(pad, left);
+
+        let top = rect.bottom + 8;
+        if (top + tipRect.height > window.innerHeight - pad && rect.top - tipRect.height - 8 >= pad) {
+            top = rect.top - tipRect.height - 8;
+        }
+
+        fullTip.style.left = `${Math.round(left)}px`;
+        fullTip.style.top = `${Math.round(top)}px`;
+        fullTip.classList.remove('opacity-0');
+        fullTip.classList.add('opacity-100');
+    };
+
+    document.addEventListener('mouseover', (e) => {
+        const hit = findTruncatedTarget(e.target);
+        if (!hit || !hit.text) {
+            if (activeTipTarget) hideFullTip();
+            return;
+        }
+        if (activeTipTarget === hit.el) return;
+        activeTipTarget = hit.el;
+        fullTip.textContent = hit.text;
+        positionFullTip(hit.el);
+    });
+
+    document.addEventListener('mouseout', (e) => {
+        if (!activeTipTarget) return;
+        const related = e.relatedTarget;
+        if (related instanceof Node && activeTipTarget.contains(related)) return;
+        hideFullTip();
+    });
+
+    window.addEventListener('scroll', hideFullTip, { passive: true, capture: true });
+    document.addEventListener('mousedown', hideFullTip, { passive: true });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hideFullTip();
+    });
 });
