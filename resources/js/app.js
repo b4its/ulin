@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { driver } from 'driver.js';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -406,137 +407,227 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 5b. Interactive Practice Coachmark Engine ("Praktekkan Langsung" across pages & Peralatan ULin)
-    const practiceCoachmark = document.getElementById('ulin-practice-coachmark');
-    const practiceBadgeEl = document.getElementById('ulin-practice-badge');
-    const practiceTitleEl = document.getElementById('ulin-practice-title');
-    const practiceDescEl = document.getElementById('ulin-practice-desc');
-    const practicePrevBtn = document.getElementById('ulin-practice-prev');
-    const practiceNextBtn = document.getElementById('ulin-practice-next');
-    const practiceNextLbl = document.getElementById('ulin-practice-next-label');
-    const practiceCloseBtn = document.getElementById('ulin-practice-close');
+    // 5b. Driver.js Interactive Practice Tour ("Praktekkan Langsung" across pages & Peralatan ULin)
     const PRACTICE_STORAGE_KEY = 'ulin_active_practice_tour';
-
     let practiceTourState = null; // { sectionId, index, steps }
-    let highlightedPracticeEl = null;
+    let activeDriver = null;
+    let isNavigatingPracticePage = false;
 
-    const clearPracticeHighlight = () => {
-        if (highlightedPracticeEl) {
-            highlightedPracticeEl.classList.remove('ulin-practice-highlight');
-            highlightedPracticeEl = null;
+    const closePracticeTour = (clearStorage = true) => {
+        if (clearStorage) {
+            sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
+            practiceTourState = null;
+        }
+        if (activeDriver) {
+            const inst = activeDriver;
+            activeDriver = null;
+            if (inst.isActive()) inst.destroy();
         }
     };
 
-    const closePracticeTour = () => {
-        clearPracticeHighlight();
-        sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
-        practiceTourState = null;
-        practiceCoachmark?.classList.add('hidden');
+    const revealHiddenWizardPaneFor = (el) => {
+        if (!(el instanceof HTMLElement)) return;
+        const laporkanPane = el.closest('[data-laporkan-step-panel]');
+        if (laporkanPane?.classList.contains('hidden')) {
+            const stepNum = laporkanPane.getAttribute('data-laporkan-step-panel');
+            document.querySelector(`[data-laporkan-step-btn="${stepNum}"]`)?.click();
+        }
+        const pengajuanPane = el.closest('[data-pengajuan-pane]');
+        if (pengajuanPane?.classList.contains('hidden')) {
+            const stepNum = pengajuanPane.getAttribute('data-pengajuan-pane');
+            document.querySelector(`[data-pengajuan-step="${stepNum}"]`)?.click();
+        }
     };
 
-    const renderPracticeStep = () => {
-        if (!practiceTourState || !practiceCoachmark) return;
-        const { index, steps } = practiceTourState;
-        const step = steps[index];
-        if (!step) {
-            closePracticeTour();
-            return;
+    const resolvePracticeElement = (step) => {
+        if (!step?.selector) return undefined;
+        const selectors = String(step.selector).split(',').map((s) => s.trim()).filter(Boolean);
+        for (const sel of selectors) {
+            const raw = document.querySelector(sel);
+            if (!(raw instanceof HTMLElement)) continue;
+            revealHiddenWizardPaneFor(raw);
+            let target = raw;
+            if (target.tagName === 'SELECT') {
+                const ssWrap = target.closest('.ulin-searchable-select');
+                if (ssWrap instanceof HTMLElement) target = ssWrap;
+            } else if (target.tagName === 'INPUT' && target.getAttribute('type') === 'radio') {
+                const labelCard = target.closest('label');
+                if (labelCard instanceof HTMLElement) target = labelCard;
+            }
+            const rect = target.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                return target;
+            }
         }
+        return undefined;
+    };
 
-        clearPracticeHighlight();
+    const preparePracticeContext = (step) => {
         setPanduanOpen(false);
+        if (!step) return { redirected: false, waitMs: 0 };
 
         if (step.trigger === 'open_laporkan') {
             const triggerBtn = document.querySelector('[data-open-laporkan-modal]');
             if (!triggerBtn) {
+                isNavigatingPracticePage = true;
                 sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
                 window.location.href = step.url || '/';
-                return;
+                return { redirected: true, waitMs: 0 };
             }
             const drawer = document.getElementById('public-laporkan-modal');
             if (drawer && drawer.classList.contains('translate-x-full')) {
                 triggerBtn.click();
+                return { redirected: false, waitMs: 260 };
             }
-        } else if (step.trigger === 'open_asisten') {
+            return { redirected: false, waitMs: 60 };
+        }
+
+        if (step.trigger === 'open_asisten') {
+            const wasClosed = chatPanel?.classList.contains('hidden');
             setChatOpen(true);
-        } else if (step.trigger === 'open_a11y') {
+            return { redirected: false, waitMs: wasClosed ? 220 : 60 };
+        }
+
+        if (step.trigger === 'open_a11y') {
+            const wasClosed = a11yPanel?.classList.contains('hidden');
             setA11yOpen(true);
-        } else if (step.trigger === 'navigate' && step.url) {
+            return { redirected: false, waitMs: wasClosed ? 220 : 60 };
+        }
+
+        if (step.trigger === 'navigate' && step.url) {
             try {
                 const targetUrl = new URL(step.url, window.location.origin);
                 const samePath = targetUrl.pathname === window.location.pathname;
-                const sameTab = !targetUrl.searchParams.get('tab') || targetUrl.searchParams.get('tab') === new URLSearchParams(window.location.search).get('tab');
+                const sameTab =
+                    !targetUrl.searchParams.get('tab') ||
+                    targetUrl.searchParams.get('tab') === new URLSearchParams(window.location.search).get('tab');
                 if (!samePath || !sameTab) {
+                    isNavigatingPracticePage = true;
                     sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
                     window.location.href = targetUrl.toString();
-                    return;
+                    return { redirected: true, waitMs: 0 };
                 }
             } catch { /* stay on current page */ }
         }
 
-        if (practiceBadgeEl) practiceBadgeEl.textContent = step.badge || `Langkah ${index + 1}`;
-        if (practiceTitleEl) practiceTitleEl.textContent = step.title || 'Praktek Sistem';
-        if (practiceDescEl) practiceDescEl.textContent = step.hint || '';
-        if (practicePrevBtn) practicePrevBtn.disabled = index <= 0;
-        if (practiceNextLbl) {
-            practiceNextLbl.textContent = index + 1 >= steps.length ? 'Selesai Praktek' : 'Selesai & Lanjut';
+        return { redirected: false, waitMs: 60 };
+    };
+
+    const goToDriverStep = (targetIdx) => {
+        if (!practiceTourState) return;
+        const { steps } = practiceTourState;
+        if (targetIdx < 0) return;
+
+        if (targetIdx >= steps.length) {
+            window.ulinToast?.('Selamat! Anda telah mempraktekkan seluruh langkah pada bagian ini.');
+            closePracticeTour(true);
+            return;
         }
 
-        practiceCoachmark.classList.remove('hidden');
+        practiceTourState.index = targetIdx;
+        sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+
+        const step = steps[targetIdx];
+        const ctx = preparePracticeContext(step);
+        if (ctx.redirected) return;
 
         setTimeout(() => {
-            if (!step.selector) return;
-            const selectors = String(step.selector).split(',').map((s) => s.trim()).filter(Boolean);
-            for (const sel of selectors) {
-                const target = document.querySelector(sel);
-                if (target instanceof HTMLElement) {
-                    const hiddenParent = target.closest('[data-laporkan-step-panel].hidden, [data-pengajuan-step].hidden');
-                    if (!hiddenParent) {
-                        target.classList.add('ulin-practice-highlight');
-                        highlightedPracticeEl = target;
-                        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        break;
-                    }
-                }
+            if (!practiceTourState) return;
+            const resolvedEl = resolvePracticeElement(step);
+            if (!activeDriver) {
+                activeDriver = buildDriverInstance(steps);
             }
-        }, 260);
+            if (activeDriver.isActive()) {
+                activeDriver.moveTo(targetIdx);
+            } else {
+                activeDriver.drive(targetIdx);
+            }
+            if (resolvedEl) {
+                setTimeout(() => activeDriver?.refresh(), 160);
+            }
+        }, ctx.waitMs);
+    };
+
+    const buildDriverInstance = (steps) => {
+        const driverSteps = steps.map((st, idx) => ({
+            element: () => resolvePracticeElement(st),
+            popover: {
+                title: st.title || `Langkah ${idx + 1}`,
+                description: st.hint || '',
+                side: st.trigger === 'open_laporkan' || st.trigger === 'open_asisten' ? 'left' : 'bottom',
+                align: 'start',
+            },
+            data: {
+                badge: st.badge || `Mode Praktek · Langkah ${idx + 1}/${steps.length}`,
+            },
+        }));
+
+        return driver({
+            steps: driverSteps,
+            animate: true,
+            allowClose: true,
+            allowPageInteraction: true,
+            disableActiveInteraction: false,
+            overlayColor: '#120C09',
+            overlayOpacity: 0.45,
+            stagePadding: 8,
+            stageRadius: 12,
+            popoverOffset: 14,
+            popoverClass: 'ulin-driver-popover',
+            showProgress: true,
+            progressText: '{{current}} dari {{total}}',
+            prevBtnText: '← Sebelumnya',
+            nextBtnText: 'Selesai & Lanjut →',
+            doneBtnText: 'Selesai Praktek ✓',
+            closeBtnLabel: 'Tutup mode praktek',
+            onPopoverRender: (popover, opts) => {
+                const idx = opts.state?.activeIndex ?? 0;
+                const badgeText = steps[idx]?.badge || `Mode Praktek · Langkah ${idx + 1}/${steps.length}`;
+                let badgeEl = popover.wrapper.querySelector('.ulin-driver-badge');
+                if (!badgeEl) {
+                    badgeEl = document.createElement('div');
+                    badgeEl.className = 'ulin-driver-badge';
+                    popover.title.parentNode?.insertBefore(badgeEl, popover.title);
+                }
+                badgeEl.textContent = badgeText;
+            },
+            onNextClick: (_el, _step, opts) => {
+                const idx = opts.state?.activeIndex ?? practiceTourState?.index ?? 0;
+                const current = steps[idx];
+                if (current?.key) window.ulinMarkPanduanStep?.(current.key, true);
+                goToDriverStep(idx + 1);
+            },
+            onPrevClick: (_el, _step, opts) => {
+                const idx = opts.state?.activeIndex ?? practiceTourState?.index ?? 0;
+                if (idx > 0) goToDriverStep(idx - 1);
+            },
+            onDoneClick: (_el, _step, opts) => {
+                const idx = opts.state?.activeIndex ?? practiceTourState?.index ?? 0;
+                const current = steps[idx];
+                if (current?.key) window.ulinMarkPanduanStep?.(current.key, true);
+                goToDriverStep(steps.length);
+            },
+            onDestroyed: () => {
+                if (!isNavigatingPracticePage) {
+                    sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
+                    practiceTourState = null;
+                    activeDriver = null;
+                }
+            },
+        });
     };
 
     window.ulinStartPractice = (sectionId, stepIndex, steps) => {
         if (!Array.isArray(steps) || !steps.length) return;
+        closePracticeTour(true);
+        const startIdx = Math.max(0, Math.min(steps.length - 1, Number(stepIndex) || 0));
         practiceTourState = {
             sectionId,
-            index: Math.max(0, Math.min(steps.length - 1, Number(stepIndex) || 0)),
+            index: startIdx,
             steps,
         };
-        sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
-        renderPracticeStep();
+        goToDriverStep(startIdx);
     };
-
-    practicePrevBtn?.addEventListener('click', () => {
-        if (!practiceTourState || practiceTourState.index <= 0) return;
-        practiceTourState.index -= 1;
-        sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
-        renderPracticeStep();
-    });
-
-    practiceNextBtn?.addEventListener('click', () => {
-        if (!practiceTourState) return;
-        const current = practiceTourState.steps[practiceTourState.index];
-        if (current?.key) {
-            window.ulinMarkPanduanStep?.(current.key, true);
-        }
-        if (practiceTourState.index + 1 >= practiceTourState.steps.length) {
-            window.ulinToast?.('Selamat! Anda telah mempraktekkan seluruh langkah pada bagian ini.');
-            closePracticeTour();
-            return;
-        }
-        practiceTourState.index += 1;
-        sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
-        renderPracticeStep();
-    });
-
-    practiceCloseBtn?.addEventListener('click', closePracticeTour);
 
     try {
         const resumePractice = sessionStorage.getItem(PRACTICE_STORAGE_KEY);
@@ -544,7 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const parsed = JSON.parse(resumePractice);
             if (parsed && Array.isArray(parsed.steps) && parsed.steps.length) {
                 practiceTourState = parsed;
-                setTimeout(renderPracticeStep, 350);
+                setTimeout(() => goToDriverStep(Number(parsed.index) || 0), 350);
             }
         }
     } catch {
