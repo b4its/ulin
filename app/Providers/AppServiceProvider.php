@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Policies\IncidentPolicy;
 use App\Policies\IncidentReportPolicy;
 use App\Policies\TicketPolicy;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,5 +30,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Ticket::class, TicketPolicy::class);
         Gate::policy(Incident::class, IncidentPolicy::class);
         Gate::policy(IncidentReport::class, IncidentReportPolicy::class);
+
+        ResetPassword::createUrlUsing(function (object $user, string $token): string {
+            return url(route('panel.password.reset', [
+                'token' => $token,
+                'email' => $user->getEmailForPasswordReset(),
+            ], false));
+        });
     }
 }

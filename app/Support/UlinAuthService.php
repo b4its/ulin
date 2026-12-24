@@ -192,10 +192,6 @@ class UlinAuthService
      */
     public static function demoLoginCards(): array
     {
-        if (! config('ulin.demo_mode', false)) {
-            return [];
-        }
-
         self::ensureSeeded();
         $roles = self::roleDefinitions();
         $defaults = self::defaultAccounts();

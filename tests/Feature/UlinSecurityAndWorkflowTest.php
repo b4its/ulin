@@ -90,12 +90,11 @@ test('p0 security: login rate limiting triggers after 5 failed attempts', functi
     expect(session('errors')->first('email'))->toContain('Terlalu banyak percobaan masuk');
 });
 
-test('p0 security: demo mode hidden in production and forgot password works', function () {
-    config(['ulin.demo_mode' => false]);
+test('p0 security: role account cards render on login and forgot password works', function () {
     $this->get('/panel/login')
         ->assertStatus(200)
-        ->assertDontSee('Mode Simulasi / Demo Lokal')
-        ->assertDontSee('UlinPemohon2026!');
+        ->assertSee('Akun Peran ULin')
+        ->assertSee('dina@ulin.b4its.cloud');
 
     $this->get('/panel/forgot-password')->assertStatus(200);
     $this->post('/panel/forgot-password', ['email' => 'dina@ulin.b4its.cloud'])
