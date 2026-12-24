@@ -1,58 +1,49 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ULin — Unit Layanan Insiden dan Notifikasi
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**ULin (Unit Layanan Insiden dan Notifikasi)** adalah pusat kendali administrasi dan koordinasi layanan organisasi ketika menghadapi kondisi darurat (seperti kabut asap kampus, banjir, gangguan fasilitas, atau kebutuhan dukungan akademik dan logistik). ULin berfokus pada tata kelola koordinasi administratif dan operasional secara terstruktur, transparan, dan dapat diaudit—bukan sebagai pengganti layanan pertolongan darurat fisik.
 
-## About Laravel
+## Tujuan Produk & Keselarasan SDGs
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **SDG 4 — Quality Education**: Memfasilitasi permohonan dispensasi akademik terstruktur agar keberlangsungan pembelajaran tetap terjaga pada masa gangguan/darurat.
+- **SDG 11 — Sustainable Cities and Communities**: Mengoordinasikan ruang aman, fasilitas darurat, dan pemetaan dampak berbasis lokasi untuk ketahanan lingkungan kampus/organisasi.
+- **SDG 13 — Climate Action**: Mendukung pencatatan kejadian iklim/lingkungan, distribusi perlindungan kesehatan (misalnya masker), serta respons berbasis SLA.
+- **SDG 16 — Peace, Justice and Strong Institutions**: Menyediakan otorisasi berjenjang, audit trail penuh (*actor, role, timestamp, before/after, reason*), serta verifikasi penyelesaian oleh pemohon.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+*Catatan: Kontribusi pada indikator diukur melalui metrik database aktual (jumlah permohonan, waktu respons, kepatuhan SLA, sanggahan, dan penyelesaian terkonfirmasi) tanpa klaim dampak di luar data operasional.*
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Arsitektur & Tech Stack
 
-## Learning Laravel
+- **Backend**: Laravel 13, PHP (`^8.4`), Laravel Policies & Middleware, Laravel Scheduler (`ulin:process-sla`)
+- **Frontend**: Blade Templates, Tailwind CSS 4, Vanilla JavaScript, Vite
+- **Peta & Ikon**: Leaflet + OpenStreetMap + Font Awesome
+- **Database & Cache**: MySQL (operasional), Redis (sesi/cache sesuai konfigurasi), SQLite `:memory:` (automated testing terisolasi)
+- **Testing & Code Style**: Pest PHP, Laravel Pint
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Fitur Utama
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. **Pemisahan Entitas Data**: `incident_reports` (laporan kejadian menunggu verifikasi), `incidents` (insiden resmi terverifikasi), dan `tickets` (permohonan layanan & pelacakan).
+2. **Alur Multi-Step Pengajuan Pemohon**: Pilih insiden aktif atau laporkan kejadian baru, form dinamis sesuai kategori layanan, peta interaktif/manual, simpan draf ke server (`ticket_drafts`), dan validasi per langkah.
+3. **Ruang Kerja Verifikasi & Triase Operator Posko**: Verifikasi awal laporan kejadian (validasi + buat insiden, hubungkan ke insiden aktif untuk cegah duplikasi, minta kelengkapan informasi, tolak tidak valid), deteksi potensi duplikat, triase urgensi final & unit tujuan, serta persetujuan pengalihan unit.
+4. **Matriks Persetujuan & SLA Dinamis**: Konfigurasi persetujuan L1/L2, batas kewenangan, kondisi eskalasi, target respons, dan target penyelesaian per kategori & urgensi melalui **Pengaturan Sistem**.
+5. **Ruang Kerja Tindak Lanjut Kanban 5 Kolom**: *Menunggu Penugasan, Siap Dikerjakan, Sedang Dikerjakan, Menunggu Konfirmasi, Perlu Perbaikan* dengan klaim atomik (*lockForUpdate*) dan dukungan bukti penyelesaian berversi.
+6. **Keamanan Defensif P0**: Autentikasi wajib pada seluruh panel & API internal, blokir akun nonaktif/terhapus (`SoftDeletes`), isolasi mode demo (`ULIN_DEMO_MODE`), penyimpanan file di private disk (`storage/app/private/ulin`) melalui endpoint streaming terotorisasi, sanitasi XSS popup/drawer, dan proteksi CSV formula injection.
+7. **Asisten ULin & Aksesibilitas**: Asisten berbasis aturan yang terhubung dengan query database & otorisasi tiket aktual, Avatar Sari (Live2D), TTS dengan fallback browser & tombol berhenti, serta kontrol aksesibilitas WCAG 2.2 AA.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Dokumentasi Lanjutan
 
-## Agentic Development
+- [Alur Bisnis & Status Tiket](docs/business-workflow.md)
+- [Matriks Role, Kewenangan & Kebijakan](docs/role-permissions.md)
+- [Desain Database & Migrasi](docs/database-design.md)
+- [Laporan Pengujian & QA](docs/testing-report.md)
+- [Catatan Kompatibilitas Shared Hosting & Cron](docs/shared-hosting-notes.md)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Menjalankan Lokal (Development)
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```sh
+php artisan migrate
+php artisan db:seed --class=UlinDemoSeeder
+npm run build
+php artisan test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+> Mode demo hanya aktif apabila `ULIN_DEMO_MODE=true` dan `APP_ENV!=production`. Pastikan `ULIN_DEMO_MODE=false` dan `ULIN_AUTO_SEED=false` di environment production serta rotasi kredensial akun operasional sebelum go-live.

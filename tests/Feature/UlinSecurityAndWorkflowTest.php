@@ -1,0 +1,461 @@
+<?php
+
+use App\Models\Incident;
+use App\Models\ServiceCategory;
+use App\Models\Ticket;
+use App\Models\UlinNotification;
+use App\Models\Unit;
+use App\Models\User;
+use App\Support\UlinPrdService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+test('p0 security: unauthenticated requests to all private pages and internal apis are rejected', function (string $method, string $uri) {
+    $resp = $this->call($method, $uri);
+    expect($resp->status())->toBeIn([302, 401, 403, 419]);
+
+    if ($resp->isRedirect()) {
+        expect($resp->headers->get('Location'))->toContain('/panel/login');
+    }
+})->with([
+    ['GET', '/panel/dashboard'],
+    ['GET', '/panel/dashboard/export'],
+    ['GET', '/panel/peta-respons'],
+    ['GET', '/panel/verifikasi-triase'],
+    ['GET', '/panel/insiden'],
+    ['GET', '/panel/pengajuan'],
+    ['GET', '/panel/persetujuan'],
+    ['GET', '/panel/tindak-lanjut'],
+    ['GET', '/panel/pelacakan'],
+    ['GET', '/panel/pelacakan/ULIN-2026-0001'],
+    ['GET', '/panel/laporan'],
+    ['GET', '/panel/laporan/export'],
+    ['GET', '/panel/audit-trail'],
+    ['GET', '/panel/notifikasi/riwayat'],
+    ['GET', '/panel/users'],
+    ['GET', '/panel/manajemen-akses'],
+    ['GET', '/panel/pengaturan'],
+    ['GET', '/panel/profil'],
+]);
+
+test('p0 security: unauthenticated api calls return 401 json', function () {
+    $this->getJson('/panel/api/notifications')->assertStatus(401);
+    $this->getJson('/panel/api/tickets/ULIN-2026-0001')->assertStatus(401);
+    $this->postJson('/panel/api/assistant', ['message' => 'ULIN-2026-0001'])->assertStatus(401);
+});
+
+test('p0 security: deactivated user cannot login and active session is invalidated', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    $dina = User::query()->where('email', 'dina@ulin.b4its.cloud')->firstOrFail();
+
+    $dina->update(['is_active' => false, 'deactivated_at' => now()]);
+
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertSessionHasErrors('email');
+
+    // Reactivate, log in, then deactivate while session is active -> rejected on next request
+    $dina->update(['is_active' => true, 'deactivated_at' => null]);
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $dina->update(['is_active' => false, 'deactivated_at' => now()]);
+    $this->get('/panel/dashboard')->assertRedirect('/panel/login');
+});
+
+test('p0 security: login rate limiting triggers after 5 failed attempts', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->post('/panel/login', [
+            'email' => 'dina@ulin.b4its.cloud',
+            'password' => 'wrong-pass',
+        ])->assertSessionHasErrors('email');
+    }
+
+    $resp = $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'wrong-pass',
+    ]);
+    $resp->assertSessionHasErrors('email');
+    expect(session('errors')->first('email'))->toContain('Terlalu banyak percobaan masuk');
+});
+
+test('p0 security: demo mode hidden in production and forgot password works', function () {
+    config(['ulin.demo_mode' => false]);
+    $this->get('/panel/login')
+        ->assertStatus(200)
+        ->assertDontSee('Mode Simulasi / Demo Lokal')
+        ->assertDontSee('UlinPemohon2026!');
+
+    $this->get('/panel/forgot-password')->assertStatus(200);
+    $this->post('/panel/forgot-password', ['email' => 'dina@ulin.b4its.cloud'])
+        ->assertSessionHas('status');
+});
+
+test('p0 security: unit isolation prevents approver L1 and executor from viewing other units even when own queue is empty', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $akd = Unit::query()->where('code', 'AKD')->firstOrFail();
+    $satria = User::query()->where('email', 'satria@ulin.b4its.cloud')->firstOrFail();
+    $satria->update(['unit_id' => $akd->id]);
+
+    // ULIN-2026-0001 belongs to SAR unit; AKD queue is empty -> Satria must NOT see ULIN-2026-0001!
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->get('/panel/persetujuan')
+        ->assertStatus(200)
+        ->assertSee('Tidak ada tiket dalam antrean persetujuan Anda.')
+        ->assertDontSee('ULIN-2026-0001');
+    $this->get('/panel/pelacakan/ULIN-2026-0001')->assertStatus(403);
+
+    $arif = User::query()->where('email', 'arif@ulin.b4its.cloud')->firstOrFail();
+    $arif->update(['unit_id' => $akd->id]);
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!']);
+    $this->get('/panel/tindak-lanjut')->assertStatus(200)->assertDontSee('ULIN-2026-0002');
+});
+
+test('p0 security: prevents self-approval when requester is also an approver', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $satria = User::query()->where('email', 'satria@ulin.b4its.cloud')->firstOrFail();
+    $cat = ServiceCategory::query()->where('default_unit_id', $satria->unit_id)->firstOrFail();
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_id' => $incident->id,
+        'service_category_id' => $cat->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Pengajuan Pribadi Kepala Unit',
+        'location' => 'Ruang Kerja',
+        'description' => 'Butuh fasilitas darurat.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    // Satria cannot approve his own ticket!
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'APPROVE',
+        'note' => 'Mencoba self-approve.',
+    ])->assertStatus(403);
+});
+
+test('p0 security: private file access enforces TicketPolicy and csv export neutralizes formulas', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $pdf = UploadedFile::fake()->create('lampiran.pdf', 30, 'application/pdf');
+    $this->post('/panel/pengajuan', [
+        'title' => '=CMD("calc")',
+        'location' => '+SUM(A1:A2)',
+        'urgency_level' => 'HIGH',
+        'description' => 'Tes formula csv & private file.',
+        'supporting_attachment' => $pdf,
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    // Other requester cannot download Dina's private attachment
+    $other = User::query()->create([
+        'name' => 'Pemohon Asing',
+        'email' => 'asing@ulin.b4its.cloud',
+        'password' => 'Secret123!',
+        'role_key' => 'pemohon',
+        'unit' => 'Umum',
+        'initials' => 'PA',
+    ]);
+    $this->post('/panel/login', ['email' => $other->email, 'password' => 'Secret123!']);
+    $this->get(route('panel.files.ticket-attachment', 'ULIN-2026-0004'))->assertStatus(403);
+
+    // CSV export for Dina scopes strictly to her tickets and prefixes formula cells with quote
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $csvResp = $this->get('/panel/dashboard/export')->assertStatus(200);
+    expect($csvResp->getContent())->toContain("'=CMD(\"\"calc\"\")");
+    expect($csvResp->getContent())->toContain("'+SUM(A1:A2)");
+});
+
+test('workflow scenarios 3 & 4: duplicate reports link to one incident and incomplete info resubmits in-place without duplicate ticket', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    // Two requesters report similar flooding event
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Genangan Parkir Timur',
+        'new_incident_type' => 'Banjir',
+        'urgency_level' => 'HIGH',
+        'title' => 'Pompa air darurat parkiran',
+        'location' => 'Parkir Timur',
+        'description' => 'Air mulai naik di area parkir timur.',
+    ]);
+
+    $other = User::query()->create([
+        'name' => 'Bima Pelapor',
+        'email' => 'bima@ulin.b4its.cloud',
+        'password' => 'Secret123!',
+        'role_key' => 'pemohon',
+        'unit' => 'Umum',
+        'initials' => 'BP',
+    ]);
+    $this->post('/panel/login', ['email' => $other->email, 'password' => 'Secret123!']);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Banjir Area Parkir Timur',
+        'new_incident_type' => 'Banjir',
+        'urgency_level' => 'MEDIUM',
+        'title' => 'Pengalihan akses kendaraan',
+        'location' => 'Parkir Timur',
+        'description' => 'Kendaraan perlu dialihkan.',
+    ]);
+
+    // Operator Posko requests additional info on RPT-1, validates RPT-1 later, and links RPT-2 to same incident
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->post('/panel/verifikasi-triase/report/RPT-2026-0001', [
+        'decision' => 'REQUEST_INFO',
+        'verification_method' => 'Pemeriksaan Dokumen & Foto',
+        'verification_notes' => 'Sebutkan ketinggian air dalam cm.',
+    ])->assertRedirect('/panel/verifikasi-triase?report=RPT-2026-0001');
+
+    $this->assertDatabaseHas('incident_reports', ['report_code' => 'RPT-2026-0001', 'status' => 'NEEDS_INFORMATION']);
+    $this->assertDatabaseHas('tickets', ['ticket_code' => 'ULIN-2026-0004', 'needs_revision' => 1]);
+
+    // Dina updates ULIN-2026-0004 in-place -> no duplicate ticket created!
+    $ticketCountBefore = Ticket::query()->count();
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $t4 = Ticket::query()->where('ticket_code', 'ULIN-2026-0004')->firstOrFail();
+    $this->put('/panel/pengajuan/ULIN-2026-0004', [
+        'service_category_id' => $t4->service_category_id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Pompa air darurat parkiran',
+        'location' => 'Parkir Timur',
+        'description' => 'Ketinggian air mencapai 45 cm.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+    expect(Ticket::query()->count())->toBe($ticketCountBefore);
+    $this->assertDatabaseHas('incident_reports', ['report_code' => 'RPT-2026-0001', 'status' => 'PENDING_VERIFICATION']);
+
+    // Operator validates RPT-1 -> creates ONE incident, then links RPT-2 to it
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->post('/panel/verifikasi-triase/report/RPT-2026-0001', [
+        'decision' => 'VALIDATE_NEW_INCIDENT',
+        'incident_title' => 'Banjir Parkir Timur Terkonsolidasi',
+        'severity_level' => 'HIGH',
+        'verification_method' => 'Pengecekan Lapangan',
+        'verification_notes' => 'Terverifikasi valid.',
+    ]);
+
+    $inc = Incident::query()->where('title', 'Banjir Parkir Timur Terkonsolidasi')->firstOrFail();
+    $this->post('/panel/verifikasi-triase/report/RPT-2026-0002', [
+        'decision' => 'LINK_EXISTING_INCIDENT',
+        'existing_incident_id' => $inc->id,
+        'verification_method' => 'Konfirmasi Unit / Kampus',
+        'verification_notes' => 'Digabungkan ke insiden parkir timur.',
+    ]);
+
+    $this->assertDatabaseHas('incident_reports', ['report_code' => 'RPT-2026-0002', 'status' => 'LINKED', 'incident_id' => $inc->id]);
+    expect(Incident::query()->where('title', 'like', '%Parkir Timur%')->count())->toBe(1);
+});
+
+test('workflow scenario 7 & scheduler: ulin:process-sla runs idempotently without dashboard visits', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $ticket = Ticket::query()->where('ticket_code', 'ULIN-2026-0001')->firstOrFail();
+    $ticket->created_at = now()->subHours(5);
+    $ticket->sla_due_at = now()->addHour();
+    $ticket->sla_warning_sent = false;
+    $ticket->save();
+
+    Artisan::call('ulin:process-sla');
+    $notifCountFirst = UlinNotification::query()->where('ticket_id', $ticket->id)->where('type', 'SLA_WARNING')->count();
+    expect($notifCountFirst)->toBeGreaterThan(0);
+
+    // Running scheduler again must be idempotent (no duplicate SLA warning notifications)
+    Artisan::call('ulin:process-sla');
+    $notifCountSecond = UlinNotification::query()->where('ticket_id', $ticket->id)->where('type', 'SLA_WARNING')->count();
+    expect($notifCountSecond)->toBe($notifCountFirst);
+});
+
+test('asisten ulin backend api enforces TicketPolicy and returns actual ticket status only', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2026-0001'])
+        ->assertStatus(200)
+        ->assertJsonFragment(['reply' => 'Tiket ULIN-2026-0001 (Ruang aman berfilter udara untuk mahasiswa terdampak asap): status saat ini "Menunggu Persetujuan Pimpinan", penanggung jawab Bagian Sarana & Prasarana, SLA: Sisa 2 jam.']);
+
+    // Fake ticket code must NOT fabricate status
+    $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2099-9999'])
+        ->assertStatus(200)
+        ->assertJsonPath('reply', 'Tiket ULIN-2099-9999 tidak ditemukan atau Anda tidak memiliki hak akses untuk melihat detailnya.');
+
+    // Another requester querying Dina's ticket gets neutral access-denied response
+    $other = User::query()->create([
+        'name' => 'Pengguna Lain',
+        'email' => 'other-asisten@ulin.b4its.cloud',
+        'password' => 'Secret123!',
+        'role_key' => 'pemohon',
+        'unit' => 'Umum',
+        'initials' => 'PL',
+    ]);
+    $this->post('/panel/login', ['email' => $other->email, 'password' => 'Secret123!']);
+    $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2026-0001'])
+        ->assertStatus(200)
+        ->assertJsonPath('reply', 'Tiket ULIN-2026-0001 tidak ditemukan atau Anda tidak memiliki hak akses untuk melihat detailnya.');
+});
+
+test('incident safe close requires explicit decision when active tickets exist', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->post("/panel/insiden/{$incident->id}/status", [
+        'status' => 'CLOSED',
+    ])->assertSessionHasErrors('open_tickets_decision');
+
+    $this->post("/panel/insiden/{$incident->id}/status", [
+        'status' => 'CLOSED',
+        'open_tickets_decision' => 'KEEP_RUNNING',
+        'closing_reason' => 'Kualitas udara membaik, tiket tersisa tetap diselesaikan unit.',
+    ])->assertRedirect('/panel/insiden');
+
+    $this->assertDatabaseHas('incidents', ['id' => $incident->id, 'status' => 'CLOSED']);
+    // Existing active tickets are NOT automatically closed or deleted!
+    $this->assertDatabaseHas('tickets', ['ticket_code' => 'ULIN-2026-0001', 'status' => 'IN_APPROVAL']);
+});
+
+test('workflow scenarios 5 & 6: kepala unit revision, pimpinan approval, executor claim lock, dispute, and versioned fix', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    $catSar = ServiceCategory::query()->where('name', 'like', '%Fasilitas%')->firstOrFail();
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+
+    // 1. Dina submits request
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_id' => $incident->id,
+        'service_category_id' => $catSar->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Tenda Posko Kesehatan',
+        'location' => 'Lapangan Utama',
+        'description' => 'Butuh 2 tenda posko.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    // 2. Kepala Unit requests revision -> Dina resubmits -> Kepala Unit approves -> Pimpinan approves
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'REQUEST_REVISION',
+        'note' => 'Cantumkan ukuran tenda.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    // Cannot approve while needs_revision is true
+    $this->postJson('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'APPROVE',
+        'note' => 'Coba bypass revisi.',
+    ])->assertStatus(422);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->put('/panel/pengajuan/ULIN-2026-0004', [
+        'service_category_id' => $catSar->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Tenda Posko Kesehatan 4x6m',
+        'location' => 'Lapangan Utama',
+        'description' => 'Butuh 2 tenda posko ukuran 4x6m.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'APPROVE',
+        'note' => 'Layak disetujui L1.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    // Old revision decision history is preserved!
+    $ticket = Ticket::query()->where('ticket_code', 'ULIN-2026-0004')->firstOrFail();
+    expect($ticket->approvals()->where('decision', 'REVISION')->count())->toBe(1);
+    expect($ticket->approvals()->where('decision', 'APPROVED')->where('level', 1)->count())->toBe(1);
+
+    $this->post('/panel/login', ['email' => 'ratna@ulin.b4its.cloud', 'password' => 'UlinPimpinan2026!']);
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'action' => 'APPROVE',
+        'note' => 'Disetujui L2.',
+    ]);
+
+    // 3. Executor claims ticket; second executor cannot claim the same ticket
+    $secondExecutor = User::query()->create([
+        'name' => 'Petugas Kedua',
+        'email' => 'arif2@ulin.b4its.cloud',
+        'password' => 'Secret123!',
+        'role_key' => 'petugas',
+        'unit' => 'Sarana',
+        'unit_id' => $catSar->default_unit_id,
+        'initials' => 'P2',
+    ]);
+
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!']);
+    $this->postJson('/panel/tindak-lanjut/start', ['ticket_code' => 'ULIN-2026-0004'])->assertStatus(200);
+
+    $this->post('/panel/login', ['email' => $secondExecutor->email, 'password' => 'Secret123!']);
+    $this->postJson('/panel/tindak-lanjut/start', ['ticket_code' => 'ULIN-2026-0004'])->assertStatus(422);
+
+    // 4. Arif uploads v1 proof -> Dina disputes -> Arif uploads v2 proof -> Dina confirms
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!']);
+    $this->post('/panel/tindak-lanjut/complete', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'proof_files' => [UploadedFile::fake()->image('tenda-v1.jpg')],
+        'notes' => '1 tenda terpasang.',
+    ])->assertRedirect('/panel/tindak-lanjut?kode=ULIN-2026-0004');
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pelacakan/ULIN-2026-0004/confirm', [
+        'action' => 'REQUEST_REOPEN',
+        'note' => 'Baru 1 tenda, kurang 1 tenda lagi.',
+    ]);
+
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!']);
+    $this->post('/panel/tindak-lanjut/complete', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'proof_files' => [UploadedFile::fake()->image('tenda-v2.jpg')],
+        'notes' => 'Kedua tenda 4x6m sudah terpasang lengkap.',
+    ]);
+
+    expect($ticket->fresh()->evidences()->count())->toBe(2);
+    expect($ticket->fresh()->evidences()->max('version'))->toBe(2);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pelacakan/ULIN-2026-0004/confirm', [
+        'action' => 'CONFIRM_CLOSE',
+        'note' => 'Sudah lengkap.',
+    ]);
+
+    $this->assertDatabaseHas('tickets', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'status' => 'CLOSED',
+        'confirmation_type' => 'USER_CONFIRMED',
+    ]);
+});
+
+test('laporan page and notification history mark-read work with proper scoping', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $this->post('/panel/login', ['email' => 'ratna@ulin.b4its.cloud', 'password' => 'UlinPimpinan2026!']);
+    $this->get('/panel/laporan')
+        ->assertStatus(200)
+        ->assertSee('Laporan Operasional')
+        ->assertSee('SDG 4')
+        ->assertSee('SDG 16');
+    $this->get('/panel/laporan/export')->assertStatus(200)->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    // Pemohon cannot access /panel/laporan by default, but CAN access personal /panel/notifikasi/riwayat
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->get('/panel/laporan')->assertRedirect('/panel/dashboard');
+    $this->get('/panel/notifikasi/riwayat')->assertStatus(200)->assertSee('Riwayat Notifikasi Anda');
+    $this->post('/panel/notifikasi/riwayat/read-all')->assertRedirect();
+});
