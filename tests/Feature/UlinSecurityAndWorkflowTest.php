@@ -290,9 +290,11 @@ test('asisten ulin backend api enforces TicketPolicy and returns actual ticket s
     UlinPrdService::ensureSeeded(force: true);
 
     $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
-    $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2026-0001'])
+    $statusRes = $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2026-0001'])
         ->assertStatus(200)
-        ->assertJsonFragment(['reply' => 'Tiket ULIN-2026-0001 (Ruang aman berfilter udara untuk mahasiswa terdampak asap): status saat ini "Menunggu Persetujuan Pimpinan", penanggung jawab Bagian Sarana & Prasarana, SLA: Sisa 2 jam.']);
+        ->json();
+    expect($statusRes['reply'])->toContain('Tiket ULIN-2026-0001 (Ruang aman berfilter udara untuk mahasiswa terdampak asap): status saat ini "Menunggu Persetujuan Pimpinan", penanggung jawab Bagian Sarana & Prasarana, SLA: Sisa 2 jam.')
+        ->toContain('| Bidang | Informasi Aktual |');
 
     // Fake ticket code must NOT fabricate status
     $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2099-9999'])
@@ -949,4 +951,108 @@ test('asisten ulin chat sessions are strictly isolated per user and can be reset
     $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
     $rinaStillHas = $this->getJson('/panel/api/assistant/session')->json('messages');
     expect(count($rinaStillHas))->toBeGreaterThanOrEqual(2);
+});
+
+test('asisten ulin returns interactive tables, buttons, and policy-checked document/map/entity previews', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->firstOrFail();
+
+    // Pemohon Dina submits a ticket with an image attachment and Samarinda coordinates
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $file = UploadedFile::fake()->image('surat-bukti-banjir.jpg', 120, 120);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'urgency_level' => 'HIGH',
+        'title' => 'Pompa Evakuasi Jl. Lambung Mangkurat',
+        'location' => 'Jl. Lambung Mangkurat, Samarinda',
+        'lat' => -0.5015,
+        'lng' => 117.1536,
+        'description' => 'Butuh pompa sedot genangan banjir.',
+        'supporting_attachment' => $file,
+    ])->assertRedirect();
+
+    $ticket = Ticket::query()->where('title', 'Pompa Evakuasi Jl. Lambung Mangkurat')->firstOrFail();
+
+    // Querying the ticket directly returns Markdown table + entity/map/document previews + open_preview action
+    $res = $this->postJson('/panel/api/assistant', ['message' => "Tolong preview dokumen {$ticket->ticket_code}"])
+        ->assertStatus(200)
+        ->json();
+
+    expect($res['reply'])->toContain('| Bidang | Informasi Aktual |');
+    expect($res['reply'])->toContain($ticket->ticket_code);
+    $previewTypes = collect($res['previews'])->pluck('type')->all();
+    expect($previewTypes)->toContain('entity')->toContain('map')->toContain('document');
+    expect(collect($res['actions'])->pluck('id')->all())->toContain('open_preview');
+
+    // Asking generically "Preview dokumen terbaru" also lists Dina's accessible document
+    $docQuery = $this->postJson('/panel/api/assistant', ['message' => 'Preview dokumen & status terbaru'])
+        ->assertStatus(200)
+        ->json();
+    $docTitles = collect($docQuery['previews'])->where('type', 'document')->pluck('title')->implode(' ');
+    expect($docTitles)->toContain('surat-bukti-banjir.jpg');
+
+    // Session endpoint persists previews for reload
+    $savedSession = $this->getJson('/panel/api/assistant/session')->assertStatus(200)->json();
+    $lastAssistantMsg = collect($savedSession['messages'])->where('role', 'assistant')->last();
+    expect($lastAssistantMsg['previews'])->not->toBeEmpty();
+
+    // Another requester from another user cannot preview Dina's private ticket via Asisten
+    $otherUser = User::query()->create([
+        'name' => 'Pemohon Lain',
+        'email' => 'pemohon2@ulin.b4its.cloud',
+        'password' => 'Secret123!',
+        'role_key' => 'pemohon',
+        'unit' => 'Umum',
+        'initials' => 'PL',
+    ]);
+    $this->post('/panel/login', ['email' => $otherUser->email, 'password' => 'Secret123!']);
+    $forbidden = $this->postJson('/panel/api/assistant', ['message' => "Preview {$ticket->ticket_code}"])
+        ->assertStatus(200)
+        ->json();
+    expect($forbidden['reply'])->toContain('tidak ditemukan atau Anda tidak memiliki hak akses');
+    expect($forbidden['previews'] ?? [])->toBeEmpty();
+});
+
+test('asisten ulin extracts interactive ulin-ui buttons and strips raw json directives with rbac enforcement', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    config([
+        'services.holver_ai.api_key' => 'test-holver-key',
+        'services.holver_ai.base_url' => 'https://api.holver.id/v1',
+        'services.holver_ai.model' => 'agnes-3.0-flash',
+    ]);
+
+    Http::fake([
+        'https://api.holver.id/v1/chat/completions' => Http::response([
+            'choices' => [[
+                'message' => [
+                    'content' => "| Status | Jumlah |\n| :--- | :---: |\n| Aktif | 1 |\n\n> [!TIP]\n> Gunakan tombol di bawah.\n\n```ulin-ui\n{\"buttons\":[{\"label\":\"Cek Tugas Saya\",\"type\":\"prompt\",\"prompt\":\"Tugas yang menunggu saya\"},{\"label\":\"Kelola User (Unauthorized)\",\"type\":\"navigate\",\"module\":\"users\"},{\"label\":\"Buka Peta Respons\",\"type\":\"navigate\",\"module\":\"peta\"}],\"preview_codes\":[\"ULIN-2026-0001\"]}\n```",
+                ],
+            ]],
+        ], 200),
+    ]);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $res = $this->postJson('/panel/api/assistant', ['message' => 'Buatkan tabel ringkasan ULin dan tombol bantu'])
+        ->assertStatus(200)
+        ->json();
+
+    // Raw ulin-ui JSON must be stripped from visible reply while GFM table & callout remain
+    expect($res['reply'])->toContain('| Status | Jumlah |');
+    expect($res['reply'])->toContain('> [!TIP]');
+    expect($res['reply'])->not->toContain('```ulin-ui');
+
+    $actionLabels = collect($res['actions'])->pluck('label')->all();
+    expect($actionLabels)->toContain('Cek Tugas Saya');
+    expect($actionLabels)->toContain('Buka Peta Respons');
+    // Pemohon Dina must NOT receive Admin "users" navigation button even if AI emitted it
+    expect($actionLabels)->not->toContain('Kelola User (Unauthorized)');
+
+    // Valid ticket preview card from preview_codes must be attached
+    expect(collect($res['previews'])->pluck('code')->all())->toContain('ULIN-2026-0001');
 });
