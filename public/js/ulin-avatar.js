@@ -96,7 +96,8 @@
   };
 
   function getTheme() {
-    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const root = document.documentElement;
+    return (root.classList.contains('dark') || root.getAttribute('data-theme') === 'dark') ? 'dark' : 'light';
   }
 
   function lerp(a, b, t) {
@@ -1614,7 +1615,8 @@
     }, { passive: true });
 
     rig.themeObserver = new MutationObserver(() => syncTheme());
-    rig.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    rig.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    syncTheme();
 
     const greetCycle = ['wave', 'happy', 'listening'];
     let greetIdx = 0;
