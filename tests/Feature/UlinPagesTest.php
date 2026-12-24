@@ -1179,3 +1179,29 @@ test('public darurat page allows unregistered guest to submit emergency with onl
     expect((int) $ticket->requester_id)->toBe((int) $createdUser->id);
     $response->assertRedirect(route('panel.pelacakan.detail', $ticket->ticket_code));
 });
+
+test('step-by-step panduan tutorial renders per section on landing page and panel page for all roles', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $this->get('/')
+        ->assertStatus(200)
+        ->assertSee('id="panduan"', false)
+        ->assertSee('Panduan &amp; Tutorial Penggunaan Sistem', false)
+        ->assertSee('data-panduan-tab="tamu"', false)
+        ->assertSee('data-panduan-tab="pemohon"', false)
+        ->assertSee('data-panduan-tab="posko"', false)
+        ->assertSee('data-panduan-tab="pimpinan"', false)
+        ->assertSee('data-panduan-tab="petugas"', false)
+        ->assertSee('data-panduan-tab="admin_asisten"', false)
+        ->assertSee('Langkah 1:')
+        ->assertSee('Bacakan Bagian Ini');
+
+    loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
+
+    $this->get('/panel/panduan')
+        ->assertStatus(200)
+        ->assertSee('Panduan Penggunaan Sistem ULin')
+        ->assertSee('Panduan Sistem')
+        ->assertSee('Pengajuan Layanan, Cek AI Sari &amp; Pelacakan', false)
+        ->assertSee('Tolak Semua yang Perlu Pertimbangan');
+});
