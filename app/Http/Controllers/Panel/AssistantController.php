@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\IncidentReportStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Incident;
 use App\Models\IncidentReport;
+use App\Models\ServiceCategory;
 use App\Models\Ticket;
+use App\Models\UlinNotification;
+use App\Services\FileStorageService;
 use App\Services\SlaService;
+use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\JsonResponse;
@@ -41,19 +46,168 @@ class AssistantController extends Controller
 
         // 3. Call Holver AI (agnes-3.0-flash) with grounded ULin context
         $apiKey = trim((string) config('services.holver_ai.api_key', ''));
+        $actions = $this->suggestWizardActions($user, $msg);
         if ($apiKey !== '') {
             $aiReply = $this->callHolverSync($apiKey, $user, $msg, $validated['history'] ?? []);
             if ($aiReply !== null) {
                 return response()->json([
                     'reply' => $aiReply,
                     'links' => $this->suggestLinks($user, $msg),
+                    'actions' => $actions,
                     'provider' => 'holver-ai',
                 ]);
             }
         }
 
         // 3. Deterministic fallback if API key is absent or upstream is unreachable
-        return response()->json($this->fallbackResponse($user, $msg));
+        $fallback = $this->fallbackResponse($user, $msg);
+        $fallback['actions'] = $actions;
+
+        return response()->json($fallback);
+    }
+
+    public function pengajuanOptions(): JsonResponse
+    {
+        $user = UlinAuthService::activeUser();
+        $canSubmit = UlinAuthService::canAccess($user['role_key'], 'pengajuan');
+
+        $incidents = Incident::query()
+            ->where('status', 'ACTIVE')
+            ->orderByDesc('id')
+            ->get(['id', 'code', 'title', 'type', 'severity_level', 'affected_area'])
+            ->map(fn (Incident $i): array => [
+                'id' => $i->id,
+                'code' => $i->code ?: "INC-{$i->id}",
+                'title' => $i->title,
+                'type' => $i->type,
+                'severity' => UlinPrdService::humanUrgency($i->severity_level),
+                'area' => $i->affected_area ?: 'Kota Samarinda',
+            ])
+            ->values();
+
+        $categories = ServiceCategory::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get(['id', 'name'])
+            ->map(fn (ServiceCategory $c): array => [
+                'id' => $c->id,
+                'name' => $c->name,
+            ])
+            ->values();
+
+        return response()->json([
+            'can_submit' => $canSubmit,
+            'incidents' => $incidents,
+            'categories' => $categories,
+            'incident_types' => [
+                'Banjir / Genangan',
+                'Kebakaran / Asap',
+                'Angin Kencang / Pohon Tumbang',
+                'Gangguan Infrastruktur / Listrik',
+                'Keadaan Darurat Medis',
+                'Lainnya',
+            ],
+        ]);
+    }
+
+    public function submitPengajuan(Request $request): JsonResponse
+    {
+        $user = UlinAuthService::activeUser();
+        if (! UlinAuthService::canAccess($user['role_key'], 'pengajuan')) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Peran Anda tidak memiliki akses untuk membuat pengajuan atau melaporkan kejadian baru.',
+            ], 403);
+        }
+
+        $mode = $request->input('incident_mode', 'existing');
+        if ($mode === 'new') {
+            $repData = $request->validate([
+                'new_incident_title' => ['required', 'string', 'max:180'],
+                'new_incident_type' => ['nullable', 'string', 'max:80'],
+                'new_incident_location' => ['nullable', 'string', 'max:255'],
+                'new_incident_lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
+                'new_incident_lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
+                'estimated_affected_count' => ['nullable', 'integer', 'min:1', 'max:100000'],
+                'new_incident_description' => ['required', 'string', 'max:2000'],
+                'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            ]);
+
+            $attachmentPath = null;
+            $attachmentName = null;
+            if ($request->hasFile('attachment')) {
+                $stored = FileStorageService::storePrivate($request->file('attachment'), 'reports');
+                $attachmentPath = $stored['path'];
+                $attachmentName = $stored['original_name'];
+            }
+
+            $reportCode = sprintf('REP-%s-%04d', date('Y'), IncidentReport::query()->count() + 1);
+            $report = IncidentReport::query()->create([
+                'report_code' => $reportCode,
+                'reporter_id' => (int) $user['id'],
+                'title' => $repData['new_incident_title'],
+                'incident_type' => $repData['new_incident_type'] ?? 'Lainnya',
+                'occurred_at' => now(),
+                'affected_location' => $repData['new_incident_location'] ?: 'Kota Samarinda',
+                'lat' => $repData['new_incident_lat'] ?? null,
+                'lng' => $repData['new_incident_lng'] ?? null,
+                'estimated_affected_count' => $repData['estimated_affected_count'] ?? null,
+                'description' => $repData['new_incident_description'],
+                'supporting_attachment' => $attachmentPath,
+                'supporting_original_name' => $attachmentName,
+                'status' => IncidentReportStatus::PendingVerification->value,
+            ]);
+
+            UlinNotification::query()->create([
+                'user_id' => (int) $user['id'],
+                'type' => 'INCIDENT_REPORT_SUBMITTED',
+                'scope' => 'ROLE',
+                'priority' => 'HIGH',
+                'role_key' => 'verifikator',
+                'title' => "Laporan Kejadian Baru: {$report->report_code}",
+                'message' => "{$user['name']} melaporkan kejadian \"{$report->title}\" melalui Asisten ULin untuk diaudit Posko.",
+                'action_url' => '/panel/verifikasi-triase',
+                'dedup_key' => "report-submit-{$report->id}",
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'mode' => 'new',
+                'code' => $report->report_code,
+                'message' => "Laporan kejadian baru **{$report->report_code}** (**{$report->title}**) berhasil dikirim dan menunggu audit Operator Posko / Petugas.",
+                'detail_url' => route('panel.pengajuan'),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'incident_id' => ['required', 'integer', 'exists:incidents,id'],
+            'service_category_id' => ['required', 'integer', 'exists:service_categories,id'],
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['required', 'string', 'max:2000'],
+            'requester_urgency' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
+            'affected_location' => ['required', 'string', 'max:255'],
+            'lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
+            'lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ]);
+
+        if ($request->hasFile('attachment')) {
+            $stored = FileStorageService::storePrivate($request->file('attachment'), 'attachments');
+            $validated['supporting_attachment'] = $stored['path'];
+            $validated['supporting_original_name'] = $stored['original_name'];
+        }
+        $validated['location'] = $validated['affected_location'];
+        $validated['incident_mode'] = 'existing';
+
+        $ticket = TicketWorkflowService::createTicket($validated, $user);
+
+        return response()->json([
+            'ok' => true,
+            'mode' => 'existing',
+            'code' => $ticket->ticket_code,
+            'message' => "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim ke antrean verifikasi Posko.",
+            'detail_url' => route('panel.pelacakan.detail', $ticket->ticket_code),
+        ]);
     }
 
     public function stream(Request $request): StreamedResponse
@@ -95,11 +249,12 @@ class AssistantController extends Controller
 
             $apiKey = trim((string) config('services.holver_ai.api_key', ''));
             $links = $this->suggestLinks($user, $msg);
+            $actions = $this->suggestWizardActions($user, $msg);
 
             if ($apiKey !== '' && function_exists('curl_init')) {
                 $streamed = $this->streamHolver($apiKey, $user, $msg, $history, $sendEvent);
                 if ($streamed) {
-                    $sendEvent(['done' => true, 'links' => $links]);
+                    $sendEvent(['done' => true, 'links' => $links, 'actions' => $actions]);
 
                     return;
                 }
@@ -107,7 +262,7 @@ class AssistantController extends Controller
 
             $fallback = $this->fallbackResponse($user, $msg);
             $sendEvent(['delta' => $fallback['reply']]);
-            $sendEvent(['done' => true, 'links' => $fallback['links'] ?? []]);
+            $sendEvent(['done' => true, 'links' => $fallback['links'] ?? [], 'actions' => $actions]);
         }, 200, [
             'Content-Type' => 'text/event-stream',
             'Cache-Control' => 'no-cache, no-transform',
@@ -395,6 +550,29 @@ class AssistantController extends Controller
         }
 
         return array_slice($links, 0, 2);
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     * @return array<int, array{id: string, label: string}>
+     */
+    private function suggestWizardActions(array $user, string $msg): array
+    {
+        $lower = strtolower($msg);
+        $isPengajuanIntent = str_contains($lower, 'pengajuan')
+            || str_contains($lower, 'ajukan')
+            || str_contains($lower, 'lapor')
+            || str_contains($lower, 'kejadian baru');
+
+        if (! $isPengajuanIntent || ! UlinAuthService::canAccess($user['role_key'], 'pengajuan')) {
+            return [];
+        }
+
+        return [
+            ['id' => 'guide_pengajuan', 'label' => 'Panduan Step-by-Step'],
+            ['id' => 'start_existing', 'label' => 'Ajukan (Insiden Aktif)'],
+            ['id' => 'start_new_report', 'label' => 'Laporkan Kejadian Baru'],
+        ];
     }
 
     /**

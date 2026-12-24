@@ -87,6 +87,51 @@
             @endforeach
         </div>
 
+        {{-- Interactive Map Picker Widget (Only visible during guided pengajuan/laporan location step) --}}
+        <div id="asisten-chat-map-wrap" class="hidden border-t border-ulin-border bg-ulin-cream/90 p-3 space-y-2 shrink-0 text-xs">
+            <div class="flex items-center justify-between gap-2">
+                <p class="font-bold text-ulin-espresso flex items-center gap-1.5">
+                    <i class="fa-solid fa-map-location-dot text-ulin-amber"></i>
+                    <span>Pilih Lokasi Kejadian (Samarinda)</span>
+                </p>
+                <button type="button" id="asisten-chat-gps-btn"
+                        class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card px-2 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                    <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> GPS
+                </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <input id="asisten-chat-map-search" type="text" placeholder="Cari lokasi di Samarinda..."
+                       class="flex-1 rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5 text-[11px] text-ulin-espresso focus:outline-none focus:border-ulin-amber">
+                <button type="button" id="asisten-chat-map-search-btn"
+                        class="rounded-lg bg-ulin-sand hover:bg-ulin-sand-deep px-2.5 py-1.5 text-[11px] font-semibold text-ulin-espresso cursor-pointer">
+                    Cari
+                </button>
+            </div>
+            <div id="asisten-chat-map" class="h-[155px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+            <input type="hidden" id="asisten-chat-lat" value="">
+            <input type="hidden" id="asisten-chat-lng" value="">
+            <input type="hidden" id="asisten-chat-location-text" value="">
+            <div class="flex items-center justify-between gap-2">
+                <p id="asisten-chat-summary-place" class="text-[11px] text-ulin-muted truncate">Klik peta atau gunakan GPS untuk menandai titik.</p>
+                <button type="button" id="asisten-chat-map-confirm"
+                        class="shrink-0 rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer">
+                    Gunakan Lokasi Ini
+                </button>
+            </div>
+        </div>
+
+        {{-- Document Upload Bar (ONLY active & visible during guided pengajuan/laporan document step) --}}
+        <div id="asisten-chat-upload-wrap" class="hidden border-t border-ulin-border bg-ulin-sand/60 px-3 py-2 flex items-center justify-between gap-2 shrink-0 text-xs">
+            <label for="asisten-chat-file-input" class="flex-1 flex items-center gap-2 min-w-0 cursor-pointer">
+                <span class="inline-flex items-center gap-1 rounded-lg bg-ulin-card border border-ulin-border px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber shrink-0">
+                    <i class="fa-solid fa-paperclip text-ulin-amber"></i> Pilih Bukti (PDF/Gambar)
+                </span>
+                <span id="asisten-chat-file-name" class="text-[11px] text-ulin-muted truncate">Belum ada file dipilih (maks 5MB)</span>
+                <input id="asisten-chat-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" disabled class="hidden">
+            </label>
+            <button type="button" id="asisten-chat-file-clear" class="hidden text-[11px] font-semibold text-red-600 hover:underline shrink-0 cursor-pointer">Hapus</button>
+        </div>
+
         <form id="asisten-ulin-form" class="p-3 border-t border-ulin-border bg-ulin-card flex items-center gap-2 shrink-0">
             <input id="asisten-ulin-input"
                    type="text"

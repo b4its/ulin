@@ -505,6 +505,27 @@ document.addEventListener('DOMContentLoaded', () => {
             bubble.appendChild(linksWrap);
         };
 
+        const renderActions = (items) => {
+            bubble.querySelector('[data-chat-actions]')?.remove();
+            if (!Array.isArray(items) || items.length === 0) return;
+            const actWrap = document.createElement('div');
+            actWrap.setAttribute('data-chat-actions', '1');
+            actWrap.className = 'flex flex-wrap gap-1.5 pt-1';
+            items.forEach((act) => {
+                if (!act?.label) return;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'inline-flex items-center gap-1 rounded-full border border-ulin-amber/40 bg-ulin-amber/10 hover:bg-ulin-amber hover:text-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso transition cursor-pointer';
+                btn.textContent = act.label;
+                btn.addEventListener('click', () => {
+                    actWrap.querySelectorAll('button').forEach((b) => { b.disabled = true; b.classList.add('opacity-50'); });
+                    handleWizardAction(act);
+                });
+                actWrap.appendChild(btn);
+            });
+            bubble.appendChild(actWrap);
+        };
+
         renderLinks(links);
         wrapper.appendChild(bubble);
         chatMessages.appendChild(wrapper);
@@ -524,7 +545,376 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderLinks(items);
                 chatMessages.scrollTop = chatMessages.scrollHeight;
             },
+            setActions(items) {
+                renderActions(items);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            },
         };
+    };
+
+    const chatMapWrap = document.getElementById('asisten-chat-map-wrap');
+    const chatMapConfirmBtn = document.getElementById('asisten-chat-map-confirm');
+    const chatLatInput = document.getElementById('asisten-chat-lat');
+    const chatLngInput = document.getElementById('asisten-chat-lng');
+    const chatLocInput = document.getElementById('asisten-chat-location-text');
+    const chatUploadWrap = document.getElementById('asisten-chat-upload-wrap');
+    const chatFileInput = document.getElementById('asisten-chat-file-input');
+    const chatFileNameEl = document.getElementById('asisten-chat-file-name');
+    const chatFileClearBtn = document.getElementById('asisten-chat-file-clear');
+    let chatPickerMapCtrl = null;
+    let wizardMetaCache = null;
+
+    const wizardState = {
+        active: false,
+        mode: null, // 'existing' | 'new'
+        step: null,
+        data: {},
+    };
+
+    const setChatUploadActive = (enabled) => {
+        if (!chatUploadWrap || !chatFileInput) return;
+        chatUploadWrap.classList.toggle('hidden', !enabled);
+        chatFileInput.disabled = !enabled;
+        if (!enabled) {
+            chatFileInput.value = '';
+            if (chatFileNameEl) chatFileNameEl.textContent = 'Belum ada file dipilih (maks 5MB)';
+            chatFileClearBtn?.classList.add('hidden');
+        }
+    };
+
+    const setChatMapActive = (enabled) => {
+        if (!chatMapWrap) return;
+        chatMapWrap.classList.toggle('hidden', !enabled);
+        if (enabled && window.UlinMaps && !chatPickerMapCtrl) {
+            window.UlinMaps.createPickerMap({
+                mapId: 'asisten-chat-map',
+                latId: 'asisten-chat-lat',
+                lngId: 'asisten-chat-lng',
+                locId: 'asisten-chat-location-text',
+                summaryId: 'asisten-chat-summary-place',
+                gpsBtnId: 'asisten-chat-gps-btn',
+                searchInputId: 'asisten-chat-map-search',
+                searchBtnId: 'asisten-chat-map-search-btn',
+            }).then((ctrl) => {
+                chatPickerMapCtrl = ctrl;
+                setTimeout(() => ctrl?.invalidateSize(), 150);
+            });
+        } else if (enabled) {
+            setTimeout(() => chatPickerMapCtrl?.invalidateSize(), 150);
+        }
+    };
+
+    const resetWizard = () => {
+        wizardState.active = false;
+        wizardState.mode = null;
+        wizardState.step = null;
+        wizardState.data = {};
+        setChatUploadActive(false);
+        setChatMapActive(false);
+    };
+
+    chatFileInput?.addEventListener('change', () => {
+        const file = chatFileInput.files?.[0];
+        if (!file) return;
+        if (chatFileNameEl) chatFileNameEl.textContent = file.name;
+        chatFileClearBtn?.classList.remove('hidden');
+    });
+
+    chatFileClearBtn?.addEventListener('click', () => {
+        if (chatFileInput) chatFileInput.value = '';
+        if (chatFileNameEl) chatFileNameEl.textContent = 'Belum ada file dipilih (maks 5MB)';
+        chatFileClearBtn.classList.add('hidden');
+    });
+
+    chatMapConfirmBtn?.addEventListener('click', () => {
+        if (!wizardState.active || wizardState.step !== 'location') return;
+        const locVal = (chatLocInput?.value || document.getElementById('asisten-chat-summary-place')?.textContent || 'Kota Samarinda').trim();
+        const latVal = chatLatInput?.value || '';
+        const lngVal = chatLngInput?.value || '';
+        if (!latVal || !lngVal) {
+            window.ulinToast?.('Silakan klik peta, cari alamat, atau tekan GPS untuk menandai titik lokasi di Samarinda.');
+            return;
+        }
+        wizardState.data.affected_location = locVal;
+        wizardState.data.lat = latVal;
+        wizardState.data.lng = lngVal;
+        setChatMapActive(false);
+        appendChatMessage(`Lokasi dipilih: ${locVal}`, true);
+        advanceWizardStep('attachment');
+    });
+
+    const loadWizardMeta = async () => {
+        if (wizardMetaCache) return wizardMetaCache;
+        const res = await fetch('/panel/api/assistant/pengajuan-options', { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) throw new Error('Gagal memuat opsi pengajuan');
+        wizardMetaCache = await res.json();
+        return wizardMetaCache;
+    };
+
+    const advanceWizardStep = async (nextStep) => {
+        wizardState.step = nextStep;
+        setChatUploadActive(nextStep === 'attachment');
+        setChatMapActive(nextStep === 'location');
+
+        if (nextStep === 'choose_incident') {
+            const meta = await loadWizardMeta();
+            const incidents = meta.incidents || [];
+            if (incidents.length === 0) {
+                const b = appendChatMessage('Saat ini belum ada **Insiden Aktif** resmi. Anda dapat melaporkan kejadian baru agar diaudit oleh Posko.', false);
+                b?.setActions([
+                    { id: 'start_new_report', label: 'Laporkan Kejadian Baru' },
+                    { id: 'cancel_wizard', label: 'Batal' },
+                ]);
+                return;
+            }
+            const b = appendChatMessage('**Langkah 1/5 — Pilih Insiden yang Sedang Terjadi:**\nSilakan pilih salah satu insiden aktif di bawah ini:', false);
+            b?.setActions([
+                ...incidents.slice(0, 5).map((inc) => ({
+                    id: 'pick_incident',
+                    value: inc.id,
+                    label: `${inc.title} (${inc.severity})`,
+                })),
+                { id: 'cancel_wizard', label: 'Batalkan' },
+            ]);
+            return;
+        }
+
+        if (nextStep === 'choose_category') {
+            const meta = await loadWizardMeta();
+            const cats = meta.categories || [];
+            const b = appendChatMessage('**Langkah 2/5 — Pilih Kategori Layanan:**\nPilih jenis layanan bantuan yang dibutuhkan:', false);
+            b?.setActions([
+                ...cats.map((c) => ({ id: 'pick_category', value: c.id, label: c.name })),
+                { id: 'cancel_wizard', label: 'Batalkan' },
+            ]);
+            return;
+        }
+
+        if (nextStep === 'choose_urgency') {
+            const b = appendChatMessage('**Langkah 3/5 — Pilih Tingkat Urgensi:**', false);
+            b?.setActions([
+                { id: 'pick_urgency', value: 'CRITICAL', label: 'Kritis (Darurat Segera)' },
+                { id: 'pick_urgency', value: 'HIGH', label: 'Tinggi' },
+                { id: 'pick_urgency', value: 'MEDIUM', label: 'Sedang' },
+                { id: 'pick_urgency', value: 'LOW', label: 'Rendah' },
+                { id: 'cancel_wizard', label: 'Batalkan' },
+            ]);
+            return;
+        }
+
+        if (nextStep === 'input_title') {
+            const label = wizardState.mode === 'new'
+                ? '**Langkah 1/5 — Judul Kejadian Baru:**\nKetikkan judul singkat kejadian yang terjadi (contoh: *Banjir di Jl. Antasari*).'
+                : '**Langkah 4/5 — Judul & Kebutuhan Permohonan:**\nKetikkan judul singkat kebutuhan Anda (contoh: *Butuh 100 masker N95 dan ruang aman*).';
+            const b = appendChatMessage(label, false);
+            b?.setActions([{ id: 'cancel_wizard', label: 'Batalkan' }]);
+            chatInput?.focus();
+            return;
+        }
+
+        if (nextStep === 'choose_incident_type') {
+            const meta = await loadWizardMeta();
+            const types = meta.incident_types || ['Banjir / Genangan', 'Kebakaran / Asap', 'Lainnya'];
+            const b = appendChatMessage('**Langkah 2/5 — Pilih Jenis Kejadian:**', false);
+            b?.setActions([
+                ...types.map((t) => ({ id: 'pick_incident_type', value: t, label: t })),
+                { id: 'cancel_wizard', label: 'Batalkan' },
+            ]);
+            return;
+        }
+
+        if (nextStep === 'input_description') {
+            const b = appendChatMessage('**Ceritakan Kronologi / Detail Kebutuhan:**\nKetikkan detail kondisi lapangan atau kebutuhan bantuan Anda di kolom pesan.', false);
+            b?.setActions([{ id: 'cancel_wizard', label: 'Batalkan' }]);
+            chatInput?.focus();
+            return;
+        }
+
+        if (nextStep === 'location') {
+            const b = appendChatMessage('**Tandai Lokasi & Koordinat Peta (Samarinda):**\nGunakan peta interaktif di bawah ini (klik peta, cari alamat, atau tekan **GPS**), lalu klik **Gunakan Lokasi Ini**.', false);
+            b?.setActions([{ id: 'cancel_wizard', label: 'Batalkan' }]);
+            return;
+        }
+
+        if (nextStep === 'attachment') {
+            const b = appendChatMessage('**Unggah Bukti Pendukung (Opsional):**\nPanel unggah dokumen/foto bukti kini aktif di bawah. Pilih file (JPG/PNG/WEBP/PDF, maks 5MB) lalu klik **Lanjutkan**, atau klik **Lewati Lampiran**.', false);
+            b?.setActions([
+                { id: 'confirm_attachment', label: 'Lanjutkan ke Konfirmasi' },
+                { id: 'skip_attachment', label: 'Lewati Lampiran' },
+                { id: 'cancel_wizard', label: 'Batalkan' },
+            ]);
+            return;
+        }
+
+        if (nextStep === 'confirm') {
+            const fileObj = chatFileInput?.files?.[0];
+            const fileSummary = fileObj ? fileObj.name : 'Tidak ada lampiran';
+            const summary = wizardState.mode === 'new'
+                ? [
+                    '**Ringkasan Laporan Kejadian Baru:**',
+                    `- **Judul Kejadian:** ${wizardState.data.new_incident_title}`,
+                    `- **Jenis Kejadian:** ${wizardState.data.new_incident_type}`,
+                    `- **Lokasi Peta:** ${wizardState.data.affected_location}`,
+                    `- **Kronologi:** ${wizardState.data.new_incident_description}`,
+                    `- **Bukti File:** ${fileSummary}`,
+                ].join('\n')
+                : [
+                    '**Ringkasan Pengajuan Layanan Darurat:**',
+                    `- **Insiden Aktif:** ${wizardState.data.incident_label}`,
+                    `- **Kategori Layanan:** ${wizardState.data.category_label}`,
+                    `- **Tingkat Urgensi:** ${wizardState.data.urgency_label}`,
+                    `- **Judul Kebutuhan:** ${wizardState.data.title}`,
+                    `- **Lokasi Peta:** ${wizardState.data.affected_location}`,
+                    `- **Detail:** ${wizardState.data.description}`,
+                    `- **Bukti File:** ${fileSummary}`,
+                ].join('\n');
+
+            const b = appendChatMessage(summary, false);
+            b?.setActions([
+                { id: 'submit_wizard', label: wizardState.mode === 'new' ? 'Kirim Laporan Kejadian' : 'Kirim Permohonan Sekarang' },
+                { id: 'cancel_wizard', label: 'Batalkan' },
+            ]);
+        }
+    };
+
+    const submitWizard = async () => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const fd = new FormData();
+        fd.append('incident_mode', wizardState.mode);
+
+        if (wizardState.mode === 'new') {
+            fd.append('new_incident_title', wizardState.data.new_incident_title || '');
+            fd.append('new_incident_type', wizardState.data.new_incident_type || 'Lainnya');
+            fd.append('new_incident_location', wizardState.data.affected_location || 'Kota Samarinda');
+            if (wizardState.data.lat) fd.append('new_incident_lat', wizardState.data.lat);
+            if (wizardState.data.lng) fd.append('new_incident_lng', wizardState.data.lng);
+            fd.append('new_incident_description', wizardState.data.new_incident_description || '');
+        } else {
+            fd.append('incident_id', String(wizardState.data.incident_id || ''));
+            fd.append('service_category_id', String(wizardState.data.service_category_id || ''));
+            fd.append('requester_urgency', wizardState.data.requester_urgency || 'HIGH');
+            fd.append('title', wizardState.data.title || '');
+            fd.append('description', wizardState.data.description || '');
+            fd.append('affected_location', wizardState.data.affected_location || 'Kota Samarinda');
+            if (wizardState.data.lat) fd.append('lat', wizardState.data.lat);
+            if (wizardState.data.lng) fd.append('lng', wizardState.data.lng);
+        }
+
+        const fileObj = chatFileInput?.files?.[0];
+        if (fileObj) {
+            fd.append('attachment', fileObj);
+        }
+
+        const botBubble = appendChatMessage('Mengirim data pengajuan Anda...', false);
+        try {
+            const res = await fetch('/panel/api/assistant/submit-pengajuan', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: fd,
+            });
+            const json = await res.json();
+            if (res.ok && json.ok) {
+                botBubble?.setText(json.message);
+                if (json.detail_url) {
+                    botBubble?.setLinks([{ label: `Lihat ${json.code}`, url: json.detail_url }]);
+                }
+                window.UlinAvatar?.speak(stripMarkdownForSpeech(json.message));
+                resetWizard();
+                return;
+            }
+            botBubble?.setText(json.message || 'Gagal mengirim pengajuan. Pastikan semua data telah lengkap.');
+        } catch {
+            botBubble?.setText('Terjadi gangguan jaringan saat mengirim pengajuan.');
+        }
+    };
+
+    const handleWizardAction = async (act) => {
+        if (!act?.id) return;
+        if (act.id === 'cancel_wizard') {
+            resetWizard();
+            appendChatMessage('Pengisian pengajuan melalui Asisten Chat dibatalkan. Ada lagi yang bisa saya bantu seputar ULin?', false);
+            return;
+        }
+        if (act.id === 'guide_pengajuan') {
+            const guide = [
+                '**Panduan Step-by-Step Pengajuan ULin:**',
+                '1. **Pilih Jenis Pelaporan:** Pilih **Insiden yang Sedang Terjadi** jika kejadian sudah terverifikasi Posko, atau **Laporkan Kejadian Baru** jika insiden belum terdaftar.',
+                '2. **Isi Kebutuhan & Urgensi:** Pilih kategori layanan (Dispensasi, Logistik/Masker, Ruang Aman) dan jelaskan kondisi terdampak.',
+                '3. **Tandai Lokasi Peta:** Pilih titik koordinat lokasi di Kota Samarinda menggunakan peta interaktif atau GPS.',
+                '4. **Unggah Bukti Pendukung:** Lampirkan foto atau PDF kondisi lapangan (maks 5MB).',
+                '5. **Kirim & Pantau:** Setelah dikirim, Anda akan mendapatkan kode tiket (`ULIN-YYYY-NNNN`) atau kode laporan (`REP-YYYY-NNNN`) untuk dipantau di menu Pelacakan.',
+            ].join('\n');
+            const b = appendChatMessage(guide, false);
+            b?.setActions([
+                { id: 'start_existing', label: 'Ajukan Sekarang (Insiden Aktif)' },
+                { id: 'start_new_report', label: 'Laporkan Kejadian Baru' },
+            ]);
+            window.UlinAvatar?.speak(stripMarkdownForSpeech(guide));
+            return;
+        }
+        if (act.id === 'start_existing') {
+            resetWizard();
+            wizardState.active = true;
+            wizardState.mode = 'existing';
+            appendChatMessage('Mulai pengajuan berdasarkan Insiden Aktif', true);
+            await advanceWizardStep('choose_incident');
+            return;
+        }
+        if (act.id === 'start_new_report') {
+            resetWizard();
+            wizardState.active = true;
+            wizardState.mode = 'new';
+            appendChatMessage('Mulai laporkan kejadian baru', true);
+            await advanceWizardStep('input_title');
+            return;
+        }
+        if (act.id === 'pick_incident') {
+            wizardState.data.incident_id = act.value;
+            wizardState.data.incident_label = act.label;
+            appendChatMessage(act.label, true);
+            await advanceWizardStep('choose_category');
+            return;
+        }
+        if (act.id === 'pick_category') {
+            wizardState.data.service_category_id = act.value;
+            wizardState.data.category_label = act.label;
+            appendChatMessage(act.label, true);
+            await advanceWizardStep('choose_urgency');
+            return;
+        }
+        if (act.id === 'pick_urgency') {
+            wizardState.data.requester_urgency = act.value;
+            wizardState.data.urgency_label = act.label;
+            appendChatMessage(act.label, true);
+            await advanceWizardStep('input_title');
+            return;
+        }
+        if (act.id === 'pick_incident_type') {
+            wizardState.data.new_incident_type = act.value;
+            appendChatMessage(act.value, true);
+            await advanceWizardStep('input_description');
+            return;
+        }
+        if (act.id === 'confirm_attachment') {
+            const fileObj = chatFileInput?.files?.[0];
+            appendChatMessage(fileObj ? `Lampiran dipilih: ${fileObj.name}` : 'Lanjutkan tanpa lampiran', true);
+            setChatUploadActive(false);
+            await advanceWizardStep('confirm');
+            return;
+        }
+        if (act.id === 'skip_attachment') {
+            if (chatFileInput) chatFileInput.value = '';
+            appendChatMessage('Lewati lampiran bukti', true);
+            setChatUploadActive(false);
+            await advanceWizardStep('confirm');
+            return;
+        }
+        if (act.id === 'submit_wizard') {
+            await submitWizard();
+        }
     };
 
     const replyAsistenUlin = async (query, botBubble) => {
@@ -556,6 +946,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let sseBuffer = '';
                 let fullReply = '';
                 let finalLinks = [];
+                let finalActions = [];
 
                 while (true) {
                     const { value, done } = await reader.read();
@@ -574,8 +965,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                 fullReply += evt.delta;
                                 botBubble?.setText(fullReply);
                             }
-                            if (evt.done && Array.isArray(evt.links)) {
-                                finalLinks = evt.links;
+                            if (evt.done) {
+                                if (Array.isArray(evt.links)) finalLinks = evt.links;
+                                if (Array.isArray(evt.actions)) finalActions = evt.actions;
                             }
                         } catch {
                             // ignore malformed chunk
@@ -583,7 +975,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
                 if (fullReply.trim() !== '') {
-                    return { reply: fullReply, links: finalLinks };
+                    return { reply: fullReply, links: finalLinks, actions: finalActions };
                 }
             }
         } catch {
@@ -623,12 +1015,36 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!trimmed) return;
         setChatMode('slide');
         appendChatMessage(trimmed, true);
+
+        if (wizardState.active) {
+            if (wizardState.step === 'input_title') {
+                if (wizardState.mode === 'new') {
+                    wizardState.data.new_incident_title = trimmed;
+                    await advanceWizardStep('choose_incident_type');
+                } else {
+                    wizardState.data.title = trimmed;
+                    await advanceWizardStep('input_description');
+                }
+                return;
+            }
+            if (wizardState.step === 'input_description') {
+                if (wizardState.mode === 'new') {
+                    wizardState.data.new_incident_description = trimmed;
+                } else {
+                    wizardState.data.description = trimmed;
+                }
+                await advanceWizardStep('location');
+                return;
+            }
+        }
+
         const botBubble = appendChatMessage('Sedang mengetik...', false);
         window.UlinAvatar?.setState('thinking');
         const data = await replyAsistenUlin(trimmed, botBubble);
         const replyText = data?.reply || '-';
         botBubble?.setText(replyText);
         botBubble?.setLinks(data?.links || []);
+        botBubble?.setActions(data?.actions || []);
         chatHistory.push({ role: 'user', content: trimmed });
         chatHistory.push({ role: 'assistant', content: replyText });
         if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);

@@ -375,6 +375,68 @@ test('asisten ulin rejects out-of-scope and jailbreak prompts without calling ex
     Http::assertNothingSent();
 });
 
+test('asisten ulin guided pengajuan wizard provides options and submits existing or new incident with map and file', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    // 1. Asking about pengajuan returns guided wizard action options
+    $this->postJson('/panel/api/assistant', ['message' => 'Cara buat pengajuan?'])
+        ->assertStatus(200)
+        ->assertJsonFragment(['id' => 'guide_pengajuan'])
+        ->assertJsonFragment(['id' => 'start_existing'])
+        ->assertJsonFragment(['id' => 'start_new_report']);
+
+    // 2. Options endpoint returns active incidents & service categories
+    $opts = $this->getJson('/panel/api/assistant/pengajuan-options')
+        ->assertStatus(200)
+        ->assertJsonPath('can_submit', true)
+        ->json();
+    expect($opts['incidents'])->not->toBeEmpty();
+    expect($opts['categories'])->not->toBeEmpty();
+
+    // 3. Submit existing incident aid request with Samarinda coordinates and uploaded attachment
+    $this->post('/panel/api/assistant/submit-pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $opts['incidents'][0]['id'],
+        'service_category_id' => $opts['categories'][0]['id'],
+        'requester_urgency' => 'HIGH',
+        'title' => 'Bantuan Masker via Asisten Chat',
+        'description' => 'Membutuhkan 50 masker untuk ruang kelas terdampak.',
+        'affected_location' => 'Jl. Kuaro, Gunung Kelua, Samarinda',
+        'lat' => -0.4712,
+        'lng' => 117.1523,
+        'attachment' => UploadedFile::fake()->image('bukti-chat.jpg'),
+    ])
+        ->assertStatus(200)
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('mode', 'existing');
+
+    $this->assertDatabaseHas('tickets', [
+        'title' => 'Bantuan Masker via Asisten Chat',
+        'location' => 'Jl. Kuaro, Gunung Kelua, Samarinda',
+    ]);
+
+    // 4. Submit new incident report with Samarinda coordinates and uploaded attachment
+    $this->post('/panel/api/assistant/submit-pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Genangan Air Simpang Sempaja',
+        'new_incident_type' => 'Banjir / Genangan',
+        'new_incident_location' => 'Simpang Sempaja, Samarinda Utara',
+        'new_incident_lat' => -0.4511,
+        'new_incident_lng' => 117.1588,
+        'new_incident_description' => 'Air menggenang setinggi lutut sejak pukul 06.00.',
+        'attachment' => UploadedFile::fake()->create('laporan-banjir.pdf', 120, 'application/pdf'),
+    ])
+        ->assertStatus(200)
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('mode', 'new');
+
+    $this->assertDatabaseHas('incident_reports', [
+        'title' => 'Genangan Air Simpang Sempaja',
+        'affected_location' => 'Simpang Sempaja, Samarinda Utara',
+    ]);
+});
+
 test('incident safe close requires explicit decision when active tickets exist', function () {
     UlinPrdService::ensureSeeded(force: true);
     $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
