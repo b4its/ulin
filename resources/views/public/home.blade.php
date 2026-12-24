@@ -22,6 +22,7 @@
                 <a href="#beranda" class="text-ulin-espresso border-b-2 border-ulin-amber pb-1">Beranda</a>
                 <a href="#fitur" class="hover:text-ulin-amber transition-colors">Fitur</a>
                 <a href="#alur-kerja" class="hover:text-ulin-amber transition-colors">Alur Kerja</a>
+                <a href="#panduan" class="hover:text-ulin-amber transition-colors">Panduan</a>
                 <a href="#tentang" class="hover:text-ulin-amber transition-colors">Tentang</a>
                 <a href="#faq" class="hover:text-ulin-amber transition-colors">FAQ</a>
             </nav>
@@ -313,6 +314,13 @@
         </div>
     </section>
 
+    {{-- Panduan & Tutorial Penggunaan Sistem Step by Step --}}
+    <section id="panduan" class="py-16 px-6 sm:px-10 bg-ulin-cream border-t border-ulin-border scroll-mt-20">
+        <div class="max-w-7xl mx-auto">
+            @include('partials.panduan-sistem', ['inPanel' => false])
+        </div>
+    </section>
+
     {{-- Tentang & Interactive FAQ Accordion --}}
     <section id="tentang" class="bg-ulin-card border-t border-ulin-border py-16 px-6 sm:px-10 scroll-mt-20">
         <div class="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12">
@@ -405,6 +413,7 @@
                     <li><a href="#beranda" class="hover:text-[#D4AD7A] transition-colors">Beranda</a></li>
                     <li><a href="#fitur" class="hover:text-[#D4AD7A] transition-colors">Fitur Utama</a></li>
                     <li><a href="#alur-kerja" class="hover:text-[#D4AD7A] transition-colors">Alur Kerja</a></li>
+                    <li><a href="#panduan" class="hover:text-[#D4AD7A] transition-colors">Panduan &amp; Tutorial</a></li>
                     <li><a href="#tentang" class="hover:text-[#D4AD7A] transition-colors">Tentang &amp; FAQ</a></li>
                 </ul>
             </div>
