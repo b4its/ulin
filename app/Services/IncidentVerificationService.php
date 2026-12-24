@@ -201,6 +201,20 @@ class IncidentVerificationService
                     NotificationService::broadcastIncident($incident);
                 }
 
+                if ($lockedReport->reporter_id) {
+                    NotificationService::sendPersonal(
+                        $lockedReport->reporter_id,
+                        'STATUS_CHANGED',
+                        "Insiden Valid & Aktif: {$incident->code}",
+                        "Laporan kejadian \"{$incident->title}\" telah dinyatakan valid dan sekarang aktif untuk pengajuan bantuan oleh pemohon.",
+                        null,
+                        $incident->id,
+                        $incident->severity_level ?? 'HIGH',
+                        route('panel.pengajuan', [], false),
+                        "report-verified-{$lockedReport->id}"
+                    );
+                }
+
                 AuditService::record(
                     $lockedReport->report_code,
                     'Verifikasi Laporan & Penetapan Insiden Baru',

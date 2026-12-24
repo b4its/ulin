@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Models\Incident;
+use App\Models\IncidentReport;
 use App\Models\Ticket;
 use App\Models\Unit;
 use App\Services\FileStorageService;
+use App\Services\IncidentVerificationService;
 use App\Services\SlaService;
 use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
@@ -49,7 +52,24 @@ class TindakLanjutController extends Controller
             ? ($queue->firstWhere('ticket_code', $selectedCode) ?? $queue->where('status', 'IN_PROGRESS')->first() ?? $queue->first())
             : ($queue->where('status', 'IN_PROGRESS')->first() ?? $queue->first());
 
+        $tab = (string) $request->query('tab', 'tugas');
+
+        $incidentReports = IncidentReport::query()
+            ->with(['reporter', 'incident', 'verifier'])
+            ->orderByRaw("CASE status WHEN 'PENDING_VERIFICATION' THEN 1 WHEN 'NEEDS_INFORMATION' THEN 2 ELSE 3 END")
+            ->orderByDesc('id')
+            ->get();
+
+        $activeIncidents = Incident::query()
+            ->whereIn('status', ['ACTIVE', 'MONITORING'])
+            ->orderByRaw("CASE status WHEN 'ACTIVE' THEN 1 ELSE 2 END")
+            ->orderByDesc('id')
+            ->get();
+
+        $pendingReportsCount = $incidentReports->whereIn('status', ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'])->count();
+
         return view('panel.tindak-lanjut', [
+            'tab' => $tab,
             'queue' => $queue,
             'waitingAssignment' => $waitingAssignment,
             'readyToWork' => $readyToWork,
@@ -59,6 +79,9 @@ class TindakLanjutController extends Controller
             'needsFixTickets' => $needsFixTickets,
             'units' => Unit::query()->where('is_active', true)->orderBy('id')->get(),
             'selected' => $selected,
+            'incidentReports' => $incidentReports,
+            'activeIncidents' => $activeIncidents,
+            'pendingReportsCount' => $pendingReportsCount,
             'user' => $user,
         ]);
     }
@@ -174,5 +197,41 @@ class TindakLanjutController extends Controller
 
         return redirect()->route('panel.tindak-lanjut', ['kode' => $updated->ticket_code])
             ->with('status', "Bukti penyelesaian tersimpan. Tiket {$updated->ticket_code} menunggu konfirmasi pemohon.");
+    }
+
+    public function auditIncident(Request $request, string $reportCode): RedirectResponse
+    {
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+        $report = IncidentReport::query()->where('report_code', strtoupper(trim($reportCode)))->firstOrFail();
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:VALIDATE_NEW_INCIDENT,LINK_EXISTING_INCIDENT,REQUEST_INFO,MARK_INVALID'],
+            'existing_incident_id' => ['required_if:decision,LINK_EXISTING_INCIDENT', 'nullable', 'exists:incidents,id'],
+            'incident_title' => ['nullable', 'string', 'max:200'],
+            'severity_level' => ['nullable', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
+            'incident_description' => ['nullable', 'string', 'max:1500'],
+            'verification_method' => ['required', 'string', 'max:64'],
+            'verification_notes' => ['nullable', 'string', 'max:1000'],
+            'broadcast_incident' => ['nullable', 'boolean'],
+            'verification_evidence' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ]);
+
+        if ($request->hasFile('verification_evidence')) {
+            $stored = FileStorageService::storePrivate($request->file('verification_evidence'), 'verifications');
+            $validated['verification_evidence_path'] = $stored['path'];
+        }
+
+        $updated = IncidentVerificationService::verifyReport($report, $validated['decision'], $validated, $user);
+
+        $msg = match ($validated['decision']) {
+            'VALIDATE_NEW_INCIDENT' => "Kejadian {$updated->report_code} dinyatakan valid & aktif sebagai insiden resmi sehingga dapat dipilih pemohon untuk pengajuan bantuan.",
+            'LINK_EXISTING_INCIDENT' => "Kejadian {$updated->report_code} ditautkan ke insiden aktif.",
+            'REQUEST_INFO' => "Permintaan kelengkapan informasi untuk {$updated->report_code} telah dikirim ke pemohon.",
+            default => "Laporan {$updated->report_code} ditandai tidak valid.",
+        };
+
+        return redirect()->route('panel.tindak-lanjut', ['tab' => 'audit_insiden'])
+            ->with('status', $msg);
     }
 }

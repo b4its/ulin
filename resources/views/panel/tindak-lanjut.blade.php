@@ -6,7 +6,106 @@
 @section('header_subtitle', 'Ambil tugas unit Anda, laporkan progres atau hambatan, ajukan pengalihan bila perlu, dan unggah bukti penyelesaian.')
 
 @section('content')
+@php
+    $activeTab = ($tab ?? 'tugas') === 'audit_insiden' ? 'audit_insiden' : 'tugas';
+    $pendingCnt = $pendingReportsCount ?? 0;
+@endphp
 <div class="space-y-6">
+    {{-- Horizontal Tab Bar: Papan Tugas Layanan vs Audit Insiden Baru Pemohon --}}
+    <nav aria-label="Navigasi ruang kerja tindak lanjut" class="flex items-center gap-1 border-b border-ulin-border overflow-x-auto">
+        <a href="{{ route('panel.tindak-lanjut', ['tab' => 'tugas']) }}"
+           class="inline-flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs transition-colors rounded-t-xl border-b-2 -mb-px {{ $activeTab === 'tugas' ? 'border-ulin-amber bg-ulin-amber/10 text-ulin-amber font-bold' : 'border-transparent text-ulin-muted hover:text-ulin-espresso hover:bg-ulin-sand/50 font-semibold' }}">
+            <i class="fa-solid fa-list-check text-[12px]"></i>
+            <span>Papan Tugas Lapangan</span>
+        </a>
+        <a href="{{ route('panel.tindak-lanjut', ['tab' => 'audit_insiden']) }}"
+           class="inline-flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs transition-colors rounded-t-xl border-b-2 -mb-px {{ $activeTab === 'audit_insiden' ? 'border-ulin-amber bg-ulin-amber/10 text-ulin-amber font-bold' : 'border-transparent text-ulin-muted hover:text-ulin-espresso hover:bg-ulin-sand/50 font-semibold' }}">
+            <i class="fa-solid fa-shield-halved text-[12px]"></i>
+            <span>Audit Insiden Baru Pemohon</span>
+            @if ($pendingCnt > 0)
+                <span class="rounded-full bg-[#B42318] px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#FAF6F0]">{{ $pendingCnt }}</span>
+            @endif
+        </a>
+    </nav>
+
+    @if ($activeTab === 'audit_insiden')
+        {{-- Audit Insiden Baru Diajukan Pemohon --}}
+        <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="font-editorial text-xl text-ulin-espresso">Audit Insiden Baru yang Diajukan Pemohon</h2>
+                    <p class="text-xs text-ulin-muted mt-0.5">Periksa kebenaran laporan kejadian dari pemohon. Jika valid, aktifkan menjadi Insiden Resmi agar dapat dipilih oleh seluruh pemohon untuk mengajukan bantuan.</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                    <input type="text" data-ulin-search="tindak-audit-reports" placeholder="Cari kode laporan, judul, pelapor..."
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                </div>
+            </div>
+
+            <div class="divide-y divide-ulin-border text-xs" data-ulin-list="tindak-audit-reports" data-per-page="4">
+                @forelse ($incidentReports ?? collect() as $rep)
+                    @php
+                        $isPendingAudit = in_array($rep->status, ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'], true);
+                    @endphp
+                    <div data-ulin-item class="py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                        <div class="space-y-1.5 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono font-bold tabular-nums text-ulin-amber">{{ $rep->report_code }}</span>
+                                <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($rep->status) }}">
+                                    {{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}
+                                </span>
+                                <span class="rounded-md bg-ulin-sand px-2 py-0.5 text-[10px] font-semibold text-ulin-espresso">{{ $rep->incident_type }}</span>
+                                <span class="text-[11px] tabular-nums text-ulin-muted">
+                                    {{ ($rep->occurred_at ?? $rep->created_at)?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') }} WIB
+                                </span>
+                            </div>
+                            <p class="text-sm font-bold text-ulin-espresso">{{ $rep->title }}</p>
+                            <p class="text-xs text-ulin-muted leading-relaxed">{{ $rep->description }}</p>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ulin-muted">
+                                <span><i class="fa-solid fa-user mr-1 text-ulin-amber"></i>Pelapor: <strong class="text-ulin-espresso">{{ $rep->reporter?->name ?? 'Pemohon' }}</strong></span>
+                                <span><i class="fa-solid fa-location-dot mr-1 text-ulin-amber"></i>Daerah: <strong class="text-ulin-espresso">{{ $rep->affected_location }}</strong></span>
+                                @if ($rep->estimated_affected_count)
+                                    <span><i class="fa-solid fa-users mr-1 text-ulin-amber"></i>Perkiraan: {{ $rep->estimated_affected_count }} orang</span>
+                                @endif
+                            </div>
+                            @if ($rep->incident)
+                                <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                    <i class="fa-solid fa-circle-check mr-1"></i>Terhubung ke Insiden Resmi: {{ $rep->incident->code ?: "INC-{$rep->incident->id}" }} — {{ $rep->incident->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($rep->incident->status) }})
+                                </p>
+                            @endif
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            @if ($rep->supporting_attachment)
+                                <button type="button"
+                                        onclick="window.openUlinDocPreview?.('{{ route('panel.files.report-attachment', $rep->report_code) }}', '{{ addslashes($rep->supporting_original_name ?? 'Bukti Kejadian') }}')"
+                                        class="inline-flex items-center gap-1.5 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                    <i class="fa-solid fa-eye text-ulin-amber"></i> Lihat Bukti
+                                </button>
+                            @endif
+                            <button type="button"
+                                    data-tindak-audit-open
+                                    data-action="{{ route('panel.tindak-lanjut.audit-incident', $rep->report_code) }}"
+                                    data-code="{{ $rep->report_code }}"
+                                    data-title="{{ $rep->title }}"
+                                    data-type="{{ $rep->incident_type }}"
+                                    data-location="{{ $rep->affected_location }}"
+                                    data-desc="{{ $rep->description }}"
+                                    data-status="{{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}"
+                                    class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer {{ $isPendingAudit ? 'bg-ulin-amber text-[#FAF6F0] hover:bg-ulin-amber-hover' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber' }}">
+                                <i class="fa-solid fa-gavel"></i> {{ $isPendingAudit ? 'Audit Kejadian' : 'Tinjau Ulang Audit' }}
+                            </button>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-10 text-center text-xs text-ulin-muted">
+                        Belum ada laporan insiden baru dari pemohon yang perlu diaudit.
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    @else
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="relative w-full sm:w-80">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
@@ -278,4 +377,148 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 @endpush
+
+    @endif
+</div>
+
+@if ($activeTab === 'audit_insiden')
+    {{-- Right Slide-Over Drawer: Audit Insiden Baru Pemohon --}}
+    <div id="tindak-audit-backdrop" class="hidden fixed inset-0 z-[9995] bg-black/50 backdrop-blur-[1px]"></div>
+    <aside id="tindak-audit-drawer" role="dialog" aria-modal="true" aria-labelledby="tindak-audit-title"
+           class="fixed inset-y-0 right-0 z-[9996] w-full max-w-lg translate-x-full bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
+        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between shrink-0">
+            <div>
+                <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Audit Insiden Pemohon</p>
+                <h3 id="tindak-audit-title" class="font-editorial text-xl">Audit Kejadian Baru</h3>
+            </div>
+            <button type="button" id="tindak-audit-close" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Tutup panel audit insiden">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="tindak-audit-form" method="POST" action="" enctype="multipart/form-data" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+            @csrf
+            <div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3.5 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="ta-info-code" class="font-mono font-bold text-ulin-amber">-</span>
+                    <span id="ta-info-status" class="rounded bg-ulin-sand px-2 py-0.5 text-[10px] font-bold text-ulin-espresso">-</span>
+                </div>
+                <p id="ta-info-title" class="text-sm font-bold text-ulin-espresso">-</p>
+                <p id="ta-info-meta" class="text-[11px] text-ulin-muted">-</p>
+            </div>
+
+            <div class="space-y-1">
+                <label for="ta-decision" class="block font-semibold text-ulin-espresso">Keputusan Audit *</label>
+                <select id="ta-decision" name="decision" required class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                    <option value="VALIDATE_NEW_INCIDENT">Valid — Aktifkan sebagai Insiden Resmi (Dapat Dipilih Pemohon)</option>
+                    <option value="LINK_EXISTING_INCIDENT">Gabungkan ke Insiden Aktif yang Sudah Ada</option>
+                    <option value="REQUEST_INFO">Minta Kelengkapan Informasi ke Pemohon</option>
+                    <option value="MARK_INVALID">Tolak / Tandai Laporan Tidak Valid</option>
+                </select>
+            </div>
+
+            <div id="ta-new-incident-wrap" class="space-y-3 rounded-xl border border-ulin-border bg-ulin-cream/45 p-3.5">
+                <div class="space-y-1">
+                    <label for="ta-inc-title" class="block font-semibold text-ulin-espresso">Judul Insiden Resmi *</label>
+                    <input id="ta-inc-title" type="text" name="incident_title" required class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
+                </div>
+                <div class="space-y-1">
+                    <label for="ta-severity" class="block font-semibold text-ulin-espresso">Tingkat Kegawatan Insiden *</label>
+                    <select id="ta-severity" name="severity_level" class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
+                        <option value="CRITICAL">Kritis</option>
+                        <option value="HIGH" selected>Tinggi</option>
+                        <option value="MEDIUM">Sedang</option>
+                        <option value="LOW">Rendah</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-medium text-ulin-espresso cursor-pointer">
+                    <input type="checkbox" name="broadcast_incident" value="1" checked class="w-4 h-4 rounded border-ulin-border text-ulin-amber">
+                    <span>Siarkan insiden aktif ini kepada seluruh pemohon untuk pengajuan bantuan</span>
+                </label>
+            </div>
+
+            <div id="ta-link-incident-wrap" class="hidden space-y-1">
+                <label for="ta-existing-inc" class="block font-semibold text-ulin-espresso">Pilih Insiden Aktif Tujuan *</label>
+                <select id="ta-existing-inc" name="existing_incident_id" class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                    <option value="">-- Pilih insiden aktif --</option>
+                    @foreach ($activeIncidents ?? collect() as $inc)
+                        <option value="{{ $inc->id }}">{{ $inc->code ?: "INC-{$inc->id}" }} — {{ $inc->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }})</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="space-y-1">
+                <label for="ta-method" class="block font-semibold text-ulin-espresso">Metode Audit / Pemeriksaan *</label>
+                <select id="ta-method" name="verification_method" required class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                    <option value="Pemeriksaan Lapangan Petugas">Pemeriksaan Lapangan Petugas</option>
+                    <option value="Telepon / Radio Posko">Telepon / Radio Posko</option>
+                    <option value="Verifikasi Bukti Foto & Dokumen">Verifikasi Bukti Foto &amp; Dokumen</option>
+                    <option value="Koordinasi Lintas Unit Kerja">Koordinasi Lintas Unit Kerja</option>
+                </select>
+            </div>
+
+            <div class="space-y-1">
+                <label for="ta-notes" class="block font-semibold text-ulin-espresso">Catatan / Hasil Audit</label>
+                <textarea id="ta-notes" name="verification_notes" rows="3" placeholder="Tuliskan hasil verifikasi di lapangan atau alasan keputusan audit..."
+                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso"></textarea>
+            </div>
+
+            <div class="pt-3 flex items-center justify-end gap-3 border-t border-ulin-border/60">
+                <button type="button" id="tindak-audit-cancel" class="px-4 py-2 rounded-full border border-ulin-border text-xs font-semibold text-ulin-espresso cursor-pointer">Batal</button>
+                <button type="submit" class="px-6 py-2.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-check-double"></i><span>Simpan Hasil Audit</span>
+                </button>
+            </div>
+        </form>
+    </aside>
+
+    @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const drawer = document.getElementById('tindak-audit-drawer');
+            const backdrop = document.getElementById('tindak-audit-backdrop');
+            const form = document.getElementById('tindak-audit-form');
+            const decisionSel = document.getElementById('ta-decision');
+            const newWrap = document.getElementById('ta-new-incident-wrap');
+            const linkWrap = document.getElementById('ta-link-incident-wrap');
+            const incTitleInput = document.getElementById('ta-inc-title');
+            const notesInput = document.getElementById('ta-notes');
+
+            const syncDecisionFields = () => {
+                const val = decisionSel?.value || 'VALIDATE_NEW_INCIDENT';
+                newWrap?.classList.toggle('hidden', val !== 'VALIDATE_NEW_INCIDENT');
+                linkWrap?.classList.toggle('hidden', val !== 'LINK_EXISTING_INCIDENT');
+                if (incTitleInput) incTitleInput.required = (val === 'VALIDATE_NEW_INCIDENT');
+                if (notesInput) notesInput.required = (val === 'REQUEST_INFO' || val === 'MARK_INVALID');
+            };
+
+            const closeDrawer = () => {
+                backdrop?.classList.add('hidden');
+                drawer?.classList.add('translate-x-full');
+            };
+
+            document.querySelectorAll('[data-tindak-audit-open]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (!form || !drawer) return;
+                    form.setAttribute('action', btn.getAttribute('data-action') || '');
+                    document.getElementById('ta-info-code').textContent = btn.getAttribute('data-code') || '-';
+                    document.getElementById('ta-info-status').textContent = btn.getAttribute('data-status') || '-';
+                    document.getElementById('ta-info-title').textContent = btn.getAttribute('data-title') || '-';
+                    document.getElementById('ta-info-meta').textContent = `${btn.getAttribute('data-type') || '-'} · ${btn.getAttribute('data-location') || '-'}`;
+                    if (incTitleInput) incTitleInput.value = btn.getAttribute('data-title') || '';
+                    if (notesInput) notesInput.value = '';
+                    syncDecisionFields();
+                    backdrop?.classList.remove('hidden');
+                    drawer.classList.remove('translate-x-full');
+                });
+            });
+
+            decisionSel?.addEventListener('change', syncDecisionFields);
+            document.getElementById('tindak-audit-close')?.addEventListener('click', closeDrawer);
+            document.getElementById('tindak-audit-cancel')?.addEventListener('click', closeDrawer);
+            backdrop?.addEventListener('click', closeDrawer);
+        });
+    </script>
+    @endpush
+@endif
 @endsection

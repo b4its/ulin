@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Incident;
+use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\UlinNotification;
@@ -1043,4 +1044,52 @@ test('requester reports new incident as PENDING_VERIFICATION which operator veri
         'status' => 'IN_APPROVAL',
         'urgency_level' => 'CRITICAL',
     ]);
+});
+
+test('tindak lanjut can audit pemohon incident report as valid so pemohon can submit aid under it', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
+
+    // 1. Pemohon reports new incident -> unverified, NOT in pengajuan active incidents yet
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Pohon Tumbang Sungai Pinang',
+        'new_incident_type' => 'Angin Kencang / Pohon Tumbang',
+        'new_incident_location' => 'Jl. D.I. Panjaitan, Sungai Pinang, Samarinda',
+        'new_incident_description' => 'Pohon besar menutup jalan utama.',
+    ])->assertRedirect();
+
+    $this->assertDatabaseMissing('incidents', [
+        'title' => 'Pohon Tumbang Sungai Pinang',
+    ]);
+
+    $report = IncidentReport::query()->where('title', 'Pohon Tumbang Sungai Pinang')->firstOrFail();
+
+    // 2. Petugas Lapangan audits incident inside /panel/tindak-lanjut?tab=audit_insiden
+    loginAsEmail($this, 'arif@ulin.b4its.cloud', 'UlinPetugas2026!');
+    $this->get('/panel/tindak-lanjut?tab=audit_insiden')
+        ->assertStatus(200)
+        ->assertSee('Audit Insiden Baru Pemohon')
+        ->assertSee($report->report_code)
+        ->assertSee('Pohon Tumbang Sungai Pinang');
+
+    $this->post("/panel/tindak-lanjut/audit-incident/{$report->report_code}", [
+        'decision' => 'VALIDATE_NEW_INCIDENT',
+        'incident_title' => 'Pohon Tumbang Sungai Pinang',
+        'severity_level' => 'HIGH',
+        'verification_method' => 'Pemeriksaan Lapangan Petugas',
+        'verification_notes' => 'Terverifikasi di lapangan dan perlu penanganan.',
+        'broadcast_incident' => '1',
+    ])->assertRedirect('/panel/tindak-lanjut?tab=audit_insiden');
+
+    $this->assertDatabaseHas('incidents', [
+        'title' => 'Pohon Tumbang Sungai Pinang',
+        'status' => 'ACTIVE',
+    ]);
+
+    // 3. Pemohon now sees the validated active incident in /panel/pengajuan and can submit aid under it
+    loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
+    $this->get('/panel/pengajuan')
+        ->assertStatus(200)
+        ->assertSee('Pohon Tumbang Sungai Pinang');
 });

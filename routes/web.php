@@ -78,6 +78,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
             Route::post('/tindak-lanjut/progress', [TindakLanjutController::class, 'progress'])->name('tindak-lanjut.progress');
             Route::post('/tindak-lanjut/reassign', [TindakLanjutController::class, 'requestReassignment'])->name('tindak-lanjut.reassign');
             Route::post('/tindak-lanjut/complete', [TindakLanjutController::class, 'complete'])->name('tindak-lanjut.complete');
+            Route::post('/tindak-lanjut/audit-incident/{reportCode}', [TindakLanjutController::class, 'auditIncident'])->name('tindak-lanjut.audit-incident');
         });
 
         Route::middleware(EnsureUlinRoleAccess::class.':pelacakan')->group(function (): void {
