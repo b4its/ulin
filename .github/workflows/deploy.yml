@@ -52,10 +52,12 @@ jobs:
             --exclude='storage/framework/sessions/*' \
             --exclude='storage/framework/views/*' \
             --exclude='storage/logs/*' \
+            --exclude='public/uploads/' \
+            --exclude='database/database.sqlite' \
             --exclude='public/hot' \
             ./ "${SSH_USER}@${SSH_HOST}:${SSH_TARGET_DIR}/"
 
-      - name: Run remote Composer and Laravel Artisan (PHP 8.5)
+      - name: Run remote Composer and Laravel Artisan (PHP 8.4)
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
@@ -65,11 +67,19 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "${SSH_PORT}" -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" bash -s << EOF
             set -e
             cd "${SSH_TARGET_DIR}"
-            PHP_BIN="/opt/alt/php85/usr/bin/php"
+            PHP_BIN="/opt/alt/php84/usr/bin/php"
+            [ -x "\$PHP_BIN" ] || PHP_BIN="/opt/alt/php85/usr/bin/php"
             \$PHP_BIN /usr/local/bin/composer install --no-dev --optimize-autoloader --no-interaction
             \$PHP_BIN artisan migrate --force || echo "Warning: migration skipped (check DB credentials)"
+            \$PHP_BIN artisan optimize:clear
             \$PHP_BIN artisan config:cache
             \$PHP_BIN artisan route:cache
             \$PHP_BIN artisan view:cache
             chmod -R 775 storage bootstrap/cache
           EOF
+
+      - name: Verify live production endpoint
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" https://ulin.b4its.cloud/panel/dashboard)
+          echo "Live HTTP status: $code"
+          test "$code" -eq 200
