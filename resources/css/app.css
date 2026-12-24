@@ -8,9 +8,9 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Josefin Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'DM Serif Display', Georgia, Cambria, 'Times New Roman', Times, serif;
+    --font-serif: 'Josefin Sans', ui-sans-serif, system-ui, sans-serif;
 
     /* Ulin Brand Palette — harmonized with /public/assets/logo */
     --color-ulin-cream: #F6EFE6;

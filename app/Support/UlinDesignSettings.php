@@ -69,16 +69,16 @@ class UlinDesignSettings
         $s = self::current();
 
         $fontMap = [
-            'plus_jakarta' => "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
-            'system_ui' => 'ui-sans-serif, system-ui, -apple-system, sans-serif',
-            'editorial_serif' => "'DM Serif Display', Georgia, Cambria, serif",
-            'monospace' => 'ui-monospace, SFMono-Regular, Menlo, monospace',
+            'plus_jakarta' => "'Josefin Sans', ui-sans-serif, system-ui, sans-serif",
+            'system_ui' => "'Josefin Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
+            'editorial_serif' => "'Josefin Sans', Georgia, Cambria, serif",
+            'monospace' => "'Josefin Sans', ui-monospace, SFMono-Regular, Menlo, monospace",
         ];
 
         $fontStack = $fontMap[$s['font_family']] ?? $fontMap['plus_jakarta'];
         $scale = in_array($s['font_scale'], ['90', '100', '110', '120'], true) ? $s['font_scale'] : '100';
         $accent = preg_match('/^#[0-9A-Fa-f]{6}$/', $s['accent_color']) ? $s['accent_color'] : '#9E5A28';
 
-        return ":root { font-size: {$scale}%; --font-sans: {$fontStack}; --color-ulin-amber: {$accent}; }";
+        return ":root { font-size: {$scale}%; --font-sans: {$fontStack}; --font-serif: {$fontStack}; --color-ulin-amber: {$accent}; }";
     }
 }
