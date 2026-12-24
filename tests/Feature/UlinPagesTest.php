@@ -219,6 +219,8 @@ test('peralatan ulin unified launcher with asisten ulin and accessibility render
         ->assertSee('peralatan-ulin-menu')
         ->assertSee('Asisten Ulin')
         ->assertSee('asisten-ulin-panel')
+        ->assertSee('data-chat-mode="modal"', false)
+        ->assertSee('asisten-ulin-undock')
         ->assertSee('Lewati ke konten utama')
         ->assertSee('id="main-content"', false)
         ->assertSee('Aksesibilitas')
