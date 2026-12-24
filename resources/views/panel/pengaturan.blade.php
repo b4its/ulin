@@ -32,15 +32,18 @@
             <form method="POST" action="{{ route('panel.pengaturan.update') }}" class="space-y-5">
                 @csrf
 
-                {{-- Font Family --}}
+                {{-- Font Family (Google Fonts: All Categories) --}}
                 <div class="space-y-2">
-                    <label for="font_family" class="block text-xs font-semibold text-ulin-espresso">Jenis Font Utama</label>
+                    <label for="font_family" class="block text-xs font-semibold text-ulin-espresso">Jenis Font Utama (Google Fonts)</label>
                     <select id="font_family" name="font_family"
                             class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-4 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
-                        <option value="plus_jakarta" @selected($design['font_family'] === 'plus_jakarta')>Josefin Sans (Modern &amp; Geometris)</option>
-                        <option value="system_ui" @selected($design['font_family'] === 'system_ui')>Josefin Sans · Ringkas</option>
-                        <option value="editorial_serif" @selected($design['font_family'] === 'editorial_serif')>Josefin Sans · Resmi</option>
-                        <option value="monospace" @selected($design['font_family'] === 'monospace')>Josefin Sans · Terstruktur</option>
+                        @foreach (\App\Support\UlinDesignSettings::groupedFonts() as $category => $items)
+                            <optgroup label="{{ $category }}">
+                                @foreach ($items as $key => $meta)
+                                    <option value="{{ $key }}" @selected($design['font_family'] === $key)>{{ $meta['label'] }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
                     </select>
                 </div>
 
@@ -248,12 +251,18 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        const fontMap = {
-            plus_jakarta: "'Josefin Sans', ui-sans-serif, system-ui, sans-serif",
-            system_ui: "'Josefin Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
-            editorial_serif: "'Josefin Sans', Georgia, Cambria, serif",
-            monospace: "'Josefin Sans', ui-monospace, SFMono-Regular, Menlo, monospace",
-        };
+        const fontCatalog = @json(\App\Support\UlinDesignSettings::fontCatalog());
+        const fontMap = Object.fromEntries(Object.entries(fontCatalog).map(([k, v]) => [k, v.stack]));
+
+        function ensureGoogleFontLoaded(fontKey) {
+            const spec = fontCatalog[fontKey]?.google;
+            if (!spec) return;
+            const linkEl = document.getElementById('ulin-google-font-link');
+            const href = `https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300..700;1,300..700&family=${spec}&display=swap`;
+            if (linkEl) {
+                linkEl.setAttribute('href', href);
+            }
+        }
 
         const previewCard = document.getElementById('design-live-preview');
         const sampleBox = document.getElementById('preview-sample-box');
@@ -282,13 +291,14 @@
         const hexInput = document.getElementById('accent-hex-input');
 
         const applyLivePreview = () => {
-            const fontKey = fontSelect?.value || 'plus_jakarta';
+            const fontKey = fontSelect?.value || 'josefin_sans';
+            ensureGoogleFontLoaded(fontKey);
             const scale = document.querySelector('input[name="font_scale"]:checked')?.value || '100';
             const accent = accentInput?.value || '#9E5A28';
             const radius = radiusSelect?.value || '16';
             const density = densitySelect?.value || 'comfortable';
             const theme = themeSelect?.value || 'system';
-            const fontStack = fontMap[fontKey] || fontMap.plus_jakarta;
+            const fontStack = fontMap[fontKey] || fontMap.josefin_sans;
 
             if (previewCard) {
                 previewCard.style.fontFamily = fontStack;
@@ -308,6 +318,7 @@
             if (pagePreviewToggle?.checked) {
                 document.documentElement.style.fontSize = `${scale}%`;
                 document.documentElement.style.setProperty('--font-sans', fontStack);
+                document.documentElement.style.setProperty('--font-serif', fontStack);
                 document.documentElement.style.setProperty('--color-ulin-amber', accent);
                 if (theme === 'dark') {
                     document.documentElement.classList.add('dark');
