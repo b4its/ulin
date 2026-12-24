@@ -1126,3 +1126,44 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
         ->assertSee('Riwayat Laporan Insiden Anda')
         ->assertSee('Terverifikasi di lapangan dan perlu penanganan.');
 });
+
+test('public darurat page allows unregistered guest to submit emergency with only name and auto-creates pemohon account', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $this->get('/')
+        ->assertStatus(200)
+        ->assertSee('Ajukan Darurat')
+        ->assertSee(route('public.darurat'), false);
+
+    $this->get('/darurat')
+        ->assertStatus(200)
+        ->assertSee('darurat-guest-name')
+        ->assertSee('darurat-map')
+        ->assertSee('data-searchable-select');
+
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->firstOrFail();
+
+    $response = $this->post('/darurat', [
+        'guest_name' => 'Warga Samarinda Uji',
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'title' => 'Butuh Perahu Karet Banjir',
+        'description' => 'Air setinggi pinggang di Loa Bakung.',
+        'requester_urgency' => 'CRITICAL',
+        'location' => 'Loa Bakung, Kec. Sungai Kunjang, Samarinda',
+        'lat' => -0.5218,
+        'lng' => 117.0885,
+    ]);
+
+    $createdUser = User::query()->where('name', 'Warga Samarinda Uji')->first();
+    expect($createdUser)->not->toBeNull();
+    expect($createdUser->role_key)->toBe('pemohon');
+    expect($createdUser->email)->toEndWith('@ulin.b4its.cloud');
+
+    $ticket = Ticket::query()->where('title', 'Butuh Perahu Karet Banjir')->first();
+    expect($ticket)->not->toBeNull();
+    expect((int) $ticket->requester_id)->toBe((int) $createdUser->id);
+    $response->assertRedirect(route('panel.pelacakan.detail', $ticket->ticket_code));
+});

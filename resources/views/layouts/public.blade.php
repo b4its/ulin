@@ -6,6 +6,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ULin · Unit Layanan Insiden dan Notifikasi')</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +23,10 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>{!! \App\Support\UlinDesignSettings::cssVariables() !!}</style>
-    <script>window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());</script>
+    <script>
+        window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());
+        window.ULIN_MAPS_CONFIG = @json(['googleApiKey' => (string) config('services.google_maps.api_key')]);
+    </script>
     @stack('styles')
 </head>
 <body class="bg-ulin-cream text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">

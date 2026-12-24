@@ -19,12 +19,15 @@ use App\Http\Controllers\Panel\TindakLanjutController;
 use App\Http\Controllers\Panel\TtsController;
 use App\Http\Controllers\Panel\VerifikasiTriaseController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\PublicEmergencyController;
 use App\Http\Middleware\EnsureUlinAuthenticated;
 use App\Http\Middleware\EnsureUlinRoleAccess;
 use Illuminate\Support\Facades\Route;
 
-// Beranda Publik pada root "/"
+// Beranda Publik pada root "/" & Pengajuan Darurat Publik "/darurat"
 Route::get('/', [PublicController::class, 'index'])->name('home');
+Route::get('/darurat', [PublicEmergencyController::class, 'index'])->name('public.darurat');
+Route::post('/darurat', [PublicEmergencyController::class, 'store'])->name('public.darurat.store');
 
 // Autentikasi Panel ULin
 Route::prefix('panel')->name('panel.')->group(function (): void {

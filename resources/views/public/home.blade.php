@@ -26,8 +26,12 @@
                 <a href="#faq" class="hover:text-ulin-amber transition-colors">FAQ</a>
             </nav>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5">
                 <x-theme-toggle />
+                <a href="{{ route('public.darurat') }}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-xs sm:text-sm font-semibold transition-colors shadow-sm">
+                    <i class="fa-solid fa-triangle-exclamation text-xs"></i>
+                    <span>Darurat</span>
+                </a>
                 @if ($isAuthenticated)
                     <a href="{{ route('panel.dashboard') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
                         <span>Panel</span>
@@ -67,7 +71,12 @@
                         Ulin membantu masyarakat dan organisasi melaporkan bencana atau insiden darurat, mengelola permohonan bantuan, serta melacak setiap respons secara transparan saat situasi genting.
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-5 pt-2">
+                    <div class="flex flex-wrap items-center gap-4 pt-2">
+                        <a href="{{ route('public.darurat') }}" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md">
+                            <i class="fa-solid fa-kit-medical text-xs"></i>
+                            <span>Ajukan Darurat</span>
+                        </a>
+
                         <a href="{{ $isAuthenticated ? route('panel.dashboard') : route('panel.login') }}" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md">
                             <span>{{ $isAuthenticated ? 'Buka Panel' : 'Jelajahi Platform' }}</span>
                             <i class="fa-solid fa-arrow-right text-xs"></i>

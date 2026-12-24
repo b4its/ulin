@@ -2052,11 +2052,10 @@ document.addEventListener('DOMContentLoaded', () => {
         render();
     });
 
-    // 8. Universal Searchable <select> Enhancer (all selects with >3 options or [data-searchable-select])
+    // 8. Universal Searchable <select> Enhancer (all selects unless [data-no-search])
     const enhanceSearchableSelect = (select) => {
         if (select.dataset.ulinSearchReady === '1' || select.multiple) return;
-        if (!select.hasAttribute('data-searchable-select') && select.options.length <= 3) return;
-        if (select.hasAttribute('data-no-search')) return;
+        if (select.hasAttribute('data-no-search') || select.options.length === 0) return;
 
         select.dataset.ulinSearchReady = '1';
         const placeholder = select.getAttribute('data-searchable-select') || 'Cari pilihan...';
