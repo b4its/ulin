@@ -6,7 +6,7 @@
              aria-modal="false"
              aria-label="Asisten Ulin"
              data-chat-mode="modal"
-             class="hidden w-[calc(100vw-2.5rem)] sm:w-[370px] max-h-[84vh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
+             class="hidden w-[calc(100vw-2.5rem)] sm:w-[370px] max-h-[84dvh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
         <div class="bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] px-5 py-4 flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-[#9E5A28] flex items-center justify-center shrink-0">
@@ -64,7 +64,7 @@
             <span class="avatar-resize-grip"></span>
         </div>
 
-        <div id="asisten-ulin-messages" class="p-4 space-y-3 flex-1 min-h-[220px] max-h-[40vh] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
+        <div id="asisten-ulin-messages" class="p-3.5 sm:p-4 space-y-3 flex-1 min-h-[120px] max-h-[40dvh] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
             <div class="flex items-start gap-2.5">
                 <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs">
                     <p class="leading-relaxed">Halo! Saya <strong>Asisten ULin</strong>. Ketik kode tiket Anda (mis. <strong>ULIN-2026-XXXX</strong>) atau tanyakan tentang pengajuan, insiden aktif, dan tugas Anda.</p>
@@ -72,7 +72,7 @@
             </div>
         </div>
 
-        <div class="px-4 py-2.5 border-t border-ulin-border bg-ulin-card flex flex-wrap gap-1.5 shrink-0">
+        <div class="px-3 sm:px-4 py-2 border-t border-ulin-border bg-ulin-card flex items-center gap-1.5 overflow-x-auto sm:flex-wrap shrink-0">
             @foreach ([
                 'Cara buat pengajuan?',
                 'Info insiden aktif',
@@ -81,14 +81,14 @@
             ] as $prompt)
                 <button type="button"
                         data-asisten-prompt="{{ $prompt }}"
-                        class="px-2.5 py-1 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-[11px] font-medium text-ulin-espresso transition-colors cursor-pointer">
+                        class="px-2.5 py-1 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-[11px] font-medium text-ulin-espresso whitespace-nowrap transition-colors cursor-pointer shrink-0">
                     {{ $prompt }}
                 </button>
             @endforeach
         </div>
 
         {{-- Interactive Map Picker Widget (Only visible during guided pengajuan/laporan location step) --}}
-        <div id="asisten-chat-map-wrap" class="hidden border-t border-ulin-border bg-ulin-cream/90 p-3 space-y-2 shrink-0 text-xs">
+        <div id="asisten-chat-map-wrap" class="hidden border-t border-ulin-border bg-ulin-cream/90 p-3 space-y-2 max-h-[38dvh] overflow-y-auto shrink-0 text-xs">
             <div class="flex items-center justify-between gap-2">
                 <p class="font-bold text-ulin-espresso flex items-center gap-1.5">
                     <i class="fa-solid fa-map-location-dot text-ulin-amber"></i>
@@ -107,12 +107,12 @@
                     Cari
                 </button>
             </div>
-            <div id="asisten-chat-map" class="h-[155px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+            <div id="asisten-chat-map" class="h-[120px] sm:h-[145px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
             <input type="hidden" id="asisten-chat-lat" value="">
             <input type="hidden" id="asisten-chat-lng" value="">
             <input type="hidden" id="asisten-chat-location-text" value="">
-            <div class="flex items-center justify-between gap-2">
-                <p id="asisten-chat-summary-place" class="text-[11px] text-ulin-muted truncate">Klik peta atau gunakan GPS untuk menandai titik.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p id="asisten-chat-summary-place" class="text-[11px] text-ulin-muted truncate min-w-0 flex-1">Klik peta atau gunakan GPS untuk menandai titik.</p>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="asisten-chat-map-clear"
                             class="hidden rounded-lg border border-red-300 bg-ulin-card px-2.5 py-1.5 text-[11px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer">
@@ -127,8 +127,8 @@
         </div>
 
         {{-- Document Upload Bar (ONLY active & visible during guided pengajuan/laporan document step) --}}
-        <div id="asisten-chat-upload-wrap" class="hidden border-t border-ulin-border bg-ulin-sand/60 px-3 py-2 space-y-2 shrink-0 text-xs">
-            <div class="flex items-center justify-between gap-2">
+        <div id="asisten-chat-upload-wrap" class="hidden border-t border-ulin-border bg-ulin-sand/60 px-3 py-2 space-y-2 max-h-[34dvh] overflow-y-auto shrink-0 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <label for="asisten-chat-file-input" class="flex-1 flex items-center gap-2 min-w-0 cursor-pointer">
                     <span class="inline-flex items-center gap-1 rounded-lg bg-ulin-card border border-ulin-border px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber shrink-0">
                         <i class="fa-solid fa-paperclip text-ulin-amber"></i> Pilih Bukti (PDF/Gambar)

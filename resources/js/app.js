@@ -160,9 +160,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const a11yExpand = document.getElementById('ulin-a11y-expand');
     const a11yBody = document.getElementById('ulin-a11y-body');
 
-    const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[84vh]', 'rounded-3xl', 'border'];
-    const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[380px]', 'max-h-[78vh]', 'rounded-3xl', 'border'];
-    const SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[440px]', 'max-w-full', 'h-screen', 'max-h-screen', 'rounded-none', 'border-l'];
+    const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[84dvh]', 'rounded-3xl', 'border'];
+    const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[380px]', 'max-h-[78dvh]', 'rounded-3xl', 'border'];
+    const SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[440px]', 'max-w-full', 'h-dvh', 'max-h-dvh', 'rounded-none', 'border-l'];
 
     const setPanelSlideMode = (panel, modeAttr, bodyEl, expandBtn, mode, modalClasses, modalBodyClasses = []) => {
         if (!panel) return;
@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['min-h-[220px]', 'max-h-[40vh]']);
+    const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['min-h-[120px]', 'max-h-[40dvh]']);
     const setA11yMode = (mode) => setPanelSlideMode(a11yPanel, 'data-panel-mode', a11yBody, a11yExpand, mode, A11Y_MODAL_CLASSES);
 
     const setMenuOpen = (open) => {
