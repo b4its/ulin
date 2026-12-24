@@ -581,9 +581,12 @@
                         <span id="preview-val-file" class="text-ulin-espresso break-all">-</span>
                         <button type="button" id="preview-val-file-btn" style="display: none;"
                                 class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
-                            <i class="fa-solid fa-eye mr-1"></i> Lihat Dokumen
+                            <i class="fa-solid fa-eye-slash mr-1"></i> Sembunyikan
                         </button>
                     </div>
+                </div>
+                <div id="pengajuan-preview-doc-wrap" style="display: none;" class="border-t border-ulin-border/60 pt-2.5">
+                    <div id="pengajuan-preview-doc-body" class="rounded-lg border border-ulin-border bg-ulin-card overflow-hidden"></div>
                 </div>
             </div>
 
@@ -625,9 +628,18 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(previewModal);
     }
 
+    let previewModalDocUrl = null;
     const closePreviewModal = () => {
         if (previewModal) previewModal.style.display = 'none';
         document.body.classList.remove('overflow-hidden');
+        if (previewModalDocUrl) {
+            URL.revokeObjectURL(previewModalDocUrl);
+            previewModalDocUrl = null;
+        }
+        const docBody = document.getElementById('pengajuan-preview-doc-body');
+        const docWrap = document.getElementById('pengajuan-preview-doc-wrap');
+        if (docBody) docBody.innerHTML = '';
+        if (docWrap) docWrap.style.display = 'none';
     };
 
     const openPreviewModal = () => {
@@ -685,13 +697,44 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('preview-val-file').textContent = fileObj ? `${fileObj.name} (${Math.max(1, Math.round(fileObj.size / 1024))} KB)` : 'Tidak ada lampiran baru';
         }
 
-        if (previewFileBtn) {
-            previewFileBtn.style.display = activePreviewFile ? 'inline-flex' : 'none';
-            previewFileBtn.onclick = () => {
-                if (!activePreviewFile) return;
-                const url = URL.createObjectURL(activePreviewFile);
-                window.openUlinDocPreview?.(url, activePreviewFile.name);
-            };
+        const docWrap = document.getElementById('pengajuan-preview-doc-wrap');
+        const docBody = document.getElementById('pengajuan-preview-doc-body');
+        if (previewModalDocUrl) {
+            URL.revokeObjectURL(previewModalDocUrl);
+            previewModalDocUrl = null;
+        }
+        if (docBody) docBody.innerHTML = '';
+        if (activePreviewFile && docWrap && docBody) {
+            previewModalDocUrl = URL.createObjectURL(activePreviewFile);
+            const isPdf = activePreviewFile.type === 'application/pdf' || /\.pdf$/i.test(activePreviewFile.name);
+            if (isPdf) {
+                const frame = document.createElement('iframe');
+                frame.src = previewModalDocUrl;
+                frame.title = activePreviewFile.name;
+                frame.className = 'w-full h-[260px] bg-white';
+                docBody.appendChild(frame);
+            } else {
+                const img = document.createElement('img');
+                img.src = previewModalDocUrl;
+                img.alt = activePreviewFile.name;
+                img.className = 'w-full max-h-[260px] object-contain bg-black/5 mx-auto';
+                docBody.appendChild(img);
+            }
+            docWrap.style.display = 'block';
+            if (previewFileBtn) {
+                previewFileBtn.style.display = 'inline-flex';
+                previewFileBtn.innerHTML = '<i class="fa-solid fa-eye-slash mr-1"></i> Sembunyikan';
+                previewFileBtn.onclick = () => {
+                    const isHidden = docWrap.style.display === 'none';
+                    docWrap.style.display = isHidden ? 'block' : 'none';
+                    previewFileBtn.innerHTML = isHidden
+                        ? '<i class="fa-solid fa-eye-slash mr-1"></i> Sembunyikan'
+                        : '<i class="fa-solid fa-eye mr-1"></i> Lihat Dokumen';
+                };
+            }
+        } else {
+            if (docWrap) docWrap.style.display = 'none';
+            if (previewFileBtn) previewFileBtn.style.display = 'none';
         }
 
         const catSel = document.getElementById('service-category-select');
