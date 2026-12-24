@@ -528,6 +528,8 @@ class UlinPrdService
             'title' => $data['title'],
             'description' => $data['description'],
             'location' => $data['location'],
+            'lat' => isset($data['lat']) ? (float) $data['lat'] : $ticket->lat,
+            'lng' => isset($data['lng']) ? (float) $data['lng'] : $ticket->lng,
             'urgency_level' => $urgency,
             'needs_revision' => false,
             'revision_note' => null,
