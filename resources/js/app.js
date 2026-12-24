@@ -418,16 +418,35 @@ document.addEventListener('DOMContentLoaded', () => {
         a11yPrefs = { ...defaultA11y };
     }
 
-    const speakText = (text) => {
+    const speakText = (text, customCfg = null) => {
         if (!text || !('speechSynthesis' in window)) return;
+        const cfg = customCfg || window.ULIN_TTS_CONFIG || { lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
-        utt.lang = 'id-ID';
+        utt.lang = cfg.lang || 'id-ID';
+        utt.pitch = Number(cfg.pitch || 1.0);
+        utt.rate = Number(cfg.rate || 1.0);
+
+        const voices = window.speechSynthesis.getVoices?.() || [];
+        if (voices.length) {
+            const langPrefix = (utt.lang || 'id').split('-')[0].toLowerCase();
+            const matching = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(langPrefix));
+            if (matching.length) {
+                const isMale = cfg.gender === 'male';
+                const picked = matching.find((v) => {
+                    const n = (v.name || '').toLowerCase();
+                    return isMale ? (n.includes('male') || n.includes('ardi') || n.includes('david')) : (n.includes('female') || n.includes('gadis') || n.includes('damayanti') || n.includes('siti'));
+                }) || matching[0];
+                if (picked) utt.voice = picked;
+            }
+        }
+
         window.speechSynthesis.speak(utt);
         if (captionText && a11yPrefs.live_caption) {
             captionText.textContent = text;
         }
     };
+    window.ulinSpeakText = speakText;
 
     const applyA11y = () => {
         const root = document.documentElement;
@@ -527,10 +546,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Select-to-Speak on mouseup
     document.addEventListener('mouseup', () => {
-        if (!a11yPrefs.select_speak) return;
+        if (!a11yPrefs.select_speak && !a11yPrefs.tts_enabled) return;
         const selected = window.getSelection()?.toString().trim();
         if (selected && selected.length > 2) {
             speakText(selected);
+        }
+    });
+
+    // Auto Text-to-Speech on interactive elements when tts_enabled is active
+    document.addEventListener('focusin', (e) => {
+        if (!a11yPrefs.tts_enabled) return;
+        const target = e.target;
+        if (!(target instanceof HTMLElement)) return;
+        if (target.closest('#peralatan-ulin-root')) return;
+        const label = target.getAttribute('aria-label') || target.textContent?.trim();
+        if (label && label.length > 1 && label.length < 180) {
+            speakText(label);
         }
     });
 

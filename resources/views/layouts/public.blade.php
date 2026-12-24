@@ -22,6 +22,7 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>{!! \App\Support\UlinDesignSettings::cssVariables() !!}</style>
+    <script>window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());</script>
     @stack('styles')
 </head>
 <body class="bg-ulin-cream text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">

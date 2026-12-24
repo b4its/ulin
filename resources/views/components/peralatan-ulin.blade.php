@@ -164,6 +164,7 @@
                 </div>
 
                 @foreach ([
+                    ['key' => 'tts_enabled', 'icon' => 'fa-volume-high', 'label' => 'Text-to-Speech (Suara Otomatis Halaman)'],
                     ['key' => 'select_speak', 'icon' => 'fa-comment-dots', 'label' => 'Select to Speak (Blok teks untuk dibaca)'],
                     ['key' => 'contrast', 'icon' => 'fa-circle-half-stroke', 'label' => 'Teks Kontras Tinggi'],
                     ['key' => 'invert', 'icon' => 'fa-adjust', 'label' => 'Inversi Warna'],

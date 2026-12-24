@@ -147,6 +147,62 @@
                     </div>
                 </div>
 
+                {{-- Text-to-Speech Voice Configuration & Audio Preview --}}
+                <div class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-amber">
+                                <i class="fa-solid fa-volume-high mr-1"></i> Suara Text-to-Speech (Aksesibilitas)
+                            </h3>
+                            <p class="text-[11px] text-ulin-muted">Pilih karakter suara &amp; kecepatan baca untuk fitur Text-to-Speech di mode Aksesibilitas.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label for="tts_voice_profile" class="block text-xs font-semibold text-ulin-espresso">Jenis Suara</label>
+                            <select id="tts_voice_profile" name="tts_voice_profile"
+                                    class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                                @foreach (\App\Support\UlinDesignSettings::ttsProfiles() as $vKey => $vMeta)
+                                    <option value="{{ $vKey }}" @selected(($design['tts_voice_profile'] ?? 'id_female') === $vKey)>{{ $vMeta['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label for="tts_rate" class="block text-xs font-semibold text-ulin-espresso">Kecepatan Bicara</label>
+                            <select id="tts_rate" name="tts_rate"
+                                    class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                                @foreach (['0.75' => '0.75x (Pelan)', '0.9' => '0.90x (Santai)', '1.0' => '1.00x (Normal)', '1.15' => '1.15x (Cepat)', '1.3' => '1.30x (Ekstra Cepat)'] as $rVal => $rLabel)
+                                    <option value="{{ $rVal }}" @selected(($design['tts_rate'] ?? '1.0') === $rVal)>{{ $rLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <label for="tts-preview-text" class="block text-[11px] font-semibold text-ulin-espresso">Teks Uji &amp; Pratinjau Suara</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="tts-preview-text"
+                                   value="Halo, ini adalah pratinjau suara Text to Speech sistem ULin Unit Layanan Insiden dan Notifikasi."
+                                   class="flex-1 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="tts-preview-play-btn"
+                                        class="inline-flex items-center gap-1.5 rounded-xl bg-ulin-espresso dark:bg-ulin-amber px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] hover:opacity-90 cursor-pointer">
+                                    <i class="fa-solid fa-play"></i>
+                                    <span>Dengarkan</span>
+                                </button>
+                                <button type="button" id="tts-preview-stop-btn"
+                                        class="inline-flex items-center gap-1 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                    <i class="fa-solid fa-stop"></i>
+                                    <span>Stop</span>
+                                </button>
+                            </div>
+                        </div>
+                        <p id="tts-preview-status" class="text-[11px] text-ulin-muted">Siap memutar pratinjau suara sesuai pilihan di atas.</p>
+                    </div>
+                </div>
+
                 <div class="pt-2 border-t border-ulin-border flex flex-wrap items-center justify-between gap-3">
                     <label class="inline-flex items-center gap-2 text-xs font-medium text-ulin-espresso cursor-pointer select-none">
                         <input type="checkbox" id="live-page-preview-toggle" checked class="rounded border-ulin-border text-ulin-amber focus:ring-ulin-amber">
@@ -451,6 +507,45 @@
                 syncOptionBorders(el.name);
                 applyLivePreview();
             });
+        });
+        // Text-to-Speech Live Audio Preview
+        const ttsProfiles = @json(\App\Support\UlinDesignSettings::ttsProfiles());
+        const ttsProfileEl = document.getElementById('tts_voice_profile');
+        const ttsRateEl = document.getElementById('tts_rate');
+        const ttsTextEl = document.getElementById('tts-preview-text');
+        const ttsPlayBtn = document.getElementById('tts-preview-play-btn');
+        const ttsStopBtn = document.getElementById('tts-preview-stop-btn');
+        const ttsStatusEl = document.getElementById('tts-preview-status');
+
+        const buildTtsCfg = () => {
+            const pKey = ttsProfileEl?.value || 'id_female';
+            const meta = ttsProfiles[pKey] || ttsProfiles.id_female;
+            return {
+                profile: pKey,
+                lang: meta.lang,
+                pitch: meta.pitch,
+                rate: Number(ttsRateEl?.value || meta.rate || 1.0),
+                gender: meta.gender,
+            };
+        };
+
+        ttsPlayBtn?.addEventListener('click', () => {
+            const text = (ttsTextEl?.value || '').trim();
+            if (!text) return;
+            const cfg = buildTtsCfg();
+            window.ULIN_TTS_CONFIG = cfg;
+            if (typeof window.ulinSpeakText === 'function') {
+                window.ulinSpeakText(text, cfg);
+            }
+            if (ttsStatusEl) {
+                const label = ttsProfiles[cfg.profile]?.label || cfg.profile;
+                ttsStatusEl.textContent = `Memutar pratinjau: ${label} (${cfg.rate}x)`;
+            }
+        });
+
+        ttsStopBtn?.addEventListener('click', () => {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (ttsStatusEl) ttsStatusEl.textContent = 'Pratinjau suara dihentikan.';
         });
     });
 </script>
