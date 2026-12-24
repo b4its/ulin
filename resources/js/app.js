@@ -279,6 +279,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         avatarResizeHandle.addEventListener('pointerup', stopDrag);
         avatarResizeHandle.addEventListener('pointercancel', stopDrag);
+
+        const stepAvatarHeight = (delta) => {
+            const currentH = Math.round(avatarViewport.getBoundingClientRect().height) || 136;
+            const nextH = Math.max(88, Math.min(280, currentH + delta));
+            avatarViewport.style.setProperty('--avatar-stage-height', `${nextH}px`);
+            localStorage.setItem('ulin-avatar-stage-height', String(nextH));
+        };
+        document.getElementById('btn-avatar-shrink')?.addEventListener('click', () => stepAvatarHeight(-28));
+        document.getElementById('btn-avatar-grow')?.addEventListener('click', () => stepAvatarHeight(28));
     }
 
     a11yExpand?.addEventListener('click', () => {

@@ -45,7 +45,9 @@
             </div>
             <div class="avatar-caption-bar">
                 <p id="avatar-caption" class="avatar-caption truncate">Posko siap membantu layanan darurat ULin.</p>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" id="btn-avatar-shrink" class="avatar-mini-btn" title="Perkecil layar karakter" aria-label="Perkecil tinggi karakter"><i class="fa-solid fa-chevron-up text-[10px]"></i></button>
+                    <button type="button" id="btn-avatar-grow" class="avatar-mini-btn" title="Perbesar layar karakter" aria-label="Perbesar tinggi karakter"><i class="fa-solid fa-chevron-down text-[10px]"></i></button>
                     <button type="button" id="btn-avatar-voice" class="avatar-mini-btn">Suara</button>
                     <button type="button" id="btn-avatar-collapse" class="avatar-mini-btn">Ringkas</button>
                 </div>
