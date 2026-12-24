@@ -28,7 +28,7 @@
 
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <x-theme-toggle />
-                <button type="button" data-open-laporkan-modal class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-xs sm:text-sm font-semibold transition-colors shadow-sm cursor-pointer">
+                <button type="button" data-open-laporkan-modal class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-orange-500/70 bg-orange-500/10 hover:bg-orange-500 text-orange-600 dark:text-orange-400 hover:text-[#FAF6F0] text-xs sm:text-sm font-semibold transition-colors shadow-xs cursor-pointer">
                     <i class="fa-solid fa-bullhorn text-[11px] sm:text-xs"></i>
                     <span>Laporkan</span>
                 </button>
@@ -72,7 +72,7 @@
                     </p>
 
                     <div class="flex flex-wrap items-center gap-4 pt-2">
-                        <button type="button" data-open-laporkan-modal class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md cursor-pointer">
+                        <button type="button" data-open-laporkan-modal class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full border-2 border-orange-500 bg-orange-500/10 hover:bg-orange-500 text-orange-600 dark:text-orange-400 hover:text-[#FAF6F0] text-sm font-semibold transition-colors shadow-sm cursor-pointer">
                             <i class="fa-solid fa-bullhorn text-xs"></i>
                             <span>Laporkan</span>
                         </button>
