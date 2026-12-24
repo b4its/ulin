@@ -127,9 +127,35 @@
                                     </div>
                                     <div>
                                         <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Daerah yang Terdampak</label>
-                                        <input type="text" name="new_incident_location" id="new-incident-location-input" value="{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? '') }}"
-                                               placeholder="Mis. Sektor Barat / Gedung Kuliah B"
-                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
+                                        <input type="text" name="new_incident_location" id="new-incident-location-input" readonly
+                                               value="{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? '') }}"
+                                               placeholder="Klik untuk memilih lokasi pada peta..."
+                                               title="Klik untuk mengarahkan ke peta lokasi kejadian"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-sand/45 px-3 py-2 text-xs text-ulin-espresso cursor-pointer focus:border-ulin-amber focus:outline-none">
+                                    </div>
+                                    <div id="pengajuan-new-map-wrap" class="sm:col-span-2 rounded-xl border border-ulin-border bg-ulin-card/80 p-3.5 space-y-2.5">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <label class="text-xs font-semibold text-ulin-espresso">Lokasi Kejadian (Pilih pada Peta)</label>
+                                            <button type="button" id="pengajuan-new-gps-btn"
+                                                    class="inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                                <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> Gunakan Lokasi Saat Ini
+                                            </button>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <input type="text" id="pengajuan-new-map-search" placeholder="Cari lokasi kejadian di peta..."
+                                                   class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                            <button type="button" id="pengajuan-new-map-search-btn"
+                                                    class="rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari
+                                            </button>
+                                        </div>
+                                        <div id="pengajuan-new-map" class="h-[200px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+                                        <input type="hidden" name="new_incident_lat" id="pengajuan-new-lat" value="{{ old('new_incident_lat', $draftPayload['new_incident_lat'] ?? '') }}">
+                                        <input type="hidden" name="new_incident_lng" id="pengajuan-new-lng" value="{{ old('new_incident_lng', $draftPayload['new_incident_lng'] ?? '') }}">
+                                        <div class="rounded-lg border border-ulin-border/70 bg-ulin-cream/70 px-3 py-2 text-[11px] text-ulin-espresso">
+                                            <span class="font-bold text-ulin-amber"><i class="fa-solid fa-map-pin mr-1"></i>Lokasi Terpilih:</span>
+                                            <span id="pengajuan-new-summary-place">{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? 'Klik peta untuk menandai titik lokasi kejadian') }}</span>
+                                        </div>
                                     </div>
                                     <div>
                                         <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Cakupan Dampak</label>
@@ -152,30 +178,6 @@
                                 <div>
                                     <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Bukti Pendukung Kejadian (Opsional, JPG/PNG/PDF)</label>
                                     <input type="file" name="report_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
-                                </div>
-                                <div class="rounded-xl border border-ulin-border bg-ulin-card/80 p-3.5 space-y-2.5">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <label class="text-xs font-semibold text-ulin-espresso">Lokasi Kejadian (Pilih pada Peta)</label>
-                                        <button type="button" id="pengajuan-new-gps-btn"
-                                                class="inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
-                                            <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> Gunakan Lokasi Saat Ini
-                                        </button>
-                                    </div>
-                                    <div class="flex gap-2">
-                                        <input type="text" id="pengajuan-new-map-search" placeholder="Cari lokasi kejadian di peta..."
-                                               class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                        <button type="button" id="pengajuan-new-map-search-btn"
-                                                class="rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
-                                            <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari
-                                        </button>
-                                    </div>
-                                    <div id="pengajuan-new-map" class="h-[200px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
-                                    <input type="hidden" name="new_incident_lat" id="pengajuan-new-lat" value="{{ old('new_incident_lat', $draftPayload['new_incident_lat'] ?? '') }}">
-                                    <input type="hidden" name="new_incident_lng" id="pengajuan-new-lng" value="{{ old('new_incident_lng', $draftPayload['new_incident_lng'] ?? '') }}">
-                                    <div class="rounded-lg border border-ulin-border/70 bg-ulin-cream/70 px-3 py-2 text-[11px] text-ulin-espresso">
-                                        <span class="font-bold text-ulin-amber"><i class="fa-solid fa-map-pin mr-1"></i>Lokasi Terpilih:</span>
-                                        <span id="pengajuan-new-summary-place">{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? 'Klik peta untuk menandai titik lokasi kejadian') }}</span>
-                                    </div>
                                 </div>
                             </div>
                         @else
@@ -976,7 +978,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (res.ok) {
                     const data = await res.json();
                     const full = data.display_name || 'Titik lokasi terpilih pada peta';
-                    if (locIn && !locIn.value) locIn.value = full;
+                    if (locIn && (locIn.readOnly || !locIn.value)) locIn.value = full;
                     updateSummary(locIn?.value || full);
                     return;
                 }
@@ -1068,6 +1070,13 @@ document.addEventListener('DOMContentLoaded', () => {
         gpsBtnId: 'pengajuan-new-gps-btn',
         searchInputId: 'pengajuan-new-map-search',
         searchBtnId: 'pengajuan-new-map-search-btn',
+    });
+
+    const newIncLocInput = document.getElementById('new-incident-location-input');
+    const newIncMapWrap = document.getElementById('pengajuan-new-map-wrap');
+    newIncLocInput?.addEventListener('click', () => {
+        newIncMapWrap?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => document.getElementById('pengajuan-new-map-search')?.focus({ preventScroll: true }), 300);
     });
 
     goToStep(currentStep);
