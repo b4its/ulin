@@ -1140,6 +1140,9 @@ test('public darurat page allows unregistered guest to submit emergency with onl
         ->assertSee('laporkan-preview-modal')
         ->assertSee('laporkan-preview-confirm')
         ->assertSee('laporkan-preview-map')
+        ->assertSee('lp-val-file-btn')
+        ->assertSee('laporkan-preview-doc-wrap')
+        ->assertSee('laporkan-preview-doc-body')
         ->assertSee('darurat-guest-name');
 
     $this->get('/darurat')
