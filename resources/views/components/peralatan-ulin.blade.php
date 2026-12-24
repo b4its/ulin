@@ -72,20 +72,17 @@
             </div>
         </div>
 
-        <div class="px-3 sm:px-4 py-2 border-t border-ulin-border bg-ulin-card flex items-center gap-1.5 overflow-x-auto sm:flex-wrap shrink-0">
-            @foreach ([
-                'Cara buat pengajuan?',
-                'Info insiden aktif',
-                'Tugas yang menunggu saya',
-                'Apa yang bisa saya lakukan?',
-                'Buka peta respons',
-            ] as $prompt)
-                <button type="button"
-                        data-asisten-prompt="{{ $prompt }}"
-                        class="px-2.5 py-1 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-[11px] font-medium text-ulin-espresso whitespace-nowrap transition-colors cursor-pointer shrink-0">
-                    {{ $prompt }}
-                </button>
-            @endforeach
+        <div class="px-3 sm:px-4 py-2 border-t border-ulin-border bg-ulin-card flex items-center justify-between gap-2 shrink-0">
+            <button type="button"
+                    id="asisten-quick-toggle"
+                    aria-expanded="false"
+                    aria-controls="asisten-quick-menu"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ulin-sand hover:bg-ulin-sand-deep text-[11px] font-semibold text-ulin-espresso transition-colors cursor-pointer">
+                <i class="fa-solid fa-bolt text-ulin-amber"></i>
+                <span>Pertanyaan Cepat</span>
+                <i class="fa-solid fa-chevron-left text-[9px] text-ulin-muted"></i>
+            </button>
+            <span class="text-[10px] text-ulin-muted hidden sm:inline">Pilih topik instan atau ketik langsung</span>
         </div>
 
         {{-- Interactive Map Picker Widget (Only visible during guided pengajuan/laporan location step) --}}
@@ -156,7 +153,7 @@
             <input id="asisten-ulin-input"
                    type="text"
                    autocomplete="off"
-                   placeholder="Tanya Asisten Ulin..."
+                   placeholder="Tanyakan Sari.."
                    class="flex-1 rounded-full border border-ulin-border bg-ulin-cream/60 px-4 py-2 text-xs sm:text-sm text-ulin-espresso placeholder:text-ulin-muted/70 focus:outline-none focus:ring-2 focus:ring-ulin-amber">
             <button type="submit"
                     aria-label="Kirim pesan"
@@ -165,6 +162,40 @@
             </button>
         </form>
     </section>
+
+    {{-- Interactive Quick-Questions Left-Side Dropdown Menu --}}
+    <div id="asisten-quick-menu"
+         role="dialog"
+         aria-label="Daftar Pertanyaan Cepat"
+         class="hidden fixed z-[9996] w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden transition-all duration-150">
+        <div class="px-3.5 py-2.5 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-2">
+            <span class="text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-bolt text-[#D4AD7A]"></i>
+                <span>Pertanyaan Cepat</span>
+            </span>
+            <button type="button" id="asisten-quick-close"
+                    class="w-6 h-6 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] cursor-pointer"
+                    aria-label="Tutup pertanyaan cepat">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+        </div>
+        <div class="p-2 space-y-1 max-h-64 overflow-y-auto bg-ulin-cream/40">
+            @foreach ([
+                'Cara buat pengajuan?',
+                'Info insiden aktif',
+                'Tugas yang menunggu saya',
+                'Apa yang bisa saya lakukan?',
+                'Buka peta respons',
+            ] as $prompt)
+                <button type="button"
+                        data-asisten-prompt="{{ $prompt }}"
+                        class="w-full text-left px-3 py-2 rounded-xl bg-ulin-card hover:bg-ulin-sand border border-ulin-border/60 text-xs font-medium text-ulin-espresso transition-colors cursor-pointer flex items-center justify-between gap-2">
+                    <span>{{ $prompt }}</span>
+                    <i class="fa-solid fa-arrow-right text-[10px] text-ulin-amber shrink-0"></i>
+                </button>
+            @endforeach
+        </div>
+    </div>
 
     {{-- 2. Aksesibilitas Panel (4 Kategori Utama: Visual, Audio, Fisik, Fokus) --}}
     <section id="ulin-a11y-panel"

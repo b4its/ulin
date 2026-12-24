@@ -199,6 +199,36 @@ document.addEventListener('DOMContentLoaded', () => {
         toolsChevron?.classList.toggle('rotate-180', open);
     };
 
+    const quickToggle = document.getElementById('asisten-quick-toggle');
+    const quickMenu = document.getElementById('asisten-quick-menu');
+    const quickClose = document.getElementById('asisten-quick-close');
+
+    const positionQuickMenu = () => {
+        if (!quickMenu || !chatPanel || quickMenu.classList.contains('hidden')) return;
+        const panelRect = chatPanel.getBoundingClientRect();
+        const toggleRect = quickToggle?.getBoundingClientRect();
+        if (panelRect.left >= 276) {
+            quickMenu.style.left = '';
+            quickMenu.style.right = `${Math.max(12, window.innerWidth - panelRect.left + 12)}px`;
+            const bottomOffset = toggleRect ? Math.max(16, window.innerHeight - toggleRect.bottom) : 72;
+            quickMenu.style.bottom = `${bottomOffset}px`;
+        } else {
+            quickMenu.style.left = '16px';
+            quickMenu.style.right = '16px';
+            const bottomOffset = toggleRect ? Math.max(64, window.innerHeight - toggleRect.top + 8) : 96;
+            quickMenu.style.bottom = `${bottomOffset}px`;
+        }
+    };
+
+    const setQuickMenuOpen = (open) => {
+        if (!quickMenu) return;
+        quickMenu.classList.toggle('hidden', !open);
+        quickToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            requestAnimationFrame(positionQuickMenu);
+        }
+    };
+
     const setChatOpen = (open) => {
         chatPanel?.classList.toggle('hidden', !open);
         if (open) {
@@ -208,9 +238,21 @@ document.addEventListener('DOMContentLoaded', () => {
             window.UlinAvatar?.setOpen(true);
             chatInput?.focus();
         } else {
+            setQuickMenuOpen(false);
             window.UlinAvatar?.setOpen(false);
         }
     };
+
+    quickToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = quickMenu?.classList.contains('hidden');
+        setQuickMenuOpen(Boolean(isHidden));
+    });
+    quickClose?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setQuickMenuOpen(false);
+    });
+    window.addEventListener('resize', positionQuickMenu);
 
     const setA11yOpen = (open) => {
         a11yPanel?.classList.toggle('hidden', !open);
@@ -250,6 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatExpand?.addEventListener('click', () => {
         const current = chatPanel?.getAttribute('data-chat-mode') || 'modal';
         setChatMode(current === 'slide' ? 'modal' : 'slide');
+        setTimeout(positionQuickMenu, 220);
     });
 
     // Resizable Character Stage Viewport (drag up/down)
@@ -1301,9 +1344,39 @@ document.addEventListener('DOMContentLoaded', () => {
         chatInput.value = '';
     });
 
+    let quickTypingTimer = null;
+    const typeAndSubmitPrompt = (promptText) => {
+        const text = String(promptText || '').trim();
+        if (!text) return;
+        setQuickMenuOpen(false);
+        if (quickTypingTimer) {
+            clearInterval(quickTypingTimer);
+            quickTypingTimer = null;
+        }
+        if (!chatInput) {
+            handleChatSend(text);
+            return;
+        }
+        chatInput.focus();
+        chatInput.value = '';
+        let idx = 0;
+        quickTypingTimer = setInterval(() => {
+            idx += 1;
+            chatInput.value = text.slice(0, idx);
+            if (idx >= text.length) {
+                clearInterval(quickTypingTimer);
+                quickTypingTimer = null;
+                setTimeout(() => {
+                    chatInput.value = '';
+                    handleChatSend(text);
+                }, 120);
+            }
+        }, 16);
+    };
+
     document.querySelectorAll('[data-asisten-prompt]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            handleChatSend(btn.getAttribute('data-asisten-prompt') || '');
+            typeAndSubmitPrompt(btn.getAttribute('data-asisten-prompt') || '');
         });
     });
 
