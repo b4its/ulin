@@ -11,6 +11,7 @@ L.Icon.Default.mergeOptions({
 });
 
 window.L = L;
+import './ulin-maps';
 
 /**
  * Top-right fade-in / fade-out toast notification helper.

@@ -32,7 +32,10 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>{!! \App\Support\UlinDesignSettings::cssVariables() !!}</style>
-    <script>window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());</script>
+    <script>
+        window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());
+        window.ULIN_MAPS_CONFIG = @json(['googleApiKey' => (string) config('services.google_maps.api_key')]);
+    </script>
     @stack('styles')
 </head>
 <body class="bg-ulin-cream text-[#28211D] dark:text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">

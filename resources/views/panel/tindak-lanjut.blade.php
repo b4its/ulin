@@ -673,20 +673,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     const lat = parseFloat(btn.getAttribute('data-lat') || '');
                     const lng = parseFloat(btn.getAttribute('data-lng') || '');
                     const mapWrap = document.getElementById('ta-map-wrap');
-                    if (mapWrap) {
+                    const mapEl = document.getElementById('ta-map');
+                    if (mapWrap && mapEl) {
                         const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
                         mapWrap.classList.toggle('hidden', !hasCoords);
-                        if (hasCoords && window.L) {
+                        if (hasCoords && window.UlinMaps) {
                             setTimeout(() => {
-                                if (!taMap) {
-                                    taMap = window.L.map('ta-map', { zoomControl: true, attributionControl: false }).setView([lat, lng], 15);
-                                    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(taMap);
-                                    taMarker = window.L.marker([lat, lng]).addTo(taMap);
-                                } else {
-                                    taMap.setView([lat, lng], 15);
-                                    taMarker?.setLatLng([lat, lng]);
-                                }
-                                taMap.invalidateSize();
+                                window.UlinMaps.renderStaticPinMap(mapEl, lat, lng, taMap, 15).then((ctrl) => {
+                                    taMap = ctrl;
+                                });
                             }, 220);
                         }
                     }

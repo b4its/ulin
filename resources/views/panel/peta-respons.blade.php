@@ -103,7 +103,7 @@
                 <div class="flex items-center justify-between gap-2 border-t border-ulin-border/60 pt-2.5 text-xs">
                     @if ($t->lat !== null && $t->lng !== null)
                         <button type="button"
-                                onclick="const reg = window.ulinMapRegistry?.['ulin-response-map']; if (reg) { reg.map.setView([{{ (float) $t->lat }}, {{ (float) $t->lng }}], 17); reg.markersByCode['{{ $t->ticket_code }}']?.openPopup(); window.scrollTo({ top: 0, behavior: 'smooth' }); }"
+                                onclick="window.ulinMapRegistry?.['ulin-response-map']?.focusByCode('{{ $t->ticket_code }}'); window.scrollTo({ top: 0, behavior: 'smooth' });"
                                 class="inline-flex items-center gap-1 font-semibold text-ulin-espresso hover:text-ulin-amber cursor-pointer">
                             <i class="fa-solid fa-crosshairs"></i> Fokus Peta
                         </button>

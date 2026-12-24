@@ -108,145 +108,27 @@
         const mapEl = document.getElementById('ulin-full-leaflet-map');
         const closeBtn = document.getElementById('ulin-full-map-close');
         const countEl = document.getElementById('ulin-fullmap-count');
-        if (!modal || !mapEl || typeof window.L === 'undefined') return;
+        if (!modal || !mapEl || !window.UlinMaps) return;
 
-        const SAMARINDA_CENTER = [-0.5022, 117.1536];
-        const SAMARINDA_BOUNDS = window.L.latLngBounds([-0.6800, 117.0100], [-0.3100, 117.3100]);
-        const isValidCoord = (lat, lng) => lat !== null && lng !== null && lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-        const isInSamarinda = (lat, lng) => isValidCoord(lat, lng) && Number(lat) >= -0.6800 && Number(lat) <= -0.3100 && Number(lng) >= 117.0100 && Number(lng) <= 117.3100;
-        const allItems = JSON.parse(mapEl.dataset.requests || '[]').filter((i) => isInSamarinda(i.lat, i.lng));
-        let fullMap = null;
-        let markerLayer = null;
+        const allItems = JSON.parse(mapEl.dataset.requests || '[]');
+        let fullMapCtrl = null;
+        let currentFilter = 'ALL';
 
-        const getColor = (priority) => {
-            if (priority === 'Kritis') return '#DC2626';
-            if (priority === 'Tinggi') return '#EA580C';
-            if (priority === 'Rendah') return '#0284C7';
-            return '#EAB308';
-        };
-
-        const getRingColor = (priority) => {
-            if (priority === 'Kritis') return 'rgba(220,38,38,0.32)';
-            if (priority === 'Tinggi') return 'rgba(234,88,12,0.30)';
-            if (priority === 'Rendah') return 'rgba(2,132,199,0.28)';
-            return 'rgba(234,179,8,0.30)';
-        };
-
-        const esc = (val) => {
-            const d = document.createElement('div');
-            d.textContent = String(val ?? '-');
-            return d.innerHTML;
-        };
-
-        const renderMarkers = (filterKey = 'semua') => {
-            if (!fullMap || !markerLayer) return;
-            markerLayer.clearLayers();
-
-            const filtered = filterKey === 'semua'
-                ? allItems
-                : allItems.filter((i) => (i.priority || '').toLowerCase() === filterKey.toLowerCase());
-
-            const bounds = [];
-            filtered.forEach((item, index) => {
-                const isCritical = item.priority === 'Kritis';
-                const isHigh = item.priority === 'Tinggi';
-                const isMedium = item.priority === 'Sedang';
-                const vibrateClass = isCritical
-                    ? 'ulin-marker-critical'
-                    : (isHigh ? 'ulin-marker-high' : (isMedium ? 'ulin-marker-medium' : 'ulin-marker-low'));
-                const color = getColor(item.priority);
-                const ring = getRingColor(item.priority);
-                const size = isCritical ? 22 : 16;
-
-                const icon = window.L.divIcon({
-                    className: 'ulin-custom-marker',
-                    html: `<div class="${vibrateClass}" style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ring};"></div>`,
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12],
-                });
-
-                const latNum = Number(item.lat);
-                const lngNum = Number(item.lng);
-                if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
-                const coordsText = `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`;
-                const marker = window.L.marker([latNum, lngNum], { icon }).addTo(markerLayer);
-                marker.bindPopup(`
-                    <div style="width:max-content;max-width:min(260px,68vw);overflow-wrap:anywhere;font-family:'Plus Jakarta Sans',sans-serif;line-height:1.45;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                            <span style="font-weight:800;font-size:11px;color:#9E5A28;">${esc(item.code)}</span>
-                            <span style="font-weight:700;font-size:10px;padding:2px 7px;border-radius:6px;background:${color};color:#fff;white-space:nowrap;">${esc(item.priority)}</span>
-                        </div>
-                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:5px;">${esc(item.title)}</div>
-                        <div style="font-size:11px;color:#2E1E16;margin-top:4px;"><strong>Lokasi:</strong> ${esc(item.location)}</div>
-                        <div style="font-size:10px;color:#6E5B4F;font-family:monospace;margin-top:2px;">Koordinat: ${esc(coordsText)}</div>
-                        <div style="font-size:11px;color:#6E5B4F;margin-top:5px;">
-                            ${item.status ? `<strong>Status:</strong> ${esc(item.status)}<br>` : ''}
-                            ${item.unit ? `<strong>Unit:</strong> ${esc(item.unit)}<br>` : ''}
-                            ${item.remaining ? `<strong>Batas Waktu:</strong> ${esc(item.remaining)}<br>` : ''}
-                            ${item.current_handler ? `<strong>PJ:</strong> ${esc(item.current_handler)}` : ''}
-                        </div>
-                    </div>
-                `, { maxWidth: 300, autoPanPadding: [24, 24] });
-
-                if (index === 0) marker.openPopup();
-                bounds.push([item.lat, item.lng]);
-            });
-
-            if (bounds.length > 1) {
-                fullMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
-            } else if (bounds.length === 1) {
-                fullMap.setView(bounds[0], 14);
-            } else {
-                fullMap.setView(SAMARINDA_CENTER, 12);
-            }
-
-            if (countEl) {
-                countEl.textContent = `Menampilkan ${filtered.length} titik lokasi`;
-            }
-        };
-
-        const openModal = () => {
+        const openModal = async () => {
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
 
-            if (!fullMap) {
-                const center = allItems.length ? [Number(allItems[0].lat), Number(allItems[0].lng)] : SAMARINDA_CENTER;
-                fullMap = window.L.map('ulin-full-leaflet-map', {
-                    center,
-                    zoom: allItems.length ? 14 : 12,
-                    minZoom: 11,
-                    maxBounds: SAMARINDA_BOUNDS,
-                    maxBoundsViscosity: 1.0,
-                    zoomControl: true,
+            if (!fullMapCtrl) {
+                fullMapCtrl = await window.UlinMaps.createResponseMap(mapEl, allItems, {
                     scrollWheelZoom: true,
+                    onCountChange(cnt) {
+                        if (countEl) countEl.textContent = `Menampilkan ${cnt} titik lokasi`;
+                    },
                 });
-
-                const modalTiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    subdomains: 'abc',
-                    attribution: '&copy; OpenStreetMap contributors',
-                    maxZoom: 19,
-                    updateWhenIdle: true,
-                    updateWhenZooming: false,
-                    keepBuffer: 2,
-                }).addTo(fullMap);
-
-                let modalFallback = false;
-                modalTiles.on('tileerror', () => {
-                    if (modalFallback) return;
-                    modalFallback = true;
-                    window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                        attribution: 'Tiles &copy; Esri',
-                        maxZoom: 19,
-                        updateWhenIdle: true,
-                        updateWhenZooming: false,
-                    }).addTo(fullMap);
-                });
-
-                markerLayer = window.L.layerGroup().addTo(fullMap);
-                renderMarkers('semua');
+                fullMapCtrl?.renderItems(currentFilter);
+            } else {
+                setTimeout(() => fullMapCtrl.invalidateSize(), 120);
             }
-
-            setTimeout(() => fullMap.invalidateSize(), 120);
         };
 
         const closeModal = () => {
@@ -269,13 +151,14 @@
         document.querySelectorAll('[data-fullmap-filter]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const key = btn.getAttribute('data-fullmap-filter') || 'semua';
+                currentFilter = key === 'semua' ? 'ALL' : key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
                 document.querySelectorAll('[data-fullmap-filter]').forEach((b) => {
                     const active = b.getAttribute('data-fullmap-filter') === key;
                     b.classList.toggle('bg-[#9E5A28]', active);
                     b.classList.toggle('bg-ulin-amber', active);
                     b.classList.toggle('text-[#FAF6F0]', active);
                 });
-                renderMarkers(key);
+                fullMapCtrl?.renderItems(currentFilter);
             });
         });
     });

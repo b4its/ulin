@@ -821,31 +821,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const previewMapEl = document.getElementById('pengajuan-preview-map');
         const pLat = parseFloat(activeLat || '');
         const pLng = parseFloat(activeLng || '');
-        if (previewMapWrap && previewMapEl && typeof window.L !== 'undefined' && !Number.isNaN(pLat) && !Number.isNaN(pLng)) {
+        if (previewMapWrap && previewMapEl && window.UlinMaps && !Number.isNaN(pLat) && !Number.isNaN(pLng)) {
             previewMapWrap.style.display = 'block';
-            if (!window.__ulinPreviewMap) {
-                window.__ulinPreviewMap = window.L.map(previewMapEl, {
-                    center: [pLat, pLng],
-                    zoom: 15,
-                    minZoom: 11,
-                    maxBounds: window.L.latLngBounds([-0.6800, 117.0100], [-0.3100, 117.3100]),
-                    maxBoundsViscosity: 1.0,
-                    zoomControl: false,
-                    dragging: false,
-                    scrollWheelZoom: false,
-                    doubleClickZoom: false,
-                });
-                window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    subdomains: 'abc',
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap',
-                }).addTo(window.__ulinPreviewMap);
-                window.__ulinPreviewMarker = window.L.marker([pLat, pLng]).addTo(window.__ulinPreviewMap);
-            } else {
-                window.__ulinPreviewMap.setView([pLat, pLng], 16);
-                window.__ulinPreviewMarker?.setLatLng([pLat, pLng]);
-            }
-            requestAnimationFrame(() => window.__ulinPreviewMap?.invalidateSize({ animate: false }));
+            window.UlinMaps.renderStaticPinMap(previewMapEl, pLat, pLng, window.__ulinPreviewMap || null, 15)
+                .then((ctrl) => { window.__ulinPreviewMap = ctrl; });
         } else if (previewMapWrap) {
             previewMapWrap.style.display = 'none';
         }
@@ -1102,144 +1081,9 @@ document.addEventListener('DOMContentLoaded', () => {
     syncIncidentMode();
 
     // Shared Leaflet OpenStreetMap Picker (no coordinates displayed in UI)
-    const initUlinPickerMap = ({ mapId, latId, lngId, locId, summaryId, gpsBtnId, searchInputId, searchBtnId }) => {
-        const el = document.getElementById(mapId);
-        if (!el || typeof window.L === 'undefined') return null;
+    const initUlinPickerMap = (opts) => window.UlinMaps?.createPickerMap(opts) || null;
 
-        const latIn = document.getElementById(latId);
-        const lngIn = document.getElementById(lngId);
-        const locIn = document.getElementById(locId);
-        const sumEl = document.getElementById(summaryId);
-        const gpsEl = document.getElementById(gpsBtnId);
-        const sInput = document.getElementById(searchInputId);
-        const sBtn = document.getElementById(searchBtnId);
-
-        const SAMARINDA_BOUNDS = window.L.latLngBounds([-0.6800, 117.0100], [-0.3100, 117.3100]);
-        const isInSamarinda = (lat, lng) => Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) && Number(lat) >= -0.6800 && Number(lat) <= -0.3100 && Number(lng) >= 117.0100 && Number(lng) <= 117.3100;
-        const hasInitCoords = Boolean(latIn?.value && lngIn?.value && isInSamarinda(latIn.value, lngIn.value));
-        const viewLat = hasInitCoords ? parseFloat(latIn.value) : -0.5022;
-        const viewLng = hasInitCoords ? parseFloat(lngIn.value) : 117.1536;
-
-        const mapInstance = window.L.map(el, {
-            center: [viewLat, viewLng],
-            zoom: hasInitCoords ? 15 : 12,
-            minZoom: 11,
-            maxBounds: SAMARINDA_BOUNDS,
-            maxBoundsViscosity: 1.0,
-        });
-        const tiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            subdomains: 'abc',
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors',
-        }).addTo(mapInstance);
-
-        let fallbackDone = false;
-        tiles.on('tileerror', () => {
-            if (fallbackDone) return;
-            fallbackDone = true;
-            window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                maxZoom: 19,
-                attribution: 'Tiles &copy; Esri',
-            }).addTo(mapInstance);
-        });
-
-        const refreshSize = () => {
-            if (el.offsetWidth > 0 && el.offsetHeight > 0) {
-                mapInstance.invalidateSize({ animate: false });
-            }
-        };
-        window.addEventListener('ulin:page-ready', () => requestAnimationFrame(refreshSize));
-        if (typeof ResizeObserver !== 'undefined') {
-            new ResizeObserver(() => refreshSize()).observe(el);
-        }
-
-        const marker = window.L.marker([viewLat, viewLng], { draggable: true }).addTo(mapInstance);
-
-        const updateSummary = (placeText) => {
-            if (sumEl && placeText) sumEl.textContent = placeText;
-        };
-
-        const reverseGeocode = async (latVal, lngVal) => {
-            updateSummary('Mencari nama lokasi...');
-            try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latVal)}&lon=${encodeURIComponent(lngVal)}&accept-language=id`);
-                if (res.ok) {
-                    const data = await res.json();
-                    const full = data.display_name || 'Titik lokasi terpilih pada peta';
-                    if (locIn && (locIn.readOnly || !locIn.value)) locIn.value = full;
-                    updateSummary(locIn?.value || full);
-                    return;
-                }
-            } catch { /* fallback */ }
-            updateSummary(locIn?.value || 'Titik lokasi terpilih pada peta');
-        };
-
-        const setPoint = (latVal, lngVal, doReverse = true) => {
-            if (!isInSamarinda(latVal, lngVal)) {
-                window.ulinToast?.('Lokasi di luar wilayah Kota Samarinda, Kalimantan Timur tidak didukung pada peta ini.');
-                return;
-            }
-            const latFixed = Number(latVal.toFixed(6));
-            const lngFixed = Number(lngVal.toFixed(6));
-            if (latIn) latIn.value = latFixed.toFixed(6);
-            if (lngIn) lngIn.value = lngFixed.toFixed(6);
-            marker.setLatLng([latFixed, lngFixed]);
-            mapInstance.panTo([latFixed, lngFixed]);
-            if (doReverse) reverseGeocode(latFixed, lngFixed);
-            else updateSummary(locIn?.value || 'Titik lokasi terpilih pada peta');
-        };
-
-        mapInstance.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng, true));
-        marker.on('dragend', () => {
-            const pos = marker.getLatLng();
-            setPoint(pos.lat, pos.lng, true);
-        });
-
-        gpsEl?.addEventListener('click', () => {
-            if (!navigator.geolocation) {
-                window.ulinToast?.('Browser tidak mendukung GPS. Silakan isi lokasi secara manual.');
-                return;
-            }
-            navigator.geolocation.getCurrentPosition(
-                (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, true),
-                () => window.ulinToast?.('Izin lokasi ditolak. Silakan klik peta atau isi lokasi manual.'),
-                { enableHighAccuracy: true, timeout: 8000 }
-            );
-        });
-
-        const searchPlace = async () => {
-            const q = sInput?.value?.trim();
-            if (!q) return;
-            const queryWithCity = /samarinda/i.test(q) ? q : `${q}, Samarinda, Kalimantan Timur`;
-            try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=id&bounded=1&viewbox=117.0100,-0.3100,117.3100,-0.6800&q=${encodeURIComponent(queryWithCity)}&accept-language=id`);
-                if (res.ok) {
-                    const list = await res.json();
-                    const hit = list.find((item) => isInSamarinda(parseFloat(item.lat), parseFloat(item.lon)));
-                    if (hit) {
-                        const lt = parseFloat(hit.lat);
-                        const lg = parseFloat(hit.lon);
-                        if (locIn) locIn.value = hit.display_name || q;
-                        mapInstance.setView([lt, lg], 16);
-                        setPoint(lt, lg, false);
-                    } else {
-                        window.ulinToast?.('Lokasi tidak ditemukan di wilayah Kota Samarinda, Kalimantan Timur.');
-                    }
-                }
-            } catch {
-                window.ulinToast?.('Layanan pencarian peta sedang tidak tersedia. Gunakan input lokasi manual.');
-            }
-        };
-
-        sBtn?.addEventListener('click', searchPlace);
-        sInput?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); searchPlace(); }
-        });
-
-        return mapInstance;
-    };
-
-    pengajuanMap = initUlinPickerMap({
+    initUlinPickerMap({
         mapId: 'pengajuan-map',
         latId: 'pengajuan-lat',
         lngId: 'pengajuan-lng',
@@ -1248,7 +1092,7 @@ document.addEventListener('DOMContentLoaded', () => {
         gpsBtnId: 'pengajuan-gps-btn',
         searchInputId: 'pengajuan-map-search',
         searchBtnId: 'pengajuan-map-search-btn',
-    });
+    })?.then((ctrl) => { pengajuanMap = ctrl; });
 
     initUlinPickerMap({
         mapId: 'pengajuan-new-map',
