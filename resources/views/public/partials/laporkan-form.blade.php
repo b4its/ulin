@@ -1,9 +1,15 @@
 @if ($errors->any())
     <div class="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 text-xs text-red-800 dark:text-red-200 space-y-1">
-        <p class="font-bold">Periksa kembali data Anda:</p>
-        <ul class="list-disc pl-4 space-y-0.5">
-            @foreach ($errors->all() as $err)
-                <li>{{ $err }}</li>
+        <p class="font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i> Data belum lengkap, klik untuk menuju kolom:</p>
+        <ul class="space-y-1">
+            @foreach ($errors->messages() as $errField => $errMsgs)
+                @foreach ($errMsgs as $errMsg)
+                    <li>
+                        <button type="button" data-ulin-jump-error="{{ $errField }}" class="text-left underline decoration-red-400 hover:text-ulin-espresso cursor-pointer">
+                            <i class="fa-solid fa-arrow-right text-[10px] mr-1"></i>{{ $errMsg }}
+                        </button>
+                    </li>
+                @endforeach
             @endforeach
         </ul>
     </div>
@@ -184,12 +190,12 @@
         </div>
         <div class="space-y-1">
             <label for="darurat-title" class="block text-xs font-semibold text-ulin-espresso">Judul Kebutuhan Bantuan *</label>
-            <input id="darurat-title" type="text" name="title" value="{{ old('title') }}" placeholder="Contoh: Butuh evakuasi & masker N95"
+            <input id="darurat-title" type="text" name="title" required value="{{ old('title') }}" placeholder="Contoh: Butuh evakuasi & masker N95"
                    class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
         </div>
         <div class="space-y-1">
             <label for="darurat-desc" class="block text-xs font-semibold text-ulin-espresso">Detail Kondisi &amp; Kebutuhan *</label>
-            <textarea id="darurat-desc" name="description" rows="3" placeholder="Jelaskan kondisi di lokasi dan bantuan yang dibutuhkan..."
+            <textarea id="darurat-desc" name="description" rows="3" required placeholder="Jelaskan kondisi di lokasi dan bantuan yang dibutuhkan..."
                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">{{ old('description') }}</textarea>
         </div>
         <div class="flex items-center justify-between pt-2">
@@ -219,7 +225,7 @@
             <div id="darurat-map" class="h-[180px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
             <input type="hidden" id="darurat-lat" name="lat" value="{{ old('lat') }}">
             <input type="hidden" id="darurat-lng" name="lng" value="{{ old('lng') }}">
-            <input id="darurat-location" type="text" name="location" readonly value="{{ old('location') }}"
+            <input id="darurat-location" type="text" name="location" readonly required value="{{ old('location') }}"
                    placeholder="Otomatis terisi saat memilih titik pada peta"
                    onclick="document.getElementById('darurat-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
                    class="w-full rounded-xl border border-ulin-border bg-ulin-sand/50 px-3 py-2 text-xs text-ulin-espresso cursor-pointer">
@@ -355,15 +361,37 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentStep === 3) setTimeout(() => existingMapCtrl?.invalidateSize(), 120);
         if (currentStep === 1) setTimeout(() => newMapCtrl?.invalidateSize(), 120);
     };
+    window.__ulinLaporkanGoStep = showStep;
 
     stepBtns.forEach((b) => b.addEventListener('click', () => showStep(b.dataset.laporkanStepBtn)));
-    document.querySelectorAll('[data-laporkan-goto]').forEach((b) => b.addEventListener('click', () => showStep(b.dataset.laporkanGoto)));
+    document.querySelectorAll('[data-laporkan-goto]').forEach((b) => b.addEventListener('click', () => {
+        const targetStep = Number(b.dataset.laporkanGoto);
+        if (targetStep > currentStep && window.ulinValidateFormFields) {
+            const curPane = document.querySelector(`[data-laporkan-step-panel="${currentStep}"]`);
+            if (curPane && !window.ulinValidateFormFields(form, curPane).valid) {
+                return;
+            }
+        }
+        showStep(targetStep);
+    }));
 
     const syncMode = () => {
         const mode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
-        existingStep1?.classList.toggle('hidden', mode !== 'existing');
-        newWrap?.classList.toggle('hidden', mode !== 'new');
-        if (mode === 'new') showStep(1);
+        const isNew = mode === 'new';
+        existingStep1?.classList.toggle('hidden', isNew);
+        newWrap?.classList.toggle('hidden', !isNew);
+        document.querySelectorAll('[data-laporkan-step-btn="2"], [data-laporkan-step-btn="3"]').forEach((btn) => {
+            btn.classList.toggle('hidden', isNew);
+        });
+        ['darurat-new-title', 'darurat-new-desc', 'darurat-new-location'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.required = isNew;
+        });
+        ['darurat-title', 'darurat-desc', 'darurat-location'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.required = !isNew;
+        });
+        if (isNew) showStep(1);
         setTimeout(() => {
             existingMapCtrl?.invalidateSize();
             newMapCtrl?.invalidateSize();
@@ -517,13 +545,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (form.dataset.confirmed === '1') return;
         e.preventDefault();
 
-        const guestInput = document.getElementById('darurat-guest-name');
-        if (guestInput && !guestInput.value.trim()) {
-            window.ulinToast?.('Nama lengkap Anda wajib diisi terlebih dahulu.');
-            guestInput.focus();
-            return;
+        if (window.ulinValidateFormFields) {
+            const check = window.ulinValidateFormFields(form);
+            if (!check.valid) return;
         }
 
+        const guestInput = document.getElementById('darurat-guest-name');
         const mode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
         const reporterText = guestInput ? `${guestInput.value.trim()} (Akun Pemohon Otomatis)` : 'Akun Terdaftar';
         document.getElementById('lp-val-reporter').textContent = reporterText;
@@ -537,8 +564,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const nDesc = document.getElementById('darurat-new-desc')?.value?.trim() || '';
             const nLoc = document.getElementById('darurat-new-location')?.value?.trim() || '';
             const nType = document.getElementById('darurat-new-type')?.value || 'Lainnya';
-            if (!nTitle || !nDesc) {
-                window.ulinToast?.('Mohon lengkapi judul dan kronologi kejadian baru.');
+            if (!nTitle || !nDesc || !nLoc) {
+                const missingEl = !nTitle
+                    ? document.getElementById('darurat-new-title')
+                    : (!nDesc ? document.getElementById('darurat-new-desc') : document.getElementById('darurat-new-location'));
+                window.ulinFocusFieldError?.(missingEl, null, form);
                 return;
             }
             latVal = document.getElementById('darurat-new-lat')?.value || '';
@@ -551,16 +581,17 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('lp-val-type').textContent = nType;
             document.getElementById('lp-val-title').textContent = nTitle;
             document.getElementById('lp-val-desc').textContent = nDesc;
-            document.getElementById('lp-val-location').textContent = nLoc || 'Kota Samarinda';
+            document.getElementById('lp-val-location').textContent = nLoc;
             selectedFile = document.getElementById('darurat-new-file')?.files?.[0] || null;
         } else {
             const titleVal = document.getElementById('darurat-title')?.value?.trim() || '';
             const descVal = document.getElementById('darurat-desc')?.value?.trim() || '';
             const locVal = document.getElementById('darurat-location')?.value?.trim() || '';
             if (!titleVal || !descVal || !locVal) {
-                window.ulinToast?.('Mohon lengkapi judul, deskripsi kebutuhan, dan pilih lokasi pada peta.');
-                if (!titleVal || !descVal) showStep(2);
-                else showStep(3);
+                const missingEl = !titleVal
+                    ? document.getElementById('darurat-title')
+                    : (!descVal ? document.getElementById('darurat-desc') : document.getElementById('darurat-location'));
+                window.ulinFocusFieldError?.(missingEl, null, form);
                 return;
             }
             latVal = document.getElementById('darurat-lat')?.value || '';

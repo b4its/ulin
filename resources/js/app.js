@@ -3814,4 +3814,302 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') hideFullTip();
     });
+
+    // Global Form Incomplete Guard, Field Locator & Auto-Focus/Redirect System
+    const stripFieldLabel = (raw) => String(raw || '').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
+
+    const getFieldLabel = (form, el) => {
+        if (!el) return 'Kolom Isian';
+        const attrLabel = el.getAttribute('data-field-label') || el.getAttribute('aria-label');
+        if (attrLabel) return stripFieldLabel(attrLabel);
+
+        const id = el.getAttribute('id');
+        if (id) {
+            const explicitLbl = form?.querySelector(`label[for="${CSS.escape(id)}"]`) || document.querySelector(`label[for="${CSS.escape(id)}"]`);
+            if (explicitLbl) return stripFieldLabel(explicitLbl.textContent);
+        }
+
+        const wrapLbl = el.closest('label');
+        if (wrapLbl) {
+            const clone = wrapLbl.cloneNode(true);
+            clone.querySelectorAll('input, select, textarea').forEach((c) => c.remove());
+            const txt = stripFieldLabel(clone.textContent);
+            if (txt) return txt;
+        }
+
+        const block = el.closest('div');
+        const siblingLbl = block?.querySelector(':scope > label, :scope > .block, :scope > div > label');
+        if (siblingLbl) {
+            const txt = stripFieldLabel(siblingLbl.textContent);
+            if (txt) return txt;
+        }
+
+        if (el.getAttribute('placeholder')) return stripFieldLabel(el.getAttribute('placeholder'));
+        return el.getAttribute('name') || 'Kolom Wajib';
+    };
+
+    const getFieldSectionLabel = (el) => {
+        const pPane = el?.closest('[data-pengajuan-pane]');
+        if (pPane) {
+            const n = pPane.getAttribute('data-pengajuan-pane');
+            const names = { '1': '1. Informasi Insiden', '2': '2. Kebutuhan Layanan', '3': '3. Lampiran & Konfirmasi' };
+            return names[n] || `Langkah ${n}`;
+        }
+        const lPane = el?.closest('[data-laporkan-step-panel]');
+        if (lPane) {
+            const n = lPane.getAttribute('data-laporkan-step-panel');
+            const names = { '1': '1. Informasi Insiden', '2': '2. Kebutuhan Layanan', '3': '3. Lokasi & Lampiran' };
+            return names[n] || `Bagian ${n}`;
+        }
+        const aside = el?.closest('aside');
+        if (aside) {
+            const h = aside.querySelector('h2, h3');
+            if (h) return stripFieldLabel(h.textContent);
+        }
+        return '';
+    };
+
+    const resolveFieldControl = (scope, nameKey) => {
+        if (!scope || !nameKey) return null;
+        const candidates = [nameKey];
+        if (nameKey.includes('.')) {
+            const parts = nameKey.split('.');
+            candidates.push(`${parts[0]}[${parts.slice(1).join('][')}]`);
+        }
+        for (const cand of candidates) {
+            try {
+                const found = scope.querySelector(`[name="${CSS.escape(cand)}"]`);
+                if (found) return found;
+            } catch {
+                // ignore invalid selector
+            }
+        }
+        return null;
+    };
+
+    const revealFieldContainer = (el) => {
+        if (!el) return;
+        // 1. Laporkan public modal drawer on landing page
+        const publicModal = el.closest('#public-laporkan-modal');
+        if (publicModal && (publicModal.classList.contains('hidden') || publicModal.classList.contains('translate-x-full'))) {
+            document.querySelector('[data-open-laporkan-modal]')?.click();
+        }
+        // 2. Multi-step Laporkan form panels
+        const laporkanPane = el.closest('[data-laporkan-step-panel]');
+        if (laporkanPane) {
+            const stepNum = Number(laporkanPane.getAttribute('data-laporkan-step-panel'));
+            if (stepNum) window.__ulinLaporkanGoStep?.(stepNum);
+        }
+        // 3. Multi-step Pengajuan wizard panes
+        const pengajuanPane = el.closest('[data-pengajuan-pane]');
+        if (pengajuanPane) {
+            const stepNum = Number(pengajuanPane.getAttribute('data-pengajuan-pane'));
+            if (stepNum) window.__ulinPengajuanGoStep?.(stepNum);
+        }
+        // 4. Hidden slide-over drawer
+        const aside = el.closest('aside[role="dialog"]');
+        if (aside && (aside.classList.contains('hidden') || aside.classList.contains('translate-x-full'))) {
+            aside.classList.remove('hidden', 'translate-x-full');
+            aside.setAttribute('aria-hidden', 'false');
+        }
+    };
+
+    const clearFormErrors = (form) => {
+        if (!form) return;
+        form.querySelectorAll('[data-ulin-field-error]').forEach((node) => node.remove());
+        form.querySelectorAll('[aria-invalid="true"]').forEach((node) => {
+            node.removeAttribute('aria-invalid');
+            node.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/35');
+        });
+    };
+
+    const focusFieldError = (el, customMessage = null, form = null, shouldClear = true) => {
+        if (!el) return;
+        const ownerForm = form || el.closest('form');
+        if (shouldClear && ownerForm) clearFormErrors(ownerForm);
+
+        revealFieldContainer(el);
+
+        const fieldLabel = getFieldLabel(ownerForm, el);
+        const sectionLabel = getFieldSectionLabel(el);
+        const reason = customMessage || `Kolom "${fieldLabel}" wajib dilengkapi sebelum mengirim data.`;
+        const fullBannerMsg = sectionLabel ? `Bagian ${sectionLabel}: ${reason}` : reason;
+
+        const ssWrap = el.closest('.ulin-searchable-select');
+        const visualTarget = ssWrap?.querySelector('button[aria-haspopup="listbox"]') || el;
+        visualTarget.setAttribute('aria-invalid', 'true');
+        visualTarget.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/35');
+
+        const insertAnchor = ssWrap || (el.parentElement?.classList.contains('relative') ? el.parentElement : el);
+        const errP = document.createElement('p');
+        errP.setAttribute('data-ulin-field-error', '1');
+        errP.className = 'mt-1.5 text-[11px] font-semibold text-[#B42318] dark:text-rose-300 flex items-start gap-1.5';
+        errP.innerHTML = `<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i><span></span>`;
+        errP.querySelector('span').textContent = fullBannerMsg;
+        insertAnchor?.insertAdjacentElement('afterend', errP);
+
+        const clearThisError = () => {
+            visualTarget.removeAttribute('aria-invalid');
+            visualTarget.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/35');
+            errP.remove();
+        };
+        el.addEventListener('input', clearThisError, { once: true });
+        el.addEventListener('change', clearThisError, { once: true });
+
+        setTimeout(() => {
+            const scrollEl = visualTarget.offsetParent ? visualTarget : (insertAnchor?.parentElement || visualTarget);
+            scrollEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (el.hasAttribute('readonly') && (el.id === 'pengajuan-location-input' || el.id === 'new-incident-location-input' || el.id === 'darurat-location' || el.id === 'darurat-new-location')) {
+                const mapSearch = el.closest('[data-pengajuan-pane], [data-laporkan-step-panel]')?.querySelector('input[id*="map-search"]');
+                (mapSearch || visualTarget)?.focus({ preventScroll: true });
+            } else {
+                visualTarget.focus?.({ preventScroll: true });
+            }
+        }, 90);
+
+        if (shouldClear) {
+            window.ulinToast?.(fullBannerMsg);
+        }
+    };
+
+    const isControlInsideInactiveMode = (form, el) => {
+        const modeChecked = form?.querySelector('input[name="incident_mode"]:checked')?.value;
+        if (!modeChecked) return false;
+        if (modeChecked === 'existing' && (el.closest('#pengajuan-new-incident-fields') || el.closest('#darurat-new-wrap'))) {
+            return true;
+        }
+        if (modeChecked === 'new' && (
+            el.closest('#pengajuan-existing-incident-wrap')
+            || el.closest('#darurat-existing-step1')
+            || el.closest('[data-pengajuan-pane="2"]')
+            || el.closest('[data-pengajuan-pane="3"]')
+            || el.closest('[data-laporkan-step-panel="2"]')
+            || el.closest('[data-laporkan-step-panel="3"]')
+        )) {
+            // Mode "new" on Pengajuan / Laporkan focuses solely on new incident report
+            return true;
+        }
+        return false;
+    };
+
+    const validateFormFields = (form, scopeEl = null) => {
+        if (!form) return { valid: true };
+        const scope = scopeEl || form;
+        const controls = scope.querySelectorAll('input, select, textarea');
+
+        for (const el of controls) {
+            if (el.disabled || el.type === 'hidden' || el.type === 'submit' || el.type === 'button') continue;
+            if (!el.hasAttribute('required') && !el.hasAttribute('data-ulin-required')) continue;
+            if (isControlInsideInactiveMode(form, el)) continue;
+
+            const label = getFieldLabel(form, el);
+            if (el.type === 'checkbox') {
+                if (!el.checked) {
+                    const msg = `Centang pernyataan "${label}" terlebih dahulu.`;
+                    focusFieldError(el, msg, form);
+                    return { valid: false, field: el, message: msg };
+                }
+                continue;
+            }
+            if (el.type === 'radio') {
+                const group = form.querySelectorAll(`input[type="radio"][name="${CSS.escape(el.name)}"]`);
+                if (!Array.from(group).some((r) => r.checked)) {
+                    const msg = `Pilih salah satu opsi "${label}".`;
+                    focusFieldError(el, msg, form);
+                    return { valid: false, field: el, message: msg };
+                }
+                continue;
+            }
+            if (el.type === 'file') {
+                if (!el.files || el.files.length === 0) {
+                    const msg = `File "${label}" wajib diunggah terlebih dahulu.`;
+                    focusFieldError(el, msg, form);
+                    return { valid: false, field: el, message: msg };
+                }
+                continue;
+            }
+
+            const val = String(el.value ?? '').trim();
+            if (val === '') {
+                const msg = el.hasAttribute('readonly')
+                    ? `"${label}" belum dipilih. Silakan tandai titik pada peta terlebih dahulu.`
+                    : `Kolom "${label}" belum diisi.`;
+                focusFieldError(el, msg, form);
+                return { valid: false, field: el, message: msg };
+            }
+
+            if (!el.checkValidity()) {
+                const msg = `${label}: ${el.validationMessage || 'Format isian belum valid.'}`;
+                focusFieldError(el, msg, form);
+                return { valid: false, field: el, message: msg };
+            }
+        }
+
+        return { valid: true };
+    };
+
+    window.ulinFocusFieldError = focusFieldError;
+    window.ulinValidateFormFields = validateFormFields;
+
+    // Disable browser silent native validation tooltips across POST/PUT/PATCH forms
+    // and enforce visible incomplete-field detection + direct scroll/focus before any submit.
+    document.querySelectorAll('form').forEach((frm) => {
+        const method = (frm.getAttribute('method') || 'GET').toUpperCase();
+        if (method === 'GET' || frm.id === 'asisten-ulin-form' || frm.hasAttribute('data-skip-global-validation')) return;
+        frm.noValidate = true;
+    });
+
+    document.addEventListener('submit', (e) => {
+        const frm = e.target;
+        if (!(frm instanceof HTMLFormElement)) return;
+        const method = (frm.getAttribute('method') || 'GET').toUpperCase();
+        if (method === 'GET' || frm.id === 'asisten-ulin-form' || frm.hasAttribute('data-skip-global-validation')) return;
+
+        // Avoid blocking delete/action mini forms that only hold CSRF + _method
+        const editableCount = frm.querySelectorAll('input[required], select[required], textarea[required], [data-ulin-required]').length;
+        if (editableCount === 0) return;
+
+        const check = validateFormFields(frm);
+        if (!check.valid) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }, true);
+
+    // Handle clickable error summary links in top validation banner
+    document.addEventListener('click', (e) => {
+        const jumpBtn = e.target.closest('[data-ulin-jump-error]');
+        if (!jumpBtn) return;
+        const key = jumpBtn.getAttribute('data-ulin-jump-error');
+        const targetField = resolveFieldControl(document, key);
+        if (targetField) {
+            focusFieldError(targetField, jumpBtn.textContent?.trim(), targetField.closest('form'), false);
+        }
+    });
+
+    // Hydrate server-side Laravel validation errors -> highlight all & auto-redirect focus to the first incomplete field
+    const serverErrEl = document.getElementById('ulin-server-validation-errors');
+    if (serverErrEl) {
+        try {
+            const payload = JSON.parse(serverErrEl.textContent || '{}');
+            const keys = Array.isArray(payload.keys) ? payload.keys : [];
+            const messages = payload.messages || {};
+            let focusedFirst = false;
+            keys.forEach((k) => {
+                const ctrl = resolveFieldControl(document, k);
+                if (!ctrl) return;
+                const msgText = Array.isArray(messages[k]) ? messages[k][0] : (messages[k] || null);
+                if (!focusedFirst) {
+                    focusedFirst = true;
+                    focusFieldError(ctrl, msgText, ctrl.closest('form'), true);
+                } else {
+                    const ssBtn = ctrl.closest('.ulin-searchable-select')?.querySelector('button[aria-haspopup="listbox"]') || ctrl;
+                    ssBtn.setAttribute('aria-invalid', 'true');
+                    ssBtn.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/35');
+                }
+            });
+        } catch {
+            // ignore JSON parse issues
+        }
+    }
 });

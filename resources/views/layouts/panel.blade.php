@@ -253,11 +253,18 @@
 
                 <div id="ulin-page-ready" class="hidden space-y-5">
                     @if ($errors->any())
+                        <script id="ulin-server-validation-errors" type="application/json">@json(['keys' => $errors->keys(), 'messages' => $errors->messages()])</script>
                         <div class="rounded-xl border border-[#B42318]/40 bg-[#B42318]/10 px-4 py-3 text-xs text-[#B42318] dark:text-rose-200">
-                            <p class="font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i> Terdapat isian yang perlu diperbaiki:</p>
-                            <ul class="mt-1 list-disc list-inside space-y-0.5">
-                                @foreach ($errors->all() as $err)
-                                    <li>{{ $err }}</li>
+                            <p class="font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i> Data belum lengkap / perlu diperbaiki pada bagian berikut:</p>
+                            <ul class="mt-1.5 space-y-1">
+                                @foreach ($errors->messages() as $errField => $errMsgs)
+                                    @foreach ($errMsgs as $errMsg)
+                                        <li>
+                                            <button type="button" data-ulin-jump-error="{{ $errField }}" class="text-left underline decoration-rose-400/70 hover:text-ulin-espresso cursor-pointer">
+                                                <i class="fa-solid fa-arrow-right text-[10px] mr-1"></i>{{ $errMsg }}
+                                            </button>
+                                        </li>
+                                    @endforeach
                                 @endforeach
                             </ul>
                         </div>

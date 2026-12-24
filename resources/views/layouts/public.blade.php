@@ -40,6 +40,9 @@
     @if (session('status'))
         <div id="ulin-flash-message" data-message="{{ session('status') }}" class="hidden"></div>
     @endif
+    @if ($errors->any())
+        <script id="ulin-server-validation-errors" type="application/json">@json(['keys' => $errors->keys(), 'messages' => $errors->messages()])</script>
+    @endif
 
     <main id="main-content" tabindex="-1" class="outline-none">
         @yield('content')

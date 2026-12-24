@@ -134,7 +134,7 @@
                                                class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
                                     </div>
                                     <div>
-                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Daerah yang Terdampak</label>
+                                        <label for="new-incident-location-input" class="mb-1 block text-xs font-semibold text-ulin-espresso">Daerah yang Terdampak *</label>
                                         <input type="text" name="new_incident_location" id="new-incident-location-input" readonly
                                                value="{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? '') }}"
                                                placeholder="Klik untuk memilih lokasi pada peta..."
@@ -179,8 +179,8 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Deskripsi Kejadian</label>
-                                    <textarea name="new_incident_description" rows="2" placeholder="Ceritakan kronologi singkat kejadian yang terjadi..."
+                                    <label for="new-incident-desc-input" class="mb-1 block text-xs font-semibold text-ulin-espresso">Deskripsi Kejadian *</label>
+                                    <textarea id="new-incident-desc-input" name="new_incident_description" rows="2" placeholder="Ceritakan kronologi singkat kejadian yang terjadi..."
                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">{{ old('new_incident_description', $draftPayload['new_incident_description'] ?? '') }}</textarea>
                                 </div>
                                 <div>
@@ -871,7 +871,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (form.dataset.previewConfirmed !== '1') {
             e.preventDefault();
-            if (form.reportValidity()) {
+            const res = window.ulinValidateFormFields ? window.ulinValidateFormFields(form) : { valid: form.reportValidity() };
+            if (res.valid) {
                 openPreviewModal();
             }
             return;
@@ -1014,13 +1015,17 @@ document.addEventListener('DOMContentLoaded', () => {
             refreshStep3Summary();
         }
     }
+    window.__ulinPengajuanGoStep = goToStep;
 
     function validatePane(paneNum) {
         const pane = document.querySelector(`[data-pengajuan-pane="${paneNum}"]`);
         if (!pane) return true;
+        if (window.ulinValidateFormFields) {
+            return window.ulinValidateFormFields(form, pane).valid;
+        }
         const fields = pane.querySelectorAll('input[required], select[required], textarea[required]');
         for (const f of fields) {
-            if (!f.disabled && !f.checkValidity()) {
+            if (!f.disabled && (!String(f.value || '').trim() || !f.checkValidity())) {
                 f.reportValidity();
                 return false;
             }
@@ -1065,6 +1070,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const newIncBox = document.getElementById('pengajuan-new-incident-fields');
     const existingIncWrap = document.getElementById('pengajuan-existing-incident-wrap');
     const newIncTitle = document.getElementById('new-incident-title-input');
+    const newIncLocRequired = document.getElementById('new-incident-location-input');
+    const newIncDescRequired = document.getElementById('new-incident-desc-input');
     const nextStep2Btn = document.getElementById('pengajuan-next-step2-btn');
     const submitNewIncBtn = document.getElementById('pengajuan-submit-new-incident-btn');
     const serviceReqIds = ['service-category-select', 'pengajuan-urgency', 'pengajuan-title', 'pengajuan-location-input', 'pengajuan-description'];
@@ -1075,6 +1082,8 @@ document.addEventListener('DOMContentLoaded', () => {
         newIncBox?.classList.toggle('hidden', !isNew);
         existingIncWrap?.classList.toggle('hidden', isNew);
         if (newIncTitle) newIncTitle.required = isNew;
+        if (newIncLocRequired) newIncLocRequired.required = isNew;
+        if (newIncDescRequired) newIncDescRequired.required = isNew;
 
         document.querySelectorAll('[data-pengajuan-step="2"], [data-pengajuan-step="3"]').forEach((btn) => {
             btn.style.display = isNew ? 'none' : '';
