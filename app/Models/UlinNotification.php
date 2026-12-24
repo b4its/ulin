@@ -14,8 +14,14 @@ class UlinNotification extends Model
         'ticket_id',
         'incident_id',
         'type',
+        'scope',
+        'priority',
+        'role_key',
+        'unit_id',
         'title',
         'message',
+        'action_url',
+        'dedup_key',
         'read_at',
     ];
 
@@ -28,7 +34,7 @@ class UlinNotification extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function ticket(): BelongsTo
@@ -39,5 +45,10 @@ class UlinNotification extends Model
     public function incident(): BelongsTo
     {
         return $this->belongsTo(Incident::class);
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
     }
 }

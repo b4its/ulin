@@ -13,9 +13,20 @@ class TicketEvidence extends Model
         'ticket_id',
         'uploaded_by',
         'file_path',
+        'original_name',
         'file_type',
+        'version',
         'notes',
+        'realization_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'version' => 'integer',
+            'realization_at' => 'datetime',
+        ];
+    }
 
     public function ticket(): BelongsTo
     {
@@ -24,6 +35,6 @@ class TicketEvidence extends Model
 
     public function uploader(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'uploaded_by');
+        return $this->belongsTo(User::class, 'uploaded_by')->withTrashed();
     }
 }

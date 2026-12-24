@@ -10,9 +10,12 @@ class TicketApproval extends Model
     protected $fillable = [
         'ticket_id',
         'level',
+        'round',
         'approver_id',
+        'unit_id',
         'decision',
         'note',
+        'escalation_reason',
         'decided_at',
     ];
 
@@ -20,6 +23,7 @@ class TicketApproval extends Model
     {
         return [
             'level' => 'integer',
+            'round' => 'integer',
             'decided_at' => 'datetime',
         ];
     }
@@ -31,6 +35,11 @@ class TicketApproval extends Model
 
     public function approver(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'approver_id');
+        return $this->belongsTo(User::class, 'approver_id')->withTrashed();
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
     }
 }

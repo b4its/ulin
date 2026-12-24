@@ -12,12 +12,14 @@ class ServiceCategory extends Model
         'name',
         'default_unit_id',
         'description',
+        'form_schema',
         'is_active',
     ];
 
     protected function casts(): array
     {
         return [
+            'form_schema' => 'array',
             'is_active' => 'boolean',
         ];
     }

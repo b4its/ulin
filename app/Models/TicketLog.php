@@ -10,11 +10,23 @@ class TicketLog extends Model
     protected $fillable = [
         'ticket_id',
         'actor_id',
+        'actor_role',
         'from_status',
         'to_status',
         'action',
         'note',
+        'before_values',
+        'after_values',
+        'reason',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'before_values' => 'array',
+            'after_values' => 'array',
+        ];
+    }
 
     public function ticket(): BelongsTo
     {
@@ -23,6 +35,6 @@ class TicketLog extends Model
 
     public function actor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'actor_id');
+        return $this->belongsTo(User::class, 'actor_id')->withTrashed();
     }
 }
