@@ -73,15 +73,36 @@
         </div>
 
         <aside class="lg:col-span-5 rounded-2xl bg-ulin-card border border-ulin-border p-5 sm:p-6 space-y-4">
-            <h3 class="font-editorial text-xl text-ulin-espresso">Notifikasi Aktif Anda</h3>
-            <div class="space-y-2.5 max-h-96 overflow-y-auto">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h3 class="font-editorial text-xl text-ulin-espresso">Notifikasi Aktif Anda</h3>
+                <input type="text" data-ulin-search="notif-list" placeholder="Cari notifikasi..."
+                       class="w-full sm:w-44 rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+            </div>
+            <div class="space-y-2.5" data-ulin-list="notif-list" data-per-page="4">
                 @forelse ($myNotifications as $notif)
-                    <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-1">
+                    <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-bold text-ulin-espresso">{{ $notif['title'] }}</p>
                             <span data-notif-time="{{ $notif['timestamp'] }}" class="text-[10px] text-ulin-muted whitespace-nowrap">{{ $notif['time'] }}</span>
                         </div>
                         <p class="text-xs text-ulin-muted leading-snug">{{ $notif['detail'] }}</p>
+                        @if (($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan()) && !empty($notif['id']))
+                            <details class="border-t border-ulin-border/50 pt-1.5 text-[11px]">
+                                <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus (Pimpinan)</summary>
+                                <form method="POST" action="{{ route('panel.notifikasi.update', $notif['id']) }}" class="mt-2 space-y-1.5">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="title" value="{{ $notif['title'] }}" required class="w-full rounded-lg border border-ulin-border bg-ulin-card px-2 py-1 text-xs text-ulin-espresso">
+                                    <textarea name="detail" rows="2" required class="w-full rounded-lg border border-ulin-border bg-ulin-card px-2 py-1 text-xs text-ulin-espresso">{{ $notif['detail'] }}</textarea>
+                                    <button type="submit" class="rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer">Simpan</button>
+                                </form>
+                                <form method="POST" action="{{ route('panel.notifikasi.destroy', $notif['id']) }}" class="mt-1" onsubmit="return confirm('Hapus notifikasi ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="rounded-lg border border-rose-300 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">Hapus</button>
+                                </form>
+                            </details>
+                        @endif
                     </div>
                 @empty
                     <p class="text-xs text-ulin-muted">Belum ada notifikasi.</p>

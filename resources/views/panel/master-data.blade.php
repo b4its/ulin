@@ -29,18 +29,42 @@
     <div>
         {{-- Tab 1: Master Unit Kerja --}}
         <div data-master-pane="units" class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
-            <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
-                <i class="fa-solid fa-building text-ulin-amber"></i>
-                Master Unit Kerja ({{ $units->count() }})
-            </h2>
-            <div class="mt-3 space-y-2">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
+                    <i class="fa-solid fa-building text-ulin-amber"></i>
+                    Master Unit Kerja ({{ $units->count() }})
+                </h2>
+                <input type="text" data-ulin-search="master-units" placeholder="Cari unit kerja..."
+                       class="w-full sm:w-52 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+            </div>
+            <div class="mt-3 space-y-2" data-ulin-list="master-units" data-per-page="4">
                 @foreach ($units as $unit)
-                    <div class="flex items-center justify-between rounded-xl border border-ulin-border/60 bg-ulin-cream/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-ulin-sand/50">
-                        <div>
-                            <p class="text-sm font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $unit->name }}</p>
-                            <p class="text-xs text-ulin-muted dark:text-ulin-espresso/65">{{ $unit->description }}</p>
+                    <div data-ulin-item class="rounded-xl border border-ulin-border/60 bg-ulin-cream/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-ulin-sand/50 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $unit->name }}</p>
+                                <p class="text-xs text-ulin-muted dark:text-ulin-espresso/65">{{ $unit->description }}</p>
+                            </div>
+                            <span class="rounded-md bg-ulin-amber/15 px-2 py-1 text-xs font-bold text-ulin-amber">{{ $unit->code }}</span>
                         </div>
-                        <span class="rounded-md bg-ulin-amber/15 px-2 py-1 text-xs font-bold text-ulin-amber">{{ $unit->code }}</span>
+                        @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                            <details class="border-t border-ulin-border/50 pt-1.5 text-xs">
+                                <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus</summary>
+                                <form method="POST" action="{{ route('panel.master-data.units.update', $unit->id) }}" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="code" value="{{ $unit->code }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-xs text-ulin-espresso">
+                                    <input type="text" name="name" value="{{ $unit->name }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-xs text-ulin-espresso sm:col-span-2">
+                                    <input type="text" name="description" value="{{ $unit->description }}" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-xs text-ulin-espresso sm:col-span-2">
+                                    <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1 text-xs font-semibold text-white cursor-pointer">Simpan</button>
+                                </form>
+                                <form method="POST" action="{{ route('panel.master-data.units.destroy', $unit->id) }}" class="mt-1.5" onsubmit="return confirm('Hapus unit ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">Hapus Unit</button>
+                                </form>
+                            </details>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -56,21 +80,49 @@
 
         {{-- Tab 2: Master Kategori Layanan --}}
         <div data-master-pane="categories" class="hidden rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
-            <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
-                <i class="fa-solid fa-layer-group text-ulin-amber"></i>
-                Kategori Layanan &amp; Auto-Routing ({{ $categories->count() }})
-            </h2>
-            <div class="mt-3 space-y-2">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h2 class="flex items-center gap-2 text-base font-bold text-ulin-espresso dark:text-ulin-espresso">
+                    <i class="fa-solid fa-layer-group text-ulin-amber"></i>
+                    Kategori Layanan &amp; Auto-Routing ({{ $categories->count() }})
+                </h2>
+                <input type="text" data-ulin-search="master-categories" placeholder="Cari kategori..."
+                       class="w-full sm:w-52 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+            </div>
+            <div class="mt-3 space-y-2" data-ulin-list="master-categories" data-per-page="4">
                 @foreach ($categories as $cat)
-                    <div class="flex flex-col gap-1 rounded-xl border border-ulin-border/60 bg-ulin-cream/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-ulin-sand/50 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <p class="text-sm font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $cat->name }}</p>
-                            <p class="text-xs text-ulin-muted dark:text-ulin-espresso/65">{{ $cat->description }}</p>
+                    <div data-ulin-item class="rounded-xl border border-ulin-border/60 bg-ulin-cream/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-ulin-sand/50 space-y-2">
+                        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $cat->name }}</p>
+                                <p class="text-xs text-ulin-muted dark:text-ulin-espresso/65">{{ $cat->description }}</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                <span>{{ $cat->defaultUnit?->name }}</span>
+                            </span>
                         </div>
-                        <span class="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                            <span>{{ $cat->defaultUnit?->name }}</span>
-                        </span>
+                        @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                            <details class="border-t border-ulin-border/50 pt-1.5 text-xs">
+                                <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus</summary>
+                                <form method="POST" action="{{ route('panel.master-data.categories.update', $cat->id) }}" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="name" value="{{ $cat->name }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-xs text-ulin-espresso">
+                                    <select name="default_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-xs text-ulin-espresso">
+                                        @foreach ($units as $unit)
+                                            <option value="{{ $unit->id }}" @selected((int) $cat->default_unit_id === (int) $unit->id)>{{ $unit->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input type="text" name="description" value="{{ $cat->description }}" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-xs text-ulin-espresso">
+                                    <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1 text-xs font-semibold text-white cursor-pointer">Simpan</button>
+                                </form>
+                                <form method="POST" action="{{ route('panel.master-data.categories.destroy', $cat->id) }}" class="mt-1.5" onsubmit="return confirm('Hapus kategori ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">Hapus Kategori</button>
+                                </form>
+                            </details>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -108,9 +160,9 @@
                         <th class="py-2.5">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-ulin-line/60 dark:divide-white/5">
+                <tbody class="divide-y divide-ulin-line/60 dark:divide-white/5" data-ulin-list="master-matrices" data-per-page="4">
                     @foreach ($matrices as $matrix)
-                        <tr>
+                        <tr data-ulin-item>
                             <td class="py-2.5 pr-4 font-semibold text-ulin-espresso dark:text-ulin-espresso">{{ $matrix->serviceCategory?->name }}</td>
                             <td class="py-2.5 pr-4">
                                 <span class="rounded-full bg-ulin-amber/15 px-2.5 py-0.5 text-[11px] font-bold text-ulin-amber">{{ $matrix->urgency_level }}</span>

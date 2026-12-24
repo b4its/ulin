@@ -67,7 +67,12 @@
             </div>
 
             {{-- Desktop Matrix Table (lg+) --}}
-            <div class="hidden lg:block overflow-x-auto">
+            <div class="hidden lg:block space-y-3">
+                <div class="flex justify-end">
+                    <input type="text" data-ulin-search="akses-desktop" placeholder="Cari role..."
+                           class="w-56 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                </div>
+                <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-ulin-sand/85 text-[11px] uppercase tracking-wider text-ulin-muted">
@@ -77,9 +82,9 @@
                             @endforeach
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-ulin-border text-sm text-ulin-espresso">
+                    <tbody class="divide-y divide-ulin-border text-sm text-ulin-espresso" data-ulin-list="akses-desktop" data-per-page="4">
                         @foreach ($roles as $roleKey => $roleMeta)
-                            <tr class="hover:bg-ulin-sand/35 transition-colors">
+                            <tr data-ulin-item class="hover:bg-ulin-sand/35 transition-colors">
                                 <td class="py-4 px-4">
                                     <div class="flex items-center gap-3">
                                         <span class="w-8 h-8 rounded-full bg-ulin-espresso text-ulin-cream text-xs font-bold flex items-center justify-center shrink-0">
@@ -108,6 +113,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-ulin-border">

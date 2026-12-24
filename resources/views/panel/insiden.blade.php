@@ -79,6 +79,15 @@
 
         {{-- Daftar Insiden --}}
         <div class="xl:col-span-7 space-y-4">
+            <div class="flex items-center justify-between gap-3">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                    <input type="text" data-ulin-search="insiden-list" placeholder="Cari judul, jenis darurat, atau status insiden..."
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-card pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                </div>
+            </div>
+
+            <div class="space-y-4" data-ulin-list="insiden-list" data-per-page="4">
             @foreach ($incidents as $incident)
                 @php
                     $badgeClass = match ($incident->status) {
@@ -87,7 +96,7 @@
                         default => 'bg-slate-100 text-slate-700 dark:bg-ulin-card/10 dark:text-slate-300',
                     };
                 @endphp
-                <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60">
+                <div data-ulin-item class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60 space-y-3">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
@@ -115,8 +124,36 @@
                             </button>
                         </form>
                     </div>
+
+                    @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                        <details class="border-t border-ulin-border/60 pt-2 text-xs">
+                            <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit / Hapus Insiden (Pimpinan)</summary>
+                            <form method="POST" action="{{ route('panel.insiden.update', $incident->id) }}" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                @csrf
+                                @method('PUT')
+                                <input type="text" name="title" value="{{ $incident->title }}" required class="rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1.5 text-xs text-ulin-espresso sm:col-span-2">
+                                <input type="text" name="type" value="{{ $incident->type }}" required class="rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1.5 text-xs text-ulin-espresso">
+                                <select name="severity_level" class="rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1.5 text-xs text-ulin-espresso">
+                                    @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $sev)
+                                        <option value="{{ $sev }}" @selected($incident->severity_level === $sev)>{{ $sev }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="hidden" name="status" value="{{ $incident->status }}">
+                                <textarea name="description" rows="2" required class="rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1.5 text-xs text-ulin-espresso sm:col-span-2">{{ $incident->description }}</textarea>
+                                <div class="sm:col-span-2 flex items-center gap-2">
+                                    <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1.5 text-xs font-semibold text-white cursor-pointer">Simpan Perubahan</button>
+                                </div>
+                            </form>
+                            <form method="POST" action="{{ route('panel.insiden.destroy', $incident->id) }}" class="mt-2" onsubmit="return confirm('Hapus insiden ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">Hapus Insiden</button>
+                            </form>
+                        </details>
+                    @endif
                 </div>
             @endforeach
+            </div>
         </div>
     </div>
 </div>

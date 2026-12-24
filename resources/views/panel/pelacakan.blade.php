@@ -20,27 +20,51 @@
         </form>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-ulin-list="pelacakan-grid" data-per-page="4">
         @forelse ($tickets as $t)
             @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
-            <a href="{{ route('panel.pelacakan.detail', $t->ticket_code) }}"
-               class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60">
-                <div>
+            <div data-ulin-item class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60 space-y-3">
+                <a href="{{ route('panel.pelacakan.detail', $t->ticket_code) }}" class="block">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $t->ticket_code }}</span>
                         <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
                     </div>
                     <h3 class="mt-2 text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $t->title }}</h3>
                     <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/70">{{ $t->assignedUnit?->name }} · {{ $t->location }}</p>
-                </div>
+                </a>
 
-                <div class="mt-4 flex items-center justify-between border-t border-ulin-border/60 pt-3 text-[11px] dark:border-white/10">
+                <div class="flex items-center justify-between border-t border-ulin-border/60 pt-3 text-[11px] dark:border-white/10">
                     <span class="rounded-md px-2 py-0.5 font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($t->status, (bool) $t->needs_revision) }}">{{ \App\Support\UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision) }}</span>
                     <span class="font-semibold {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
                         {{ $sla['label'] }}
                     </span>
                 </div>
-            </a>
+
+                @if ($isPimpinan ?? \App\Support\UlinAuthService::isPimpinan())
+                    <details class="border-t border-ulin-border/50 pt-2 text-xs">
+                        <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Kelola (Pimpinan)</summary>
+                        <form method="POST" action="{{ route('panel.pelacakan.update', $t->ticket_code) }}" class="mt-2 space-y-2">
+                            @csrf
+                            @method('PUT')
+                            <input type="text" name="title" value="{{ $t->title }}" required class="w-full rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1.5 text-xs text-ulin-espresso">
+                            <input type="text" name="location" value="{{ $t->location }}" required class="w-full rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1.5 text-xs text-ulin-espresso">
+                            <select name="urgency_level" class="w-full rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1.5 text-xs text-ulin-espresso">
+                                @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $urg)
+                                    <option value="{{ $urg }}" @selected($t->urgency_level === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
+                                @endforeach
+                            </select>
+                            <div class="flex items-center gap-2">
+                                <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1 text-[11px] font-semibold text-white cursor-pointer">Simpan</button>
+                            </div>
+                        </form>
+                        <form method="POST" action="{{ route('panel.pelacakan.destroy', $t->ticket_code) }}" class="mt-1.5" onsubmit="return confirm('Hapus tiket {{ $t->ticket_code }}?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">Hapus Tiket</button>
+                        </form>
+                    </details>
+                @endif
+            </div>
         @empty
             <div class="col-span-full rounded-2xl border border-ulin-border bg-ulin-card p-8 text-center text-sm text-ulin-muted dark:border-white/10 dark:bg-ulin-sand/60">
                 Tidak ditemukan tiket yang sesuai dengan filter pencarian.

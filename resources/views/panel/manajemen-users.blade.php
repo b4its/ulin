@@ -104,13 +104,13 @@
                 </div>
             </form>
 
-            <div id="user-list-container" class="space-y-3">
+            <div id="user-list-container" class="space-y-3" data-ulin-list="users-list" data-per-page="4">
                 @forelse ($users as $uKey => $user)
                     @php
                         $uid = $user['id'] ?? $uKey;
                         $uRole = $user['role_key'] ?? $uKey;
                     @endphp
-                    <div data-user-row data-user-name="{{ strtolower($user['name'].' '.$user['email']) }}" class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div data-user-row data-ulin-item data-user-name="{{ strtolower($user['name'].' '.$user['email']) }}" class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-start gap-3 min-w-0">
                             <span class="w-10 h-10 rounded-full bg-ulin-espresso text-ulin-cream text-xs font-bold flex items-center justify-center shrink-0">
                                 {{ $user['initials'] }}

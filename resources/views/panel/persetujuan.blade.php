@@ -48,7 +48,7 @@
                         <th class="px-4 py-3 text-right">Inspeksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-ulin-border ">
+                <tbody class="divide-y divide-ulin-border " data-ulin-list="persetujuan-queue" data-per-page="4">
                     @forelse ($queue as $item)
                         @php
                             $sla = \App\Support\UlinPrdService::slaMeta($item);
@@ -62,7 +62,7 @@
                                 default => 'bg-slate-200 text-ulin-espresso',
                             };
                         @endphp
-                        <tr onclick="window.openUlinDrawer('{{ $item->ticket_code }}')"
+                        <tr data-ulin-item onclick="window.openUlinDrawer('{{ $item->ticket_code }}')"
                             data-ticket-row
                             data-search="{{ strtolower($item->ticket_code . ' ' . $item->title . ' ' . $item->location . ' ' . ($item->assignedUnit?->name ?? '')) }}"
                             data-needs-me="{{ $needsMyAction ? '1' : '0' }}"

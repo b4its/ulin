@@ -87,9 +87,9 @@
                         <th class="py-3 px-4 rounded-r-xl font-semibold text-right whitespace-nowrap">AKSI</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-ulin-border text-sm text-ulin-espresso">
+                <tbody class="divide-y divide-ulin-border text-sm text-ulin-espresso" data-ulin-list="audit-desktop" data-per-page="4">
                     @forelse ($logs as $row)
-                        <tr class="hover:bg-ulin-sand/35 transition-colors">
+                        <tr data-ulin-item class="hover:bg-ulin-sand/35 transition-colors">
                             <td class="py-3.5 px-4 whitespace-nowrap tabular-nums text-xs font-medium">{{ $row['date'] }}</td>
                             <td class="py-3.5 px-4 whitespace-nowrap tabular-nums text-xs font-semibold text-ulin-muted">{{ $row['clock'] }}</td>
                             <td class="py-3.5 px-4 font-mono font-bold tabular-nums whitespace-nowrap">

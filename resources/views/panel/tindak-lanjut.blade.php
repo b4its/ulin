@@ -7,6 +7,15 @@
 
 @section('content')
 <div class="space-y-6">
+    {{-- Search Bar Tindak Lanjut --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="relative w-full sm:w-80">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+            <input type="text" data-ulin-search="kanban-queued" placeholder="Cari tiket tindak lanjut..."
+                   class="w-full rounded-xl border border-ulin-border bg-ulin-card pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+        </div>
+    </div>
+
     {{-- 3-Column Execution Kanban Board --}}
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {{-- Column 1: Siap Dikerjakan (QUEUED) --}}
@@ -18,10 +27,10 @@
                 <span class="rounded bg-ulin-card px-2 py-0.5 text-[11px] font-bold tabular-nums text-ulin-espresso border border-ulin-border   ">{{ $queuedTickets->count() }}</span>
             </div>
 
-            <div class="space-y-2.5">
+            <div class="space-y-2.5" data-ulin-list="kanban-queued" data-per-page="4">
                 @forelse ($queuedTickets as $t)
                     @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
-                    <div draggable="true" data-kanban-card data-code="{{ $t->ticket_code }}"
+                    <div draggable="true" data-kanban-card data-ulin-item data-code="{{ $t->ticket_code }}"
                          class="rounded-xl border border-ulin-border bg-ulin-card p-3.5 shadow-2xs transition hover:border-slate-400  space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <button type="button" onclick="window.openUlinDrawer('{{ $t->ticket_code }}')" class="font-mono text-xs font-bold tabular-nums text-ulin-espresso hover:underline  cursor-pointer">

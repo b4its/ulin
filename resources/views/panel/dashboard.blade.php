@@ -80,11 +80,18 @@
 
         {{-- Priority Table Preview (Opens Slide-Over Drawer) --}}
         <div class="xl:col-span-8 rounded-xl border border-ulin-border bg-ulin-card p-4 shadow-xs ">
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
                 <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso ">
                     <i class="fa-solid fa-bolt text-amber-500"></i> Antrean Prioritas Teratas
                 </h2>
-                <a href="{{ route('panel.pelacakan') }}" class="text-xs font-semibold text-ulin-amber hover:underline">Lihat Semua</a>
+                <div class="flex items-center gap-2">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-ulin-muted"></i>
+                        <input type="text" data-ulin-search="dashboard-pq" placeholder="Cari antrean..."
+                               class="w-40 sm:w-48 rounded-lg border border-ulin-border bg-ulin-cream/80 pl-7 pr-2.5 py-1 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                    </div>
+                    <a href="{{ route('panel.pelacakan') }}" class="text-xs font-semibold text-ulin-amber hover:underline whitespace-nowrap">Lihat Semua</a>
+                </div>
             </div>
             <div class="w-full overflow-x-auto pb-2">
                 <table class="min-w-[760px] w-full divide-y divide-ulin-border text-left text-xs">
@@ -97,9 +104,9 @@
                             <th class="px-3 py-2.5 whitespace-nowrap">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-ulin-border/70">
+                    <tbody class="divide-y divide-ulin-border/70" data-ulin-list="dashboard-pq" data-per-page="4">
                         @foreach ($priorityQueue as $pq)
-                            <tr onclick="window.openUlinDrawer('{{ $pq->ticket_code }}')" class="cursor-pointer transition-colors hover:bg-ulin-sand/50">
+                            <tr data-ulin-item onclick="window.openUlinDrawer('{{ $pq->ticket_code }}')" class="cursor-pointer transition-colors hover:bg-ulin-sand/50">
                                 <td class="px-3 py-3 font-mono font-bold tabular-nums text-ulin-espresso whitespace-nowrap">{{ $pq->ticket_code }}</td>
                                 <td class="px-3 py-3 font-medium text-ulin-espresso min-w-[220px]">{{ $pq->title }}</td>
                                 <td class="px-3 py-3 whitespace-nowrap">
