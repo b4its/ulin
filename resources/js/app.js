@@ -1612,10 +1612,85 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let activeTtsAudio = null;
+    let activeTtsAudioUrl = null;
+    let activeTtsAbort = null;
+    let activeUtterances = [];
+    let chromeKeepAliveTimer = null;
     let focusTtsTimer = null;
     let isPageReading = false;
+    let isPriorityTts = false;
+    let ttsGenId = 0;
     let lastSpokenText = '';
     let lastSpokenAt = 0;
+
+    const splitTtsChunks = (text, maxChars = 400) => {
+        const clean = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!clean) return [];
+        if (clean.length <= maxChars) return [clean];
+
+        const sentences = clean.split(/(?<=[.!?;\n])\s+/);
+        const chunks = [];
+        let current = '';
+
+        for (const rawSentence of sentences) {
+            const sentence = rawSentence.trim();
+            if (!sentence) continue;
+
+            if (sentence.length > maxChars) {
+                if (current) {
+                    chunks.push(current);
+                    current = '';
+                }
+                const words = sentence.split(/\s+/);
+                let part = '';
+                for (const word of words) {
+                    const candidate = part ? `${part} ${word}` : word;
+                    if (candidate.length <= maxChars) {
+                        part = candidate;
+                    } else {
+                        if (part) chunks.push(part);
+                        part = word.length > maxChars ? word.slice(0, maxChars) : word;
+                    }
+                }
+                if (part) current = part;
+                continue;
+            }
+
+            const candidate = current ? `${current} ${sentence}` : sentence;
+            if (candidate.length <= maxChars) {
+                current = candidate;
+            } else {
+                if (current) chunks.push(current);
+                current = sentence;
+            }
+        }
+        if (current) chunks.push(current);
+        return chunks;
+    };
+    window.ulinSplitTtsChunks = splitTtsChunks;
+
+    const stopChromeKeepAlive = () => {
+        if (chromeKeepAliveTimer) {
+            clearInterval(chromeKeepAliveTimer);
+            chromeKeepAliveTimer = null;
+        }
+    };
+
+    const startChromeKeepAlive = () => {
+        stopChromeKeepAlive();
+        if (!('speechSynthesis' in window)) return;
+        // Prevents Chromium's ~15s native speechSynthesis timeout freeze during long utterances
+        chromeKeepAliveTimer = setInterval(() => {
+            try {
+                if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+                    window.speechSynthesis.pause();
+                    window.speechSynthesis.resume();
+                } else if (!window.speechSynthesis.speaking) {
+                    stopChromeKeepAlive();
+                }
+            } catch { /* ignore */ }
+        }, 9000);
+    };
 
     const syncSpeakButton = (reading) => {
         isPageReading = Boolean(reading);
@@ -1627,62 +1702,161 @@ document.addEventListener('DOMContentLoaded', () => {
         a11ySpeak.setAttribute('aria-pressed', isPageReading ? 'true' : 'false');
     };
 
+    window.ulinSetPriorityTts = (active) => {
+        isPriorityTts = Boolean(active);
+    };
+
     const stopAllTts = () => {
+        ttsGenId += 1;
+        isPriorityTts = false;
         if (focusTtsTimer) {
             clearTimeout(focusTtsTimer);
             focusTtsTimer = null;
+        }
+        stopChromeKeepAlive();
+        if (activeTtsAbort) {
+            try { activeTtsAbort.abort(); } catch { /* ignore */ }
+            activeTtsAbort = null;
         }
         if (activeTtsAudio) {
             try {
                 activeTtsAudio.pause();
                 activeTtsAudio.currentTime = 0;
+                activeTtsAudio.removeAttribute('src');
             } catch { /* ignore */ }
             activeTtsAudio = null;
         }
+        if (activeTtsAudioUrl) {
+            try { URL.revokeObjectURL(activeTtsAudioUrl); } catch { /* ignore */ }
+            activeTtsAudioUrl = null;
+        }
+        activeUtterances = [];
         if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
+            try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
         }
         syncSpeakButton(false);
     };
     window.ulinStopTts = stopAllTts;
 
-    const speakBrowserFallback = (text, cfg, onDone = null) => {
-        if (!text || !('speechSynthesis' in window)) {
+    const pickBrowserVoice = (utt, cfg) => {
+        const voices = window.speechSynthesis.getVoices?.() || cachedVoices;
+        if (!voices.length) return;
+        if (cfg.speakerName) {
+            const exactVoice = voices.find((v) => v.name === cfg.speakerName);
+            if (exactVoice) {
+                utt.voice = exactVoice;
+                utt.lang = exactVoice.lang || utt.lang;
+                return;
+            }
+        }
+        const langPrefix = (utt.lang || 'id').split('-')[0].toLowerCase();
+        const matching = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(langPrefix) || (langPrefix === 'id' && (v.lang || '').toLowerCase().startsWith('ms')));
+        const pool = matching.length ? matching : voices;
+        const isMale = cfg.gender === 'male';
+        const picked = pool.find((v) => {
+            const n = (v.name || '').toLowerCase();
+            return isMale
+                ? (n.includes('male') || n.includes('ardi') || n.includes('andika') || n.includes('david') || n.includes('guy') || n.includes('man'))
+                : (n.includes('female') || n.includes('gadis') || n.includes('damayanti') || n.includes('siti') || n.includes('aria') || n.includes('zira') || n.includes('jenny') || n.includes('woman'));
+        }) || (matching.length ? matching[0] : null);
+        if (picked) utt.voice = picked;
+    };
+
+    const speakBrowserFallback = (text, cfg, onDone = null, expectedGen = ttsGenId) => {
+        const chunks = splitTtsChunks(text, 180);
+        if (!chunks.length || !('speechSynthesis' in window)) {
             onDone?.();
             return;
         }
-        const utt = new SpeechSynthesisUtterance(text);
-        utt.lang = cfg.lang || 'id-ID';
-        utt.pitch = Number(cfg.pitch || 1.0);
-        utt.rate = Number(cfg.rate || 1.0);
 
-        const voices = window.speechSynthesis.getVoices?.() || cachedVoices;
-        if (voices.length) {
-            if (cfg.speakerName) {
-                const exactVoice = voices.find((v) => v.name === cfg.speakerName);
-                if (exactVoice) {
-                    utt.voice = exactVoice;
-                    utt.lang = exactVoice.lang || utt.lang;
+        let idx = 0;
+        const speakNextChunk = () => {
+            if (expectedGen !== ttsGenId) return;
+            if (idx >= chunks.length) {
+                stopChromeKeepAlive();
+                activeUtterances = [];
+                onDone?.();
+                return;
+            }
+
+            const chunkText = chunks[idx++];
+            const utt = new SpeechSynthesisUtterance(chunkText);
+            utt.lang = cfg.lang || 'id-ID';
+            utt.pitch = Number(cfg.pitch || 1.0);
+            utt.rate = Number(cfg.rate || 1.0);
+            pickBrowserVoice(utt, cfg);
+
+            // Keep strong reference so V8 GC never kills the utterance mid-playback
+            activeUtterances.push(utt);
+            let settled = false;
+            const settle = () => {
+                if (settled) return;
+                settled = true;
+                activeUtterances = activeUtterances.filter((u) => u !== utt);
+                if (expectedGen === ttsGenId) speakNextChunk();
+            };
+
+            const maxWaitMs = Math.max(12000, chunkText.length * 160);
+            const stallCheck = setInterval(() => {
+                if (expectedGen !== ttsGenId) {
+                    clearInterval(stallCheck);
+                    return;
                 }
-            }
-            if (!utt.voice) {
-                const langPrefix = (utt.lang || 'id').split('-')[0].toLowerCase();
-                const matching = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(langPrefix) || (langPrefix === 'id' && (v.lang || '').toLowerCase().startsWith('ms')));
-                const pool = matching.length ? matching : voices;
-                const isMale = cfg.gender === 'male';
-                const picked = pool.find((v) => {
-                    const n = (v.name || '').toLowerCase();
-                    return isMale
-                        ? (n.includes('male') || n.includes('ardi') || n.includes('andika') || n.includes('david') || n.includes('guy') || n.includes('man'))
-                        : (n.includes('female') || n.includes('gadis') || n.includes('damayanti') || n.includes('siti') || n.includes('aria') || n.includes('zira') || n.includes('jenny') || n.includes('woman'));
-                }) || (matching.length ? matching[0] : null);
-                if (picked) utt.voice = picked;
-            }
-        }
+                if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+                    clearInterval(stallCheck);
+                    settle();
+                }
+            }, 1500);
+            const hardTimer = setTimeout(() => {
+                clearInterval(stallCheck);
+                settle();
+            }, maxWaitMs);
 
-        utt.onend = () => onDone?.();
-        utt.onerror = () => onDone?.();
-        window.speechSynthesis.speak(utt);
+            utt.onend = () => {
+                clearInterval(stallCheck);
+                clearTimeout(hardTimer);
+                settle();
+            };
+            utt.onerror = () => {
+                clearInterval(stallCheck);
+                clearTimeout(hardTimer);
+                settle();
+            };
+
+            startChromeKeepAlive();
+            try {
+                window.speechSynthesis.speak(utt);
+            } catch {
+                clearInterval(stallCheck);
+                clearTimeout(hardTimer);
+                settle();
+            }
+        };
+
+        speakNextChunk();
+    };
+
+    const fetchTtsAudioBlob = async (chunk, cfg, signal) => {
+        const res = await fetch('/panel/api/tts', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'audio/mpeg, application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({
+                text: chunk,
+                profile: cfg.profile || 'ramah_jelas',
+                speaker: cfg.speaker || 'sari_wanita_id',
+                rate: Number(cfg.userRate || cfg.rate || 1.0),
+            }),
+            signal,
+        });
+        if (!res.ok) return null;
+        const ctype = (res.headers.get('content-type') || '').toLowerCase();
+        if (!ctype.startsWith('audio/')) return null;
+        const blob = await res.blob();
+        return blob && blob.size > 256 ? blob : null;
     };
 
     const speakText = (text, customCfg = null, options = {}) => {
@@ -1698,13 +1872,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const cfg = customCfg || window.ULIN_TTS_CONFIG || { profile: 'ramah_jelas', speaker: 'sari_wanita_id', lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
         stopAllTts();
+        const myGen = ttsGenId;
 
         const readingPage = Boolean(options.pageReading);
+        isPriorityTts = Boolean(readingPage || options.priority || customCfg || typeof options.onEnd === 'function');
         if (readingPage) {
             syncSpeakButton(true);
         }
 
         const onDone = () => {
+            if (myGen !== ttsGenId) return;
+            isPriorityTts = false;
             if (readingPage) syncSpeakButton(false);
             if (typeof options.onEnd === 'function') options.onEnd();
         };
@@ -1713,38 +1891,69 @@ document.addEventListener('DOMContentLoaded', () => {
             captionText.textContent = cleanText;
         }
 
-        // Prefer Edge Neural TTS (GadisNeural / ArdiNeural) via /panel/api/tts unless a custom local device voice was explicitly chosen
         if (!cfg.speakerName) {
-            const params = new URLSearchParams({
-                text: cleanText.slice(0, 600),
-                profile: cfg.profile || 'ramah_jelas',
-                speaker: cfg.speaker || 'sari_wanita_id',
-                rate: String(cfg.userRate || cfg.rate || '1.0'),
-            });
-            const audio = new Audio(`/panel/api/tts?${params.toString()}`);
-            activeTtsAudio = audio;
-            audio.addEventListener('ended', () => {
-                if (activeTtsAudio === audio) {
-                    activeTtsAudio = null;
-                    onDone();
+            const chunks = splitTtsChunks(cleanText.slice(0, 2400), 400);
+            const ctrl = new AbortController();
+            activeTtsAbort = ctrl;
+
+            (async () => {
+                let nextPromise = fetchTtsAudioBlob(chunks[0], cfg, ctrl.signal).catch(() => null);
+
+                for (let i = 0; i < chunks.length; i++) {
+                    if (myGen !== ttsGenId) return;
+
+                    const blobPromise = nextPromise;
+                    nextPromise = (i + 1 < chunks.length)
+                        ? fetchTtsAudioBlob(chunks[i + 1], cfg, ctrl.signal).catch(() => null)
+                        : null;
+
+                    const blob = await blobPromise;
+                    if (myGen !== ttsGenId) return;
+
+                    if (!blob) {
+                        const remaining = chunks.slice(i).join(' ');
+                        speakBrowserFallback(remaining, cfg, onDone, myGen);
+                        return;
+                    }
+
+                    const played = await new Promise((resolve) => {
+                        if (myGen !== ttsGenId) {
+                            resolve(false);
+                            return;
+                        }
+                        const blobUrl = URL.createObjectURL(blob);
+                        activeTtsAudioUrl = blobUrl;
+                        const audio = new Audio(blobUrl);
+                        activeTtsAudio = audio;
+
+                        const finishChunk = (ok) => {
+                            if (activeTtsAudio === audio) activeTtsAudio = null;
+                            if (activeTtsAudioUrl === blobUrl) {
+                                try { URL.revokeObjectURL(blobUrl); } catch { /* ignore */ }
+                                activeTtsAudioUrl = null;
+                            }
+                            resolve(ok);
+                        };
+
+                        audio.addEventListener('ended', () => finishChunk(true), { once: true });
+                        audio.addEventListener('error', () => finishChunk(false), { once: true });
+                        audio.play().catch(() => finishChunk(false));
+                    });
+
+                    if (myGen !== ttsGenId) return;
+                    if (!played) {
+                        const remaining = chunks.slice(i).join(' ');
+                        speakBrowserFallback(remaining, cfg, onDone, myGen);
+                        return;
+                    }
                 }
-            }, { once: true });
-            audio.addEventListener('error', () => {
-                if (activeTtsAudio === audio) {
-                    activeTtsAudio = null;
-                    speakBrowserFallback(cleanText, cfg, onDone);
-                }
-            }, { once: true });
-            audio.play().catch(() => {
-                if (activeTtsAudio === audio) {
-                    activeTtsAudio = null;
-                    speakBrowserFallback(cleanText, cfg, onDone);
-                }
-            });
+
+                onDone();
+            })();
             return;
         }
 
-        speakBrowserFallback(cleanText, cfg, onDone);
+        speakBrowserFallback(cleanText, cfg, onDone, myGen);
     };
     window.ulinSpeakText = speakText;
 
@@ -1882,6 +2091,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Auto Text-to-Speech on interactive elements when tts_enabled is active (debounced so clicks never stall)
     document.addEventListener('focusin', (e) => {
         if (!a11yPrefs.tts_enabled) return;
+        if (isPriorityTts || isPageReading || window.UlinAvatar?.getState?.() === 'speaking') return;
         const target = e.target;
         if (!(target instanceof HTMLElement)) return;
         if (target.closest('#peralatan-ulin-root, #ulin-assistive-touch')) return;
@@ -1934,15 +2144,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const mainEl = document.getElementById('main-content') || document.body;
         const heading = mainEl?.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim() || document.title;
-        const lead = mainEl?.querySelector('h1 + p, p')?.textContent?.replace(/\s+/g, ' ').trim() || '';
-        const summary = [heading, lead].filter(Boolean).join('. ').slice(0, 500);
+        const paragraphs = Array.from(mainEl?.querySelectorAll('h2, p') || [])
+            .map((el) => el.textContent?.replace(/\s+/g, ' ').trim())
+            .filter((t) => t && t.length > 8)
+            .slice(0, 6);
+        const summary = [heading, ...paragraphs].filter(Boolean).join('. ').slice(0, 2200);
 
         if (!summary) {
             window.ulinToast?.('Tidak ada teks utama yang dapat dibacakan pada halaman ini.');
             return;
         }
 
-        speakText(summary, null, { force: true, pageReading: true });
+        speakText(summary, null, { force: true, pageReading: true, priority: true });
     });
 
     // 7. Universal Search + Pagination (> 4 records) across all Panel lists/tables

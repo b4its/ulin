@@ -162,6 +162,9 @@
     freqData: null,
     audioUrl: null,
     ttsAbort: null,
+    speechToken: 0,
+    keepAliveTimer: null,
+    activeUtterances: [],
     audioLipActive: false,
     userReducedMotion: false,
     theme: getTheme(),
@@ -1376,7 +1379,32 @@
     return rig.analyser;
   }
 
+  function stopKeepAlive() {
+    if (rig.keepAliveTimer) {
+      clearInterval(rig.keepAliveTimer);
+      rig.keepAliveTimer = null;
+    }
+  }
+
+  function startKeepAlive() {
+    stopKeepAlive();
+    if (!window.speechSynthesis) return;
+    rig.keepAliveTimer = setInterval(() => {
+      try {
+        if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        } else if (!window.speechSynthesis.speaking) {
+          stopKeepAlive();
+        }
+      } catch { /* ignore */ }
+    }, 9000);
+  }
+
   function stopSpeech() {
+    rig.speechToken += 1;
+    stopKeepAlive();
+    window.ulinSetPriorityTts?.(false);
     if (rig.ttsAbort) {
       try { rig.ttsAbort.abort(); } catch { /* ignore */ }
       rig.ttsAbort = null;
@@ -1397,106 +1425,239 @@
       try { URL.revokeObjectURL(rig.audioUrl); } catch { /* ignore */ }
       rig.audioUrl = null;
     }
+    rig.activeUtterances = [];
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch { /* ignore */ }
   }
 
-  function fallbackBrowserSpeak(clean, estMs, opts = {}) {
+  function finishSpeakingState() {
+    rig.audioLipActive = false;
+    rig.speaking = false;
+    rig.state = rig.baseExpr;
+    window.ulinSetPriorityTts?.(false);
+    applyStateVisuals();
+    if (isMotionReduced()) drawFrame((performance.now() - rig.startTime) / 1000);
+  }
+
+  function splitAvatarText(text, maxLen) {
+    if (typeof window.ulinSplitTtsChunks === 'function') {
+      return window.ulinSplitTtsChunks(text, maxLen);
+    }
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    if (clean.length <= maxLen) return [clean];
+    const parts = clean.split(/(?<=[.!?;\n])\s+/);
+    const out = [];
+    let cur = '';
+    for (const p of parts) {
+      const s = p.trim();
+      if (!s) continue;
+      if (s.length > maxLen) {
+        if (cur) { out.push(cur); cur = ''; }
+        for (let idx = 0; idx < s.length; idx += maxLen) {
+          out.push(s.slice(idx, idx + maxLen));
+        }
+        continue;
+      }
+      const next = cur ? `${cur} ${s}` : s;
+      if (next.length <= maxLen) {
+        cur = next;
+      } else {
+        if (cur) out.push(cur);
+        cur = s;
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function fallbackBrowserSpeak(clean, estMs, opts = {}, expectedToken = rig.speechToken) {
     if (rig.voiceEnabled && !isDeafVisual() && window.speechSynthesis && clean) {
-      try {
-        const u = new SpeechSynthesisUtterance(clean);
-        u.lang = 'id-ID';
-        u.rate = rig.ttsPreset === 'aksesibilitas' ? 0.9 : 1.04;
-        u.onstart = () => setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
-        u.onend = () => {
-          rig.speaking = false;
-          rig.state = rig.baseExpr;
-          applyStateVisuals();
-          if (isMotionReduced()) drawFrame((performance.now() - rig.startTime) / 1000);
-        };
-        u.onerror = () => setState('speaking', { durationMs: estMs, baseExpr: opts.baseExpr });
-        window.speechSynthesis.speak(u);
+      const chunks = splitAvatarText(clean, 180);
+      if (!chunks.length) {
+        finishSpeakingState();
         return;
-      } catch { /* fallback */ }
+      }
+      let idx = 0;
+      const playNext = () => {
+        if (expectedToken !== rig.speechToken || !rig.voiceEnabled || isDeafVisual()) return;
+        if (idx >= chunks.length) {
+          stopKeepAlive();
+          rig.activeUtterances = [];
+          finishSpeakingState();
+          return;
+        }
+        const chunkText = chunks[idx++];
+        try {
+          const u = new SpeechSynthesisUtterance(chunkText);
+          u.lang = (window.ULIN_TTS_CONFIG && window.ULIN_TTS_CONFIG.lang) || 'id-ID';
+          u.rate = rig.ttsPreset === 'aksesibilitas' ? 0.9 : Number((window.ULIN_TTS_CONFIG && window.ULIN_TTS_CONFIG.rate) || 1.02);
+          rig.activeUtterances.push(u);
+
+          let settled = false;
+          const settle = () => {
+            if (settled) return;
+            settled = true;
+            rig.activeUtterances = rig.activeUtterances.filter((x) => x !== u);
+            if (expectedToken === rig.speechToken) playNext();
+          };
+
+          const maxWait = Math.max(12000, chunkText.length * 160);
+          const stallCheck = setInterval(() => {
+            if (expectedToken !== rig.speechToken) {
+              clearInterval(stallCheck);
+              return;
+            }
+            if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+              clearInterval(stallCheck);
+              settle();
+            }
+          }, 1500);
+          const hardTimer = setTimeout(() => {
+            clearInterval(stallCheck);
+            settle();
+          }, maxWait);
+
+          u.onstart = () => {
+            if (expectedToken !== rig.speechToken) return;
+            window.ulinSetPriorityTts?.(true);
+            setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
+          };
+          u.onend = () => {
+            clearInterval(stallCheck);
+            clearTimeout(hardTimer);
+            settle();
+          };
+          u.onerror = () => {
+            clearInterval(stallCheck);
+            clearTimeout(hardTimer);
+            settle();
+          };
+
+          startKeepAlive();
+          window.speechSynthesis.speak(u);
+        } catch {
+          finishSpeakingState();
+        }
+      };
+      playNext();
+      return;
     }
     setState('speaking', { durationMs: estMs, baseExpr: opts.baseExpr });
   }
 
+  async function fetchAvatarTtsChunk(chunkText, opts, signal) {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const tCfg = window.ULIN_TTS_CONFIG || {};
+    const resp = await fetch('/panel/api/tts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'audio/mpeg, application/json',
+        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+      },
+      body: JSON.stringify({
+        text: chunkText,
+        profile: tCfg.profile || (opts.preset === 'aksesibilitas' ? 'artikulasi_pelan' : 'ramah_jelas'),
+        speaker: tCfg.speaker || 'sari_wanita_id',
+        rate: Number(tCfg.userRate || tCfg.rate || (rig.ttsPreset === 'aksesibilitas' ? 0.9 : 1.0)),
+        preset: opts.preset || rig.ttsPreset,
+      }),
+      signal,
+    });
+    if (!resp.ok) return null;
+    const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+    if (!ctype.startsWith('audio/')) return null;
+    const blob = await resp.blob();
+    return blob && blob.size > 256 ? blob : null;
+  }
+
   async function speak(rawText, opts = {}) {
-    const clean = String(rawText || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/`/g, '').replace(/•/g, '').replace(/\s+/g, ' ').trim().slice(0, 320);
-    const estMs = Math.min(5400, Math.max(1900, clean.length * 42));
+    const clean = String(rawText || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/`/g, '').replace(/•/g, '').replace(/\s+/g, ' ').trim().slice(0, 2200);
+    const estMs = Math.min(7000, Math.max(1900, clean.length * 42));
     if (!rig.voiceEnabled || isDeafVisual() || !clean) {
       setState('speaking', { durationMs: estMs, baseExpr: opts.baseExpr });
       return;
     }
 
     stopSpeech();
+    const myToken = rig.speechToken;
     const ctrl = new AbortController();
     rig.ttsAbort = ctrl;
-    const timeoutId = setTimeout(() => ctrl.abort(), 9000);
+    window.ulinSetPriorityTts?.(true);
 
+    const chunks = splitAvatarText(clean, 400);
     try {
-      const resp = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'audio/mpeg, audio/wav, application/json' },
-        body: JSON.stringify({
-          text: clean,
-          preset: opts.preset || rig.ttsPreset,
-          mood: opts.baseExpr || rig.baseExpr,
-        }),
-        signal: ctrl.signal,
-      });
-      clearTimeout(timeoutId);
-      if (rig.ttsAbort !== ctrl) return;
-      rig.ttsAbort = null;
+      let nextPromise = fetchAvatarTtsChunk(chunks[0], opts, ctrl.signal).catch(() => null);
 
-      const ctype = (resp.headers.get('content-type') || '').toLowerCase();
-      if (!resp.ok || !ctype.startsWith('audio/')) {
-        fallbackBrowserSpeak(clean, estMs, opts);
-        return;
+      for (let i = 0; i < chunks.length; i++) {
+        if (myToken !== rig.speechToken) return;
+
+        const blobPromise = nextPromise;
+        nextPromise = (i + 1 < chunks.length)
+          ? fetchAvatarTtsChunk(chunks[i + 1], opts, ctrl.signal).catch(() => null)
+          : null;
+
+        const blob = await blobPromise;
+        if (myToken !== rig.speechToken) return;
+
+        if (!blob) {
+          fallbackBrowserSpeak(chunks.slice(i).join(' '), estMs, opts, myToken);
+          return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        rig.audioUrl = url;
+        ensureAudioAnalyser();
+        if (rig.audioCtx && rig.audioCtx.state === 'suspended') {
+          try { await rig.audioCtx.resume(); } catch { /* autoplay policy */ }
+        }
+
+        const chunkOk = await new Promise((resolve) => {
+          if (myToken !== rig.speechToken) {
+            try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+            if (rig.audioUrl === url) rig.audioUrl = null;
+            resolve(false);
+            return;
+          }
+
+          const cleanupChunk = (ok) => {
+            if (rig.audioEl) {
+              rig.audioEl.onplaying = null;
+              rig.audioEl.onended = null;
+              rig.audioEl.onerror = null;
+            }
+            if (rig.audioUrl === url) {
+              try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+              rig.audioUrl = null;
+            }
+            resolve(ok);
+          };
+
+          rig.audioEl.src = url;
+          rig.audioEl.onplaying = () => {
+            if (myToken !== rig.speechToken || rig.audioUrl !== url) return;
+            rig.audioLipActive = Boolean(rig.analyser);
+            setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
+          };
+          rig.audioEl.onended = () => cleanupChunk(true);
+          rig.audioEl.onerror = () => cleanupChunk(false);
+          rig.audioEl.play().catch(() => cleanupChunk(false));
+        });
+
+        if (myToken !== rig.speechToken) return;
+        if (!chunkOk) {
+          fallbackBrowserSpeak(chunks.slice(i).join(' '), estMs, opts, myToken);
+          return;
+        }
       }
 
-      const blob = await resp.blob();
-      if (!blob || blob.size <= 1024) {
-        fallbackBrowserSpeak(clean, estMs, opts);
-        return;
-      }
-
-      const url = URL.createObjectURL(blob);
-      rig.audioUrl = url;
-      ensureAudioAnalyser();
-      if (rig.audioCtx && rig.audioCtx.state === 'suspended') {
-        try { await rig.audioCtx.resume(); } catch { /* autoplay policy */ }
-      }
-
-      const finishAudio = () => {
-        if (rig.audioUrl !== url) return;
-        rig.audioLipActive = false;
-        rig.speaking = false;
-        rig.state = rig.baseExpr;
-        applyStateVisuals();
-        try { URL.revokeObjectURL(url); } catch { /* ignore */ }
-        rig.audioUrl = null;
-        if (isMotionReduced()) drawFrame((performance.now() - rig.startTime) / 1000);
-      };
-
-      rig.audioEl.src = url;
-      rig.audioEl.onplaying = () => {
-        if (rig.audioUrl !== url) return;
-        rig.audioLipActive = Boolean(rig.analyser);
-        setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
-      };
-      rig.audioEl.onended = finishAudio;
-      rig.audioEl.onerror = () => {
-        finishAudio();
-        fallbackBrowserSpeak(clean, estMs, opts);
-      };
-
-      await rig.audioEl.play();
-    } catch {
-      clearTimeout(timeoutId);
       if (rig.ttsAbort === ctrl) rig.ttsAbort = null;
+      finishSpeakingState();
+    } catch {
+      if (rig.ttsAbort === ctrl) rig.ttsAbort = null;
+      if (myToken !== rig.speechToken) return;
       if (ctrl.signal.aborted && !rig.open) return;
-      fallbackBrowserSpeak(clean, estMs, opts);
+      fallbackBrowserSpeak(clean, estMs, opts, myToken);
     }
   }
 
