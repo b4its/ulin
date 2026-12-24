@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Incident;
+use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\UlinNotification;
@@ -460,4 +461,24 @@ test('laporan page and notification history mark-read work with proper scoping',
     $this->get('/panel/laporan')->assertRedirect('/panel/dashboard');
     $this->get('/panel/notifikasi/riwayat')->assertStatus(200)->assertSee('Riwayat Notifikasi Anda');
     $this->post('/panel/notifikasi/riwayat/read-all')->assertRedirect();
+});
+
+test('ulin:seed-traffic seeds realistic high-traffic workflow data idempotently', function () {
+    $this->artisan('ulin:seed-traffic')->assertExitCode(0);
+
+    $unitCount = Unit::query()->count();
+    $catCount = ServiceCategory::query()->count();
+    $incCount = Incident::query()->count();
+    $repCount = IncidentReport::query()->count();
+    $ticketCount = Ticket::query()->count();
+
+    expect($unitCount)->toBeGreaterThanOrEqual(7)
+        ->and($catCount)->toBeGreaterThanOrEqual(6)
+        ->and($incCount)->toBeGreaterThanOrEqual(5)
+        ->and($repCount)->toBeGreaterThanOrEqual(5)
+        ->and($ticketCount)->toBeGreaterThanOrEqual(15);
+
+    // Re-running must remain idempotent
+    $this->artisan('ulin:seed-traffic')->assertExitCode(0);
+    expect(Ticket::query()->count())->toBe($ticketCount);
 });
