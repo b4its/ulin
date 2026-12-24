@@ -72,7 +72,7 @@
                             <form method="POST" action="{{ route('panel.pengaturan.unit.destroy', $u->id) }}" onsubmit="return confirm('Hapus unit {{ $u->name }}?')" class="shrink-0">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                <button type="submit" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
                                     Hapus
                                 </button>
                             </form>
@@ -133,7 +133,7 @@
                             <form method="POST" action="{{ route('panel.pengaturan.category.destroy', $c->id) }}" onsubmit="return confirm('Hapus kategori {{ $c->name }}?')" class="shrink-0">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                <button type="submit" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
                                     Hapus
                                 </button>
                             </form>
@@ -248,7 +248,7 @@
                             @foreach (['90' => ['Kecil', '90%'], '100' => ['Normal', '100%'], '110' => ['Besar', '110%'], '120' => ['Ekstra Besar', '120%']] as $val => [$lbl, $sub])
                                 @php $isSaved = $design['font_scale'] === (string) $val; @endphp
                                 <label data-option-group="font_scale" data-saved="{{ $isSaved ? 'true' : 'false' }}"
-                                       class="relative flex flex-col items-center justify-center rounded-xl p-3 cursor-pointer transition-all {{ $isSaved ? 'border-2 border-emerald-600 bg-emerald-50/70 font-bold' : 'border border-ulin-border bg-ulin-cream/50 hover:border-orange-400' }}">
+                                       class="relative flex flex-col items-center justify-center rounded-xl p-3 cursor-pointer transition-all {{ $isSaved ? 'border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 font-bold' : 'border border-ulin-border bg-ulin-cream/50 hover:border-orange-400' }}">
                                     <input type="radio" name="font_scale" value="{{ $val }}" @checked($isSaved) class="sr-only">
                                     <span class="text-xs font-bold text-ulin-espresso">{{ $lbl }}</span>
                                     <span class="text-[11px] text-ulin-muted">{{ $sub }}</span>
@@ -262,18 +262,18 @@
                         <input type="hidden" id="accent_color_input" name="accent_color" value="{{ $design['accent_color'] }}">
                         <div class="flex flex-wrap items-center gap-3">
                             <button type="button" id="accent-current-btn" data-saved-color="{{ $design['accent_color'] }}"
-                                    class="inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-3.5 py-2.5 cursor-pointer">
+                                    class="inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 px-3.5 py-2.5 cursor-pointer">
                                 <span id="accent-current-dot" class="w-6 h-6 rounded-full border border-white/50 shrink-0" style="background-color: {{ $design['accent_color'] }}"></span>
                                 <span class="text-left">
                                     <span id="accent-current-label" class="block text-xs font-bold text-ulin-espresso">{{ strtoupper($design['accent_color']) }}</span>
-                                    <span id="accent-current-sub" class="block text-[10px] text-emerald-700 font-semibold">Tersimpan · Klik ubah</span>
+                                    <span id="accent-current-sub" class="block text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">Tersimpan · Klik ubah</span>
                                 </span>
                             </button>
-                            <button type="button" id="accent-prev-btn" class="hidden inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-3.5 py-2.5 cursor-pointer">
+                            <button type="button" id="accent-prev-btn" class="hidden inline-flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-500/15 px-3.5 py-2.5 cursor-pointer">
                                 <span id="accent-prev-dot" class="w-6 h-6 rounded-full shrink-0" style="background-color: {{ $design['accent_color'] }}"></span>
                                 <span class="text-left">
                                     <span id="accent-prev-label" class="block text-xs font-bold text-ulin-espresso">{{ strtoupper($design['accent_color']) }}</span>
-                                    <span class="block text-[10px] text-emerald-700 font-semibold">Sebelumnya</span>
+                                    <span class="block text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">Sebelumnya</span>
                                 </span>
                             </button>
                         </div>

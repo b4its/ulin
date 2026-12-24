@@ -60,7 +60,7 @@
                         <form method="POST" action="{{ route('panel.pelacakan.destroy', $t->ticket_code) }}" class="mt-1.5" onsubmit="return confirm('Hapus tiket {{ $t->ticket_code }}?')">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">Hapus Tiket</button>
+                            <button type="submit" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-3 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">Hapus Tiket</button>
                         </form>
                     </details>
                 @endif

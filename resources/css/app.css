@@ -28,6 +28,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --color-ulin-cream: #18110D;
     --color-ulin-card: #221813;
     --color-ulin-sand: #2C2019;
@@ -58,6 +59,18 @@
     input[type="checkbox"],
     input[type="radio"] {
         accent-color: var(--color-ulin-amber);
+    }
+
+    .dark input,
+    .dark select,
+    .dark textarea {
+        color-scheme: dark;
+    }
+
+    .dark select option,
+    .dark select optgroup {
+        background-color: var(--color-ulin-card);
+        color: var(--color-ulin-espresso);
     }
 }
 
@@ -106,6 +119,18 @@ input[type="password"]::-ms-clear {
 .ulin-leaflet-map .leaflet-popup-tip,
 .ulin-leaflet-modal-map .leaflet-popup-tip {
     background-color: #FAF6F0;
+}
+
+.dark .ulin-leaflet-map .leaflet-popup-content-wrapper,
+.dark .ulin-leaflet-modal-map .leaflet-popup-content-wrapper {
+    background-color: var(--color-ulin-card);
+    color: var(--color-ulin-espresso);
+    border-color: var(--color-ulin-border);
+}
+
+.dark .ulin-leaflet-map .leaflet-popup-tip,
+.dark .ulin-leaflet-modal-map .leaflet-popup-tip {
+    background-color: var(--color-ulin-card);
 }
 
 /* Live2D / Blender-Rigged Sari Avatar Stage (Responsive) */

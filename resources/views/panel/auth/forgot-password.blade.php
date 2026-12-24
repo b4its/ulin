@@ -14,7 +14,7 @@
         </div>
 
         @if (session('status'))
-            <div class="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+            <div class="rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-200">
                 {{ session('status') }}
             </div>
         @endif

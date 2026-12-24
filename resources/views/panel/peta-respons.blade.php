@@ -67,7 +67,7 @@
 
         @include('panel.partials.leaflet-map', ['requests' => $mapPoints, 'mapId' => 'ulin-response-map', 'heightClass' => 'h-[360px] sm:h-[460px]'])
 
-        <div id="ulin-map-fallback" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+        <div id="ulin-map-fallback" class="hidden rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 p-3 text-xs text-amber-900 dark:text-amber-200">
             <i class="fa-solid fa-circle-info mr-1"></i> Peta OpenStreetMap sedang tidak dapat dimuat (periksa koneksi). Gunakan daftar lokasi alternatif di bawah ini.
         </div>
     </div>

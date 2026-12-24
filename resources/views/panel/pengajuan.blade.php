@@ -17,7 +17,7 @@
                 <p class="font-bold"><i class="fa-solid fa-rotate-left mr-1"></i> Mode Perbaikan In-Place ({{ $editTicket->ticket_code }})</p>
                 <p class="mt-0.5">{{ $editTicket->revision_note ?: 'Silakan lengkapi atau perbaiki rincian permohonan Anda lalu kirim ulang.' }}</p>
             </div>
-            <a href="{{ route('panel.pengajuan') }}" class="rounded-lg border border-amber-400 bg-white/80 px-3 py-1.5 font-semibold text-amber-900 hover:bg-white">
+            <a href="{{ route('panel.pengajuan') }}" class="rounded-lg border border-amber-400 dark:border-amber-500/40 bg-white/80 dark:bg-amber-950/60 px-3 py-1.5 font-semibold text-amber-900 dark:text-amber-200 hover:bg-white dark:hover:bg-amber-950">
                 Buat Pengajuan Baru
             </a>
         </div>
@@ -187,7 +187,7 @@
                                             <button type="button" id="pengajuan-report-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
                                                 <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti
                                             </button>
-                                            <button type="button" id="pengajuan-report-file-remove-btn" class="rounded-lg border border-rose-300 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                            <button type="button" id="pengajuan-report-file-remove-btn" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
                                                 <i class="fa-solid fa-trash-can mr-1"></i> Hapus
                                             </button>
                                         </div>
@@ -415,7 +415,7 @@
                                     <button type="button" id="pengajuan-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
                                         <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti
                                     </button>
-                                    <button type="button" id="pengajuan-file-remove-btn" class="rounded-lg border border-rose-300 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                    <button type="button" id="pengajuan-file-remove-btn" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer">
                                         <i class="fa-solid fa-trash-can mr-1"></i> Hapus
                                     </button>
                                 </div>

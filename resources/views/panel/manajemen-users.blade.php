@@ -181,7 +181,7 @@
                             @else
                                 <form method="POST" action="{{ route('panel.users.reactivate', $uid) }}">
                                     @csrf
-                                    <button type="submit" class="rounded-full border border-[#067647] px-3 py-1.5 text-xs font-semibold text-[#067647] hover:bg-emerald-50 cursor-pointer">
+                                    <button type="submit" class="rounded-full border border-[#067647] dark:border-emerald-500/50 px-3 py-1.5 text-xs font-semibold text-[#067647] dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 cursor-pointer">
                                         Aktifkan Kembali
                                     </button>
                                 </form>

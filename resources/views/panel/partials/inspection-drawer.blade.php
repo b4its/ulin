@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
         urgEl.className = 'rounded px-1.5 py-0.5 text-[10px] font-bold ' + (
             ticket.urgency_level === 'CRITICAL' ? 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200' :
             ticket.urgency_level === 'HIGH' ? 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200' :
-            ticket.urgency_level === 'MEDIUM' ? 'border border-sky-300/70 bg-sky-500/15 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200' : 'bg-slate-200 text-ulin-espresso'
+            ticket.urgency_level === 'MEDIUM' ? 'border border-sky-300/70 bg-sky-500/15 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200' : 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100'
         );
 
         const escEl = document.getElementById('drawer-escalated-badge');
