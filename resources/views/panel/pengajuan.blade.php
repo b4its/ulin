@@ -79,7 +79,7 @@
 
                             {{-- Mode A: Verified Active Incidents (No other users' PII) --}}
                             <div id="pengajuan-existing-incident-wrap" class="space-y-3">
-                                <label for="pengajuan-incident-id" class="block text-xs font-semibold text-ulin-espresso">Event Insiden Aktif *</label>
+                                <label for="pengajuan-incident-id" class="block text-xs font-semibold text-ulin-espresso">Insiden / Bencana Aktif *</label>
                                 <select id="pengajuan-incident-id" name="incident_id"
                                         class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                                     @foreach ($activeIncidents as $inc)

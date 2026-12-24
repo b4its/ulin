@@ -125,7 +125,7 @@ test('pengajuan page renders multi-step form, draft saving, and handles submissi
     $this->get('/panel/pengajuan')
         ->assertStatus(200)
         ->assertSee('Ajukan Layanan Darurat')
-        ->assertSee('Event Insiden Aktif')
+        ->assertSee('Insiden / Bencana Aktif')
         ->assertSee('Kategori Layanan')
         ->assertSee('pengajuan-map')
         ->assertSee('pengajuan-lat')
@@ -630,7 +630,7 @@ test('prd dispatcher can create incident with broadcast and admin manages users'
     UlinPrdService::ensureSeeded();
     loginAsEmail($this, 'rina@ulin.b4its.cloud', 'UlinVerifikator2026!');
 
-    $this->get('/panel/insiden')->assertStatus(200)->assertSee('Manajemen Event Insiden');
+    $this->get('/panel/insiden')->assertStatus(200)->assertSee('Manajemen Insiden');
 
     $this->post('/panel/insiden', [
         'title' => 'Banjir Bandang Kampus Selatan',

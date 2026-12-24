@@ -140,7 +140,7 @@
                 <label class="text-xs font-semibold text-ulin-muted"><i class="fa-solid fa-layer-group mr-1"></i>Insiden:</label>
                 <select name="incident_id" onchange="this.form.submit()"
                         class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-1.5 text-xs font-semibold text-ulin-espresso">
-                    <option value="">Semua Event Insiden</option>
+                    <option value="">Semua Insiden</option>
                     @foreach ($incidents as $inc)
                         <option value="{{ $inc->id }}" @selected((string) $selectedIncidentId === (string) $inc->id)>
                             {{ $inc->title }} ({{ $inc->status }})

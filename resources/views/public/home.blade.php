@@ -64,7 +64,7 @@
                     </h1>
 
                     <p class="text-base sm:text-lg text-ulin-muted leading-relaxed max-w-md">
-                        Ulin membantu organisasi mengelola permohonan, mengoordinasikan respons, dan melacak setiap tindakan secara transparan, juga saat situasi genting.
+                        Ulin membantu masyarakat dan organisasi melaporkan bencana atau insiden darurat, mengelola permohonan bantuan, serta melacak setiap respons secara transparan saat situasi genting.
                     </p>
 
                     <div class="flex flex-wrap items-center gap-5 pt-2">

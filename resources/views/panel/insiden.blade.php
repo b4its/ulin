@@ -2,7 +2,7 @@
 
 @section('title', 'Manajemen Insiden · ULin')
 @section('header_kicker', 'PUSAT KENDALI DARURAT')
-@section('header_title', 'Manajemen Event Insiden')
+@section('header_title', 'Manajemen Insiden')
 @section('header_subtitle', 'Kelola insiden resmi terverifikasi, penanggung jawab, progres penyelesaian, dan penutupan aman.')
 
 @section('content')
@@ -83,7 +83,7 @@
 
                     <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ulin-amber px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-ulin-amber-hover cursor-pointer">
                         <i class="fa-solid fa-bullhorn"></i>
-                        Aktifkan Event Insiden
+                        Aktifkan Insiden
                     </button>
                 </form>
             </div>
