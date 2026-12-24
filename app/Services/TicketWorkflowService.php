@@ -93,8 +93,21 @@ class TicketWorkflowService
             $responseHours = $matrix?->sla_response_hours ?? 12;
             $resolutionHours = $matrix?->sla_resolution_hours ?? 48;
 
+            $aiReview = AiDocumentReviewService::reviewSubmission([
+                'title' => trim((string) $data['title']),
+                'category_or_type' => $category->name,
+                'location' => trim((string) $data['location']),
+                'description' => trim((string) $data['description']),
+                'attachment_path' => $data['supporting_attachment'] ?? null,
+                'original_name' => $data['supporting_original_name'] ?? null,
+            ]);
+
+            // Hold for Posko triage if AI Sari explicitly reviewed a submitted document and found it unsuitable
+            $documentRejectedByAi = $aiReview['checked_by_ai'] && $aiReview['needs_consideration'];
+
             $requiresPoskoVerification = $report !== null
                 || ! empty($data['needs_triage'])
+                || $documentRejectedByAi
                 || ($incident && $incident->status === 'MONITORING');
 
             $initialSubStatus = $report !== null
@@ -122,6 +135,10 @@ class TicketWorkflowService
                 'sub_status' => $initialSubStatus,
                 'approval_step' => 1,
                 'needs_revision' => false,
+                'needs_consideration' => $aiReview['needs_consideration'],
+                'ai_review_status' => $aiReview['ai_review_status'],
+                'ai_review_note' => $aiReview['ai_review_note'],
+                'ai_reviewed_at' => $aiReview['ai_reviewed_at'],
                 'supporting_attachment' => $data['supporting_attachment'] ?? null,
                 'supporting_original_name' => $data['supporting_original_name'] ?? null,
                 'sla_response_due_at' => now()->addHours($responseHours),
@@ -138,15 +155,15 @@ class TicketWorkflowService
                 null,
                 TicketStatus::Open->value,
                 'SUBMIT',
-                $report
+                ($report
                     ? "Tiket diajukan bersama laporan kejadian baru {$report->report_code}. Menunggu verifikasi Operator Posko."
-                    : "Tiket diajukan ke {$category->defaultUnit?->name} ({$proposedUrgency})."
+                    : "Tiket diajukan ke {$category->defaultUnit?->name} ({$proposedUrgency}).")." [{$aiReview['ai_review_note']}]"
             );
 
             AuditService::record(
                 $ticket->ticket_code,
                 'Permohonan Layanan Dibuat',
-                "Permohonan \"{$ticket->title}\" diajukan oleh {$actor['name']}.",
+                "Permohonan \"{$ticket->title}\" diajukan oleh {$actor['name']}. {$aiReview['ai_review_note']}",
                 'pengajuan',
                 (int) $actor['id'],
                 $actor['name'],
@@ -154,7 +171,13 @@ class TicketWorkflowService
                 'ticket',
                 $ticket->id,
                 null,
-                ['status' => $ticket->status, 'sub_status' => $ticket->sub_status, 'urgency_level' => $proposedUrgency]
+                [
+                    'status' => $ticket->status,
+                    'sub_status' => $ticket->sub_status,
+                    'urgency_level' => $proposedUrgency,
+                    'needs_consideration' => $aiReview['needs_consideration'],
+                    'ai_review_status' => $aiReview['ai_review_status'],
+                ]
             );
 
             if (! $requiresPoskoVerification) {
@@ -398,6 +421,21 @@ class TicketWorkflowService
                 'supporting_attachment' => $data['supporting_attachment'] ?? $locked->supporting_attachment,
                 'supporting_original_name' => $data['supporting_original_name'] ?? $locked->supporting_original_name,
             ];
+
+            if (! empty($data['supporting_attachment'])) {
+                $aiReview = AiDocumentReviewService::reviewSubmission([
+                    'title' => trim((string) $data['title']),
+                    'category_or_type' => $category->name,
+                    'location' => trim((string) $data['location']),
+                    'description' => trim((string) $data['description']),
+                    'attachment_path' => $data['supporting_attachment'],
+                    'original_name' => $data['supporting_original_name'] ?? null,
+                ]);
+                $updatePayload['needs_consideration'] = $aiReview['needs_consideration'];
+                $updatePayload['ai_review_status'] = $aiReview['ai_review_status'];
+                $updatePayload['ai_review_note'] = $aiReview['ai_review_note'];
+                $updatePayload['ai_reviewed_at'] = $aiReview['ai_reviewed_at'];
+            }
 
             // Re-evaluate SLA if critical attributes changed
             if ($criticalChanged) {

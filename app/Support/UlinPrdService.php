@@ -168,6 +168,36 @@ class UlinPrdService
     }
 
     /**
+     * Returns unified badge metadata for AI Sari document check / consideration status.
+     *
+     * @return array{label: string, class: string, icon: string}|null
+     */
+    public static function considerationBadgeMeta(bool $needsConsideration, ?string $aiReviewStatus = null, ?string $workflowStatus = null): ?array
+    {
+        if (in_array((string) $workflowStatus, ['CLOSED', 'REJECTED', 'INVALID', 'VERIFIED', 'LINKED'], true)) {
+            return null;
+        }
+
+        if ($needsConsideration) {
+            return [
+                'label' => 'Perlu Dipertimbangkan',
+                'class' => 'border border-orange-300/80 bg-orange-500/15 text-orange-800 dark:border-orange-500/40 dark:bg-orange-500/20 dark:text-orange-200',
+                'icon' => 'fa-solid fa-triangle-exclamation',
+            ];
+        }
+
+        if ($aiReviewStatus === 'SESUAI') {
+            return [
+                'label' => 'Lolos Cek AI Sari',
+                'class' => 'border border-emerald-300/80 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-200',
+                'icon' => 'fa-solid fa-robot',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
      * Seed baseline master data & demo tickets ONLY when auto_seed is enabled or $force = true.
      */
     public static function ensureSeeded(bool $force = false): void

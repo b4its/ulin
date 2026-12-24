@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers\Panel;
 
-use App\Enums\IncidentReportStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Incident;
 use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\TicketDraft;
-use App\Models\UlinNotification;
-use App\Services\AuditService;
 use App\Services\FileStorageService;
+use App\Services\IncidentVerificationService;
 use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
@@ -140,14 +138,11 @@ class PengajuanController extends Controller
                 $attachmentName = $storedReport['original_name'];
             }
 
-            $reportCode = sprintf('REP-%s-%04d', date('Y'), IncidentReport::query()->count() + 1);
-            $report = IncidentReport::query()->create([
-                'report_code' => $reportCode,
-                'reporter_id' => (int) $user['id'],
+            $report = IncidentVerificationService::createReport([
                 'title' => $repData['new_incident_title'],
                 'incident_type' => $repData['new_incident_type'] ?? 'Lainnya',
                 'occurred_at' => $repData['new_incident_occurred_at'] ?? now(),
-                'affected_location' => $repData['new_incident_location'] ?: 'Area Kampus',
+                'affected_location' => $repData['new_incident_location'] ?: 'Kota Samarinda',
                 'lat' => $repData['new_incident_lat'] ?? null,
                 'lng' => $repData['new_incident_lng'] ?? null,
                 'impact_scope' => $repData['impact_scope'] ?? null,
@@ -155,37 +150,16 @@ class PengajuanController extends Controller
                 'description' => $repData['new_incident_description'] ?: $repData['new_incident_title'],
                 'supporting_attachment' => $attachmentPath,
                 'supporting_original_name' => $attachmentName,
-                'status' => IncidentReportStatus::PendingVerification->value,
-            ]);
-
-            UlinNotification::query()->create([
-                'user_id' => (int) $user['id'],
-                'type' => 'INCIDENT_REPORT_SUBMITTED',
-                'scope' => 'ROLE',
-                'priority' => 'HIGH',
-                'role_key' => 'verifikator',
-                'title' => "Laporan Kejadian Baru: {$report->report_code}",
-                'message' => "{$user['name']} melaporkan kejadian \"{$report->title}\" untuk diaudit dan diverifikasi Posko.",
-                'action_url' => '/panel/verifikasi-triase',
-                'dedup_key' => "report-submit-{$report->id}",
-            ]);
-
-            AuditService::record(
-                $report->report_code,
-                'Laporan Kejadian Baru Dikirim',
-                "Kejadian \"{$report->title}\" menunggu audit/verifikasi Operator Posko.",
-                'kejadian',
-                (int) $user['id'],
-                $user['name'],
-                $user['role'],
-                'incident_report',
-                $report->id
-            );
+            ], $user);
 
             TicketDraft::query()->where('user_id', (int) $user['id'])->delete();
 
+            $aiSummary = $report->needs_consideration
+                ? "Status AI Sari: Perlu Dipertimbangkan ({$report->ai_review_note})"
+                : 'Status AI Sari: Dokumen sesuai dan siap diverifikasi Posko.';
+
             return redirect()->route('panel.pengajuan')
-                ->with('status', "Laporan kejadian baru ({$report->report_code}) berhasil dikirim untuk diaudit dan diverifikasi oleh Operator Posko.");
+                ->with('status', "Laporan kejadian baru ({$report->report_code}) berhasil dikirim. {$aiSummary}");
         }
 
         if (! $isNewReport && ! $request->filled('incident_id') && $defaultIncident) {
@@ -255,9 +229,13 @@ class PengajuanController extends Controller
 
         $ticket = TicketWorkflowService::createTicket($validated, $user);
 
+        $aiSummary = $ticket->needs_consideration
+            ? 'Ditandai "Perlu Dipertimbangkan" oleh AI Sari untuk peninjauan lebih lanjut.'
+            : 'Dokumen dinyatakan sesuai oleh AI Sari dan dilanjutkan ke tahap berikutnya.';
+
         $flashMsg = $isNewReport
-            ? "Permohonan {$ticket->ticket_code} dan laporan kejadian baru berhasil dikirim untuk verifikasi Operator Posko."
-            : "Permohonan {$ticket->ticket_code} berhasil dikirim & di-route ke {$ticket->assignedUnit?->name}.";
+            ? "Permohonan {$ticket->ticket_code} dan laporan kejadian baru berhasil dikirim. {$aiSummary}"
+            : "Permohonan {$ticket->ticket_code} berhasil dikirim. {$aiSummary}";
 
         return redirect()->route('panel.pelacakan.detail', $ticket->ticket_code)
             ->with('status', $flashMsg)

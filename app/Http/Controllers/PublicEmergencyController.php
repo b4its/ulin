@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\IncidentReportStatus;
 use App\Models\Incident;
-use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
-use App\Models\UlinNotification;
 use App\Models\User;
 use App\Services\FileStorageService;
+use App\Services\IncidentVerificationService;
 use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
@@ -112,13 +110,9 @@ class PublicEmergencyController extends Controller
                 $attachmentName = $stored['original_name'];
             }
 
-            $reportCode = sprintf('REP-%s-%04d', date('Y'), IncidentReport::query()->count() + 1);
-            $report = IncidentReport::query()->create([
-                'report_code' => $reportCode,
-                'reporter_id' => (int) $activeUser['id'],
+            $report = IncidentVerificationService::createReport([
                 'title' => $repData['new_incident_title'],
                 'incident_type' => $repData['new_incident_type'] ?? 'Lainnya',
-                'occurred_at' => now(),
                 'affected_location' => $repData['new_incident_location'] ?: 'Kota Samarinda',
                 'lat' => $repData['new_incident_lat'] ?? null,
                 'lng' => $repData['new_incident_lng'] ?? null,
@@ -126,27 +120,18 @@ class PublicEmergencyController extends Controller
                 'description' => $repData['new_incident_description'],
                 'supporting_attachment' => $attachmentPath,
                 'supporting_original_name' => $attachmentName,
-                'status' => IncidentReportStatus::PendingVerification->value,
-            ]);
-
-            UlinNotification::query()->create([
-                'user_id' => (int) $activeUser['id'],
-                'type' => 'INCIDENT_REPORT_SUBMITTED',
-                'scope' => 'ROLE',
-                'priority' => 'HIGH',
-                'role_key' => 'verifikator',
-                'title' => "Laporan Kejadian Baru: {$report->report_code}",
-                'message' => "{$activeUser['name']} melaporkan kejadian \"{$report->title}\" dari halaman darurat publik untuk diaudit Posko.",
-                'action_url' => '/panel/verifikasi-triase',
-                'dedup_key' => "report-submit-{$report->id}",
-            ]);
+            ], $activeUser);
 
             $accountNotice = $createdAutoAccount
                 ? " Akun Pemohon otomatis aktif dengan email {$createdAutoAccount->email}."
                 : '';
 
+            $aiNotice = $report->needs_consideration
+                ? " AI Sari menandai laporan ini \"Perlu Dipertimbangkan\": {$report->ai_review_note}"
+                : ' Dokumen/gambar dinyatakan sesuai oleh AI Sari dan siap diproses.';
+
             return redirect()->route('panel.pengajuan')
-                ->with('status', "Laporan kejadian baru {$report->report_code} berhasil dikirim untuk diaudit Posko.{$accountNotice}");
+                ->with('status', "Laporan kejadian baru {$report->report_code} berhasil dikirim.{$aiNotice}{$accountNotice}");
         }
 
         $validated = $request->validate([
@@ -174,7 +159,11 @@ class PublicEmergencyController extends Controller
             ? " Akun Pemohon otomatis aktif dengan email {$createdAutoAccount->email}."
             : '';
 
+        $aiNotice = $ticket->needs_consideration
+            ? ' Ditandai "Perlu Dipertimbangkan" oleh AI Sari.'
+            : ' Dokumen sesuai hasil pemeriksaan AI Sari dan dilanjutkan ke tahap berikutnya.';
+
         return redirect()->route('panel.pelacakan.detail', $ticket->ticket_code)
-            ->with('status', "Pengajuan darurat {$ticket->ticket_code} berhasil dikirim.{$accountNotice}");
+            ->with('status', "Pengajuan darurat {$ticket->ticket_code} berhasil dikirim.{$aiNotice}{$accountNotice}");
     }
 }

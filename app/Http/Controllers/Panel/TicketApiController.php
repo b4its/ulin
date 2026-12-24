@@ -49,6 +49,9 @@ class TicketApiController extends Controller
                 'approval_step' => $ticket->approval_step,
                 'needs_revision' => (bool) $ticket->needs_revision,
                 'revision_note' => $ticket->revision_note,
+                'needs_consideration' => (bool) $ticket->needs_consideration,
+                'ai_review_status' => $ticket->ai_review_status,
+                'ai_review_note' => $ticket->ai_review_note,
                 'is_escalated' => (bool) $ticket->is_escalated,
                 'incident' => $ticket->incident?->title ?? ($ticket->incidentReport ? "Laporan {$ticket->incidentReport->report_code} (Menunggu Verifikasi)" : '-'),
                 'incident_audit' => [

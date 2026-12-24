@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Panel;
 
-use App\Enums\IncidentReportStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Incident;
 use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
-use App\Models\UlinNotification;
 use App\Services\FileStorageService;
+use App\Services\IncidentVerificationService;
 use App\Services\SlaService;
 use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
@@ -153,13 +152,9 @@ class AssistantController extends Controller
                 $attachmentName = $stored['original_name'];
             }
 
-            $reportCode = sprintf('REP-%s-%04d', date('Y'), IncidentReport::query()->count() + 1);
-            $report = IncidentReport::query()->create([
-                'report_code' => $reportCode,
-                'reporter_id' => (int) $user['id'],
+            $report = IncidentVerificationService::createReport([
                 'title' => $repData['new_incident_title'],
                 'incident_type' => $repData['new_incident_type'] ?? 'Lainnya',
-                'occurred_at' => now(),
                 'affected_location' => $repData['new_incident_location'] ?: 'Kota Samarinda',
                 'lat' => $repData['new_incident_lat'] ?? null,
                 'lng' => $repData['new_incident_lng'] ?? null,
@@ -167,26 +162,18 @@ class AssistantController extends Controller
                 'description' => $repData['new_incident_description'],
                 'supporting_attachment' => $attachmentPath,
                 'supporting_original_name' => $attachmentName,
-                'status' => IncidentReportStatus::PendingVerification->value,
-            ]);
+            ], $user);
 
-            UlinNotification::query()->create([
-                'user_id' => (int) $user['id'],
-                'type' => 'INCIDENT_REPORT_SUBMITTED',
-                'scope' => 'ROLE',
-                'priority' => 'HIGH',
-                'role_key' => 'verifikator',
-                'title' => "Laporan Kejadian Baru: {$report->report_code}",
-                'message' => "{$user['name']} melaporkan kejadian \"{$report->title}\" melalui Asisten ULin untuk diaudit Posko.",
-                'action_url' => '/panel/verifikasi-triase',
-                'dedup_key' => "report-submit-{$report->id}",
-            ]);
+            $aiSummary = $report->needs_consideration
+                ? "Status pemeriksaan AI Sari: **Perlu Dipertimbangkan** ({$report->ai_review_note})."
+                : 'Status pemeriksaan AI Sari: **Sesuai** dan siap diproses ke tahap berikutnya.';
 
             return response()->json([
                 'ok' => true,
                 'mode' => 'new',
                 'code' => $report->report_code,
-                'message' => "Laporan kejadian baru **{$report->report_code}** (**{$report->title}**) berhasil dikirim dan menunggu audit Operator Posko / Petugas.",
+                'needs_consideration' => $report->needs_consideration,
+                'message' => "Laporan kejadian baru **{$report->report_code}** (**{$report->title}**) berhasil dikirim. {$aiSummary}",
                 'detail_url' => route('panel.pengajuan'),
             ]);
         }
@@ -213,11 +200,16 @@ class AssistantController extends Controller
 
         $ticket = TicketWorkflowService::createTicket($validated, $user);
 
+        $aiSummary = $ticket->needs_consideration
+            ? "Status pemeriksaan AI Sari: **Perlu Dipertimbangkan** ({$ticket->ai_review_note})."
+            : 'Status pemeriksaan AI Sari: **Sesuai** dan dilanjutkan ke tahap berikutnya.';
+
         return response()->json([
             'ok' => true,
             'mode' => 'existing',
             'code' => $ticket->ticket_code,
-            'message' => "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim ke antrean verifikasi Posko.",
+            'needs_consideration' => $ticket->needs_consideration,
+            'message' => "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim. {$aiSummary}",
             'detail_url' => route('panel.pelacakan.detail', $ticket->ticket_code),
         ]);
     }

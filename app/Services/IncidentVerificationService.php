@@ -36,27 +36,47 @@ class IncidentVerificationService
      */
     public static function createReport(array $data, array $actor): IncidentReport
     {
+        $title = trim((string) $data['title']);
+        $incidentType = trim((string) ($data['incident_type'] ?? 'Darurat Operasional'));
+        $description = trim((string) ($data['description'] ?? $title));
+        $affectedLocation = trim((string) ($data['affected_location'] ?? 'Kota Samarinda'));
+        $attachmentPath = $data['supporting_attachment'] ?? null;
+        $attachmentName = $data['supporting_original_name'] ?? null;
+
+        $aiReview = AiDocumentReviewService::reviewSubmission([
+            'title' => $title,
+            'category_or_type' => $incidentType,
+            'location' => $affectedLocation,
+            'description' => $description,
+            'attachment_path' => $attachmentPath,
+            'original_name' => $attachmentName,
+        ]);
+
         $report = IncidentReport::query()->create([
             'report_code' => self::nextReportCode(),
             'reporter_id' => (int) $actor['id'],
-            'title' => trim((string) $data['title']),
-            'incident_type' => trim((string) ($data['incident_type'] ?? 'Darurat Operasional')),
+            'title' => $title,
+            'incident_type' => $incidentType,
             'occurred_at' => ! empty($data['occurred_at']) ? $data['occurred_at'] : now(),
-            'description' => trim((string) $data['description']),
-            'affected_location' => trim((string) $data['affected_location']),
+            'description' => $description,
+            'affected_location' => $affectedLocation,
             'impact_scope' => $data['impact_scope'] ?? null,
             'estimated_affected_count' => isset($data['estimated_affected_count']) && $data['estimated_affected_count'] !== '' ? (int) $data['estimated_affected_count'] : null,
-            'supporting_attachment' => $data['supporting_attachment'] ?? null,
-            'supporting_original_name' => $data['supporting_original_name'] ?? null,
-            'lat' => isset($data['lat']) ? (float) $data['lat'] : null,
-            'lng' => isset($data['lng']) ? (float) $data['lng'] : null,
+            'supporting_attachment' => $attachmentPath,
+            'supporting_original_name' => $attachmentName,
+            'lat' => isset($data['lat']) && $data['lat'] !== '' ? (float) $data['lat'] : null,
+            'lng' => isset($data['lng']) && $data['lng'] !== '' ? (float) $data['lng'] : null,
             'status' => IncidentReportStatus::PendingVerification->value,
+            'needs_consideration' => $aiReview['needs_consideration'],
+            'ai_review_status' => $aiReview['ai_review_status'],
+            'ai_review_note' => $aiReview['ai_review_note'],
+            'ai_reviewed_at' => $aiReview['ai_reviewed_at'],
         ]);
 
         AuditService::record(
             $report->report_code,
             'Laporan Kejadian Dikirim',
-            "Laporan kejadian \"{$report->title}\" dikirim oleh {$actor['name']} dan menunggu verifikasi Posko.",
+            "Laporan kejadian \"{$report->title}\" dikirim oleh {$actor['name']} dan menunggu verifikasi Posko. {$aiReview['ai_review_note']}",
             'verifikasi',
             (int) $actor['id'],
             $actor['name'],
@@ -64,7 +84,7 @@ class IncidentVerificationService
             'incident_report',
             $report->id,
             null,
-            ['status' => $report->status]
+            ['status' => $report->status, 'needs_consideration' => $report->needs_consideration, 'ai_review_status' => $report->ai_review_status]
         );
 
         NotificationService::sendToRole(
