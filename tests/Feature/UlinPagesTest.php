@@ -114,14 +114,26 @@ test('pengajuan page renders form, draft saving, and handles submission for pemo
         ->assertStatus(200)
         ->assertSee('Ajukan Layanan Darurat')
         ->assertSee('Event Insiden Aktif')
-        ->assertSee('Kategori Layanan');
+        ->assertSee('Kategori Layanan')
+        ->assertSee('pengajuan-map')
+        ->assertSee('pengajuan-lat')
+        ->assertSee('pengajuan-lng');
 
     $this->post('/panel/pengajuan', [
         'title' => 'Ruang aman berfilter udara',
-        'location' => 'Gedung Rektorat',
+        'location' => 'Gedung Rektorat, Jl. Ganesha No. 10',
+        'lat' => -6.890123,
+        'lng' => 107.611456,
         'urgency_level' => 'CRITICAL',
         'description' => 'Penambahan 2 ruang aman berfilter HEPA.',
     ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    $this->assertDatabaseHas('tickets', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'location' => 'Gedung Rektorat, Jl. Ganesha No. 10',
+        'lat' => -6.890123,
+        'lng' => 107.611456,
+    ]);
 });
 
 test('persetujuan page renders priority queue, triage, and decision actions', function () {
