@@ -69,6 +69,16 @@
                 <p id="drawer-description" class="mt-1 text-xs leading-relaxed text-ulin-espresso ">-</p>
             </div>
 
+            <div id="drawer-incident-audit-box" class="rounded-lg border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-ulin-amber"><i class="fa-solid fa-clipboard-check mr-1"></i> Audit Insiden / Kejadian</p>
+                    <span id="drawer-incident-status" class="rounded px-1.5 py-0.5 text-[10px] font-bold bg-ulin-sand text-ulin-espresso">-</span>
+                </div>
+                <p id="drawer-incident-title" class="text-xs font-bold text-ulin-espresso">-</p>
+                <p id="drawer-incident-meta" class="text-[11px] text-ulin-muted">-</p>
+                <p id="drawer-incident-notes" class="text-[11px] text-ulin-espresso/85">-</p>
+            </div>
+
             <div id="drawer-revision-banner" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
                 <p class="font-bold"><i class="fa-solid fa-rotate-left mr-1"></i> Catatan Revisi:</p>
                 <p id="drawer-revision-note" class="mt-0.5"></p>
@@ -287,6 +297,12 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('drawer-unit-loc').textContent = `${ticket.unit_name || '-'} · ${ticket.location}`;
         document.getElementById('drawer-pic').textContent = `${ticket.requester_name || '-'} / ${ticket.executor_name || ('Persetujuan Tahap ' + ticket.approval_step)}`;
         document.getElementById('drawer-description').textContent = ticket.description;
+        if (ticket.incident_audit) {
+            document.getElementById('drawer-incident-status').textContent = `${ticket.incident_audit.code} · ${ticket.incident_audit.status}`;
+            document.getElementById('drawer-incident-title').textContent = ticket.incident_audit.title || '-';
+            document.getElementById('drawer-incident-meta').textContent = `${ticket.incident_audit.type} · Wilayah: ${ticket.incident_audit.area} · Verifikator: ${ticket.incident_audit.verified_by} (${ticket.incident_audit.verified_at})`;
+            document.getElementById('drawer-incident-notes').textContent = ticket.incident_audit.notes || '-';
+        }
         document.getElementById('drawer-full-link').href = '/panel/pelacakan/' + encodeURIComponent(ticket.ticket_code);
         const ctxLink = document.getElementById('drawer-context-link');
         const ctxLabel = document.getElementById('drawer-context-label');

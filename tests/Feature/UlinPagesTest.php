@@ -128,7 +128,7 @@ test('pengajuan page renders multi-step form, draft saving, and handles submissi
     $this->get('/panel/pengajuan')
         ->assertStatus(200)
         ->assertSee('Ajukan Layanan Darurat')
-        ->assertSee('Insiden / Bencana Aktif')
+        ->assertSee('Insiden yang Sedang Terjadi')
         ->assertSee('Kategori Layanan')
         ->assertSee('pengajuan-map')
         ->assertSee('pengajuan-lat')
@@ -981,6 +981,25 @@ test('requester reports new incident as PENDING_VERIFICATION which operator veri
         'status' => 'OPEN',
         'incident_id' => null,
     ]);
+
+    // Also test focused "Laporkan Kejadian Baru" submission (incident-only without service ticket fields)
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Kebakaran Panel Listrik Sektor Utara',
+        'new_incident_type' => 'Kebakaran',
+        'new_incident_location' => 'Gedung Sektor Utara',
+        'new_incident_description' => 'Terlihat asap dari panel listrik lantai 1.',
+    ])->assertRedirect('/panel/pengajuan');
+
+    $this->assertDatabaseHas('incident_reports', [
+        'title' => 'Kebakaran Panel Listrik Sektor Utara',
+        'status' => 'PENDING_VERIFICATION',
+    ]);
+
+    // Check Audit Insiden section renders on pelacakan-detail
+    $this->get('/panel/pelacakan/ULIN-2026-0001')
+        ->assertStatus(200)
+        ->assertSee('Audit Insiden &amp; Verifikasi Kejadian', false);
 
     // 2. Operator Posko verifies report & activates official incident in Verifikasi & Triase
     loginAsEmail($this, 'rina@ulin.b4its.cloud', 'UlinVerifikator2026!');

@@ -58,7 +58,7 @@
                     <div data-pengajuan-pane="1" class="space-y-4">
                         @if (! $editTicket)
                             <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-4 space-y-3">
-                                <p class="text-xs font-bold text-ulin-espresso">Apakah permohonan ini berkaitan dengan insiden aktif?</p>
+                                <p class="text-xs font-bold text-ulin-espresso">Apakah permohonan ini berkaitan dengan insiden yang sedang terjadi?</p>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-semibold">
                                     <label class="flex items-start gap-2.5 rounded-xl border border-ulin-border bg-ulin-card p-3 cursor-pointer hover:border-ulin-amber">
                                         <input type="radio" name="incident_mode" value="existing" @checked(old('incident_mode', $draftPayload['incident_mode'] ?? ($activeIncidents->isNotEmpty() ? 'existing' : 'new')) === 'existing') class="mt-0.5 h-4 w-4">
@@ -71,7 +71,7 @@
                                         <input type="radio" name="incident_mode" value="new" @checked(old('incident_mode', $draftPayload['incident_mode'] ?? ($activeIncidents->isEmpty() ? 'new' : 'existing')) === 'new') class="mt-0.5 h-4 w-4">
                                         <span>
                                             <span class="block font-bold text-ulin-espresso">B. Laporkan Kejadian Baru</span>
-                                            <span class="block text-[11px] font-normal text-ulin-muted mt-0.5">Laporan menunggu verifikasi Posko sebelum diaktifkan.</span>
+                                            <span class="block text-[11px] font-normal text-ulin-muted mt-0.5">Fokus laporkan kejadian baru untuk diaudit Posko.</span>
                                         </span>
                                     </label>
                                 </div>
@@ -79,7 +79,7 @@
 
                             {{-- Mode A: Verified Active Incidents (No other users' PII) --}}
                             <div id="pengajuan-existing-incident-wrap" class="space-y-3">
-                                <label for="pengajuan-incident-id" class="block text-xs font-semibold text-ulin-espresso">Insiden / Bencana Aktif *</label>
+                                <label for="pengajuan-incident-id" class="block text-xs font-semibold text-ulin-espresso">Insiden yang Sedang Terjadi *</label>
                                 <select id="pengajuan-incident-id" name="incident_id"
                                         class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                                     @foreach ($activeIncidents as $inc)
@@ -165,10 +165,15 @@
                             <button type="button" data-save-draft class="rounded-xl border border-ulin-border bg-ulin-sand/70 px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
                                 <i class="fa-regular fa-floppy-disk mr-1"></i> Simpan Draf
                             </button>
-                            <button type="button" data-pengajuan-next="2"
+                            <button type="button" id="pengajuan-next-step2-btn" data-pengajuan-next="2"
                                     class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 min-h-[44px] text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
                                 <span>Lanjut ke Kebutuhan Layanan</span>
                                 <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                            <button type="submit" id="pengajuan-submit-new-incident-btn"
+                                    class="hidden inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 min-h-[44px] text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                <span>Kirim Laporan Kejadian Baru</span>
                             </button>
                         </div>
                     </div>
@@ -500,23 +505,23 @@
                     <span class="font-semibold text-ulin-muted">Konteks Insiden</span>
                     <span id="preview-val-incident" class="sm:col-span-2 font-bold text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
                     <span class="font-semibold text-ulin-muted">Kategori Layanan</span>
                     <span id="preview-val-category" class="sm:col-span-2 font-semibold text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
                     <span class="font-semibold text-ulin-muted">Tingkat Urgensi</span>
                     <span id="preview-val-urgency" class="sm:col-span-2 font-bold text-ulin-amber">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
                     <span class="font-semibold text-ulin-muted">Judul Permohonan</span>
                     <span id="preview-val-title" class="sm:col-span-2 font-bold text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
                     <span class="font-semibold text-ulin-muted">Jumlah &amp; Target Waktu</span>
                     <span id="preview-val-qty" class="sm:col-span-2 text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
                     <span class="font-semibold text-ulin-muted">Lokasi &amp; Koordinat</span>
                     <span id="preview-val-location" class="sm:col-span-2 text-ulin-espresso break-words">-</span>
                 </div>
@@ -568,15 +573,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!form || !previewModal) return;
 
         const incMode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
+        const previewOnlyIncidentRows = document.querySelectorAll('.preview-service-row');
+        previewOnlyIncidentRows.forEach((row) => row.classList.toggle('hidden', incMode === 'new'));
+
         let incText = '-';
         if (incMode === 'new') {
             const newTitle = document.getElementById('new-incident-title-input')?.value?.trim() || 'Kejadian Baru';
             const newType = form.querySelector('[name="new_incident_type"]')?.value || '';
             const newLoc = form.querySelector('[name="new_incident_location"]')?.value?.trim() || '';
+            const newDesc = form.querySelector('[name="new_incident_description"]')?.value?.trim() || '-';
+            const repFile = form.querySelector('[name="report_attachment"]')?.files?.[0];
             incText = `Laporan Kejadian Baru: ${newTitle}${newType ? ` (${newType})` : ''}${newLoc ? ` · ${newLoc}` : ''}`;
+            document.getElementById('preview-val-desc').textContent = newDesc;
+            document.getElementById('preview-val-file').textContent = repFile ? `${repFile.name} (${Math.max(1, Math.round(repFile.size / 1024))} KB)` : 'Tidak ada lampiran kejadian';
         } else {
             const incSel = document.getElementById('pengajuan-incident-id');
-            incText = incSel?.selectedOptions?.[0]?.textContent?.trim() || 'Insiden Aktif';
+            incText = incSel?.selectedOptions?.[0]?.textContent?.trim() || 'Insiden yang Sedang Terjadi';
+            const descVal = document.getElementById('pengajuan-description')?.value?.trim() || '-';
+            const fileObj = document.getElementById('pengajuan-file-input')?.files?.[0];
+            document.getElementById('preview-val-desc').textContent = descVal;
+            document.getElementById('preview-val-file').textContent = fileObj ? `${fileObj.name} (${Math.max(1, Math.round(fileObj.size / 1024))} KB)` : 'Tidak ada lampiran baru';
         }
 
         const catSel = document.getElementById('service-category-select');
@@ -588,8 +604,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const locVal = document.getElementById('pengajuan-location-input')?.value?.trim() || '-';
         const latVal = document.getElementById('pengajuan-lat')?.value?.trim() || '';
         const lngVal = document.getElementById('pengajuan-lng')?.value?.trim() || '';
-        const descVal = document.getElementById('pengajuan-description')?.value?.trim() || '-';
-        const fileObj = document.getElementById('pengajuan-file-input')?.files?.[0];
 
         document.getElementById('preview-val-incident').textContent = incText;
         document.getElementById('preview-val-category').textContent = catSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
@@ -600,8 +614,6 @@ document.addEventListener('DOMContentLoaded', () => {
             neededVal ? `Target: ${neededVal.replace('T', ' ')}` : null,
         ].filter(Boolean).join(' · ') || 'Tidak ditentukan';
         document.getElementById('preview-val-location').textContent = (latVal && lngVal) ? `${locVal} (${latVal}, ${lngVal})` : locVal;
-        document.getElementById('preview-val-desc').textContent = descVal;
-        document.getElementById('preview-val-file').textContent = fileObj ? `${fileObj.name} (${Math.max(1, Math.round(fileObj.size / 1024))} KB)` : 'Tidak ada lampiran baru';
 
         previewModal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
@@ -776,16 +788,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Toggle Mode A / Mode B
+    // Toggle Mode A (Permohonan Terkait Insiden) / Mode B (Fokus Laporkan Kejadian Baru)
     const newIncBox = document.getElementById('pengajuan-new-incident-fields');
     const existingIncWrap = document.getElementById('pengajuan-existing-incident-wrap');
     const newIncTitle = document.getElementById('new-incident-title-input');
+    const nextStep2Btn = document.getElementById('pengajuan-next-step2-btn');
+    const submitNewIncBtn = document.getElementById('pengajuan-submit-new-incident-btn');
+    const serviceReqIds = ['service-category-select', 'pengajuan-urgency', 'pengajuan-title', 'pengajuan-location-input', 'pengajuan-description'];
+
     const syncIncidentMode = () => {
         const checked = document.querySelector('input[name="incident_mode"]:checked');
         const isNew = checked?.value === 'new';
         newIncBox?.classList.toggle('hidden', !isNew);
         existingIncWrap?.classList.toggle('hidden', isNew);
         if (newIncTitle) newIncTitle.required = isNew;
+
+        document.querySelectorAll('[data-pengajuan-step="2"], [data-pengajuan-step="3"]').forEach((btn) => {
+            btn.classList.toggle('hidden', isNew);
+        });
+        nextStep2Btn?.classList.toggle('hidden', isNew);
+        submitNewIncBtn?.classList.toggle('hidden', !isNew);
+
+        serviceReqIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.required = !isNew;
+        });
+
+        if (isNew && currentStep !== 1) {
+            goToStep(1);
+        }
     };
     document.querySelectorAll('input[name="incident_mode"]').forEach((radio) => radio.addEventListener('change', syncIncidentMode));
     syncIncidentMode();

@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\IncidentReportStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Incident;
+use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\TicketDraft;
+use App\Models\UlinNotification;
+use App\Services\AuditService;
 use App\Services\FileStorageService;
 use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
@@ -102,6 +106,75 @@ class PengajuanController extends Controller
         $defaultCategory = ServiceCategory::query()->where('is_active', true)->first();
 
         $isNewReport = $request->input('incident_mode') === 'new' || $request->filled('new_incident_title');
+
+        // Focused "Laporkan Kejadian Baru" flow (incident-only report without service ticket fields)
+        if ($isNewReport && ! $request->filled('title')) {
+            $repData = $request->validate([
+                'new_incident_title' => ['required', 'string', 'max:200'],
+                'new_incident_type' => ['nullable', 'string', 'max:64'],
+                'new_incident_occurred_at' => ['nullable', 'date'],
+                'new_incident_location' => ['nullable', 'string', 'max:255'],
+                'impact_scope' => ['nullable', 'string', 'max:120'],
+                'estimated_affected_count' => ['nullable', 'integer', 'min:1', 'max:100000'],
+                'new_incident_description' => ['nullable', 'string', 'max:1500'],
+                'report_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            ], [
+                'report_attachment.mimes' => 'Format bukti kejadian hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
+            ]);
+
+            $attachmentPath = null;
+            $attachmentName = null;
+            if ($request->hasFile('report_attachment')) {
+                $storedReport = FileStorageService::storePrivate($request->file('report_attachment'), 'reports');
+                $attachmentPath = $storedReport['path'];
+                $attachmentName = $storedReport['original_name'];
+            }
+
+            $reportCode = sprintf('REP-%s-%04d', date('Y'), IncidentReport::query()->count() + 1);
+            $report = IncidentReport::query()->create([
+                'report_code' => $reportCode,
+                'reporter_id' => (int) $user['id'],
+                'title' => $repData['new_incident_title'],
+                'incident_type' => $repData['new_incident_type'] ?? 'Lainnya',
+                'occurred_at' => $repData['new_incident_occurred_at'] ?? now(),
+                'affected_location' => $repData['new_incident_location'] ?: 'Area Kampus',
+                'impact_scope' => $repData['impact_scope'] ?? null,
+                'estimated_affected_count' => $repData['estimated_affected_count'] ?? null,
+                'description' => $repData['new_incident_description'] ?: $repData['new_incident_title'],
+                'supporting_attachment' => $attachmentPath,
+                'supporting_original_name' => $attachmentName,
+                'status' => IncidentReportStatus::PendingVerification->value,
+            ]);
+
+            UlinNotification::query()->create([
+                'user_id' => (int) $user['id'],
+                'type' => 'INCIDENT_REPORT_SUBMITTED',
+                'scope' => 'ROLE',
+                'priority' => 'HIGH',
+                'role_key' => 'verifikator',
+                'title' => "Laporan Kejadian Baru: {$report->report_code}",
+                'message' => "{$user['name']} melaporkan kejadian \"{$report->title}\" untuk diaudit dan diverifikasi Posko.",
+                'action_url' => '/panel/verifikasi-triase',
+                'dedup_key' => "report-submit-{$report->id}",
+            ]);
+
+            AuditService::record(
+                $report->report_code,
+                'Laporan Kejadian Baru Dikirim',
+                "Kejadian \"{$report->title}\" menunggu audit/verifikasi Operator Posko.",
+                'kejadian',
+                (int) $user['id'],
+                $user['name'],
+                $user['role'],
+                'incident_report',
+                $report->id
+            );
+
+            TicketDraft::query()->where('user_id', (int) $user['id'])->delete();
+
+            return redirect()->route('panel.pengajuan')
+                ->with('status', "Laporan kejadian baru ({$report->report_code}) berhasil dikirim untuk diaudit dan diverifikasi oleh Operator Posko.");
+        }
 
         if (! $isNewReport && ! $request->filled('incident_id') && $defaultIncident) {
             $request->merge(['incident_id' => $defaultIncident->id]);

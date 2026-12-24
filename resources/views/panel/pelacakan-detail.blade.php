@@ -87,6 +87,32 @@
             </div>
         @endif
 
+        {{-- Audit Insiden / Verifikasi Kejadian untuk Petugas & Pemohon --}}
+        <div class="rounded-xl border border-ulin-border bg-ulin-cream/55 p-4 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-bold uppercase tracking-wider text-ulin-amber text-[11px]">
+                    <i class="fa-solid fa-clipboard-check mr-1"></i> Audit Insiden &amp; Verifikasi Kejadian
+                </p>
+                <span class="rounded-md bg-ulin-sand px-2.5 py-0.5 font-mono text-[11px] font-bold text-ulin-espresso">
+                    {{ $ticket->incident?->code ?? ($ticket->incidentReport?->report_code ?? '-') }} · {{ $ticket->incident?->status ?? ($ticket->incidentReport?->status ?? '-') }}
+                </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <div>
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Kejadian / Insiden</span>
+                    <span class="font-semibold text-ulin-espresso">{{ $ticket->incident?->title ?? ($ticket->incidentReport?->title ?? '-') }}</span>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Verifikator / PIC Kejadian</span>
+                    <span class="font-semibold text-ulin-espresso">{{ $ticket->incidentReport?->verifier?->name ?? ($ticket->incident?->pic?->name ?? 'Operator Posko') }}</span>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Wilayah &amp; Catatan Audit</span>
+                    <span class="text-ulin-espresso">{{ $ticket->incident?->affected_area ?? ($ticket->incidentReport?->affected_location ?? '-') }} — {{ $ticket->incidentReport?->verification_notes ?? ($ticket->incident?->description ?? '-') }}</span>
+                </div>
+            </div>
+        </div>
+
         {{-- Key Operational Context --}}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-ulin-border text-xs">
             <div>
