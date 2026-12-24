@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 @import '@fortawesome/fontawesome-free/css/all.min.css';
+@import 'driver.js/dist/driver.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -88,23 +89,113 @@ input[type="password"]::-ms-clear {
     display: none;
 }
 
-@keyframes ulinPracticePulse {
-    0%, 100% {
-        box-shadow: 0 0 0 3px rgba(158, 90, 40, 0.85), 0 0 0 7px rgba(212, 173, 122, 0.35);
-    }
-    50% {
-        box-shadow: 0 0 0 4px rgba(158, 90, 40, 1), 0 0 0 11px rgba(212, 173, 122, 0.55);
-    }
+/* ULin Driver.js Interactive Practice Tour Styling */
+.driver-overlay {
+    z-index: 10025 !important;
 }
 
-.ulin-practice-highlight {
-    position: relative;
-    z-index: 40;
-    border-radius: 0.75rem;
-    animation: ulinPracticePulse 1.5s ease-in-out infinite;
-    outline: 2px solid var(--color-ulin-amber);
-    outline-offset: 2px;
+.driver-popover.ulin-driver-popover {
+    z-index: 10030 !important;
+    max-width: 360px !important;
+    min-width: 280px !important;
+    border-radius: 1rem !important;
+    padding: 1rem 1.125rem !important;
+    background-color: var(--color-ulin-card) !important;
+    color: var(--color-ulin-espresso) !important;
+    border: 1.5px solid var(--color-ulin-amber) !important;
+    box-shadow: 0 20px 45px rgba(18, 12, 9, 0.35) !important;
+    font-family: var(--font-sans) !important;
 }
+
+.driver-popover.ulin-driver-popover .driver-popover-title {
+    font-size: 0.9375rem !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: var(--color-ulin-espresso) !important;
+    padding-right: 1.5rem !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-description {
+    margin-top: 0.45rem !important;
+    font-size: 0.785rem !important;
+    line-height: 1.55 !important;
+    color: var(--color-ulin-muted) !important;
+}
+
+.driver-popover.ulin-driver-popover .ulin-driver-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.45rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 9999px;
+    background-color: var(--color-ulin-sand);
+    color: var(--color-ulin-amber);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border: 1px solid var(--color-ulin-border);
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-close-btn {
+    color: var(--color-ulin-muted) !important;
+    top: 0.65rem !important;
+    right: 0.65rem !important;
+    border-radius: 9999px !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-close-btn:hover {
+    color: var(--color-ulin-espresso) !important;
+    background-color: var(--color-ulin-sand) !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-footer {
+    margin-top: 0.875rem !important;
+    padding-top: 0.75rem !important;
+    border-top: 1px solid var(--color-ulin-border) !important;
+    gap: 0.5rem !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-progress-text {
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    color: var(--color-ulin-amber) !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-prev-btn {
+    border-radius: 9999px !important;
+    padding: 0.375rem 0.75rem !important;
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    border: 1px solid var(--color-ulin-border) !important;
+    background-color: var(--color-ulin-cream) !important;
+    color: var(--color-ulin-espresso) !important;
+    text-shadow: none !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-prev-btn:hover {
+    border-color: var(--color-ulin-amber) !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-next-btn {
+    border-radius: 9999px !important;
+    padding: 0.375rem 0.9rem !important;
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    border: 1px solid var(--color-ulin-amber) !important;
+    background-color: var(--color-ulin-amber) !important;
+    color: #FAF6F0 !important;
+    text-shadow: none !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-next-btn:hover {
+    background-color: var(--color-ulin-amber-hover) !important;
+}
+
+.driver-popover.ulin-driver-popover .driver-popover-arrow-side-left { border-left-color: var(--color-ulin-amber) !important; }
+.driver-popover.ulin-driver-popover .driver-popover-arrow-side-right { border-right-color: var(--color-ulin-amber) !important; }
+.driver-popover.ulin-driver-popover .driver-popover-arrow-side-top { border-top-color: var(--color-ulin-amber) !important; }
+.driver-popover.ulin-driver-popover .driver-popover-arrow-side-bottom { border-bottom-color: var(--color-ulin-amber) !important; }
 
 /* Custom Leaflet Ulin Styling */
 .ulin-leaflet-map,
