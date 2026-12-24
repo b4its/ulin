@@ -21,9 +21,9 @@
     'requester' => 'Ajukan kebutuhan layanan darurat dan pantau progres permohonan Anda secara transparan.',
     'dispatcher' => 'Verifikasi laporan kejadian baru, cegah duplikasi insiden, dan teruskan permohonan ke unit terkait.',
     'approver_l1' => 'Tinjau kelayakan layanan, kapasitas petugas, dan persetujuan tingkat pertama unit Anda.',
-    'approver_l2' => 'Pantau kondisi lintas unit, tren respons, kepatuhan SLA, dan eskalasi darurat organisasi.',
+    'approver_l2' => 'Pantau kondisi lintas unit, tren respons, kepatuhan batas waktu layanan, dan eskalasi darurat organisasi.',
     'executor' => 'Ambil tugas unit yang tersedia, laporkan progres, dan unggah bukti penyelesaian.',
-    default => 'Kelola pengguna, unit organisasi, hak akses, matriks persetujuan, SLA, dan penjadwal sistem.',
+    default => 'Kelola pengguna, unit organisasi, hak akses, matriks persetujuan, batas waktu layanan, dan penjadwal sistem.',
 })
 
 @section('content')
@@ -136,22 +136,31 @@
              OPERATIONAL & EXECUTIVE DASHBOARDS
              ============================================================ --}}
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ulin-border bg-ulin-card p-3.5 shadow-2xs">
-            <form method="GET" action="{{ route('panel.dashboard') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('panel.dashboard') }}" class="flex flex-wrap items-center gap-2">
                 <label class="text-xs font-semibold text-ulin-muted"><i class="fa-solid fa-layer-group mr-1"></i>Insiden:</label>
                 <select name="incident_id" onchange="this.form.submit()"
                         class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-1.5 text-xs font-semibold text-ulin-espresso">
                     <option value="">Semua Insiden</option>
                     @foreach ($incidents as $inc)
                         <option value="{{ $inc->id }}" @selected((string) $selectedIncidentId === (string) $inc->id)>
-                            {{ $inc->title }} ({{ $inc->status }})
+                            {{ $inc->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }})
                         </option>
                     @endforeach
                 </select>
+                @php
+                    $selectedIncObj = $selectedIncidentId ? $incidents->firstWhere('id', (int) $selectedIncidentId) : null;
+                @endphp
+                @if ($selectedIncObj)
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($selectedIncObj->status) }}">
+                        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                        {{ \App\Support\UlinPrdService::incidentStatusLabel($selectedIncObj->status) }}
+                    </span>
+                @endif
             </form>
 
             <a href="{{ route('panel.dashboard.export', ['incident_id' => $selectedIncidentId]) }}"
                class="inline-flex items-center gap-2 rounded-lg bg-ulin-amber px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover transition-colors">
-                <i class="fa-solid fa-file-csv"></i> Ekspor Laporan CSV
+                <i class="fa-solid fa-file-csv"></i> Ekspor Laporan Tabel
             </a>
         </div>
 
@@ -197,7 +206,7 @@
                     <p class="mt-0.5 text-[11px] text-ulin-muted">Dilaporkan petugas unit</p>
                 </div>
                 <div class="rounded-xl border border-ulin-border bg-ulin-card p-4">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647]">Kepatuhan SLA Unit</p>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647]">Kepatuhan Batas Waktu Layanan Unit</p>
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-[#067647]">{{ $slaComplianceRate !== null ? $slaComplianceRate.'%' : 'Belum ada data' }}</p>
                     <p class="mt-0.5 text-[11px] text-ulin-muted">{{ $roleData['active_executors'] }} petugas aktif di unit</p>
                 </div>
@@ -240,11 +249,11 @@
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-ulin-espresso">{{ $roleData['service_categories'] }}</p>
                 </a>
                 <a href="{{ route('panel.pengaturan', ['tab' => 'matriks']) }}" class="rounded-xl border border-ulin-border bg-ulin-card p-4 hover:border-ulin-amber">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Aturan Matriks &amp; SLA</p>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Aturan Matriks &amp; Batas Waktu Layanan</p>
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-ulin-amber">{{ $roleData['approval_rules'] }}</p>
                 </a>
                 <a href="{{ route('panel.pengaturan', ['tab' => 'operasional']) }}" class="rounded-xl border border-ulin-border bg-ulin-card p-4 hover:border-ulin-amber">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647]">Penjadwal SLA</p>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647]">Penjadwal Batas Waktu Layanan</p>
                     <p class="mt-1.5 text-xs font-mono font-bold text-[#067647]">{{ $roleData['scheduler_command'] }}</p>
                 </a>
             </div>
@@ -264,7 +273,7 @@
                 </div>
 
                 <div class="rounded-xl border border-ulin-border bg-ulin-card p-4 shadow-2xs">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647]">Kepatuhan Batas Waktu (SLA)</p>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647]">Kepatuhan Batas Waktu Layanan</p>
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-[#067647]">{{ $slaComplianceRate !== null ? $slaComplianceRate.'%' : 'Belum ada data' }}</p>
                     <p class="mt-0.5 text-[11px] text-ulin-muted">{{ $avgResolutionHours !== null ? "Rata-rata selesai {$avgResolutionHours} jam" : 'Belum ada tiket selesai' }}</p>
                 </div>
@@ -272,7 +281,7 @@
                 <div class="rounded-xl border border-ulin-border bg-ulin-card p-4 shadow-2xs">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Perlu Keputusan Pimpinan</p>
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-ulin-amber">{{ $roleData['waiting_l2'] }}</p>
-                    <p class="mt-0.5 text-[11px] text-ulin-muted">{{ $roleData['breached'] }} melewati batas SLA</p>
+                    <p class="mt-0.5 text-[11px] text-ulin-muted">{{ $roleData['breached'] }} melewati batas waktu layanan</p>
                 </div>
             </div>
 
@@ -362,7 +371,7 @@
                             <div>
                                 <p class="font-semibold text-ulin-espresso">{{ $uw['name'] }}</p>
                                 @if ($uw['breached'] > 0)
-                                    <p class="text-[11px] font-semibold text-[#B42318]">{{ $uw['breached'] }} melewati batas SLA</p>
+                                    <p class="text-[11px] font-semibold text-[#B42318]">{{ $uw['breached'] }} melewati batas waktu layanan</p>
                                 @endif
                                 @if ($uw['blocked'] > 0)
                                     <p class="text-[11px] font-semibold text-[#B54708]">{{ $uw['blocked'] }} mengalami kendala</p>

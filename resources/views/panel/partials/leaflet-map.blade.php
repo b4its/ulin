@@ -87,9 +87,14 @@
 
             items.forEach((item, index) => {
                 const isCritical = item.priority === 'Kritis';
-                const markerColor = isCritical ? '#DC2626' : (item.priority === 'Tinggi' ? '#EA580C' : (item.priority === 'Sedang' ? '#EAB308' : '#0284C7'));
-                const ringColor = isCritical ? 'rgba(220,38,38,0.32)' : (item.priority === 'Tinggi' ? 'rgba(234,88,12,0.30)' : (item.priority === 'Sedang' ? 'rgba(234,179,8,0.30)' : 'rgba(2,132,199,0.28)'));
-                const markerHtml = `<div style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ringColor};"></div>`;
+                const isHigh = item.priority === 'Tinggi';
+                const isMedium = item.priority === 'Sedang';
+                const vibrateClass = isCritical
+                    ? 'ulin-marker-critical'
+                    : (isHigh ? 'ulin-marker-high' : (isMedium ? 'ulin-marker-medium' : 'ulin-marker-low'));
+                const markerColor = isCritical ? '#DC2626' : (isHigh ? '#EA580C' : (isMedium ? '#EAB308' : '#0284C7'));
+                const ringColor = isCritical ? 'rgba(220,38,38,0.32)' : (isHigh ? 'rgba(234,88,12,0.30)' : (isMedium ? 'rgba(234,179,8,0.30)' : 'rgba(2,132,199,0.28)'));
+                const markerHtml = `<div class="${vibrateClass}" style="width:${isCritical ? 22 : 16}px;height:${isCritical ? 22 : 16}px;border-radius:9999px;background:${markerColor};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ringColor};"></div>`;
 
                 const icon = window.L.divIcon({
                     className: 'ulin-custom-marker',

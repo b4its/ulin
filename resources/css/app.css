@@ -133,6 +133,48 @@ input[type="password"]::-ms-clear {
     background-color: var(--color-ulin-card);
 }
 
+/* Map Marker Danger-Level Vibration & Pulse (faster = higher danger) */
+@keyframes ulin-vibrate-critical {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    20% { transform: translate(-1.5px, 1px) scale(1.12); }
+    40% { transform: translate(1.5px, -1px) scale(1.16); }
+    60% { transform: translate(-1px, -1.5px) scale(1.1); }
+    80% { transform: translate(1px, 1.5px) scale(1.06); }
+}
+
+@keyframes ulin-vibrate-high {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(-1px, 0.75px) scale(1.09); }
+    50% { transform: translate(1px, -0.75px) scale(1.11); }
+    75% { transform: translate(-0.75px, -0.5px) scale(1.05); }
+}
+
+@keyframes ulin-vibrate-medium {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+}
+
+@keyframes ulin-vibrate-low {
+    0%, 100% { transform: scale(1); opacity: 0.95; }
+    50% { transform: scale(1.03); opacity: 1; }
+}
+
+.ulin-marker-critical {
+    animation: ulin-vibrate-critical 0.42s infinite ease-in-out;
+}
+
+.ulin-marker-high {
+    animation: ulin-vibrate-high 0.85s infinite ease-in-out;
+}
+
+.ulin-marker-medium {
+    animation: ulin-vibrate-medium 1.5s infinite ease-in-out;
+}
+
+.ulin-marker-low {
+    animation: ulin-vibrate-low 2.6s infinite ease-in-out;
+}
+
 /* Live2D / Blender-Rigged Sari Avatar Stage (Responsive) */
 .avatar-stage {
     display: flex;

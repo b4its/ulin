@@ -3,7 +3,7 @@
 @section('title', 'Antrean Prioritas · Triase & Persetujuan')
 @section('header_kicker', 'RUANG KERJA / ANTREAN PRIORITAS')
 @section('header_title', 'Persetujuan Berjenjang & Penugasan')
-@section('header_subtitle', 'Antrean terurut berdasarkan urgensi, pelanggaran SLA, dan tenggat waktu terdekat.')
+@section('header_subtitle', 'Antrean terurut berdasarkan urgensi, pelanggaran batas waktu layanan, dan tenggat waktu terdekat.')
 
 @section('content')
 <div class="space-y-4">

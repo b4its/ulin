@@ -298,7 +298,19 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('drawer-pic').textContent = `${ticket.requester_name || '-'} / ${ticket.executor_name || ('Persetujuan Tahap ' + ticket.approval_step)}`;
         document.getElementById('drawer-description').textContent = ticket.description;
         if (ticket.incident_audit) {
-            document.getElementById('drawer-incident-status').textContent = `${ticket.incident_audit.code} · ${ticket.incident_audit.status}`;
+            const incStatusKey = String(ticket.incident_audit.status || '').toUpperCase();
+            const incStatusLabel = incStatusKey === 'ACTIVE'
+                ? 'Siaga Aktif'
+                : (incStatusKey === 'MONITORING' ? 'Dalam Pemantauan' : (incStatusKey === 'CLOSED' ? 'Selesai / Ditutup' : incStatusKey));
+            const incStatusEl = document.getElementById('drawer-incident-status');
+            if (incStatusEl) {
+                incStatusEl.textContent = `${ticket.incident_audit.code} · ${incStatusLabel}`;
+                incStatusEl.className = incStatusKey === 'ACTIVE'
+                    ? 'rounded-md px-2 py-0.5 text-[10px] font-bold border border-rose-300/80 bg-rose-500/15 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/20 dark:text-rose-200'
+                    : (incStatusKey === 'MONITORING'
+                        ? 'rounded-md px-2 py-0.5 text-[10px] font-bold border border-amber-300/80 bg-amber-500/15 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-200'
+                        : 'rounded-md px-2 py-0.5 text-[10px] font-bold border border-emerald-300/80 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-200');
+            }
             document.getElementById('drawer-incident-title').textContent = ticket.incident_audit.title || '-';
             document.getElementById('drawer-incident-meta').textContent = `${ticket.incident_audit.type} · Wilayah: ${ticket.incident_audit.area} · Verifikator: ${ticket.incident_audit.verified_by} (${ticket.incident_audit.verified_at})`;
             document.getElementById('drawer-incident-notes').textContent = ticket.incident_audit.notes || '-';

@@ -14,7 +14,7 @@
                 <option value="STATUS_CHANGED" @selected($selectedCategory === 'STATUS_CHANGED')>Perubahan Status</option>
                 <option value="APPROVAL_QUEUE" @selected($selectedCategory === 'APPROVAL_QUEUE')>Antrean Persetujuan</option>
                 <option value="EXECUTOR_QUEUE" @selected($selectedCategory === 'EXECUTOR_QUEUE')>Penugasan Petugas</option>
-                <option value="SLA_WARNING" @selected($selectedCategory === 'SLA_WARNING')>Peringatan SLA</option>
+                <option value="SLA_WARNING" @selected($selectedCategory === 'SLA_WARNING')>Peringatan Batas Waktu Layanan</option>
                 <option value="ESCALATED" @selected($selectedCategory === 'ESCALATED')>Eskalasi Darurat</option>
                 <option value="INCIDENT_BROADCAST" @selected($selectedCategory === 'INCIDENT_BROADCAST')>Siaran Insiden</option>
             </select>

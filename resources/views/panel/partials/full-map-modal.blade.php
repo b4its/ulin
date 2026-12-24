@@ -147,13 +147,18 @@
             const bounds = [];
             filtered.forEach((item, index) => {
                 const isCritical = item.priority === 'Kritis';
+                const isHigh = item.priority === 'Tinggi';
+                const isMedium = item.priority === 'Sedang';
+                const vibrateClass = isCritical
+                    ? 'ulin-marker-critical'
+                    : (isHigh ? 'ulin-marker-high' : (isMedium ? 'ulin-marker-medium' : 'ulin-marker-low'));
                 const color = getColor(item.priority);
                 const ring = getRingColor(item.priority);
                 const size = isCritical ? 22 : 16;
 
                 const icon = window.L.divIcon({
                     className: 'ulin-custom-marker',
-                    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ring};"></div>`,
+                    html: `<div class="${vibrateClass}" style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:3px solid #FAF6F0;box-shadow:0 0 0 4px ${ring};"></div>`,
                     iconSize: [24, 24],
                     iconAnchor: [12, 12],
                 });

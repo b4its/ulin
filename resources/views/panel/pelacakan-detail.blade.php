@@ -103,7 +103,7 @@
                     <span class="font-semibold text-ulin-espresso">{{ $ticket->incident?->title ?? ($ticket->incidentReport?->title ?? '-') }}</span>
                 </div>
                 <div>
-                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Verifikator / PIC Kejadian</span>
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Verifikator / Penanggung Jawab Kejadian</span>
                     <span class="font-semibold text-ulin-espresso">{{ $ticket->incidentReport?->verifier?->name ?? ($ticket->incident?->pic?->name ?? 'Operator Posko') }}</span>
                 </div>
                 <div>

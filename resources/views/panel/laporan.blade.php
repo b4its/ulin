@@ -3,7 +3,7 @@
 @section('title', 'Laporan & Evaluasi · ULin')
 @section('header_kicker', 'PEMANTAUAN & EVALUASI')
 @section('header_title', 'Laporan Operasional & Kinerja Layanan')
-@section('header_subtitle', 'Analisis kinerja berdasarkan rentang tanggal, insiden, unit, kategori, SLA, waktu respons, dan sanggahan.')
+@section('header_subtitle', 'Analisis kinerja berdasarkan rentang tanggal, insiden, unit, kategori, batas waktu layanan, waktu respons, dan sanggahan.')
 
 @section('content')
 <div class="space-y-5">
@@ -64,7 +64,7 @@
                 </select>
             </div>
             <div>
-                <label class="mb-1 block font-semibold text-ulin-muted">Kepatuhan SLA</label>
+                <label class="mb-1 block font-semibold text-ulin-muted">Kepatuhan Batas Waktu Layanan</label>
                 <select name="sla" class="w-full rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2">
                     <option value="">Semua</option>
                     <option value="compliant" @selected($filters['sla'] === 'compliant')>Tepat Waktu</option>
@@ -82,7 +82,7 @@
                 </a>
             </div>
             <a href="{{ route('panel.laporan.export', $filters) }}" class="inline-flex items-center gap-2 rounded-xl bg-ulin-espresso dark:bg-ulin-amber px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover">
-                <i class="fa-solid fa-file-csv"></i> Ekspor CSV Sesuai Filter
+                <i class="fa-solid fa-file-csv"></i> Ekspor Tabel Sesuai Filter
             </a>
         </div>
     </form>
@@ -94,7 +94,7 @@
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ $metrics['total'] }}</p>
         </div>
         <div class="rounded-xl border border-ulin-border bg-ulin-card p-4">
-            <p class="text-[10px] font-bold uppercase text-[#067647]">Kepatuhan SLA</p>
+            <p class="text-[10px] font-bold uppercase text-[#067647]">Kepatuhan Batas Waktu Layanan</p>
             <p class="mt-1 text-2xl font-bold tabular-nums text-[#067647]">{{ $metrics['sla_rate'] !== null ? $metrics['sla_rate'].'%' : 'Belum ada data' }}</p>
         </div>
         <div class="rounded-xl border border-ulin-border bg-ulin-card p-4">
@@ -106,7 +106,7 @@
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ $metrics['avg_resolution_hours'] !== null ? $metrics['avg_resolution_hours'].' j' : 'Belum ada data' }}</p>
         </div>
         <div class="rounded-xl border border-ulin-border bg-ulin-card p-4">
-            <p class="text-[10px] font-bold uppercase text-[#B42318]">Lewati SLA</p>
+            <p class="text-[10px] font-bold uppercase text-[#B42318]">Melewati Batas Waktu</p>
             <p class="mt-1 text-2xl font-bold tabular-nums text-[#B42318]">{{ $metrics['breached_count'] }}</p>
         </div>
         <div class="rounded-xl border border-ulin-border bg-ulin-card p-4">
@@ -137,7 +137,7 @@
             <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5">
                 <p class="font-bold text-ulin-espresso">SDG 16 · Strong Institutions</p>
                 <p class="mt-1 text-xl font-bold tabular-nums text-[#067647]">{{ $sdgMetrics['sdg16_sla_compliance'] !== null ? $sdgMetrics['sdg16_sla_compliance'].'%' : 'Belum ada data' }}</p>
-                <p class="text-[11px] text-ulin-muted">Kepatuhan SLA layanan teraudit</p>
+                <p class="text-[11px] text-ulin-muted">Kepatuhan batas waktu layanan teraudit</p>
             </div>
         </div>
     </div>

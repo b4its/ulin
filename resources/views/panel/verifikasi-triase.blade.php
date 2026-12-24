@@ -185,7 +185,7 @@
                                 <select name="existing_incident_id" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
                                     <option value="">-- Pilih Insiden Aktif --</option>
                                     @foreach ($activeIncidents as $inc)
-                                        <option value="{{ $inc->id }}">{{ $inc->code ?: "INC-{$inc->id}" }} — {{ $inc->title }} ({{ $inc->status }})</option>
+                                        <option value="{{ $inc->id }}">{{ $inc->code ?: "INC-{$inc->id}" }} — {{ $inc->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }})</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -251,7 +251,10 @@
                             </td>
                             <td class="px-3 py-3 text-[11px]">
                                 @if ($ot->incident)
-                                    <span class="font-semibold text-[#067647]">{{ $ot->incident->title }} ({{ $ot->incident->status }})</span>
+                                    <span class="font-semibold text-ulin-espresso">{{ $ot->incident->title }}</span>
+                                    <span class="ml-1 inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($ot->incident->status) }}">
+                                        {{ \App\Support\UlinPrdService::incidentStatusLabel($ot->incident->status) }}
+                                    </span>
                                 @elseif ($ot->incidentReport)
                                     <span class="font-semibold text-[#B54708]">Laporan {{ $ot->incidentReport->report_code }} ({{ $ot->incidentReport->status }})</span>
                                 @endif
