@@ -1050,7 +1050,7 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
     UlinPrdService::ensureSeeded(force: true);
     loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
 
-    // 1. Pemohon reports new incident -> unverified, NOT in pengajuan active incidents yet
+    // 1. Pemohon reports new incident with uploaded evidence file -> unverified, NOT in pengajuan active incidents yet
     $this->post('/panel/pengajuan', [
         'incident_mode' => 'new',
         'new_incident_title' => 'Pohon Tumbang Sungai Pinang',
@@ -1061,6 +1061,7 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
         'new_incident_description' => 'Pohon besar menutup jalan utama.',
         'lat' => -0.491,
         'lng' => 117.145,
+        'report_attachment' => UploadedFile::fake()->image('bukti-pohon.jpg'),
     ])->assertRedirect();
 
     $this->assertDatabaseMissing('incidents', [
@@ -1069,7 +1070,7 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
 
     $report = IncidentReport::query()->where('title', 'Pohon Tumbang Sungai Pinang')->firstOrFail();
 
-    // 2. Petugas Lapangan audits incident inside /panel/tindak-lanjut?tab=audit_insiden
+    // 2. Petugas Lapangan audits incident inside /panel/tindak-lanjut?tab=audit_insiden and can view uploaded file
     loginAsEmail($this, 'arif@ulin.b4its.cloud', 'UlinPetugas2026!');
     $this->get('/panel/tindak-lanjut?tab=audit_insiden')
         ->assertStatus(200)
@@ -1081,7 +1082,13 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
         ->assertSee('dina@ulin.b4its.cloud')
         ->assertSee('ta-map-wrap')
         ->assertSee('ta-evidence-preview-btn')
+        ->assertSee('ta-evidence-inline')
+        ->assertSee('ta-evidence-download-link')
+        ->assertSee('bukti-pohon.jpg')
         ->assertSee('ta-prev-audit-wrap');
+
+    $this->get(route('panel.files.report-attachment', $report->report_code))
+        ->assertStatus(200);
 
     $this->post("/panel/tindak-lanjut/audit-incident/{$report->report_code}", [
         'decision' => 'VALIDATE_NEW_INCIDENT',

@@ -465,12 +465,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div id="ta-map" class="h-[160px] w-full rounded-lg border border-ulin-border overflow-hidden"></div>
                 </div>
 
-                <div id="ta-evidence-wrap" class="hidden pt-2 border-t border-ulin-border/60 flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-semibold text-ulin-espresso truncate" id="ta-evidence-name">Bukti Kejadian</span>
-                    <button type="button" id="ta-evidence-preview-btn"
-                            class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
-                        <i class="fa-solid fa-eye text-ulin-amber"></i> Pratinjau Bukti
-                    </button>
+                <div id="ta-evidence-wrap" class="pt-2 border-t border-ulin-border/60 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase text-ulin-muted block">Bukti File Kejadian (Pertimbangan Audit)</span>
+                            <span class="text-[11px] font-semibold text-ulin-espresso truncate block" id="ta-evidence-name">Belum ada file bukti</span>
+                        </div>
+                        <div id="ta-evidence-actions" class="hidden flex items-center gap-1.5 shrink-0">
+                            <button type="button" id="ta-evidence-preview-btn"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                <i class="fa-solid fa-expand text-ulin-amber"></i> Perbesar
+                            </button>
+                            <a id="ta-evidence-download-link" href="#"
+                               class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber">
+                                <i class="fa-solid fa-download text-ulin-amber"></i> Unduh
+                            </a>
+                        </div>
+                    </div>
+                    <div id="ta-evidence-inline" class="hidden"></div>
+                    <p id="ta-evidence-empty" class="text-[11px] italic text-ulin-muted">Pemohon tidak melampirkan file bukti pendukung.</p>
                 </div>
 
                 <div id="ta-prev-audit-wrap" class="hidden pt-2 border-t border-ulin-border/60 text-[11px] space-y-0.5">
@@ -603,11 +616,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     currentEvidenceUrl = btn.getAttribute('data-attachment-url') || '';
                     currentEvidenceName = btn.getAttribute('data-attachment-name') || 'Bukti Kejadian';
-                    const evWrap = document.getElementById('ta-evidence-wrap');
                     const evNameEl = document.getElementById('ta-evidence-name');
-                    if (evWrap && evNameEl) {
-                        evWrap.classList.toggle('hidden', !currentEvidenceUrl);
-                        evNameEl.textContent = currentEvidenceName;
+                    const evActionsEl = document.getElementById('ta-evidence-actions');
+                    const evDownloadEl = document.getElementById('ta-evidence-download-link');
+                    const evInlineEl = document.getElementById('ta-evidence-inline');
+                    const evEmptyEl = document.getElementById('ta-evidence-empty');
+                    if (evNameEl) evNameEl.textContent = currentEvidenceUrl ? currentEvidenceName : 'Tidak ada lampiran';
+                    evActionsEl?.classList.toggle('hidden', !currentEvidenceUrl);
+                    evEmptyEl?.classList.toggle('hidden', !!currentEvidenceUrl);
+                    if (evDownloadEl) {
+                        evDownloadEl.setAttribute('href', currentEvidenceUrl ? `${currentEvidenceUrl}?download=1` : '#');
+                    }
+                    if (evInlineEl) {
+                        evInlineEl.innerHTML = '';
+                        if (currentEvidenceUrl) {
+                            evInlineEl.classList.remove('hidden');
+                            const isPdf = /\.pdf(\?|$)/i.test(currentEvidenceName);
+                            if (isPdf) {
+                                const iframe = document.createElement('iframe');
+                                iframe.src = currentEvidenceUrl;
+                                iframe.title = currentEvidenceName;
+                                iframe.className = 'w-full h-56 rounded-lg border border-ulin-border bg-white';
+                                evInlineEl.appendChild(iframe);
+                            } else {
+                                const img = document.createElement('img');
+                                img.src = currentEvidenceUrl;
+                                img.alt = currentEvidenceName;
+                                img.className = 'w-full max-h-56 object-contain rounded-lg border border-ulin-border bg-ulin-card';
+                                evInlineEl.appendChild(img);
+                            }
+                        } else {
+                            evInlineEl.classList.add('hidden');
+                        }
                     }
 
                     const verifier = btn.getAttribute('data-verifier') || '';

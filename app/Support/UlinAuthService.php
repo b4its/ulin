@@ -157,17 +157,19 @@ class UlinAuthService
             return;
         }
 
-        if (User::withTrashed()->count() === 0) {
+        if (User::withTrashed()->count() === 0 || $force) {
             foreach (self::defaultAccounts() as $acc) {
-                User::query()->create([
-                    'name' => $acc['name'],
-                    'email' => $acc['email'],
-                    'password' => $acc['password_plain'],
-                    'role_key' => $acc['role_key'],
-                    'unit' => $acc['unit'],
-                    'initials' => $acc['initials'],
-                    'is_active' => true,
-                ]);
+                if (! User::withTrashed()->where('email', $acc['email'])->exists()) {
+                    User::query()->create([
+                        'name' => $acc['name'],
+                        'email' => $acc['email'],
+                        'password' => $acc['password_plain'],
+                        'role_key' => $acc['role_key'],
+                        'unit' => $acc['unit'],
+                        'initials' => $acc['initials'],
+                        'is_active' => true,
+                    ]);
+                }
             }
         } else {
             $adminAcc = self::defaultAccounts()['super_admin'];
