@@ -65,10 +65,11 @@
         {{-- Mobile Drawer Backdrop --}}
         <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-[9980] bg-black/50 backdrop-blur-xs lg:hidden"></div>
 
-        {{-- Dark Espresso Sidebar (isolated stacking & sticky on desktop) --}}
-        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 lg:sticky lg:top-0 lg:h-screen lg:z-30 lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-6 justify-between border-r border-black/20 transition-all duration-200 overflow-y-auto lg:overflow-visible">
-            <div>
-                <div class="flex items-center justify-between lg:justify-start gap-2 mb-7 px-1">
+        {{-- Dark Espresso Sidebar (Fixed on all screen sizes, scrollable top nav + pinned bottom profile) --}}
+        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 h-screen lg:flex lg:flex-col lg:w-64 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-5 border-r border-black/20 transition-all duration-200">
+            {{-- Top Section (Scrollable Navigation) --}}
+            <div class="flex-1 min-h-0 overflow-y-auto pr-1">
+                <div class="flex items-center justify-between lg:justify-start gap-2 mb-6 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
                         <img src="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}" alt="Logo Ulin" class="h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105 dark:hidden">
                         <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_dark.png')) }}" alt="Logo Ulin" class="hidden dark:block h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105">
@@ -85,7 +86,7 @@
                     </button>
                 </div>
 
-                <nav class="space-y-1.5" aria-label="Navigasi utama">
+                <nav class="space-y-1.5 pb-2" aria-label="Navigasi utama">
                     @foreach ($navItems as $item)
                         <a href="{{ route($item['route']) }}"
                            title="{{ $item['label'] }}"
@@ -97,7 +98,8 @@
                 </nav>
             </div>
 
-            <div class="pt-5 mt-6 border-t border-white/10 space-y-2">
+            {{-- Bottom Section (Pinned Profile & Back Link) --}}
+            <div class="shrink-0 pt-4 mt-3 border-t border-white/10 space-y-2">
                 {{-- Active Account Profile with Right-Side Dropdown --}}
                 <div class="relative" id="sidebar-profile-wrapper">
                     <button type="button"
@@ -152,8 +154,8 @@
             </div>
         </aside>
 
-        {{-- Main Content --}}
-        <main id="main-content" tabindex="-1" class="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 outline-none">
+        {{-- Main Content (offset for fixed sidebar on desktop) --}}
+        <main id="main-content" tabindex="-1" class="flex-1 min-w-0 lg:pl-64 overflow-x-hidden p-4 sm:p-6 lg:p-8 outline-none transition-all duration-200">
             <div class="max-w-6xl mx-auto space-y-5">
                 @php
                     $activeIncidentBar = \App\Models\Incident::query()->where('status', 'ACTIVE')->orderByDesc('id')->first();

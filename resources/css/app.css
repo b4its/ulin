@@ -300,6 +300,10 @@ input[type="password"]::-ms-clear {
         padding-left: 0;
         padding-right: 0;
     }
+
+    #panel-sidebar.is-collapsed ~ #main-content {
+        padding-left: 5rem;
+    }
 }
 
 /* Global Accessibility (A11y) Modes */
