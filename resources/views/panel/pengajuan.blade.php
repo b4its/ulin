@@ -512,8 +512,12 @@
 
             <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-4 space-y-2.5">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start">
-                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Konteks Insiden</span>
+                    <span id="preview-val-incident-label" class="sm:col-span-4 font-semibold text-ulin-muted">Nama Kejadian / Insiden</span>
                     <span id="preview-val-incident" class="sm:col-span-8 font-bold text-ulin-espresso break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Jenis Kejadian</span>
+                    <span id="preview-val-incident-type" class="sm:col-span-8 font-semibold text-ulin-espresso break-words">-</span>
                 </div>
                 <div class="preview-new-incident-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5" style="display: none;">
                     <span class="sm:col-span-4 font-semibold text-ulin-muted">Waktu &amp; Lokasi Kejadian</span>
@@ -626,7 +630,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const newDesc = form.querySelector('[name="new_incident_description"]')?.value?.trim() || '-';
             const repFile = form.querySelector('[name="report_attachment"]')?.files?.[0];
 
-            incText = `${newTitle} (${newType})`;
+            incText = newTitle;
+            document.getElementById('preview-val-incident-type').textContent = newType;
             document.getElementById('preview-val-new-meta').textContent = `${newAt ? newAt.replace('T', ' ') + ' · ' : ''}${newLoc}`;
             document.getElementById('preview-val-new-impact').textContent = [scope || null, count ? `Perkiraan ${count} orang terdampak` : null].filter(Boolean).join(' · ') || 'Tidak ditentukan';
             document.getElementById('preview-val-desc').textContent = newDesc;
@@ -637,7 +642,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (descLabelEl) descLabelEl.textContent = 'Deskripsi Kebutuhan';
 
             const incSel = document.getElementById('pengajuan-incident-id');
-            incText = incSel?.selectedOptions?.[0]?.textContent?.trim() || 'Insiden yang Sedang Terjadi';
+            const incOpt = incSel?.selectedOptions?.[0];
+            incText = incOpt?.textContent?.trim() || 'Insiden yang Sedang Terjadi';
+            document.getElementById('preview-val-incident-type').textContent = incOpt?.dataset?.type || '-';
             const descVal = document.getElementById('pengajuan-description')?.value?.trim() || '-';
             const fileObj = document.getElementById('pengajuan-file-input')?.files?.[0];
             document.getElementById('preview-val-desc').textContent = descVal;
