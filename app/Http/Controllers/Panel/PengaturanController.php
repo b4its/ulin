@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\UlinDesignSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PengaturanController extends Controller
@@ -20,7 +21,7 @@ class PengaturanController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'font_family' => ['required', 'in:plus_jakarta,system_ui,editorial_serif,monospace'],
+            'font_family' => ['required', Rule::in(array_keys(UlinDesignSettings::fontCatalog()))],
             'font_scale' => ['required', 'in:90,100,110,120'],
             'accent_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'border_radius' => ['required', 'in:8,16,24'],
