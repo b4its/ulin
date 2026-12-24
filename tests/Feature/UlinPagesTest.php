@@ -38,6 +38,9 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
         ->assertSee('assets/logo/no_bg/primary_warna_no_bg.png')
         ->assertSee('assets/logo/symbol/logo_light.png')
         ->assertSee('Get Started')
+        ->assertSee('Cara Kerja')
+        ->assertSee('Cara Kerja ULin di Samarinda')
+        ->assertSee('/images/workflow-scenes/asap-1.webp')
         ->assertSee('/panel/login');
 
     UlinPrdService::ensureSeeded(force: true);

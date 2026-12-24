@@ -73,12 +73,12 @@
                             <i class="fa-solid fa-arrow-right text-xs"></i>
                         </a>
 
-                        <a href="{{ route('panel.dashboard') }}" class="inline-flex items-center gap-3 text-sm font-semibold text-ulin-espresso hover:text-ulin-amber transition-colors group">
-                            <span>Lihat Demo</span>
-                            <span class="w-9 h-9 rounded-full border border-ulin-espresso/30 group-hover:border-ulin-amber flex items-center justify-center transition-colors">
+                        <button type="button" data-open-cara-kerja class="inline-flex items-center gap-3 text-sm font-semibold text-ulin-espresso hover:text-ulin-amber transition-colors group cursor-pointer">
+                            <span>Cara Kerja</span>
+                            <span class="w-9 h-9 rounded-full border border-ulin-espresso/30 group-hover:border-ulin-amber group-hover:bg-ulin-amber/10 flex items-center justify-center transition-colors">
                                 <i class="fa-solid fa-play text-[11px] ml-0.5"></i>
                             </span>
-                        </a>
+                        </button>
                     </div>
                 </div>
 
@@ -224,12 +224,19 @@
     {{-- Alur Kerja 4 Tahap --}}
     <section id="alur-kerja" class="py-16 px-6 sm:px-10 bg-ulin-card border-t border-ulin-border scroll-mt-20">
         <div class="max-w-7xl mx-auto space-y-10">
-            <div class="max-w-2xl space-y-2">
-                <p class="text-xs uppercase tracking-widest text-ulin-amber font-semibold">Alur Kerja Terstruktur</p>
-                <h2 class="font-editorial text-3xl sm:text-4xl text-ulin-espresso">Dari laporan darurat hingga bukti pemenuhan.</h2>
-                <p class="text-sm text-ulin-muted leading-relaxed">
-                    Setiap permohonan melewati empat tahapan jelas yang dapat dipantau secara real-time oleh pemohon, verifikator, pimpinan, dan petugas lapangan.
-                </p>
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div class="max-w-2xl space-y-2">
+                    <p class="text-xs uppercase tracking-widest text-ulin-amber font-semibold">Alur Kerja Terstruktur</p>
+                    <h2 class="font-editorial text-3xl sm:text-4xl text-ulin-espresso">Dari laporan darurat hingga bukti pemenuhan.</h2>
+                    <p class="text-sm text-ulin-muted leading-relaxed">
+                        Setiap permohonan melewati tahapan jelas di Kota Samarinda yang dapat dipantau secara langsung oleh pemohon, operator posko, kepala unit, pimpinan, dan petugas lapangan.
+                    </p>
+                </div>
+                <button type="button" data-open-cara-kerja
+                        class="shrink-0 inline-flex items-center gap-2.5 rounded-full border border-ulin-amber/50 bg-ulin-amber/10 px-4 py-2.5 text-xs font-semibold text-ulin-amber hover:bg-ulin-amber hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                    <i class="fa-solid fa-play text-[10px]"></i>
+                    <span>Simulasi Cara Kerja ULin di Samarinda</span>
+                </button>
             </div>
 
             <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -412,6 +419,99 @@
         </div>
     </footer>
 </div>
+
+{{-- Interactive Popup Modal: Cara Kerja ULin di Samarinda (Smooth Fade-In / Fade-Out + Auto-Play WebP Scenes) --}}
+<div id="cara-kerja-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="cara-kerja-modal-title"
+     class="hidden fixed inset-0 z-[9998] items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-300 ease-out overflow-y-auto">
+    <div id="cara-kerja-modal-panel"
+         class="w-full max-w-4xl my-auto rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300 ease-out">
+        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-ulin-amber/20 border border-[#D4AD7A]/40 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-play text-xs text-[#D4AD7A]"></i>
+                </span>
+                <div class="min-w-0">
+                    <h2 id="cara-kerja-modal-title" class="font-editorial text-lg sm:text-xl text-[#FAF6F0] truncate">Cara Kerja ULin di Samarinda</h2>
+                    <p class="text-[11px] text-[#D4AD7A] truncate">Satu penanggung jawab utama, koordinasi tercatat · 8 skenario layanan darurat Kota Samarinda.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="ck-live-pill" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#FAF6F0]">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="ck-live-text">Sedang Diputar</span>
+                </span>
+                <button type="button" id="close-cara-kerja-modal" aria-label="Tutup simulasi cara kerja"
+                        class="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+            {{-- Scenario Selector Tabs --}}
+            <div id="ck-scenario-tabs" role="tablist" aria-label="Pilih skenario Samarinda" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+
+            {{-- Cartoon / Illustrated WebP Player --}}
+            <div id="ck-cartoon-player" class="cartoon-player">
+                <div id="ck-cartoon-bars" class="cartoon-bars"></div>
+                <div id="ck-cartoon-viewport" class="cartoon-viewport"></div>
+                <div id="ck-cartoon-subtitle" class="cartoon-subtitle">-</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-ulin-card border-t border-ulin-border">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="ck-prev-btn" aria-label="Langkah sebelumnya"
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                            <i class="fa-solid fa-backward-step text-[11px]"></i>
+                        </button>
+                        <button type="button" id="ck-play-btn"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-3.5 py-1.5 text-xs font-semibold text-[#FAF6F0] cursor-pointer">
+                            <i id="ck-play-icon" class="fa-solid fa-pause text-[11px]"></i>
+                            <span id="ck-play-label">Jeda</span>
+                        </button>
+                        <button type="button" id="ck-next-btn" aria-label="Langkah berikutnya"
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                            <i class="fa-solid fa-forward-step text-[11px]"></i>
+                        </button>
+                    </div>
+                    <div id="ck-chapters" class="flex flex-wrap items-center gap-1.5"></div>
+                </div>
+            </div>
+
+            {{-- Interactive Flow Tracker + Scenario Context Box --}}
+            <div class="grid lg:grid-cols-12 gap-4 items-stretch">
+                <div class="lg:col-span-7 rounded-2xl border border-ulin-border bg-ulin-cream/70 p-4 flex flex-col justify-between gap-3">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between text-[11px] font-semibold text-ulin-muted">
+                            <span>Progres Alur Layanan</span>
+                            <span id="ck-flow-pct" class="font-mono tabular-nums text-ulin-amber font-bold">20%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-ulin-sand overflow-hidden">
+                            <div id="ck-flow-fill" class="h-full rounded-full bg-ulin-amber transition-all duration-300" style="width: 20%"></div>
+                        </div>
+                    </div>
+                    <div id="ck-flow-nodes" class="grid grid-cols-5 gap-1.5"></div>
+                    <p class="text-[11px] text-ulin-muted text-center">Klik tahap atau adegan di atas untuk melompat langsung ke langkah terkait.</p>
+                </div>
+
+                <div class="lg:col-span-5 rounded-2xl bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] p-4 flex flex-col justify-between gap-3">
+                    <div class="space-y-1.5">
+                        <span id="ck-case-badge" class="inline-block rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#EFE3C8]">-</span>
+                        <h3 id="ck-case-title" class="font-editorial text-lg text-[#FAF6F0]">-</h3>
+                        <p id="ck-case-desc" class="text-xs text-[#FAF6F0]/80 leading-relaxed">-</p>
+                        <p id="ck-case-meta" class="text-[11px] text-[#D4AD7A] font-medium pt-1">-</p>
+                    </div>
+                    <a href="{{ $isAuthenticated ? route('panel.pengajuan') : route('panel.login') }}"
+                       class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-ulin-amber hover:bg-ulin-amber-hover px-4 py-2.5 text-xs font-semibold text-[#FAF6F0] transition-colors">
+                        <span>{{ $isAuthenticated ? 'Coba Ajukan di Panel' : 'Masuk & Coba Platform' }}</span>
+                        <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -429,5 +529,393 @@
             }
         });
     });
+
+    // Interactive "Cara Kerja ULin di Samarinda" Fade Modal & Auto-Play WebP Player
+    (() => {
+        const modal = document.getElementById('cara-kerja-modal');
+        const panel = document.getElementById('cara-kerja-modal-panel');
+        if (!modal || !panel) return;
+
+        const WF_ICONS = {
+            check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+            camera: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+            signal: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+            drop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+            med: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+            doc: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+            warn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+        };
+
+        const FLOW_LABELS = ['Ajukan', 'Verifikasi', 'Unit Kerja', 'Bukti', 'Selesai'];
+        const SCENE_TO_STEP = [0, 2, 3, 4];
+
+        const esc = (s) => {
+            const d = document.createElement('div');
+            d.textContent = String(s ?? '');
+            return d.innerHTML;
+        };
+
+        const renderFx = (fx) => {
+            switch (fx) {
+                case 'smoke': return '<span class="wf-smoke s1"></span><span class="wf-smoke s2"></span><span class="wf-smoke s3"></span><span class="wf-signal r1"></span><span class="wf-signal r2"></span>';
+                case 'rain': return '<span class="wf-rain-drop d1"></span><span class="wf-rain-drop d2"></span><span class="wf-rain-drop d3"></span><span class="wf-rain-drop d4"></span><span class="wf-rain-drop d5"></span><span class="wf-rain-drop d6"></span><span class="wf-water-glint"></span><span class="wf-signal r1"></span><span class="wf-signal r2"></span>';
+                case 'wind': return '<span class="wf-wind-line w1"></span><span class="wf-wind-line w2"></span><span class="wf-wind-line w3"></span><span class="wf-wind-line w4"></span><span class="wf-leaf l1"></span><span class="wf-leaf l2"></span><span class="wf-leaf l3"></span>';
+                case 'drought': return '<span class="wf-heat-glow"></span><span class="wf-signal r1"></span><span class="wf-signal r2"></span>';
+                case 'landslide': return '<span class="wf-dust-mote m1"></span><span class="wf-dust-mote m2"></span><span class="wf-dust-mote m3"></span><span class="wf-signal r1"></span><span class="wf-signal r2"></span>';
+                case 'quake': return '<span class="wf-seismic q1"></span><span class="wf-seismic q2"></span><span class="wf-signal r1"></span><span class="wf-signal r2"></span>';
+                case 'revise': return '<span class="wf-scan-line wf-scan-amber"></span><span class="wf-sparkle sp1"></span>';
+                case 'verify': return '<span class="wf-scan-line"></span><span class="wf-sparkle sp1"></span><span class="wf-sparkle sp2"></span>';
+                case 'evidence': return '<span class="wf-viewfinder"><i class="vf-c tl"></i><i class="vf-c tr"></i><i class="vf-c bl"></i><i class="vf-c br"></i></span><span class="wf-camera-flash"></span>';
+                case 'evacuate':
+                case 'clear': return '<span class="wf-viewfinder"><i class="vf-c tl"></i><i class="vf-c tr"></i><i class="vf-c bl"></i><i class="vf-c br"></i></span><span class="wf-camera-flash"></span><span class="wf-siren-glow"></span>';
+                case 'done': return '<span class="wf-done-glow"></span><span class="wf-done-halo"></span><span class="wf-sparkle sp1"></span><span class="wf-sparkle sp2"></span>';
+                default: return '';
+            }
+        };
+
+        const renderScene = (cfg) => {
+            const tone = cfg.calloutTone || 'cream';
+            const kb = cfg.kb || 'in';
+            const iconSvg = cfg.icon ? (WF_ICONS[cfg.icon] || '') : '';
+            const hasSub = Boolean(cfg.subline);
+            return `
+                <div class="wf-scene wf-fx-${esc(cfg.fx)} wf-kb-${esc(kb)}" role="img" aria-label="${esc(cfg.alt)}">
+                    <img class="wf-scene-img" src="${esc(cfg.img)}" alt="${esc(cfg.alt)}" width="960" height="432" loading="eager" decoding="async">
+                    <div class="wf-scene-tint" aria-hidden="true"></div>
+                    <div class="wf-fx-layer" aria-hidden="true">${renderFx(cfg.fx)}</div>
+                    <div class="wf-callout pos-${esc(cfg.calloutPos)} tone-${esc(tone)}${hasSub ? '' : ' is-single'}">
+                        ${iconSvg ? `<span class="wf-callout-icon" aria-hidden="true">${iconSvg}</span>` : ''}
+                        <span class="wf-callout-text">
+                            <strong class="wf-callout-head">${esc(cfg.headline)}</strong>
+                            ${hasSub ? `<span class="wf-callout-sub">${esc(cfg.subline)}</span>` : ''}
+                        </span>
+                    </div>
+                </div>
+            `;
+        };
+
+        const CASES = [
+            {
+                tab: 'Kabut Asap · ULIN-0151',
+                badge: 'Kritis · Batas Waktu 4 Jam',
+                title: 'Ruang Aman Berfilter Udara',
+                desc: 'Warga melaporkan kabut asap di Gedung Rektorat, sistem menetapkan 1 Penanggung Jawab Utama (BPBD Kota Samarinda) dengan koordinasi Dinas Kesehatan dan Dinas Perhubungan.',
+                meta: 'Wilayah: Gedung Rektorat · Koordinasi: Dinas Kesehatan & Dinas Perhubungan Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Kabut Asap (1/4): Udara pekat di Gedung Rektorat, warga ajukan ruang aman berfilter udara.', img: '/images/workflow-scenes/asap-1.webp?v=1', alt: 'Warga memakai masker melaporkan kabut asap di sekitar Gedung Rektorat melalui ponsel', fx: 'smoke', kb: 'in', calloutPos: 'right', calloutTone: 'cream', icon: 'signal', headline: 'Butuh ruang aman filter udara' },
+                    { label: '2. Verifikasi', subtitle: 'Kabut Asap (2/4): Operator Posko & Kepala Unit memeriksa kelengkapan serta stok filter.', img: '/images/workflow-scenes/asap-2.webp?v=1', alt: 'Verifikator ULin memeriksa kelengkapan laporan dan stok filter udara di posko', fx: 'verify', kb: 'pan', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'Penanggung Jawab: BPBD Samarinda', subline: 'Stok filter udara tersedia' },
+                    { label: '3. Bukti', subtitle: 'Kabut Asap (3/4): Petugas menyiapkan ruang B-201 & B-203 lalu mengunggah foto bukti.', img: '/images/workflow-scenes/asap-3.webp?v=1', alt: 'Petugas menyiapkan unit penyaring udara dan memotret bukti verifikasi', fx: 'evidence', kb: 'in', calloutPos: 'top-right', calloutTone: 'cream', icon: 'camera', headline: 'Unggah Bukti' },
+                    { label: '4. Selesai', subtitle: 'Kabut Asap (4/4): Pemohon mengonfirmasi bukti, permohonan resmi selesai tercatat.', img: '/images/workflow-scenes/asap-4.webp?v=1', alt: 'Warga dan petugas tersenyum lega di ruang aman berfilter udara yang siap digunakan', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Ruang Aman Siap' },
+                ],
+            },
+            {
+                tab: 'Banjir Sungai Pinang',
+                badge: 'Gerbang Verifikasi',
+                title: 'Evakuasi Lansia Banjir',
+                desc: 'Warga melaporkan genangan tinggi di Kel. Sungai Pinang, BPBD dan Pemadam Kebakaran Kota Samarinda berkoordinasi mengevakuasi kelompok rentan.',
+                meta: 'Wilayah: Kel. Sungai Pinang · Koordinasi: Pemadam Kebakaran & Dinas Kesehatan Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Banjir (1/4): Warga melaporkan genangan tinggi melalui ponsel.', img: '/images/workflow-scenes/banjir-1.webp?v=1', alt: 'Warga di teras rumah panggung Samarinda melaporkan banjir melalui ponsel saat hujan', fx: 'rain', kb: 'in', calloutPos: 'top-right', calloutTone: 'cream', icon: 'signal', headline: 'Lapor banjir' },
+                    { label: '2. Verifikasi', subtitle: 'Banjir (2/4): Prioritas Kritis ditetapkan dengan batas waktu layanan 4 jam.', img: '/images/workflow-scenes/banjir-2.webp?v=1', alt: 'Operator ULin meninjau peta banjir dan memberangkatkan tim evakuasi', fx: 'verify', kb: 'pan', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'Prioritas Kritis', subline: 'Tim diberangkatkan' },
+                    { label: '3. Evakuasi', subtitle: 'Banjir (3/4): Mobil BPBD tiba dan petugas mengambil foto bukti evakuasi.', img: '/images/workflow-scenes/banjir-3.webp?v=1', alt: 'Kendaraan tanggap darurat tiba di lokasi banjir dan petugas mengambil foto bukti', fx: 'evacuate', kb: 'pan', calloutPos: 'top-right', calloutTone: 'cream', icon: 'camera', headline: 'Foto Bukti' },
+                    { label: '4. Selesai', subtitle: 'Banjir (4/4): Warga aman di posko, bukti lolos verifikasi penyelesaian.', img: '/images/workflow-scenes/banjir-4.webp?v=1', alt: 'Warga lansia dan keluarga aman di tempat perlindungan bersama petugas penyelamat', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Terverifikasi' },
+                ],
+            },
+            {
+                tab: 'Pohon Tumbang Palaran',
+                badge: 'Koordinasi Dinas PUPR',
+                title: 'Buka Akses Jalan Utama',
+                desc: 'Dinas Pekerjaan Umum Samarinda membersihkan pohon tumbang dibantu Dinas Perhubungan dan Pemadam Kebakaran, lalu mengunggah foto bukti bersih.',
+                meta: 'Wilayah: Kel. Palaran · Koordinasi: Dinas Perhubungan & Pemadam Kebakaran Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Pohon Tumbang (1/4): Angin kencang menutup jalur menuju Puskesmas Palaran.', img: '/images/workflow-scenes/pohon-1.webp?v=1', alt: 'Pohon besar tumbang melintang menutup jalan di Palaran saat angin kencang', fx: 'wind', kb: 'in', calloutPos: 'top-right', calloutTone: 'cream', icon: 'signal', headline: 'Jalan tertutup pohon' },
+                    { label: '2. Verifikasi', subtitle: 'Pohon Tumbang (2/4): Tim Sarana Dinas Pekerjaan Umum ditugaskan sebagai penanggung jawab utama.', img: '/images/workflow-scenes/pohon-2.webp?v=1', alt: 'Petugas posko memeriksa peta jalan dan menugaskan tim penanganan', fx: 'verify', kb: 'pan', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'Tim Lapangan Ditugaskan', subline: 'Akses segera dibuka' },
+                    { label: '3. Bersihkan', subtitle: 'Pohon Tumbang (3/4): Truk utilitas membersihkan puing dan mengunggah foto bukti bersih.', img: '/images/workflow-scenes/pohon-3.webp?v=1', alt: 'Petugas membersihkan dahan pohon tumbang serta mengambil foto bukti bersih', fx: 'clear', kb: 'pan', calloutPos: 'top-right', calloutTone: 'cream', icon: 'camera', headline: 'Bukti Bersih' },
+                    { label: '4. Selesai', subtitle: 'Pohon Tumbang (4/4): Jalan kembali lancar, permohonan resmi ditutup.', img: '/images/workflow-scenes/pohon-4.webp?v=1', alt: 'Jalan aspal kembali bersih dan lalu lintas lancar di lingkungan Palaran', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Jalan Bersih & Lancar' },
+                ],
+            },
+            {
+                tab: 'Krisis Air Sungai Kunjang',
+                badge: 'Logistik · PDAM Tirta Kencana',
+                title: 'Distribusi Air Bersih Darurat',
+                desc: 'Warga Kel. Sungai Kunjang melaporkan kekurangan air bersih, PDAM Tirta Kencana Samarinda menyalurkan 12 jerigen air dengan dukungan BPBD.',
+                meta: 'Wilayah: Kel. Sungai Kunjang · Penanggung Jawab: PDAM Tirta Kencana Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Krisis Air (1/4): Warga di Sungai Kunjang melaporkan kekurangan air bersih.', img: '/images/workflow-scenes/air-1.webp?v=1', alt: 'Warga di samping jerigen kosong melaporkan krisis air bersih melalui ponsel', fx: 'drought', kb: 'in', calloutPos: 'top-right', calloutTone: 'cream', icon: 'drop', headline: 'Butuh pasokan air bersih' },
+                    { label: '2. Verifikasi', subtitle: 'Krisis Air (2/4): Kepala Unit & Operator memeriksa stok depo PDAM Tirta Kencana.', img: '/images/workflow-scenes/air-2.webp?v=1', alt: 'Petugas posko memeriksa stok air bersih di monitor', fx: 'verify', kb: 'pan', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'PDAM Tirta Kencana', subline: '12 jerigen siap dikirim' },
+                    { label: '3. Distribusi', subtitle: 'Krisis Air (3/4): Truk tangki tiba dan petugas mendokumentasikan serah terima.', img: '/images/workflow-scenes/air-3.webp?v=1', alt: 'Truk tangki air bersih menyalurkan jerigen dan petugas mengambil foto bukti', fx: 'evidence', kb: 'pan', calloutPos: 'top-right', calloutTone: 'cream', icon: 'camera', headline: 'Foto Serah Terima' },
+                    { label: '4. Selesai', subtitle: 'Krisis Air (4/4): Pasokan air diterima warga, bukti lolos verifikasi.', img: '/images/workflow-scenes/air-4.webp?v=1', alt: 'Keluarga warga tersenyum lega menerima jerigen air bersih dari petugas', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Air Bersih Tersalurkan' },
+                ],
+            },
+            {
+                tab: 'Tanah Longsor Loa Janan',
+                badge: 'Pengalihan · Dinas Perhubungan',
+                title: 'Pengamanan Jalur Longsor',
+                desc: 'Dinas Perhubungan Samarinda mengamankan dan mengalihkan arus lalu lintas sementara bersama Dinas Pekerjaan Umum serta BPBD di jalur bukit Loa Janan Ilir.',
+                meta: 'Wilayah: Kel. Loa Janan Ilir · Penanggung Jawab: Dinas Perhubungan Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Tanah Longsor (1/4): Material lereng menutup sebagian badan jalan Loa Janan Ilir.', img: '/images/workflow-scenes/longsor-1.webp?v=1', alt: 'Warga memotret dan melaporkan longsor di tepi jalan perbukitan Loa Janan', fx: 'landslide', kb: 'in', calloutPos: 'top-right', calloutTone: 'cream', icon: 'signal', headline: 'Longsor tutup tepi jalan' },
+                    { label: '2. Verifikasi', subtitle: 'Tanah Longsor (2/4): Dinas Perhubungan menetapkan rute pengalihan jalur.', img: '/images/workflow-scenes/longsor-2.webp?v=1', alt: 'Petugas meninjau peta rute pengalihan lalu lintas melalui monitor dan radio', fx: 'verify', kb: 'pan', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'Dinas Perhubungan Samarinda', subline: 'Jalur segera dialihkan' },
+                    { label: '3. Tangani', subtitle: 'Tanah Longsor (3/4): Petugas memasang rambu pengaman dan membersihkan tanah.', img: '/images/workflow-scenes/longsor-3.webp?v=1', alt: 'Petugas mengatur lalu lintas sementara alat berat membersihkan tanah longsor', fx: 'clear', kb: 'pan', calloutPos: 'top-right', calloutTone: 'cream', icon: 'camera', headline: 'Bukti Pengamanan' },
+                    { label: '4. Selesai', subtitle: 'Tanah Longsor (4/4): Lereng dipagari aman dan jalan kembali dilalui lancar.', img: '/images/workflow-scenes/longsor-4.webp?v=1', alt: 'Jalan perbukitan kembali bersih dengan pagar pengaman lereng yang rapi', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Akses Aman Terkendali' },
+                ],
+            },
+            {
+                tab: 'Gempa Bumi Samarinda Ulu',
+                badge: 'Evakuasi · Pemadam Kebakaran',
+                title: 'Evakuasi & Tenda Darurat',
+                desc: 'Pasca guncangan gempa di Samarinda Ulu, Pemadam Kebakaran memimpin evakuasi ke titik kumpul aman bersama BPBD dan Dinas Kesehatan.',
+                meta: 'Wilayah: Kel. Samarinda Ulu · Koordinasi: BPBD & Dinas Kesehatan Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Gempa Bumi (1/4): Warga keluar gedung menuju halaman terbuka dan melapor lewat ponsel.', img: '/images/workflow-scenes/gempa-1.webp?v=1', alt: 'Warga mengevakuasi diri dari gedung ke halaman terbuka sambil menelepon petugas', fx: 'quake', kb: 'in', calloutPos: 'right', calloutTone: 'cream', icon: 'signal', headline: 'Butuh evakuasi & tenda' },
+                    { label: '2. Verifikasi', subtitle: 'Gempa Bumi (2/4): Posko memverifikasi denah bangunan dan memberangkatkan regu penyelamat.', img: '/images/workflow-scenes/gempa-2.webp?v=1', alt: 'Petugas posko memeriksa denah evakuasi bangunan dan menghubungi regu penyelamat', fx: 'verify', kb: 'pan', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'Pemadam Kebakaran Samarinda', subline: 'Tim penyelamat meluncur' },
+                    { label: '3. Evakuasi', subtitle: 'Gempa Bumi (3/4): Regu penyelamat mendampingi lansia ke tenda dan memotret titik kumpul.', img: '/images/workflow-scenes/gempa-3.webp?v=1', alt: 'Regu pemadam dan penyelamat mendampingi lansia menuju tenda darurat', fx: 'evacuate', kb: 'pan', calloutPos: 'top-right', calloutTone: 'cream', icon: 'camera', headline: 'Foto Titik Kumpul' },
+                    { label: '4. Selesai', subtitle: 'Gempa Bumi (4/4): Seluruh warga aman di tenda pengungsian, bukti terverifikasi.', img: '/images/workflow-scenes/gempa-4.webp?v=1', alt: 'Warga dan lansia duduk aman di area tenda pengungsian taman bersama petugas', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Warga Aman di Tenda' },
+                ],
+            },
+            {
+                tab: 'Logistik Klinik · ULIN-0153',
+                badge: 'Medis · Dinas Kesehatan',
+                title: 'Filter Udara & Masker Klinik',
+                desc: 'Dinas Kesehatan Samarinda menyalurkan filter udara berkinerja tinggi dan perlengkapan medis untuk melindungi ibu hamil, balita, dan lansia di klinik.',
+                meta: 'Wilayah: Kel. Samarinda Ulu · Penanggung Jawab: Dinas Kesehatan Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Logistik Klinik (1/4): Perawat mengajukan filter udara untuk ruang tunggu pasien rentan.', img: '/images/workflow-scenes/klinik-1.webp?v=1', alt: 'Perawat klinik bersama ibu hamil dan anak mengajukan kebutuhan filter udara', fx: 'smoke', kb: 'in', calloutPos: 'right', calloutTone: 'cream', icon: 'med', headline: 'Butuh filter & masker klinik' },
+                    { label: '2. Verifikasi', subtitle: 'Logistik Klinik (2/4): Kepala Unit Kesehatan memeriksa stok medis dan menyetujui.', img: '/images/workflow-scenes/klinik-2.webp?v=1', alt: 'Petugas Dinas Kesehatan memeriksa stok logistik medis di komputer', fx: 'verify', kb: 'pan', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'Dinas Kesehatan Samarinda', subline: 'Stok medis disetujui' },
+                    { label: '3. Kirim', subtitle: 'Logistik Klinik (3/4): Mobil logistik mengantar perlengkapan dan merekam bukti terima.', img: '/images/workflow-scenes/klinik-3.webp?v=1', alt: 'Petugas kesehatan menurunkan kotak medis dan filter udara di depan klinik', fx: 'evidence', kb: 'pan', calloutPos: 'top-left', calloutTone: 'cream', icon: 'camera', headline: 'Bukti Penerimaan' },
+                    { label: '4. Selesai', subtitle: 'Logistik Klinik (4/4): Ruang tunggu bersih dan klinik siap melayani kelompok rentan.', img: '/images/workflow-scenes/klinik-4.webp?v=1', alt: 'Ibu hamil, anak, perawat, dan petugas tersenyum di ruang klinik berudara bersih', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Klinik Siaga Melayani' },
+                ],
+            },
+            {
+                tab: 'Surat Dispensasi · ULIN-0148',
+                badge: 'Alur Revisi Data',
+                title: 'Surat Keterangan Dispensasi',
+                desc: 'Contoh alur Perlu Revisi tanpa ulang pengajuan: warga mengajukan surat dispensasi kabut asap, melengkapi data lokasi, hingga surat resmi terbit.',
+                meta: 'Wilayah: Kel. Samarinda Ulu · Penanggung Jawab: BPBD & Dinas Kesehatan Samarinda',
+                scenes: [
+                    { label: '1. Lapor', subtitle: 'Surat Dispensasi (1/4): Warga mengajukan surat keterangan terdampak kabut asap.', img: '/images/workflow-scenes/surat-1.webp?v=1', alt: 'Orang tua bersama anak sekolah mengajukan permohonan surat dispensasi dari rumah', fx: 'smoke', kb: 'in', calloutPos: 'right', calloutTone: 'cream', icon: 'doc', headline: 'Ajukan surat dispensasi' },
+                    { label: '2. Revisi', subtitle: 'Surat Dispensasi (2/4): Kepala Unit meminta pelengkapan data lokasi dan tujuan surat.', img: '/images/workflow-scenes/surat-2.webp?v=1', alt: 'Petugas meminta perbaikan kelengkapan data alamat pada permohonan surat', fx: 'revise', kb: 'pan', calloutPos: 'top-right', calloutTone: 'cream', icon: 'warn', headline: 'Perlu Revisi Data', subline: 'Lengkapi data lokasi & tujuan' },
+                    { label: '3. Lengkapi', subtitle: 'Surat Dispensasi (3/4): Warga mengirim ulang data revisi pada tiket yang sama.', img: '/images/workflow-scenes/surat-3.webp?v=1', alt: 'Warga mengirim ulang data alamat lengkap untuk diverifikasi posko', fx: 'verify', kb: 'in', calloutPos: 'right', calloutTone: 'verified', icon: 'check', headline: 'Data Terverifikasi' },
+                    { label: '4. Terbit', subtitle: 'Surat Dispensasi (4/4): Surat resmi terbit dan permohonan selesai tercatat.', img: '/images/workflow-scenes/surat-4.webp?v=1', alt: 'Orang tua dan anak tersenyum menerima surat dispensasi resmi bersegel hijau', fx: 'done', kb: 'out', calloutPos: 'top-center', calloutTone: 'verified', icon: 'check', headline: 'Surat Resmi Terbit' },
+                ],
+            },
+        ];
+
+        let caseIdx = 0;
+        let sceneIdx = 0;
+        let playing = true;
+        let timer = null;
+        let isOpen = false;
+
+        const tabsEl = document.getElementById('ck-scenario-tabs');
+        const playerEl = document.getElementById('ck-cartoon-player');
+        const barsEl = document.getElementById('ck-cartoon-bars');
+        const vpEl = document.getElementById('ck-cartoon-viewport');
+        const subEl = document.getElementById('ck-cartoon-subtitle');
+        const chaptersEl = document.getElementById('ck-chapters');
+        const flowNodesEl = document.getElementById('ck-flow-nodes');
+        const flowFillEl = document.getElementById('ck-flow-fill');
+        const flowPctEl = document.getElementById('ck-flow-pct');
+        const badgeEl = document.getElementById('ck-case-badge');
+        const titleEl = document.getElementById('ck-case-title');
+        const descEl = document.getElementById('ck-case-desc');
+        const metaEl = document.getElementById('ck-case-meta');
+        const playBtn = document.getElementById('ck-play-btn');
+        const playIcon = document.getElementById('ck-play-icon');
+        const playLabel = document.getElementById('ck-play-label');
+        const liveText = document.getElementById('ck-live-text');
+
+        const preloadNext = (scenes, idx) => {
+            const next = scenes[(idx + 1) % scenes.length];
+            if (next?.img) {
+                const im = new Image();
+                im.src = next.img;
+            }
+        };
+
+        const stopLoop = () => {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+        };
+
+        const startLoop = () => {
+            stopLoop();
+            if (!isOpen || !playing) return;
+            timer = setInterval(() => {
+                const c = CASES[caseIdx] || CASES[0];
+                sceneIdx = (sceneIdx + 1) % c.scenes.length;
+                renderPlayer();
+            }, 3600);
+        };
+
+        const renderTabs = () => {
+            if (!tabsEl) return;
+            tabsEl.innerHTML = CASES.map((c, idx) => {
+                const active = idx === caseIdx;
+                return `<button type="button" role="tab" aria-selected="${active}" data-ck-case="${idx}"
+                    class="whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-ulin-amber text-[#FAF6F0] shadow-2xs' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber'}">${esc(c.tab)}</button>`;
+            }).join('');
+            tabsEl.querySelectorAll('[data-ck-case]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    caseIdx = Number(btn.getAttribute('data-ck-case')) || 0;
+                    sceneIdx = 0;
+                    playing = true;
+                    renderTabs();
+                    renderPlayer();
+                    startLoop();
+                });
+            });
+        };
+
+        const renderPlayer = () => {
+            const c = CASES[caseIdx] || CASES[0];
+            const scenes = c.scenes;
+            const sc = scenes[sceneIdx] || scenes[0];
+            preloadNext(scenes, sceneIdx);
+
+            const activeStep = SCENE_TO_STEP[sceneIdx] ?? 0;
+            const pct = Math.round(((activeStep + 1) / FLOW_LABELS.length) * 100);
+
+            playerEl?.classList.toggle('is-paused', !playing);
+            if (vpEl) vpEl.innerHTML = renderScene(sc);
+            if (subEl) subEl.textContent = sc.subtitle;
+            if (badgeEl) badgeEl.textContent = c.badge;
+            if (titleEl) titleEl.textContent = c.title;
+            if (descEl) descEl.textContent = c.desc;
+            if (metaEl) metaEl.textContent = c.meta;
+
+            if (playIcon) playIcon.className = playing ? 'fa-solid fa-pause text-[11px]' : 'fa-solid fa-play text-[11px]';
+            if (playLabel) playLabel.textContent = playing ? 'Jeda' : 'Putar';
+            if (liveText) liveText.textContent = playing ? 'Sedang Diputar' : 'Dijeda';
+
+            if (flowFillEl) flowFillEl.style.width = `${pct}%`;
+            if (flowPctEl) flowPctEl.textContent = `${pct}%`;
+
+            if (barsEl) {
+                barsEl.innerHTML = scenes.map((_, i) => {
+                    const cls = i < sceneIdx ? 'done' : (i === sceneIdx && playing ? 'active' : '');
+                    return `<button type="button" class="cartoon-bar ${cls}" data-ck-scene="${i}" aria-label="Adegan ${i + 1}"><span></span></button>`;
+                }).join('');
+                barsEl.querySelectorAll('[data-ck-scene]').forEach((b) => {
+                    b.addEventListener('click', () => {
+                        sceneIdx = Number(b.getAttribute('data-ck-scene')) || 0;
+                        renderPlayer();
+                        startLoop();
+                    });
+                });
+            }
+
+            if (chaptersEl) {
+                chaptersEl.innerHTML = scenes.map((item, i) => {
+                    const active = i === sceneIdx;
+                    return `<button type="button" data-ck-scene="${i}"
+                        class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${active ? 'bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0]' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber'}">${esc(item.label)}</button>`;
+                }).join('');
+                chaptersEl.querySelectorAll('[data-ck-scene]').forEach((b) => {
+                    b.addEventListener('click', () => {
+                        sceneIdx = Number(b.getAttribute('data-ck-scene')) || 0;
+                        renderPlayer();
+                        startLoop();
+                    });
+                });
+            }
+
+            if (flowNodesEl) {
+                flowNodesEl.innerHTML = FLOW_LABELS.map((lbl, i) => {
+                    const done = i < activeStep;
+                    const now = i === activeStep;
+                    const stepToScene = Math.max(0, Math.min(3, i === 0 ? 0 : i - 1));
+                    return `<button type="button" data-ck-flow="${stepToScene}" class="flex flex-col items-center gap-1 text-center cursor-pointer group">
+                        <span class="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center transition-all ${done ? 'bg-emerald-600 text-white' : (now ? 'bg-ulin-amber text-[#FAF6F0] ring-2 ring-ulin-amber/30 scale-110' : 'bg-ulin-sand text-ulin-muted border border-ulin-border')}">
+                            ${done ? '<i class="fa-solid fa-check text-[9px]"></i>' : (i + 1)}
+                        </span>
+                        <span class="text-[10px] font-semibold leading-tight ${done ? 'text-emerald-700 dark:text-emerald-300' : (now ? 'text-ulin-amber font-bold' : 'text-ulin-muted')}">${esc(lbl)}</span>
+                    </button>`;
+                }).join('');
+                flowNodesEl.querySelectorAll('[data-ck-flow]').forEach((b) => {
+                    b.addEventListener('click', () => {
+                        sceneIdx = Number(b.getAttribute('data-ck-flow')) || 0;
+                        renderPlayer();
+                        startLoop();
+                    });
+                });
+            }
+        };
+
+        const openModal = () => {
+            isOpen = true;
+            playing = true;
+            sceneIdx = 0;
+            renderTabs();
+            renderPlayer();
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modal.classList.add('opacity-100');
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            });
+
+            startLoop();
+        };
+
+        const closeModal = () => {
+            if (!isOpen) return;
+            isOpen = false;
+            stopLoop();
+
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0');
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                if (isOpen) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.classList.remove('overflow-hidden');
+            }, 300);
+        };
+
+        document.querySelectorAll('[data-open-cara-kerja]').forEach((btn) => {
+            btn.addEventListener('click', openModal);
+        });
+        document.getElementById('close-cara-kerja-modal')?.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        playBtn?.addEventListener('click', () => {
+            playing = !playing;
+            renderPlayer();
+            if (playing) startLoop();
+            else stopLoop();
+        });
+        document.getElementById('ck-prev-btn')?.addEventListener('click', () => {
+            const c = CASES[caseIdx] || CASES[0];
+            sceneIdx = (sceneIdx - 1 + c.scenes.length) % c.scenes.length;
+            renderPlayer();
+            startLoop();
+        });
+        document.getElementById('ck-next-btn')?.addEventListener('click', () => {
+            const c = CASES[caseIdx] || CASES[0];
+            sceneIdx = (sceneIdx + 1) % c.scenes.length;
+            renderPlayer();
+            startLoop();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!isOpen) return;
+            if (e.key === 'Escape') closeModal();
+            else if (e.key === 'ArrowRight') document.getElementById('ck-next-btn')?.click();
+            else if (e.key === 'ArrowLeft') document.getElementById('ck-prev-btn')?.click();
+        });
+    })();
 </script>
 @endpush
