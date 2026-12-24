@@ -242,12 +242,12 @@ class EdgeTtsService
             .'&ConnectionId='.$reqId;
 
         $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-        $fp = @stream_socket_client("ssl://{$host}:443", $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
+        $fp = @stream_socket_client("ssl://{$host}:443", $errno, $errstr, 5, STREAM_CLIENT_CONNECT, $ctx);
         if (! $fp) {
             return null;
         }
 
-        stream_set_timeout($fp, 20);
+        stream_set_timeout($fp, 9);
 
         $wsKey = base64_encode(random_bytes(16));
         $handshake = "GET {$path} HTTP/1.1\r\n"
@@ -421,7 +421,7 @@ class EdgeTtsService
     private static function readExact($fp, int $bytes): ?string
     {
         $buf = '';
-        $deadline = microtime(true) + 20.0;
+        $deadline = microtime(true) + 9.0;
 
         while (strlen($buf) < $bytes) {
             if (feof($fp) || microtime(true) > $deadline) {
