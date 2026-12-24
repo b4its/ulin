@@ -157,8 +157,8 @@
         </aside>
 
         {{-- Main Content (offset for fixed sidebar on desktop) --}}
-        <main id="main-content" tabindex="-1" class="flex-1 min-w-0 lg:pl-64 overflow-x-hidden p-4 sm:p-6 lg:p-8 outline-none transition-all duration-200">
-            <div class="max-w-6xl mx-auto space-y-5">
+        <main id="main-content" tabindex="-1" class="flex-1 min-w-0 lg:pl-64 overflow-x-hidden outline-none transition-all duration-200">
+            <div class="max-w-6xl mx-auto space-y-5 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7 pb-24">
                 @php
                     $activeIncidentBar = \App\Models\Incident::query()->where('status', 'ACTIVE')->orderByDesc('id')->first();
                     $openCriticalCount = $activeIncidentBar
