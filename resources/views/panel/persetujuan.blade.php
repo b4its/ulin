@@ -170,10 +170,10 @@ document.addEventListener('DOMContentLoaded', () => {
             activeChip = chip.getAttribute('data-filter-chip');
             chips.forEach((c) => {
                 c.classList.remove('bg-slate-900', 'text-white', 'dark:bg-blue-600');
-                c.classList.add('border', 'border-ulin-border', 'bg-ulin-cream/80', 'text-ulin-espresso', '', '', '');
+                c.classList.add('border', 'border-ulin-border', 'bg-ulin-cream/80', 'text-ulin-espresso');
             });
             chip.classList.add('bg-slate-900', 'text-white', 'dark:bg-blue-600');
-            chip.classList.remove('border', 'border-ulin-border', 'bg-ulin-cream/80', 'text-ulin-espresso', '', '', '');
+            chip.classList.remove('border', 'border-ulin-border', 'bg-ulin-cream/80', 'text-ulin-espresso');
             applyFilters();
         });
     });

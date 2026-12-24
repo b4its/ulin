@@ -205,10 +205,10 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => {
             const tab = btn.getAttribute('data-drawer-tab');
             document.querySelectorAll('.drawer-tab-btn').forEach((b) => {
-                b.classList.remove('border-slate-900', 'dark:border-slate-100', 'text-ulin-espresso', '');
+                b.classList.remove('border-slate-900', 'dark:border-slate-100', 'text-ulin-espresso');
                 b.classList.add('border-transparent', 'text-ulin-muted');
             });
-            btn.classList.add('border-slate-900', 'dark:border-slate-100', 'text-ulin-espresso', '');
+            btn.classList.add('border-slate-900', 'dark:border-slate-100', 'text-ulin-espresso');
             btn.classList.remove('border-transparent', 'text-ulin-muted');
             document.querySelectorAll('.drawer-tab-panel').forEach((p) => p.classList.add('hidden'));
             document.getElementById('drawer-tab-' + tab)?.classList.remove('hidden');
