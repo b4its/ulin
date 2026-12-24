@@ -5,6 +5,7 @@ use App\Models\RoleNotification;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Support\EdgeTtsService;
 use App\Support\UlinPrdService;
 use App\Support\UlinWorkflowStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -230,6 +231,13 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->assertSee('ULIN_TTS_CONFIG')
         ->assertSee('tegas_resmi')
         ->assertSee('bima_komandan_id');
+
+    // Edge TTS voice resolution & validation
+    expect(EdgeTtsService::resolveVoiceAndProsody(['lang' => 'id-ID', 'gender' => 'female', 'pitch' => 1.2, 'rate' => 1.0])['voice'])
+        ->toBe('id-ID-GadisNeural');
+    expect(EdgeTtsService::resolveVoiceAndProsody(['lang' => 'id-ID', 'gender' => 'male', 'pitch' => 0.7, 'rate' => 1.0])['voice'])
+        ->toBe('id-ID-ArdiNeural');
+    $this->getJson('/panel/api/tts')->assertStatus(422);
 });
 
 test('peralatan ulin unified launcher with asisten ulin and accessibility renders on all pages', function (string $uri, string $role) {
