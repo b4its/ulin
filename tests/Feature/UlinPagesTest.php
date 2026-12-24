@@ -1209,13 +1209,18 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('peralatan-open-panduan')
         ->assertSee('panduan-ulin-panel')
         ->assertSee('data-panduan-tab="pemohon"', false)
+        ->assertSee('data-panduan-tab="operasional_peta"', false)
+        ->assertSee('data-panduan-tab="pemantauan_pemohon"', false)
         ->assertDontSee('data-panduan-tab="posko"', false);
 
     $this->get('/panel/panduan')
         ->assertStatus(200)
         ->assertSee('Panduan Penggunaan Sistem ULin')
-        ->assertSee('Pengajuan Layanan, Cek AI Sari &amp; Pelacakan', false)
+        ->assertSee('data-panduan-tab="pemohon"', false)
+        ->assertSee('data-panduan-tab="operasional_peta"', false)
+        ->assertSee('data-panduan-tab="pemantauan_pemohon"', false)
         ->assertSee('data-panduan-tab="asisten"', false)
+        ->assertSee('Audit Trail, Notifikasi &amp; Profil Pemohon', false)
         ->assertDontSee('data-panduan-tab="tamu"', false)
         ->assertDontSee('data-panduan-tab="admin"', false);
 
@@ -1223,6 +1228,8 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
     $this->get('/panel/panduan')
         ->assertStatus(200)
         ->assertSee('data-panduan-tab="posko"', false)
+        ->assertSee('data-panduan-tab="operasional_peta"', false)
+        ->assertSee('data-panduan-tab="pemantauan_posko"', false)
         ->assertSee('data-panduan-tab="asisten"', false)
         ->assertDontSee('data-panduan-tab="pemohon"', false)
         ->assertDontSee('data-panduan-tab="admin"', false);
@@ -1231,6 +1238,9 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
     $this->get('/panel/panduan')
         ->assertStatus(200)
         ->assertSee('data-panduan-tab="pimpinan"', false)
+        ->assertSee('data-panduan-tab="operasional_peta"', false)
+        ->assertSee('data-panduan-tab="layanan_pimpinan"', false)
+        ->assertSee('data-panduan-tab="pemantauan_pimpinan"', false)
         ->assertSee('data-panduan-tab="asisten"', false)
         ->assertDontSee('data-panduan-tab="petugas"', false);
 
@@ -1238,6 +1248,9 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
     $this->get('/panel/panduan')
         ->assertStatus(200)
         ->assertSee('data-panduan-tab="petugas"', false)
+        ->assertSee('data-panduan-tab="operasional_peta"', false)
+        ->assertSee('data-panduan-tab="layanan_petugas"', false)
+        ->assertSee('data-panduan-tab="pemantauan_petugas"', false)
         ->assertSee('data-panduan-tab="asisten"', false)
         ->assertDontSee('data-panduan-tab="posko"', false);
 
@@ -1245,6 +1258,9 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
     $this->get('/panel/panduan')
         ->assertStatus(200)
         ->assertSee('data-panduan-tab="admin"', false)
+        ->assertSee('data-panduan-tab="pemantauan_admin"', false)
+        ->assertSee('data-panduan-tab="operasional_admin"', false)
+        ->assertSee('data-panduan-tab="layanan_admin"', false)
         ->assertSee('data-panduan-tab="asisten"', false)
         ->assertSee('Tolak Semua yang Perlu Pertimbangan')
         ->assertDontSee('data-panduan-tab="tamu"', false);
