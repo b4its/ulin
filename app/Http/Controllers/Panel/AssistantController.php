@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Models\AssistantChatMessage;
 use App\Models\Incident;
 use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
@@ -21,6 +22,50 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssistantController extends Controller
 {
+    public function session(): JsonResponse
+    {
+        $user = UlinAuthService::activeUser();
+        $userId = (int) $user['id'];
+
+        $messages = AssistantChatMessage::query()
+            ->where('user_id', $userId)
+            ->orderBy('id')
+            ->limit(60)
+            ->get()
+            ->map(fn (AssistantChatMessage $m): array => [
+                'id' => $m->id,
+                'role' => $m->role,
+                'content' => $m->content,
+                'links' => $m->links ?? [],
+                'items' => $m->items ?? [],
+                'actions' => $m->actions ?? [],
+                'provider' => $m->provider,
+            ])
+            ->values();
+
+        return response()->json([
+            'user' => [
+                'id' => $userId,
+                'name' => $user['name'],
+                'role' => $user['role'],
+                'role_key' => $user['role_key'],
+            ],
+            'greeting' => $this->personalizedGreeting($user),
+            'messages' => $messages,
+        ]);
+    }
+
+    public function resetSession(): JsonResponse
+    {
+        $user = UlinAuthService::activeUser();
+        AssistantChatMessage::query()->where('user_id', (int) $user['id'])->delete();
+
+        return response()->json([
+            'ok' => true,
+            'greeting' => $this->personalizedGreeting($user),
+        ]);
+    }
+
     public function query(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -31,25 +76,35 @@ class AssistantController extends Controller
         ]);
 
         $user = UlinAuthService::activeUser();
+        $userId = (int) $user['id'];
         $msg = trim($validated['message']);
+        $history = $this->resolveUserHistory($userId, $validated['history'] ?? []);
 
         // 1. Always handle exact ticket/report code lookups deterministically with Policy enforcement
         if ($direct = $this->resolveDirectEntityQuery($msg)) {
+            $this->persistExchange($userId, $msg, $direct);
+
             return response()->json($direct);
         }
 
         // 2. Handle explicit page navigation / open-feature tool requests
         if ($navTool = $this->resolveNavigationTool($user, $msg)) {
-            return response()->json([
+            $payload = [
                 'reply' => "Baik, saya membuka halaman **{$navTool['page_title']}** untuk Anda sekarang...",
                 'links' => [['label' => "Buka {$navTool['page_title']}", 'url' => $navTool['url']]],
                 'tool' => $navTool,
-            ]);
+            ];
+            $this->persistExchange($userId, $msg, $payload);
+
+            return response()->json($payload);
         }
 
         // 3. Enforce strict ULin-only scope before calling Holver AI
         if ($this->isOutOfScopeMessage($msg)) {
-            return response()->json($this->outOfScopeResponse($user));
+            $refusal = $this->outOfScopeResponse($user);
+            $this->persistExchange($userId, $msg, $refusal);
+
+            return response()->json($refusal);
         }
 
         // 4. Call Holver AI (agnes-3.0-flash) with grounded ULin context
@@ -57,22 +112,26 @@ class AssistantController extends Controller
         $actions = $this->suggestWizardActions($user, $msg);
         $items = $this->suggestTaskItems($user, $msg);
         if ($apiKey !== '') {
-            $aiReply = $this->callHolverSync($apiKey, $user, $msg, $validated['history'] ?? []);
+            $aiReply = $this->callHolverSync($apiKey, $user, $msg, $history);
             if ($aiReply !== null) {
-                return response()->json([
+                $payload = [
                     'reply' => $aiReply,
                     'links' => $this->suggestLinks($user, $msg),
                     'actions' => $actions,
                     'items' => $items,
                     'provider' => 'holver-ai',
-                ]);
+                ];
+                $this->persistExchange($userId, $msg, $payload);
+
+                return response()->json($payload);
             }
         }
 
-        // 3. Deterministic fallback if API key is absent or upstream is unreachable
+        // 5. Deterministic fallback if API key is absent or upstream is unreachable
         $fallback = $this->fallbackResponse($user, $msg);
         $fallback['actions'] = $actions;
         $fallback['items'] = $items;
+        $this->persistExchange($userId, $msg, $fallback);
 
         return response()->json($fallback);
     }
@@ -168,12 +227,17 @@ class AssistantController extends Controller
                 ? "Status pemeriksaan AI Sari: **Perlu Dipertimbangkan** ({$report->ai_review_note})."
                 : 'Status pemeriksaan AI Sari: **Sesuai** dan siap diproses ke tahap berikutnya.';
 
+            $msgText = "Laporan kejadian baru **{$report->report_code}** (**{$report->title}**) berhasil dikirim. {$aiSummary}";
+            $this->persistTurn((int) $user['id'], 'assistant', $msgText, [
+                'links' => [['label' => 'Buka Riwayat Pengajuan', 'url' => route('panel.pengajuan')]],
+            ]);
+
             return response()->json([
                 'ok' => true,
                 'mode' => 'new',
                 'code' => $report->report_code,
                 'needs_consideration' => $report->needs_consideration,
-                'message' => "Laporan kejadian baru **{$report->report_code}** (**{$report->title}**) berhasil dikirim. {$aiSummary}",
+                'message' => $msgText,
                 'detail_url' => route('panel.pengajuan'),
             ]);
         }
@@ -204,12 +268,17 @@ class AssistantController extends Controller
             ? "Status pemeriksaan AI Sari: **Perlu Dipertimbangkan** ({$ticket->ai_review_note})."
             : 'Status pemeriksaan AI Sari: **Sesuai** dan dilanjutkan ke tahap berikutnya.';
 
+        $msgText = "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim. {$aiSummary}";
+        $this->persistTurn((int) $user['id'], 'assistant', $msgText, [
+            'links' => [['label' => 'Lacak Tiket '.$ticket->ticket_code, 'url' => route('panel.pelacakan.detail', $ticket->ticket_code)]],
+        ]);
+
         return response()->json([
             'ok' => true,
             'mode' => 'existing',
             'code' => $ticket->ticket_code,
             'needs_consideration' => $ticket->needs_consideration,
-            'message' => "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim. {$aiSummary}",
+            'message' => $msgText,
             'detail_url' => route('panel.pelacakan.detail', $ticket->ticket_code),
         ]);
     }
@@ -224,10 +293,11 @@ class AssistantController extends Controller
         ]);
 
         $user = UlinAuthService::activeUser();
+        $userId = (int) $user['id'];
         $msg = trim($validated['message']);
-        $history = $validated['history'] ?? [];
+        $history = $this->resolveUserHistory($userId, $validated['history'] ?? []);
 
-        return response()->stream(function () use ($user, $msg, $history): void {
+        return response()->stream(function () use ($user, $userId, $msg, $history): void {
             $sendEvent = static function (array $payload): void {
                 echo 'data: '.json_encode($payload, JSON_UNESCAPED_UNICODE)."\n\n";
                 if (ob_get_level() > 0) {
@@ -237,6 +307,7 @@ class AssistantController extends Controller
             };
 
             if ($direct = $this->resolveDirectEntityQuery($msg)) {
+                $this->persistExchange($userId, $msg, $direct);
                 $sendEvent(['delta' => $direct['reply']]);
                 $sendEvent(['done' => true, 'links' => $direct['links'] ?? []]);
 
@@ -244,10 +315,13 @@ class AssistantController extends Controller
             }
 
             if ($navTool = $this->resolveNavigationTool($user, $msg)) {
-                $sendEvent(['delta' => "Baik, saya membuka halaman **{$navTool['page_title']}** untuk Anda sekarang..."]);
+                $navReply = "Baik, saya membuka halaman **{$navTool['page_title']}** untuk Anda sekarang...";
+                $navLinks = [['label' => "Buka {$navTool['page_title']}", 'url' => $navTool['url']]];
+                $this->persistExchange($userId, $msg, ['reply' => $navReply, 'links' => $navLinks]);
+                $sendEvent(['delta' => $navReply]);
                 $sendEvent([
                     'done' => true,
-                    'links' => [['label' => "Buka {$navTool['page_title']}", 'url' => $navTool['url']]],
+                    'links' => $navLinks,
                     'tool' => $navTool,
                 ]);
 
@@ -256,6 +330,7 @@ class AssistantController extends Controller
 
             if ($this->isOutOfScopeMessage($msg)) {
                 $refusal = $this->outOfScopeResponse($user);
+                $this->persistExchange($userId, $msg, $refusal);
                 $sendEvent(['delta' => $refusal['reply']]);
                 $sendEvent(['done' => true, 'links' => $refusal['links'] ?? []]);
 
@@ -268,8 +343,16 @@ class AssistantController extends Controller
             $items = $this->suggestTaskItems($user, $msg);
 
             if ($apiKey !== '' && function_exists('curl_init')) {
-                $streamed = $this->streamHolver($apiKey, $user, $msg, $history, $sendEvent);
+                $streamedReply = '';
+                $streamed = $this->streamHolver($apiKey, $user, $msg, $history, $sendEvent, $streamedReply);
                 if ($streamed) {
+                    $this->persistExchange($userId, $msg, [
+                        'reply' => $streamedReply,
+                        'links' => $links,
+                        'actions' => $actions,
+                        'items' => $items,
+                        'provider' => 'holver-ai',
+                    ]);
                     $sendEvent(['done' => true, 'links' => $links, 'actions' => $actions, 'items' => $items]);
 
                     return;
@@ -277,6 +360,9 @@ class AssistantController extends Controller
             }
 
             $fallback = $this->fallbackResponse($user, $msg);
+            $fallback['actions'] = $actions;
+            $fallback['items'] = $items;
+            $this->persistExchange($userId, $msg, $fallback);
             $sendEvent(['delta' => $fallback['reply']]);
             $sendEvent(['done' => true, 'links' => $fallback['links'] ?? [], 'actions' => $actions, 'items' => $items]);
         }, 200, [
@@ -385,7 +471,7 @@ class AssistantController extends Controller
      * @param  array<string, mixed>  $user
      * @param  array<int, array{role: string, content: string}>  $history
      */
-    private function streamHolver(string $apiKey, array $user, string $msg, array $history, callable $sendEvent): bool
+    private function streamHolver(string $apiKey, array $user, string $msg, array $history, callable $sendEvent, string &$accumulatedReply = ''): bool
     {
         $baseUrl = rtrim((string) config('services.holver_ai.base_url', 'https://api.holver.id/v1'), '/');
         $model = (string) config('services.holver_ai.model', 'agnes-3.0-flash');
@@ -404,6 +490,7 @@ class AssistantController extends Controller
 
         $buffer = '';
         $receivedAny = false;
+        $accumulatedReply = '';
 
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
@@ -416,7 +503,7 @@ class AssistantController extends Controller
             CURLOPT_RETURNTRANSFER => false,
             CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_TIMEOUT => 30,
-            CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$buffer, &$receivedAny, $sendEvent): int {
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$buffer, &$receivedAny, &$accumulatedReply, $sendEvent): int {
                 $buffer .= $chunk;
                 while (($pos = strpos($buffer, "\n")) !== false) {
                     $line = trim(substr($buffer, 0, $pos));
@@ -432,6 +519,7 @@ class AssistantController extends Controller
                     $delta = data_get($decoded, 'choices.0.delta.content');
                     if (is_string($delta) && $delta !== '') {
                         $receivedAny = true;
+                        $accumulatedReply .= $delta;
                         $sendEvent(['delta' => $delta]);
                     }
                 }
@@ -446,6 +534,88 @@ class AssistantController extends Controller
         curl_close($ch);
 
         return $curlErr === 0 && $httpCode >= 200 && $httpCode < 300 && $receivedAny;
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     */
+    private function personalizedGreeting(array $user): string
+    {
+        return "Halo, {$user['name']} ({$user['role']})! Saya Sari yang akan memandu Anda. Tanyakan tentang pengajuan, insiden aktif, atau tugas peran Anda.";
+    }
+
+    /**
+     * Load recent chat history isolated strictly to the active authenticated user.
+     *
+     * @param  array<int, array{role: string, content: string}>  $clientHistory
+     * @return array<int, array{role: string, content: string}>
+     */
+    private function resolveUserHistory(int $userId, array $clientHistory): array
+    {
+        $saved = AssistantChatMessage::query()
+            ->where('user_id', $userId)
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get(['role', 'content'])
+            ->reverse()
+            ->map(fn (AssistantChatMessage $m): array => [
+                'role' => $m->role === 'assistant' ? 'assistant' : 'user',
+                'content' => (string) $m->content,
+            ])
+            ->values()
+            ->all();
+
+        return $saved !== [] ? $saved : $clientHistory;
+    }
+
+    /**
+     * Persist both user message and assistant reply inside the active user's own session.
+     *
+     * @param  array<string, mixed>  $botPayload
+     */
+    private function persistExchange(int $userId, string $userMsg, array $botPayload): void
+    {
+        $this->persistTurn($userId, 'user', $userMsg);
+        $this->persistTurn($userId, 'assistant', (string) ($botPayload['reply'] ?? '-'), [
+            'links' => $botPayload['links'] ?? null,
+            'items' => $botPayload['items'] ?? null,
+            'actions' => $botPayload['actions'] ?? null,
+            'provider' => $botPayload['provider'] ?? null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    private function persistTurn(int $userId, string $role, string $content, array $meta = []): void
+    {
+        if (trim($content) === '') {
+            return;
+        }
+
+        AssistantChatMessage::query()->create([
+            'user_id' => $userId,
+            'role' => $role === 'user' ? 'user' : 'assistant',
+            'content' => $content,
+            'links' => $meta['links'] ?? null,
+            'items' => $meta['items'] ?? null,
+            'actions' => $meta['actions'] ?? null,
+            'provider' => $meta['provider'] ?? null,
+        ]);
+
+        // Keep session clean per user (cap at 60 latest messages per user)
+        $cutoffId = AssistantChatMessage::query()
+            ->where('user_id', $userId)
+            ->orderByDesc('id')
+            ->skip(60)
+            ->value('id');
+
+        if ($cutoffId) {
+            AssistantChatMessage::query()
+                ->where('user_id', $userId)
+                ->where('id', '<=', $cutoffId)
+                ->delete();
+        }
     }
 
     /**

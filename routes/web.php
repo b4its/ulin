@@ -110,6 +110,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         // API Internal terautentikasi
         Route::get('/api/notifications', [NotifikasiController::class, 'poll'])->name('api.notifications');
         Route::get('/api/tickets/{code}', [TicketApiController::class, 'show'])->name('api.tickets.show');
+        Route::get('/api/assistant/session', [AssistantController::class, 'session'])->name('api.assistant.session');
+        Route::delete('/api/assistant/session', [AssistantController::class, 'resetSession'])->name('api.assistant.session.reset');
         Route::post('/api/assistant', [AssistantController::class, 'query'])->name('api.assistant');
         Route::post('/api/assistant/stream', [AssistantController::class, 'stream'])->name('api.assistant.stream');
         Route::get('/api/assistant/pengajuan-options', [AssistantController::class, 'pengajuanOptions'])->name('api.assistant.pengajuan-options');
