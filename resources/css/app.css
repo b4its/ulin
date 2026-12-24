@@ -88,6 +88,24 @@ input[type="password"]::-ms-clear {
     display: none;
 }
 
+@keyframes ulinPracticePulse {
+    0%, 100% {
+        box-shadow: 0 0 0 3px rgba(158, 90, 40, 0.85), 0 0 0 7px rgba(212, 173, 122, 0.35);
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(158, 90, 40, 1), 0 0 0 11px rgba(212, 173, 122, 0.55);
+    }
+}
+
+.ulin-practice-highlight {
+    position: relative;
+    z-index: 40;
+    border-radius: 0.75rem;
+    animation: ulinPracticePulse 1.5s ease-in-out infinite;
+    outline: 2px solid var(--color-ulin-amber);
+    outline-offset: 2px;
+}
+
 /* Custom Leaflet Ulin Styling */
 .ulin-leaflet-map,
 .ulin-leaflet-modal-map {

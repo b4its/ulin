@@ -488,6 +488,43 @@
     </button>
 </div>
 
+{{-- Floating Interactive Practice Coachmark (Bottom-Left, Never Covers Right Drawers) --}}
+<div id="ulin-practice-coachmark"
+     role="dialog"
+     aria-live="polite"
+     aria-labelledby="ulin-practice-title"
+     class="hidden fixed bottom-5 left-4 sm:left-5 z-[10020] w-[calc(100vw-2rem)] max-w-sm rounded-2xl border-2 border-ulin-amber bg-ulin-card shadow-2xl overflow-hidden text-xs">
+    <div class="bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-lg bg-ulin-amber flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-hand-pointer text-[11px]"></i>
+            </span>
+            <span id="ulin-practice-badge" class="text-[11px] font-bold text-[#D4AD7A] truncate">Mode Praktek · Langkah 1</span>
+        </div>
+        <button type="button" id="ulin-practice-close" aria-label="Tutup mode praktek"
+                class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] cursor-pointer shrink-0">
+            <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+    </div>
+    <div class="p-4 space-y-3">
+        <div class="space-y-1">
+            <h3 id="ulin-practice-title" class="text-sm font-bold text-ulin-espresso">-</h3>
+            <p id="ulin-practice-desc" class="text-xs text-ulin-muted leading-relaxed">-</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-ulin-border">
+            <button type="button" id="ulin-practice-prev"
+                    class="rounded-full border border-ulin-border bg-ulin-cream px-3 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Sebelumnya
+            </button>
+            <button type="button" id="ulin-practice-next"
+                    class="rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-4 py-1.5 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer inline-flex items-center gap-1.5">
+                <span id="ulin-practice-next-label">Selesai &amp; Lanjut</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
 {{-- AssistiveTouch Floating Quick-Action Bar (shown when AssistiveTouch enabled) --}}
 <div id="ulin-assistive-touch"
      class="hidden fixed bottom-20 left-4 z-[9988] rounded-2xl border border-ulin-border bg-[#2E1E16]/95 text-[#FAF6F0] p-2 shadow-2xl flex items-center gap-1.5 backdrop-blur-sm">
