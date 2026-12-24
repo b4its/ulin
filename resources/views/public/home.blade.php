@@ -28,10 +28,10 @@
 
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <x-theme-toggle />
-                <a href="{{ route('public.darurat') }}" class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-xs sm:text-sm font-semibold transition-colors shadow-sm">
-                    <i class="fa-solid fa-triangle-exclamation text-[11px] sm:text-xs"></i>
-                    <span>Darurat</span>
-                </a>
+                <button type="button" data-open-laporkan-modal class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-xs sm:text-sm font-semibold transition-colors shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-bullhorn text-[11px] sm:text-xs"></i>
+                    <span>Laporkan</span>
+                </button>
                 @if ($isAuthenticated)
                     <a href="{{ route('panel.dashboard') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
                         <span>Panel</span>
@@ -72,10 +72,10 @@
                     </p>
 
                     <div class="flex flex-wrap items-center gap-4 pt-2">
-                        <a href="{{ route('public.darurat') }}" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md">
-                            <i class="fa-solid fa-kit-medical text-xs"></i>
-                            <span>Ajukan Darurat</span>
-                        </a>
+                        <button type="button" data-open-laporkan-modal class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md cursor-pointer">
+                            <i class="fa-solid fa-bullhorn text-xs"></i>
+                            <span>Laporkan</span>
+                        </button>
 
                         <a href="{{ $isAuthenticated ? route('panel.dashboard') : route('panel.login') }}" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-sm font-semibold transition-colors shadow-md">
                             <span>{{ $isAuthenticated ? 'Buka Panel' : 'Jelajahi Platform' }}</span>
@@ -926,5 +926,64 @@
             else if (e.key === 'ArrowLeft') document.getElementById('ck-prev-btn')?.click();
         });
     })();
+</script>
+@endpush
+
+{{-- Modal Pop-Up: Laporkan & Pengajuan Darurat (Sama seperti halaman Pengajuan) --}}
+<div id="public-laporkan-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="public-laporkan-modal-title"
+     class="{{ $errors->any() ? 'flex' : 'hidden' }} fixed inset-0 z-[9995] items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-xs">
+    <div class="relative w-full max-w-3xl max-h-[90dvh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl flex flex-col overflow-hidden">
+        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 shrink-0">
+            <div>
+                <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Layanan Publik Cepat · Kota Samarinda</p>
+                <h2 id="public-laporkan-modal-title" class="font-editorial text-xl">Laporkan Kejadian &amp; Ajukan Bantuan</h2>
+            </div>
+            <button type="button" id="public-laporkan-close"
+                    class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0] cursor-pointer"
+                    aria-label="Tutup modal laporkan">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+            @include('public.partials.laporkan-form')
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('public-laporkan-modal');
+    const closeBtn = document.getElementById('public-laporkan-close');
+    if (!modal) return;
+
+    const openModal = () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        window.dispatchEvent(new CustomEvent('ulin:laporkan-modal-opened'));
+    };
+
+    const closeModal = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    document.querySelectorAll('[data-open-laporkan-modal]').forEach((btn) => {
+        btn.addEventListener('click', openModal);
+    });
+    closeBtn?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+});
 </script>
 @endpush

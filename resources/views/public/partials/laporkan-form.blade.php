@@ -1,0 +1,333 @@
+@if ($errors->any())
+    <div class="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 text-xs text-red-800 dark:text-red-200 space-y-1">
+        <p class="font-bold">Periksa kembali data Anda:</p>
+        <ul class="list-disc pl-4 space-y-0.5">
+            @foreach ($errors->all() as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+<form id="laporkan-public-form" method="POST" action="{{ route('public.darurat.store') }}" enctype="multipart/form-data" class="space-y-4">
+    @csrf
+
+    @if (! ($activeUser ?? null))
+        <section class="rounded-2xl border border-ulin-border bg-ulin-cream/70 p-4 space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-amber flex items-center gap-1.5">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Informasi Pelapor (Akun Pemohon Otomatis)</span>
+            </h3>
+            <div class="space-y-1">
+                <label for="darurat-guest-name" class="block text-xs font-semibold text-ulin-espresso">Nama Lengkap Anda *</label>
+                <input id="darurat-guest-name" type="text" name="guest_name" required value="{{ old('guest_name') }}"
+                       placeholder="Contoh: Budi Santoso"
+                       class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs sm:text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                <p class="text-[11px] text-ulin-muted">Email, kata sandi, dan akun ber-role <strong>Pemohon</strong> dibuat otomatis setelah Anda mengirim pengajuan.</p>
+            </div>
+        </section>
+    @else
+        <section class="rounded-2xl border border-ulin-border bg-ulin-cream/70 px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+            <span>Masuk sebagai <strong>{{ $activeUser['name'] }}</strong> ({{ $activeUser['role'] }})</span>
+            <span class="text-ulin-muted">{{ $activeUser['email'] }}</span>
+        </section>
+    @endif
+
+    {{-- Step Indicators --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-ulin-border pb-3 text-xs font-semibold">
+        <button type="button" data-laporkan-step-btn="1" class="laporkan-step-tab rounded-xl px-3 py-2 text-left bg-ulin-amber text-[#FAF6F0] cursor-pointer">
+            1. Informasi Insiden
+        </button>
+        <button type="button" data-laporkan-step-btn="2" class="laporkan-step-tab rounded-xl px-3 py-2 text-left bg-ulin-sand/70 text-ulin-espresso cursor-pointer">
+            2. Kebutuhan Layanan
+        </button>
+        <button type="button" data-laporkan-step-btn="3" class="laporkan-step-tab rounded-xl px-3 py-2 text-left bg-ulin-sand/70 text-ulin-espresso cursor-pointer">
+            3. Lokasi &amp; Lampiran
+        </button>
+    </div>
+
+    {{-- Step 1: Mode & Incident --}}
+    <div data-laporkan-step-panel="1" class="space-y-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-ulin-muted">Apakah permohonan ini berkaitan dengan insiden yang sedang terjadi? *</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-start gap-2.5 rounded-xl border border-ulin-border bg-ulin-cream/60 p-3 cursor-pointer hover:border-ulin-amber">
+                <input type="radio" name="incident_mode" value="existing" {{ old('incident_mode', 'existing') === 'existing' ? 'checked' : '' }} class="mt-0.5 text-ulin-amber">
+                <span class="text-xs">
+                    <strong class="block text-ulin-espresso">A. Insiden yang Sedang Terjadi</strong>
+                    <span class="text-ulin-muted">Pilih kejadian resmi yang telah diverifikasi Posko.</span>
+                </span>
+            </label>
+            <label class="flex items-start gap-2.5 rounded-xl border border-ulin-border bg-ulin-cream/60 p-3 cursor-pointer hover:border-ulin-amber">
+                <input type="radio" name="incident_mode" value="new" {{ old('incident_mode') === 'new' ? 'checked' : '' }} class="mt-0.5 text-ulin-amber">
+                <span class="text-xs">
+                    <strong class="block text-ulin-espresso">B. Laporkan Kejadian Baru</strong>
+                    <span class="text-ulin-muted">Fokus laporkan kejadian baru untuk diaudit Posko.</span>
+                </span>
+            </label>
+        </div>
+
+        <div id="darurat-existing-step1" class="space-y-3">
+            <div class="space-y-1">
+                <label for="darurat-incident-id" class="block text-xs font-semibold text-ulin-espresso">Insiden yang Sedang Terjadi *</label>
+                <select id="darurat-incident-id" name="incident_id" data-searchable-select="Cari insiden aktif..."
+                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                    @foreach ($activeIncidents as $inc)
+                        @php
+                            $firstReport = $inc->reports->first();
+                            $sourceLabel = $firstReport
+                                ? 'Dilaporkan oleh: ' . ($firstReport->reporter?->name ?? 'Pemohon') . ' (' . $firstReport->report_code . ')'
+                                : 'Ditetapkan oleh: ' . ($inc->creator?->name ?? 'Operator Posko') . ' (Posko)';
+                        @endphp
+                        <option value="{{ $inc->id }}"
+                                data-meta="{{ $inc->type }} · Wilayah: {{ $inc->affected_area ?: 'Kota Samarinda' }}"
+                                data-source="{{ $sourceLabel }}"
+                                data-desc="{{ $inc->description }}"
+                                @selected(old('incident_id') == $inc->id)>
+                            {{ $inc->title }} ({{ \App\Support\UlinPrdService::humanUrgency($inc->severity_level) }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="rounded-xl border border-ulin-border bg-ulin-sand/50 p-3 text-xs space-y-1">
+                <p class="font-bold text-ulin-espresso" id="darurat-inc-meta">-</p>
+                <p class="text-[11px] font-semibold text-ulin-amber" id="darurat-inc-source">-</p>
+                <p class="text-ulin-muted" id="darurat-inc-desc">-</p>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" data-laporkan-goto="2" class="rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-5 py-2 text-xs font-semibold text-[#FAF6F0] cursor-pointer">
+                    Lanjut ke Kebutuhan Layanan <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="darurat-new-wrap" class="hidden space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <label for="darurat-new-title" class="block text-xs font-semibold text-ulin-espresso">Judul Kejadian Baru *</label>
+                    <input id="darurat-new-title" type="text" name="new_incident_title" value="{{ old('new_incident_title') }}" placeholder="Contoh: Banjir Jl. Antasari Samarinda"
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                </div>
+                <div class="space-y-1">
+                    <label for="darurat-new-type" class="block text-xs font-semibold text-ulin-espresso">Jenis Kejadian *</label>
+                    <select id="darurat-new-type" name="new_incident_type" data-searchable-select="Cari jenis kejadian..."
+                            class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                        <option value="Banjir / Genangan">Banjir / Genangan</option>
+                        <option value="Kebakaran / Asap">Kebakaran / Asap</option>
+                        <option value="Angin Kencang / Pohon Tumbang">Angin Kencang / Pohon Tumbang</option>
+                        <option value="Gangguan Infrastruktur / Listrik">Gangguan Infrastruktur / Listrik</option>
+                        <option value="Keadaan Darurat Medis">Keadaan Darurat Medis</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+            </div>
+            <div class="space-y-1">
+                <label for="darurat-new-desc" class="block text-xs font-semibold text-ulin-espresso">Kronologi Kejadian *</label>
+                <textarea id="darurat-new-desc" name="new_incident_description" rows="2" placeholder="Jelaskan kronologi dan kondisi terdampak di lokasi..."
+                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">{{ old('new_incident_description') }}</textarea>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="darurat-new-location" class="text-xs font-semibold text-ulin-espresso">Daerah Terdampak (Samarinda) *</label>
+                    <button type="button" id="darurat-new-gps-btn" class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                        <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> GPS
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <input id="darurat-new-map-search" type="text" placeholder="Cari jalan/kelurahan di Samarinda..."
+                           class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs text-ulin-espresso">
+                    <button type="button" id="darurat-new-map-search-btn" class="rounded-xl bg-ulin-sand px-3 py-1.5 text-xs font-semibold text-ulin-espresso cursor-pointer">Cari</button>
+                </div>
+                <div id="darurat-new-map" class="h-[175px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+                <input type="hidden" id="darurat-new-lat" name="new_incident_lat" value="{{ old('new_incident_lat') }}">
+                <input type="hidden" id="darurat-new-lng" name="new_incident_lng" value="{{ old('new_incident_lng') }}">
+                <input id="darurat-new-location" type="text" name="new_incident_location" value="{{ old('new_incident_location') }}" placeholder="Klik peta untuk mengisi daerah terdampak di Samarinda"
+                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                <p id="darurat-new-summary-place" class="text-[11px] text-ulin-muted">Klik peta untuk menandai titik kejadian baru.</p>
+            </div>
+            <div class="space-y-1">
+                <label for="darurat-new-file" class="block text-xs font-semibold text-ulin-espresso">Bukti Pendukung Kejadian (Opsional · JPG/PNG/WEBP/PDF maks 5MB)</label>
+                <input id="darurat-new-file" type="file" name="report_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+            </div>
+            <div class="flex justify-end pt-2 border-t border-ulin-border">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-5 py-2.5 text-xs font-semibold text-[#FAF6F0] shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Kirim Laporan Kejadian</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Step 2: Kebutuhan Layanan (Mode A) --}}
+    <div data-laporkan-step-panel="2" class="hidden space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+                <label for="darurat-category-id" class="block text-xs font-semibold text-ulin-espresso">Kategori Layanan *</label>
+                <select id="darurat-category-id" name="service_category_id" data-searchable-select="Cari kategori layanan..."
+                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                    @foreach ($categories as $cat)
+                        <option value="{{ $cat->id }}" @selected(old('service_category_id') == $cat->id)>{{ $cat->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="space-y-1">
+                <label for="darurat-urgency" class="block text-xs font-semibold text-ulin-espresso">Tingkat Urgensi *</label>
+                <select id="darurat-urgency" name="requester_urgency" data-searchable-select="Pilih tingkat urgensi..."
+                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                    <option value="CRITICAL" @selected(old('requester_urgency') === 'CRITICAL')>Kritis (Butuh Penanganan Segera)</option>
+                    <option value="HIGH" @selected(old('requester_urgency', 'HIGH') === 'HIGH')>Tinggi</option>
+                    <option value="MEDIUM" @selected(old('requester_urgency') === 'MEDIUM')>Sedang</option>
+                    <option value="LOW" @selected(old('requester_urgency') === 'LOW')>Rendah</option>
+                </select>
+            </div>
+        </div>
+        <div class="space-y-1">
+            <label for="darurat-title" class="block text-xs font-semibold text-ulin-espresso">Judul Kebutuhan Bantuan *</label>
+            <input id="darurat-title" type="text" name="title" value="{{ old('title') }}" placeholder="Contoh: Butuh evakuasi & masker N95"
+                   class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+        </div>
+        <div class="space-y-1">
+            <label for="darurat-desc" class="block text-xs font-semibold text-ulin-espresso">Detail Kondisi &amp; Kebutuhan *</label>
+            <textarea id="darurat-desc" name="description" rows="3" placeholder="Jelaskan kondisi di lokasi dan bantuan yang dibutuhkan..."
+                      class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">{{ old('description') }}</textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+            <button type="button" data-laporkan-goto="1" class="rounded-full border border-ulin-border px-4 py-2 text-xs font-semibold text-ulin-espresso cursor-pointer">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Kembali
+            </button>
+            <button type="button" data-laporkan-goto="3" class="rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-5 py-2 text-xs font-semibold text-[#FAF6F0] cursor-pointer">
+                Lanjut ke Lokasi &amp; Lampiran <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+        </div>
+    </div>
+
+    {{-- Step 3: Lokasi Peta & Lampiran (Mode A) --}}
+    <div data-laporkan-step-panel="3" class="hidden space-y-3">
+        <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <label for="darurat-location" class="text-xs font-semibold text-ulin-espresso">Lokasi Kejadian (Samarinda) *</label>
+                <button type="button" id="darurat-gps-btn" class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                    <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> GPS
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <input id="darurat-map-search" type="text" placeholder="Cari jalan/kelurahan di Samarinda..."
+                       class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs text-ulin-espresso">
+                <button type="button" id="darurat-map-search-btn" class="rounded-xl bg-ulin-sand px-3 py-1.5 text-xs font-semibold text-ulin-espresso cursor-pointer">Cari</button>
+            </div>
+            <div id="darurat-map" class="h-[180px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+            <input type="hidden" id="darurat-lat" name="lat" value="{{ old('lat') }}">
+            <input type="hidden" id="darurat-lng" name="lng" value="{{ old('lng') }}">
+            <input id="darurat-location" type="text" name="location" value="{{ old('location') }}" placeholder="Klik peta atau ketik alamat lokasi di Samarinda"
+                   class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+            <p id="darurat-summary-place" class="text-[11px] text-ulin-muted">Klik peta untuk menandai titik lokasi di Kota Samarinda.</p>
+        </div>
+
+        <div class="space-y-1">
+            <label for="darurat-file" class="block text-xs font-semibold text-ulin-espresso">Lampiran Bukti (Opsional · JPG/PNG/WEBP/PDF maks 5MB)</label>
+            <input id="darurat-file" type="file" name="supporting_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-ulin-border">
+            <button type="button" data-laporkan-goto="2" class="rounded-full border border-ulin-border px-4 py-2 text-xs font-semibold text-ulin-espresso cursor-pointer">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Kembali
+            </button>
+            <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-6 py-2.5 text-xs font-semibold text-[#FAF6F0] shadow-sm cursor-pointer">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Kirim Pengajuan</span>
+            </button>
+        </div>
+    </div>
+</form>
+
+@once
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const modeRadios = document.querySelectorAll('input[name="incident_mode"]');
+    const existingStep1 = document.getElementById('darurat-existing-step1');
+    const newWrap = document.getElementById('darurat-new-wrap');
+    const stepPanels = document.querySelectorAll('[data-laporkan-step-panel]');
+    const stepBtns = document.querySelectorAll('[data-laporkan-step-btn]');
+    let existingMapCtrl = null;
+    let newMapCtrl = null;
+    let currentStep = 1;
+
+    const showStep = (step) => {
+        currentStep = Number(step);
+        stepPanels.forEach((p) => p.classList.toggle('hidden', Number(p.dataset.laporkanStepPanel) !== currentStep));
+        stepBtns.forEach((b) => {
+            const active = Number(b.dataset.laporkanStepBtn) === currentStep;
+            b.classList.toggle('bg-ulin-amber', active);
+            b.classList.toggle('text-[#FAF6F0]', active);
+            b.classList.toggle('bg-ulin-sand/70', !active);
+            b.classList.toggle('text-ulin-espresso', !active);
+        });
+        if (currentStep === 3) setTimeout(() => existingMapCtrl?.invalidateSize(), 120);
+        if (currentStep === 1) setTimeout(() => newMapCtrl?.invalidateSize(), 120);
+    };
+
+    stepBtns.forEach((b) => b.addEventListener('click', () => showStep(b.dataset.laporkanStepBtn)));
+    document.querySelectorAll('[data-laporkan-goto]').forEach((b) => b.addEventListener('click', () => showStep(b.dataset.laporkanGoto)));
+
+    const syncMode = () => {
+        const mode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
+        existingStep1?.classList.toggle('hidden', mode !== 'existing');
+        newWrap?.classList.toggle('hidden', mode !== 'new');
+        if (mode === 'new') showStep(1);
+        setTimeout(() => {
+            existingMapCtrl?.invalidateSize();
+            newMapCtrl?.invalidateSize();
+        }, 140);
+    };
+
+    modeRadios.forEach((r) => r.addEventListener('change', syncMode));
+    syncMode();
+
+    const incSelect = document.getElementById('darurat-incident-id');
+    const syncIncMeta = () => {
+        const opt = incSelect?.selectedOptions?.[0];
+        if (!opt) return;
+        const m = document.getElementById('darurat-inc-meta');
+        const s = document.getElementById('darurat-inc-source');
+        const d = document.getElementById('darurat-inc-desc');
+        if (m) m.textContent = opt.dataset.meta || '-';
+        if (s) s.textContent = opt.dataset.source || '-';
+        if (d) d.textContent = opt.dataset.desc || '-';
+    };
+    incSelect?.addEventListener('change', syncIncMeta);
+    syncIncMeta();
+
+    if (window.UlinMaps) {
+        window.UlinMaps.createPickerMap({
+            mapId: 'darurat-map',
+            latId: 'darurat-lat',
+            lngId: 'darurat-lng',
+            locId: 'darurat-location',
+            summaryId: 'darurat-summary-place',
+            gpsBtnId: 'darurat-gps-btn',
+            searchInputId: 'darurat-map-search',
+            searchBtnId: 'darurat-map-search-btn',
+        }).then((c) => { existingMapCtrl = c; });
+
+        window.UlinMaps.createPickerMap({
+            mapId: 'darurat-new-map',
+            latId: 'darurat-new-lat',
+            lngId: 'darurat-new-lng',
+            locId: 'darurat-new-location',
+            summaryId: 'darurat-new-summary-place',
+            gpsBtnId: 'darurat-new-gps-btn',
+            searchInputId: 'darurat-new-map-search',
+            searchBtnId: 'darurat-new-map-search-btn',
+        }).then((c) => { newMapCtrl = c; });
+    }
+
+    window.addEventListener('ulin:laporkan-modal-opened', () => {
+        setTimeout(() => {
+            existingMapCtrl?.invalidateSize();
+            newMapCtrl?.invalidateSize();
+        }, 160);
+    });
+});
+</script>
+@endpush
+@endonce
