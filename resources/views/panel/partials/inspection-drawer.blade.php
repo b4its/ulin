@@ -33,7 +33,7 @@
 
     {{-- Drawer Body --}}
     <div id="drawer-skeleton" class="hidden flex-1 p-5 space-y-4 animate-pulse">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="h-16 rounded-lg bg-ulin-sand/70"></div>
             <div class="h-16 rounded-lg bg-ulin-sand/70"></div>
             <div class="h-16 rounded-lg bg-ulin-sand/70"></div>
@@ -45,7 +45,7 @@
 
     <div id="drawer-body-content" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-ulin-espresso">
         <div id="drawer-tab-summary" class="drawer-tab-panel space-y-4">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="rounded-lg border border-ulin-border bg-ulin-cream/80 p-3 ">
                     <p class="text-[10px] uppercase tracking-wider text-ulin-muted">Status</p>
                     <p id="drawer-status-label" class="mt-0.5 font-bold text-ulin-espresso ">-</p>

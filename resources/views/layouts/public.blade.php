@@ -29,7 +29,7 @@
     </script>
     @stack('styles')
 </head>
-<body class="bg-ulin-cream text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">
+<body class="bg-ulin-cream text-ulin-espresso min-h-screen overflow-x-hidden antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#2E1E16] focus:text-[#FAF6F0] focus:text-xs focus:font-semibold focus:shadow-lg">
         Lewati ke konten utama
     </a>

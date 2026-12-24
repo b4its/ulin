@@ -9,12 +9,12 @@
 <div class="relative bg-ulin-cream">
     {{-- Sticky / Following Top Navigation --}}
     <header class="sticky top-0 z-50 backdrop-blur-md bg-ulin-cream/90 border-b border-ulin-border/75 transition-colors">
-        <div class="max-w-7xl mx-auto px-6 sm:px-10 py-4 flex items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="flex items-center gap-3 shrink-0">
-                <img src="{{ asset('assets/logo/no_bg/primary_warna_no_bg.png') }}" alt="Logo Ulin" class="h-9 sm:h-10 w-auto object-contain dark:hidden">
-                <span class="hidden dark:inline-flex items-center gap-2.5">
-                    <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-8 w-auto object-contain">
-                    <span class="font-editorial text-2xl text-ulin-espresso">Ulin</span>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+            <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <img src="{{ asset('assets/logo/no_bg/primary_warna_no_bg.png') }}" alt="Logo Ulin" class="h-8 sm:h-10 w-auto object-contain dark:hidden">
+                <span class="hidden dark:inline-flex items-center gap-2">
+                    <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Logo Ulin" class="h-7 sm:h-8 w-auto object-contain">
+                    <span class="font-editorial text-xl sm:text-2xl text-ulin-espresso">Ulin</span>
                 </span>
             </a>
 
@@ -26,21 +26,21 @@
                 <a href="#faq" class="hover:text-ulin-amber transition-colors">FAQ</a>
             </nav>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <x-theme-toggle />
-                <a href="{{ route('public.darurat') }}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-xs sm:text-sm font-semibold transition-colors shadow-sm">
-                    <i class="fa-solid fa-triangle-exclamation text-xs"></i>
+                <a href="{{ route('public.darurat') }}" class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-[#FAF6F0] text-xs sm:text-sm font-semibold transition-colors shadow-sm">
+                    <i class="fa-solid fa-triangle-exclamation text-[11px] sm:text-xs"></i>
                     <span>Darurat</span>
                 </a>
                 @if ($isAuthenticated)
-                    <a href="{{ route('panel.dashboard') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
+                    <a href="{{ route('panel.dashboard') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
                         <span>Panel</span>
-                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                        <i class="fa-solid fa-arrow-right text-[11px] sm:text-xs"></i>
                     </a>
                 @else
-                    <a href="{{ route('panel.login') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
-                        <span>Get Started</span>
-                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    <a href="{{ route('panel.login') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
+                        <span>Masuk</span>
+                        <i class="fa-solid fa-arrow-right text-[11px] sm:text-xs"></i>
                     </a>
                 @endif
             </div>
@@ -53,7 +53,7 @@
         <div class="pointer-events-none absolute -top-24 right-0 w-[520px] h-[520px] rounded-full bg-ulin-amber/15 blur-2xl"></div>
         <div class="pointer-events-none absolute top-32 -right-24 w-[420px] h-[420px] rounded-full border-[36px] border-ulin-amber/20"></div>
 
-        <div class="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 pt-12 pb-16 lg:pt-16 lg:pb-24">
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-8 pb-14 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-24">
             <div class="grid lg:grid-cols-12 gap-12 items-center">
                 {{-- Left Editorial Copy --}}
                 <div class="lg:col-span-5 space-y-6">
@@ -92,11 +92,11 @@
                 </div>
 
                 {{-- Right Interactive Dashboard Preview Card --}}
-                <div class="lg:col-span-7">
+                <div class="lg:col-span-7 min-w-0">
                     <div class="relative rounded-3xl bg-ulin-card border border-ulin-border shadow-2xl overflow-hidden lg:transform lg:-rotate-1 hover:rotate-0 transition-transform duration-300">
-                        <div class="grid grid-cols-12 min-h-[360px]">
+                        <div class="grid grid-cols-12 sm:min-h-[360px]">
                             {{-- Mini Sidebar (uses light white symbol on dark espresso) --}}
-                            <div class="col-span-4 sm:col-span-3 bg-[#2E1E16] text-[#F6EFE6] p-4 flex flex-col justify-between">
+                            <div class="hidden sm:flex sm:col-span-3 bg-[#2E1E16] text-[#F6EFE6] p-4 flex-col justify-between">
                                 <div>
                                     <div class="flex items-center gap-2 mb-5">
                                         <img src="{{ asset('assets/logo/no_bg/logo_no_bckg.png') }}" alt="Ulin" class="h-5 w-auto">
@@ -114,29 +114,29 @@
                             </div>
 
                             {{-- Mini Dashboard Body --}}
-                            <div class="col-span-8 sm:col-span-9 p-4 sm:p-5 bg-ulin-cream/70 space-y-4">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="px-3 py-1.5 rounded-full bg-ulin-sand/80 text-[11px] text-ulin-muted flex-1 max-w-[200px]">
+                            <div class="col-span-12 sm:col-span-9 min-w-0 p-4 sm:p-5 bg-ulin-cream/70 space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="px-3 py-1.5 rounded-full bg-ulin-sand/80 text-[11px] text-ulin-muted min-w-0 flex-1 max-w-[200px] truncate">
                                         Cari permohonan darurat...
                                     </div>
-                                    <div class="flex items-center gap-2 text-[11px] font-medium text-ulin-espresso">
+                                    <div class="flex items-center gap-1.5 text-[11px] font-medium text-ulin-espresso shrink-0">
                                         <span class="w-2 h-2 rounded-full bg-ulin-amber"></span>
                                         <span>Siaga Aktif</span>
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-3 gap-2.5">
-                                    <div class="rounded-xl bg-ulin-card border border-ulin-border p-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div class="rounded-xl bg-ulin-card border border-ulin-border p-3 min-w-0">
                                         <div class="text-lg font-bold text-ulin-espresso">12</div>
-                                        <div class="text-[10px] text-ulin-muted">Permohonan Mendesak</div>
+                                        <div class="text-[11px] text-ulin-muted">Permohonan Mendesak</div>
                                     </div>
-                                    <div class="rounded-xl bg-ulin-card border border-ulin-border p-3">
+                                    <div class="rounded-xl bg-ulin-card border border-ulin-border p-3 min-w-0">
                                         <div class="text-lg font-bold text-ulin-espresso">48</div>
-                                        <div class="text-[10px] text-ulin-muted">Total Pengajuan</div>
+                                        <div class="text-[11px] text-ulin-muted">Total Pengajuan</div>
                                     </div>
-                                    <div class="rounded-xl bg-ulin-card border border-ulin-border p-3">
+                                    <div class="rounded-xl bg-ulin-card border border-ulin-border p-3 min-w-0">
                                         <div class="text-lg font-bold text-ulin-amber">94%</div>
-                                        <div class="text-[10px] text-ulin-muted">Tingkat Penyelesaian</div>
+                                        <div class="text-[11px] text-ulin-muted">Tingkat Penyelesaian</div>
                                     </div>
                                 </div>
 
@@ -270,7 +270,7 @@
 
     {{-- Statistik Kesiapsiagaan --}}
     <section class="py-14 px-6 sm:px-10 bg-ulin-cream border-t border-ulin-border">
-        <div class="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @foreach ([
                 ['num' => '126+', 'label' => 'Permohonan tertangani dalam skenario siaga'],
                 ['num' => '< 15m', 'label' => 'Rata-rata waktu verifikasi awal unit'],
