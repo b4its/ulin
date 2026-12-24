@@ -21,11 +21,11 @@
                 </div>
             </div>
             <div class="flex items-center gap-1">
-                <button type="button" id="asisten-ulin-undock"
-                        class="hidden w-8 h-8 rounded-full hover:bg-white/10 items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
-                        title="Perkecil ke tampilan ringkas"
-                        aria-label="Perkecil Asisten Ulin">
-                    <i class="fa-solid fa-down-left-and-up-right-to-center text-xs"></i>
+                <button type="button" id="asisten-ulin-expand"
+                        class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
+                        title="Layar penuh (Slide kanan)"
+                        aria-label="Layar penuh Asisten Ulin">
+                    <i class="fa-solid fa-up-right-and-down-left-from-center text-xs"></i>
                 </button>
                 <button type="button" id="asisten-ulin-close"
                         class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
@@ -77,6 +77,7 @@
              role="dialog"
              aria-modal="false"
              aria-labelledby="ulin-a11y-title"
+             data-panel-mode="modal"
              class="hidden w-[calc(100vw-2.5rem)] sm:w-[380px] max-h-[78vh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
         <div class="bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] px-5 py-3.5 flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
             <div class="flex items-center gap-2.5">
@@ -88,12 +89,21 @@
                     <p class="text-[11px] text-[#D4AD7A]">4 Kategori Alat Bantu Perangkat</p>
                 </div>
             </div>
-            <button type="button"
-                    id="ulin-a11y-close"
-                    aria-label="Tutup panel aksesibilitas"
-                    class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer">
-                <i class="fa-solid fa-xmark text-sm"></i>
-            </button>
+            <div class="flex items-center gap-1">
+                <button type="button"
+                        id="ulin-a11y-expand"
+                        title="Layar penuh (Slide kanan)"
+                        aria-label="Layar penuh panel aksesibilitas"
+                        class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                    <i class="fa-solid fa-up-right-and-down-left-from-center text-xs"></i>
+                </button>
+                <button type="button"
+                        id="ulin-a11y-close"
+                        aria-label="Tutup panel aksesibilitas"
+                        class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
         </div>
 
         {{-- Category Tabs --}}
@@ -114,7 +124,7 @@
         </div>
 
         {{-- Tab Contents --}}
-        <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <div id="ulin-a11y-body" class="p-4 space-y-3 overflow-y-auto text-xs">
             {{-- 1. Penglihatan (Visual) --}}
             <div data-a11y-pane="visual" class="space-y-2.5">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">1. Penglihatan (Visual)</p>

@@ -139,40 +139,48 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const chatPanel = document.getElementById('asisten-ulin-panel');
     const chatClose = document.getElementById('asisten-ulin-close');
-    const chatUndock = document.getElementById('asisten-ulin-undock');
+    const chatExpand = document.getElementById('asisten-ulin-expand');
     const chatForm = document.getElementById('asisten-ulin-form');
     const chatInput = document.getElementById('asisten-ulin-input');
     const chatMessages = document.getElementById('asisten-ulin-messages');
 
     const a11yPanel = document.getElementById('ulin-a11y-panel');
     const a11yClose = document.getElementById('ulin-a11y-close');
+    const a11yExpand = document.getElementById('ulin-a11y-expand');
+    const a11yBody = document.getElementById('ulin-a11y-body');
 
-    const MODAL_PANEL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[75vh]', 'rounded-3xl', 'border'];
+    const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[75vh]', 'rounded-3xl', 'border'];
+    const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[380px]', 'max-h-[78vh]', 'rounded-3xl', 'border'];
     const SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[440px]', 'max-w-full', 'h-screen', 'max-h-screen', 'rounded-none', 'border-l'];
 
-    const setChatMode = (mode) => {
-        if (!chatPanel) return;
-        const current = chatPanel.getAttribute('data-chat-mode') || 'modal';
+    const setPanelSlideMode = (panel, modeAttr, bodyEl, expandBtn, mode, modalClasses, modalBodyClasses = []) => {
+        if (!panel) return;
+        const current = panel.getAttribute(modeAttr) || 'modal';
         if (current === mode) return;
 
-        chatPanel.setAttribute('data-chat-mode', mode);
+        panel.setAttribute(modeAttr, mode);
+        const icon = expandBtn?.querySelector('i');
+
         if (mode === 'slide') {
-            chatPanel.classList.remove(...MODAL_PANEL_CLASSES);
-            chatPanel.classList.add(...SLIDE_PANEL_CLASSES, 'translate-x-full');
-            requestAnimationFrame(() => chatPanel.classList.remove('translate-x-full'));
-            chatMessages?.classList.remove('max-h-[260px]');
-            chatMessages?.classList.add('flex-1');
-            chatUndock?.classList.remove('hidden');
-            chatUndock?.classList.add('flex');
+            panel.classList.remove(...modalClasses);
+            panel.classList.add(...SLIDE_PANEL_CLASSES, 'translate-x-full');
+            requestAnimationFrame(() => panel.classList.remove('translate-x-full'));
+            if (modalBodyClasses.length) bodyEl?.classList.remove(...modalBodyClasses);
+            bodyEl?.classList.add('flex-1');
+            expandBtn?.setAttribute('title', 'Perkecil ke tampilan ringkas');
+            if (icon) icon.className = 'fa-solid fa-down-left-and-up-right-to-center text-xs';
         } else {
-            chatPanel.classList.remove(...SLIDE_PANEL_CLASSES, 'translate-x-full');
-            chatPanel.classList.add(...MODAL_PANEL_CLASSES);
-            chatMessages?.classList.remove('flex-1');
-            chatMessages?.classList.add('max-h-[260px]');
-            chatUndock?.classList.add('hidden');
-            chatUndock?.classList.remove('flex');
+            panel.classList.remove(...SLIDE_PANEL_CLASSES, 'translate-x-full');
+            panel.classList.add(...modalClasses);
+            bodyEl?.classList.remove('flex-1');
+            if (modalBodyClasses.length) bodyEl?.classList.add(...modalBodyClasses);
+            expandBtn?.setAttribute('title', 'Layar penuh (Slide kanan)');
+            if (icon) icon.className = 'fa-solid fa-up-right-and-down-left-from-center text-xs';
         }
     };
+
+    const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['max-h-[260px]']);
+    const setA11yMode = (mode) => setPanelSlideMode(a11yPanel, 'data-panel-mode', a11yBody, a11yExpand, mode, A11Y_MODAL_CLASSES);
 
     const setMenuOpen = (open) => {
         toolsMenu?.classList.toggle('hidden', !open);
@@ -210,8 +218,17 @@ document.addEventListener('DOMContentLoaded', () => {
     openAsistenBtn?.addEventListener('click', () => setChatOpen(true));
     openA11yBtn?.addEventListener('click', () => setA11yOpen(true));
     chatClose?.addEventListener('click', () => setChatOpen(false));
-    chatUndock?.addEventListener('click', () => setChatMode('modal'));
     a11yClose?.addEventListener('click', () => setA11yOpen(false));
+
+    chatExpand?.addEventListener('click', () => {
+        const current = chatPanel?.getAttribute('data-chat-mode') || 'modal';
+        setChatMode(current === 'slide' ? 'modal' : 'slide');
+    });
+
+    a11yExpand?.addEventListener('click', () => {
+        const current = a11yPanel?.getAttribute('data-panel-mode') || 'modal';
+        setA11yMode(current === 'slide' ? 'modal' : 'slide');
+    });
 
     chatInput?.addEventListener('input', () => {
         if (chatInput.value.trim().length > 0) {
