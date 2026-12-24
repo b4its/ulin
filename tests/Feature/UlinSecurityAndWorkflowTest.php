@@ -473,6 +473,23 @@ test('asisten ulin triggers navigation tool for authorized pages and explains ta
         ->assertJsonPath('tool.url', route('panel.users'));
 });
 
+test('asisten ulin returns clickable task items with target url for role', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $res = $this->postJson('/panel/api/assistant', ['message' => 'Tugas yang menunggu saya'])
+        ->assertStatus(200)
+        ->json();
+
+    expect($res['items'])->not->toBeEmpty();
+    expect($res['items'][0]['code'])->toStartWith('ULIN-2026-');
+    expect($res['items'][0]['url'])->toBe(route('panel.pelacakan.detail', $res['items'][0]['code']));
+
+    $streamRes = $this->post('/panel/api/assistant/stream', ['message' => 'Tugas yang menunggu saya']);
+    $streamRes->assertStatus(200);
+    expect($streamRes->streamedContent())->toContain('"items":');
+});
+
 test('incident safe close requires explicit decision when active tickets exist', function () {
     UlinPrdService::ensureSeeded(force: true);
     $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();

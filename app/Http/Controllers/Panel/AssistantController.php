@@ -53,9 +53,10 @@ class AssistantController extends Controller
             return response()->json($this->outOfScopeResponse($user));
         }
 
-        // 3. Call Holver AI (agnes-3.0-flash) with grounded ULin context
+        // 4. Call Holver AI (agnes-3.0-flash) with grounded ULin context
         $apiKey = trim((string) config('services.holver_ai.api_key', ''));
         $actions = $this->suggestWizardActions($user, $msg);
+        $items = $this->suggestTaskItems($user, $msg);
         if ($apiKey !== '') {
             $aiReply = $this->callHolverSync($apiKey, $user, $msg, $validated['history'] ?? []);
             if ($aiReply !== null) {
@@ -63,6 +64,7 @@ class AssistantController extends Controller
                     'reply' => $aiReply,
                     'links' => $this->suggestLinks($user, $msg),
                     'actions' => $actions,
+                    'items' => $items,
                     'provider' => 'holver-ai',
                 ]);
             }
@@ -71,6 +73,7 @@ class AssistantController extends Controller
         // 3. Deterministic fallback if API key is absent or upstream is unreachable
         $fallback = $this->fallbackResponse($user, $msg);
         $fallback['actions'] = $actions;
+        $fallback['items'] = $items;
 
         return response()->json($fallback);
     }
@@ -270,11 +273,12 @@ class AssistantController extends Controller
             $apiKey = trim((string) config('services.holver_ai.api_key', ''));
             $links = $this->suggestLinks($user, $msg);
             $actions = $this->suggestWizardActions($user, $msg);
+            $items = $this->suggestTaskItems($user, $msg);
 
             if ($apiKey !== '' && function_exists('curl_init')) {
                 $streamed = $this->streamHolver($apiKey, $user, $msg, $history, $sendEvent);
                 if ($streamed) {
-                    $sendEvent(['done' => true, 'links' => $links, 'actions' => $actions]);
+                    $sendEvent(['done' => true, 'links' => $links, 'actions' => $actions, 'items' => $items]);
 
                     return;
                 }
@@ -282,7 +286,7 @@ class AssistantController extends Controller
 
             $fallback = $this->fallbackResponse($user, $msg);
             $sendEvent(['delta' => $fallback['reply']]);
-            $sendEvent(['done' => true, 'links' => $fallback['links'] ?? [], 'actions' => $actions]);
+            $sendEvent(['done' => true, 'links' => $fallback['links'] ?? [], 'actions' => $actions, 'items' => $items]);
         }, 200, [
             'Content-Type' => 'text/event-stream',
             'Cache-Control' => 'no-cache, no-transform',
@@ -627,6 +631,106 @@ class AssistantController extends Controller
         }
 
         return array_slice($actions, 0, 6);
+    }
+
+    /**
+     * Return clickable task/incident/report items relevant to the user's query & role.
+     *
+     * @param  array<string, mixed>  $user
+     * @return array<int, array{code: string, title: string, subtitle: string, url: string, intro: string}>
+     */
+    private function suggestTaskItems(array $user, string $msg): array
+    {
+        $lower = mb_strtolower($msg);
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
+
+        $asksTasks = str_contains($lower, 'tugas')
+            || str_contains($lower, 'antrean')
+            || str_contains($lower, 'menunggu')
+            || str_contains($lower, 'revisi')
+            || str_contains($lower, 'keputusan')
+            || str_contains($lower, 'permohonan')
+            || str_contains($lower, 'tiket');
+
+        $asksIncidents = str_contains($lower, 'insiden') || str_contains($lower, 'siaga') || str_contains($lower, 'kejadian');
+
+        if (! $asksTasks && ! $asksIncidents) {
+            return [];
+        }
+
+        $items = [];
+
+        if ($asksTasks) {
+            $query = Ticket::query()->orderByDesc('id')->limit(5);
+            if ($canonical === 'requester') {
+                $query->where('requester_id', (int) $user['id'])->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED']);
+            } elseif ($canonical === 'dispatcher') {
+                $query->where('status', 'OPEN');
+            } elseif ($canonical === 'approver_l1') {
+                $query->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0));
+            } elseif ($canonical === 'approver_l2') {
+                $query->where('status', 'IN_APPROVAL')->where('approval_step', 2)->where('needs_revision', false);
+            } elseif ($canonical === 'executor') {
+                $query->where(function ($q) use ($user): void {
+                    $q->where(fn ($sub) => $sub->where('status', 'QUEUED')->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0)))
+                        ->orWhere(fn ($sub) => $sub->where('status', 'IN_PROGRESS')->where('assigned_executor_id', (int) $user['id']));
+                });
+            } else {
+                $query->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED']);
+            }
+
+            foreach ($query->get() as $t) {
+                $statusLabel = UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision, $t->sub_status);
+                $targetUrl = match ($canonical) {
+                    'dispatcher' => route('panel.verifikasi-triase'),
+                    'approver_l1', 'approver_l2' => route('panel.persetujuan'),
+                    'executor' => route('panel.tindak-lanjut'),
+                    default => route('panel.pelacakan.detail', $t->ticket_code),
+                };
+                $items[] = [
+                    'code' => $t->ticket_code,
+                    'title' => $t->title,
+                    'subtitle' => "{$statusLabel} · {$t->location}",
+                    'url' => $targetUrl,
+                    'intro' => "**Menampilkan detail untuk {$t->ticket_code} ({$t->title})**\nStatus saat ini: **{$statusLabel}** di wilayah **{$t->location}**.",
+                ];
+            }
+
+            if ($canonical === 'dispatcher' && count($items) < 5) {
+                $pendingReps = IncidentReport::query()
+                    ->whereIn('status', ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'])
+                    ->orderByDesc('id')
+                    ->limit(5 - count($items))
+                    ->get();
+                foreach ($pendingReps as $rep) {
+                    $items[] = [
+                        'code' => $rep->report_code,
+                        'title' => $rep->title,
+                        'subtitle' => UlinPrdService::incidentStatusLabel($rep->status)." · {$rep->affected_location}",
+                        'url' => route('panel.verifikasi-triase'),
+                        'intro' => "**Laporan Kejadian {$rep->report_code} ({$rep->title})** siap diverifikasi pada halaman Verifikasi & Triase Posko.",
+                    ];
+                }
+            }
+        }
+
+        if ($asksIncidents && count($items) === 0) {
+            $activeIncidents = Incident::query()->where('status', 'ACTIVE')->orderByDesc('id')->limit(4)->get();
+            foreach ($activeIncidents as $inc) {
+                $targetUrl = UlinAuthService::canAccess($user['role_key'], 'pengajuan')
+                    ? route('panel.pengajuan')
+                    : route('panel.peta');
+                $items[] = [
+                    'code' => $inc->code ?: "INC-{$inc->id}",
+                    'title' => $inc->title,
+                    'subtitle' => 'Siaga '.UlinPrdService::humanUrgency($inc->severity_level).' · '.($inc->affected_area ?: 'Kota Samarinda'),
+                    'url' => $targetUrl,
+                    'intro' => "**Insiden Aktif {$inc->title}** di **".($inc->affected_area ?: 'Kota Samarinda').'**. Anda dapat langsung menindaklanjuti atau mengajukan bantuan pada halaman ini.',
+                ];
+            }
+        }
+
+        return $items;
     }
 
     /**

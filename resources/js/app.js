@@ -531,6 +531,89 @@ document.addEventListener('DOMContentLoaded', () => {
             bubble.appendChild(toolsRow);
         }
 
+        const showNavConfirmDropdown = (targetUrl, targetLabel, introText) => {
+            bubble.querySelector('[data-chat-nav-confirm]')?.remove();
+            const confirmBox = document.createElement('div');
+            confirmBox.setAttribute('data-chat-nav-confirm', '1');
+            confirmBox.className = 'rounded-xl border border-ulin-amber/40 bg-ulin-sand/70 p-2.5 space-y-2 text-[11px]';
+
+            const qText = document.createElement('p');
+            qText.className = 'font-semibold text-ulin-espresso';
+            qText.textContent = `Apakah kamu ingin pindah ke halaman ini? (${targetLabel})`;
+            confirmBox.appendChild(qText);
+
+            const btnRow = document.createElement('div');
+            btnRow.className = 'flex items-center justify-end gap-1.5';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:bg-ulin-cream cursor-pointer';
+            cancelBtn.textContent = 'Batal';
+            cancelBtn.addEventListener('click', () => confirmBox.remove());
+
+            const goBtn = document.createElement('button');
+            goBtn.type = 'button';
+            goBtn.className = 'rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-3 py-1 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer';
+            goBtn.textContent = 'Ya, Pindah';
+            goBtn.addEventListener('click', () => {
+                try {
+                    sessionStorage.setItem('ulin_asisten_resume', JSON.stringify({
+                        mode: chatPanel?.getAttribute('data-chat-mode') || 'slide',
+                        history: chatHistory.slice(-8),
+                        intro: introText || `Anda sekarang berada di **${targetLabel}**.`,
+                    }));
+                } catch {
+                    // ignore
+                }
+                window.location.href = targetUrl;
+            });
+
+            btnRow.appendChild(cancelBtn);
+            btnRow.appendChild(goBtn);
+            confirmBox.appendChild(btnRow);
+            bubble.appendChild(confirmBox);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        };
+
+        const renderItems = (itemsList) => {
+            bubble.querySelector('[data-chat-items]')?.remove();
+            if (!Array.isArray(itemsList) || itemsList.length === 0) return;
+            const listWrap = document.createElement('div');
+            listWrap.setAttribute('data-chat-items', '1');
+            listWrap.className = 'space-y-1.5 pt-1';
+
+            itemsList.forEach((it) => {
+                if (!it?.url) return;
+                const cardBtn = document.createElement('button');
+                cardBtn.type = 'button';
+                cardBtn.setAttribute('data-asisten-item', it.code || '');
+                cardBtn.className = 'w-full text-left rounded-xl border border-ulin-border bg-ulin-cream/70 hover:border-ulin-amber hover:bg-ulin-sand/60 px-3 py-2 transition cursor-pointer flex items-center justify-between gap-2';
+
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'min-w-0';
+                const topLine = document.createElement('p');
+                topLine.className = 'text-[11px] font-bold text-ulin-espresso truncate';
+                topLine.textContent = `${it.code ? `${it.code} · ` : ''}${it.title || '-'}`;
+                const subLine = document.createElement('p');
+                subLine.className = 'text-[10px] text-ulin-muted truncate';
+                subLine.textContent = it.subtitle || '';
+                infoDiv.appendChild(topLine);
+                infoDiv.appendChild(subLine);
+
+                const arrow = document.createElement('i');
+                arrow.className = 'fa-solid fa-chevron-right text-[10px] text-ulin-amber shrink-0';
+
+                cardBtn.appendChild(infoDiv);
+                cardBtn.appendChild(arrow);
+                cardBtn.addEventListener('click', () => {
+                    showNavConfirmDropdown(it.url, `${it.code || ''} ${it.title || ''}`.trim(), it.intro);
+                });
+                listWrap.appendChild(cardBtn);
+            });
+
+            bubble.appendChild(listWrap);
+        };
+
         const renderLinks = (items) => {
             bubble.querySelector('[data-chat-links]')?.remove();
             if (!Array.isArray(items) || items.length === 0) return;
@@ -543,6 +626,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 a.href = lnk.url;
                 a.className = 'inline-flex items-center gap-1 rounded-lg bg-ulin-amber/15 px-2.5 py-1 text-[11px] font-semibold text-ulin-amber hover:underline';
                 a.textContent = lnk.label || 'Buka';
+                a.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    showNavConfirmDropdown(lnk.url, lnk.label || 'Halaman Tujuan', null);
+                });
                 linksWrap.appendChild(a);
             });
             bubble.appendChild(linksWrap);
@@ -561,6 +648,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.className = 'inline-flex items-center gap-1 rounded-full border border-ulin-amber/40 bg-ulin-amber/10 hover:bg-ulin-amber hover:text-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso transition cursor-pointer';
                 btn.textContent = act.label;
                 btn.addEventListener('click', () => {
+                    if (act.id === 'navigate_tool' && act.url) {
+                        showNavConfirmDropdown(act.url, act.page_title || act.label, act.intro);
+                        return;
+                    }
                     actWrap.querySelectorAll('button').forEach((b) => { b.disabled = true; b.classList.add('opacity-50'); });
                     handleWizardAction(act);
                 });
@@ -590,6 +681,10 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             setActions(items) {
                 renderActions(items);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            },
+            setItems(itemsList) {
+                renderItems(itemsList);
                 chatMessages.scrollTop = chatMessages.scrollHeight;
             },
             setMediaPreview({ lat, lng, file }) {
@@ -1191,6 +1286,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let fullReply = '';
                 let finalLinks = [];
                 let finalActions = [];
+                let finalItems = [];
                 let finalTool = null;
 
                 while (true) {
@@ -1213,6 +1309,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (evt.done) {
                                 if (Array.isArray(evt.links)) finalLinks = evt.links;
                                 if (Array.isArray(evt.actions)) finalActions = evt.actions;
+                                if (Array.isArray(evt.items)) finalItems = evt.items;
                                 if (evt.tool) finalTool = evt.tool;
                             }
                         } catch {
@@ -1221,7 +1318,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
                 if (fullReply.trim() !== '') {
-                    return { reply: fullReply, links: finalLinks, actions: finalActions, tool: finalTool };
+                    return { reply: fullReply, links: finalLinks, actions: finalActions, items: finalItems, tool: finalTool };
                 }
             }
         } catch {
@@ -1289,6 +1386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await replyAsistenUlin(trimmed, botBubble);
         const replyText = data?.reply || '-';
         botBubble?.setText(replyText);
+        botBubble?.setItems(data?.items || []);
         botBubble?.setLinks(data?.links || []);
         botBubble?.setActions(data?.actions || []);
         chatHistory.push({ role: 'user', content: trimmed });
