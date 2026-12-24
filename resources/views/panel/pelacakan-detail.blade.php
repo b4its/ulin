@@ -88,22 +88,40 @@
         @endif
 
         {{-- Audit Insiden / Verifikasi Kejadian untuk Petugas & Pemohon --}}
+        @php
+            $incStatusRaw = $ticket->incident?->status ?? ($ticket->incidentReport?->status ?? null);
+            $incReport = $ticket->incidentReport ?? $ticket->incident?->reports?->first();
+            $incSourceText = $incReport
+                ? 'Dilaporkan Pemohon: ' . ($incReport->reporter?->name ?? 'Pemohon') . ' (' . $incReport->report_code . ')'
+                : 'Ditetapkan Posko: ' . ($ticket->incident?->creator?->name ?? 'Operator Posko');
+        @endphp
         <div class="rounded-xl border border-ulin-border bg-ulin-cream/55 p-4 space-y-2 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <p class="font-bold uppercase tracking-wider text-ulin-amber text-[11px]">
                     <i class="fa-solid fa-clipboard-check mr-1"></i> Audit Insiden &amp; Verifikasi Kejadian
                 </p>
-                <span class="rounded-md bg-ulin-sand px-2.5 py-0.5 font-mono text-[11px] font-bold text-ulin-espresso">
-                    {{ $ticket->incident?->code ?? ($ticket->incidentReport?->report_code ?? '-') }} · {{ $ticket->incident?->status ?? ($ticket->incidentReport?->status ?? '-') }}
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="rounded-md bg-ulin-sand px-2.5 py-0.5 font-mono text-[11px] font-bold text-ulin-espresso">
+                        {{ $ticket->incident?->code ?? ($ticket->incidentReport?->report_code ?? '-') }}
+                    </span>
+                    @if ($incStatusRaw)
+                        <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($incStatusRaw) }}">
+                            {{ \App\Support\UlinPrdService::incidentStatusLabel($incStatusRaw) }}
+                        </span>
+                    @endif
+                </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
                 <div>
                     <span class="text-[10px] font-bold uppercase text-ulin-muted block">Kejadian / Insiden</span>
                     <span class="font-semibold text-ulin-espresso">{{ $ticket->incident?->title ?? ($ticket->incidentReport?->title ?? '-') }}</span>
                 </div>
                 <div>
-                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Verifikator / Penanggung Jawab Kejadian</span>
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Sumber Insiden</span>
+                    <span class="font-semibold text-ulin-espresso">{{ $incSourceText }}</span>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Verifikator / Penanggung Jawab</span>
                     <span class="font-semibold text-ulin-espresso">{{ $ticket->incidentReport?->verifier?->name ?? ($ticket->incident?->pic?->name ?? 'Operator Posko') }}</span>
                 </div>
                 <div>

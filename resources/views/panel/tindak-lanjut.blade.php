@@ -62,13 +62,23 @@
                             </div>
                             <p class="text-sm font-bold text-ulin-espresso">{{ $rep->title }}</p>
                             <p class="text-xs text-ulin-muted leading-relaxed">{{ $rep->description }}</p>
-                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ulin-muted">
-                                <span><i class="fa-solid fa-user mr-1 text-ulin-amber"></i>Pelapor: <strong class="text-ulin-espresso">{{ $rep->reporter?->name ?? 'Pemohon' }}</strong></span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-[11px] text-ulin-muted pt-0.5">
+                                <span><i class="fa-solid fa-user mr-1 text-ulin-amber"></i>Pelapor: <strong class="text-ulin-espresso">{{ $rep->reporter?->name ?? 'Pemohon' }}</strong>@if ($rep->reporter?->unit) ({{ $rep->reporter->unit }}) @endif</span>
                                 <span><i class="fa-solid fa-location-dot mr-1 text-ulin-amber"></i>Daerah: <strong class="text-ulin-espresso">{{ $rep->affected_location }}</strong></span>
-                                @if ($rep->estimated_affected_count)
-                                    <span><i class="fa-solid fa-users mr-1 text-ulin-amber"></i>Perkiraan: {{ $rep->estimated_affected_count }} orang</span>
+                                <span><i class="fa-solid fa-layer-group mr-1 text-ulin-amber"></i>Cakupan: <strong class="text-ulin-espresso">{{ $rep->impact_scope ?: '-' }}</strong></span>
+                                <span><i class="fa-solid fa-users mr-1 text-ulin-amber"></i>Perkiraan Terdampak: <strong class="text-ulin-espresso">{{ $rep->estimated_affected_count ? $rep->estimated_affected_count . ' orang' : '-' }}</strong></span>
+                                <span><i class="fa-solid fa-clock mr-1 text-ulin-amber"></i>Dilaporkan: <strong class="text-ulin-espresso">{{ $rep->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') ?? '-' }} WIB</strong></span>
+                                @if ($rep->reporter?->email)
+                                    <span><i class="fa-solid fa-envelope mr-1 text-ulin-amber"></i>Kontak: <strong class="text-ulin-espresso">{{ $rep->reporter->email }}</strong></span>
                                 @endif
                             </div>
+                            @if ($rep->verifier || $rep->verification_notes || $rep->info_request_note || $rep->invalid_reason)
+                                <p class="text-[11px] text-ulin-muted bg-ulin-cream/70 rounded-lg px-2.5 py-1.5 border border-ulin-border/60">
+                                    <i class="fa-solid fa-clipboard-check mr-1 text-ulin-amber"></i>
+                                    <strong>Audit Sebelumnya</strong> ({{ $rep->verifier?->name ?? 'Petugas' }}@if ($rep->verified_at) · {{ $rep->verified_at->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB @endif):
+                                    {{ $rep->verification_notes ?: ($rep->info_request_note ?: ($rep->invalid_reason ?: $rep->verification_method)) }}
+                                </p>
+                            @endif
                             @if ($rep->incident)
                                 <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                                     <i class="fa-solid fa-circle-check mr-1"></i>Terhubung ke Insiden Resmi: {{ $rep->incident->code ?: "INC-{$rep->incident->id}" }} — {{ $rep->incident->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($rep->incident->status) }})
@@ -91,6 +101,21 @@
                                     data-title="{{ $rep->title }}"
                                     data-type="{{ $rep->incident_type }}"
                                     data-location="{{ $rep->affected_location }}"
+                                    data-scope="{{ $rep->impact_scope ?: '-' }}"
+                                    data-count="{{ $rep->estimated_affected_count ? $rep->estimated_affected_count . ' orang' : '-' }}"
+                                    data-occurred="{{ ($rep->occurred_at ?? $rep->created_at)?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') ?? '-' }} WIB"
+                                    data-created="{{ $rep->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') ?? '-' }} WIB"
+                                    data-reporter="{{ $rep->reporter?->name ?? 'Pemohon' }}"
+                                    data-reporter-unit="{{ $rep->reporter?->unit ?? '-' }}"
+                                    data-reporter-email="{{ $rep->reporter?->email ?? '-' }}"
+                                    data-lat="{{ $rep->lat ?? '' }}"
+                                    data-lng="{{ $rep->lng ?? '' }}"
+                                    data-attachment-url="{{ $rep->supporting_attachment ? route('panel.files.report-attachment', $rep->report_code) : '' }}"
+                                    data-attachment-name="{{ $rep->supporting_original_name ?? 'Bukti Kejadian' }}"
+                                    data-verifier="{{ $rep->verifier?->name ?? '' }}"
+                                    data-verified-at="{{ $rep->verified_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') ? $rep->verified_at->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') . ' WIB' : '' }}"
+                                    data-method="{{ $rep->verification_method ?? '' }}"
+                                    data-audit-note="{{ $rep->verification_notes ?: ($rep->info_request_note ?: ($rep->invalid_reason ?? '')) }}"
                                     data-desc="{{ $rep->description }}"
                                     data-status="{{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}"
                                     class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer {{ $isPendingAudit ? 'bg-ulin-amber text-[#FAF6F0] hover:bg-ulin-amber-hover' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber' }}">
@@ -398,13 +423,61 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <form id="tindak-audit-form" method="POST" action="" enctype="multipart/form-data" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
             @csrf
-            <div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3.5 space-y-1">
+            <div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <span id="ta-info-code" class="font-mono font-bold text-ulin-amber">-</span>
                     <span id="ta-info-status" class="rounded bg-ulin-sand px-2 py-0.5 text-[10px] font-bold text-ulin-espresso">-</span>
                 </div>
-                <p id="ta-info-title" class="text-sm font-bold text-ulin-espresso">-</p>
-                <p id="ta-info-meta" class="text-[11px] text-ulin-muted">-</p>
+                <div>
+                    <p id="ta-info-title" class="text-sm font-bold text-ulin-espresso">-</p>
+                    <p id="ta-info-meta" class="text-[11px] text-ulin-muted mt-0.5">-</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-ulin-border/60 text-[11px]">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-ulin-muted block">Pelapor &amp; Unit</span>
+                        <span id="ta-info-reporter" class="font-semibold text-ulin-espresso">-</span>
+                        <span id="ta-info-reporter-email" class="block text-ulin-muted">-</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-ulin-muted block">Waktu Kejadian / Lapor</span>
+                        <span id="ta-info-occurred" class="font-semibold text-ulin-espresso block">-</span>
+                        <span id="ta-info-created" class="text-ulin-muted block">-</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-ulin-muted block">Daerah &amp; Cakupan Dampak</span>
+                        <span id="ta-info-location" class="font-semibold text-ulin-espresso block">-</span>
+                        <span id="ta-info-scope" class="text-ulin-muted block">-</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-ulin-muted block">Perkiraan Terdampak</span>
+                        <span id="ta-info-count" class="font-semibold text-ulin-espresso">-</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-ulin-border/60">
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block mb-1">Kronologi / Deskripsi Kejadian</span>
+                    <p id="ta-info-desc" class="text-xs text-ulin-espresso leading-relaxed whitespace-pre-line">-</p>
+                </div>
+
+                <div id="ta-map-wrap" class="hidden pt-2 border-t border-ulin-border/60 space-y-1.5">
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Titik Lokasi Kejadian (Samarinda)</span>
+                    <div id="ta-map" class="h-[160px] w-full rounded-lg border border-ulin-border overflow-hidden"></div>
+                </div>
+
+                <div id="ta-evidence-wrap" class="hidden pt-2 border-t border-ulin-border/60 flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold text-ulin-espresso truncate" id="ta-evidence-name">Bukti Kejadian</span>
+                    <button type="button" id="ta-evidence-preview-btn"
+                            class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                        <i class="fa-solid fa-eye text-ulin-amber"></i> Pratinjau Bukti
+                    </button>
+                </div>
+
+                <div id="ta-prev-audit-wrap" class="hidden pt-2 border-t border-ulin-border/60 text-[11px] space-y-0.5">
+                    <span class="text-[10px] font-bold uppercase text-ulin-muted block">Riwayat Audit Sebelumnya</span>
+                    <p id="ta-prev-audit-meta" class="font-semibold text-ulin-espresso">-</p>
+                    <p id="ta-prev-audit-note" class="text-ulin-muted">-</p>
+                </div>
             </div>
 
             <div class="space-y-1">
@@ -497,6 +570,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 drawer?.classList.add('translate-x-full');
             };
 
+            let taMap = null;
+            let taMarker = null;
+            let currentEvidenceUrl = '';
+            let currentEvidenceName = '';
+
+            document.getElementById('ta-evidence-preview-btn')?.addEventListener('click', () => {
+                if (currentEvidenceUrl) {
+                    window.openUlinDocPreview?.(currentEvidenceUrl, currentEvidenceName || 'Bukti Kejadian');
+                }
+            });
+
             document.querySelectorAll('[data-tindak-audit-open]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     if (!form || !drawer) return;
@@ -505,11 +589,67 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.getElementById('ta-info-status').textContent = btn.getAttribute('data-status') || '-';
                     document.getElementById('ta-info-title').textContent = btn.getAttribute('data-title') || '-';
                     document.getElementById('ta-info-meta').textContent = `${btn.getAttribute('data-type') || '-'} · ${btn.getAttribute('data-location') || '-'}`;
+
+                    const repName = btn.getAttribute('data-reporter') || 'Pemohon';
+                    const repUnit = btn.getAttribute('data-reporter-unit') || '-';
+                    document.getElementById('ta-info-reporter').textContent = `${repName} (${repUnit})`;
+                    document.getElementById('ta-info-reporter-email').textContent = btn.getAttribute('data-reporter-email') || '-';
+                    document.getElementById('ta-info-occurred').textContent = `Kejadian: ${btn.getAttribute('data-occurred') || '-'}`;
+                    document.getElementById('ta-info-created').textContent = `Dilaporkan: ${btn.getAttribute('data-created') || '-'}`;
+                    document.getElementById('ta-info-location').textContent = btn.getAttribute('data-location') || '-';
+                    document.getElementById('ta-info-scope').textContent = `Cakupan: ${btn.getAttribute('data-scope') || '-'}`;
+                    document.getElementById('ta-info-count').textContent = btn.getAttribute('data-count') || '-';
+                    document.getElementById('ta-info-desc').textContent = btn.getAttribute('data-desc') || '-';
+
+                    currentEvidenceUrl = btn.getAttribute('data-attachment-url') || '';
+                    currentEvidenceName = btn.getAttribute('data-attachment-name') || 'Bukti Kejadian';
+                    const evWrap = document.getElementById('ta-evidence-wrap');
+                    const evNameEl = document.getElementById('ta-evidence-name');
+                    if (evWrap && evNameEl) {
+                        evWrap.classList.toggle('hidden', !currentEvidenceUrl);
+                        evNameEl.textContent = currentEvidenceName;
+                    }
+
+                    const verifier = btn.getAttribute('data-verifier') || '';
+                    const verifiedAt = btn.getAttribute('data-verified-at') || '';
+                    const method = btn.getAttribute('data-method') || '';
+                    const auditNote = btn.getAttribute('data-audit-note') || '';
+                    const prevWrap = document.getElementById('ta-prev-audit-wrap');
+                    if (prevWrap) {
+                        const hasPrev = !!(verifier || auditNote || method);
+                        prevWrap.classList.toggle('hidden', !hasPrev);
+                        if (hasPrev) {
+                            document.getElementById('ta-prev-audit-meta').textContent = [verifier || 'Petugas', verifiedAt, method].filter(Boolean).join(' · ');
+                            document.getElementById('ta-prev-audit-note').textContent = auditNote || '-';
+                        }
+                    }
+
                     if (incTitleInput) incTitleInput.value = btn.getAttribute('data-title') || '';
                     if (notesInput) notesInput.value = '';
                     syncDecisionFields();
                     backdrop?.classList.remove('hidden');
                     drawer.classList.remove('translate-x-full');
+
+                    const lat = parseFloat(btn.getAttribute('data-lat') || '');
+                    const lng = parseFloat(btn.getAttribute('data-lng') || '');
+                    const mapWrap = document.getElementById('ta-map-wrap');
+                    if (mapWrap) {
+                        const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+                        mapWrap.classList.toggle('hidden', !hasCoords);
+                        if (hasCoords && window.L) {
+                            setTimeout(() => {
+                                if (!taMap) {
+                                    taMap = window.L.map('ta-map', { zoomControl: true, attributionControl: false }).setView([lat, lng], 15);
+                                    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(taMap);
+                                    taMarker = window.L.marker([lat, lng]).addTo(taMap);
+                                } else {
+                                    taMap.setView([lat, lng], 15);
+                                    taMarker?.setLatLng([lat, lng]);
+                                }
+                                taMap.invalidateSize();
+                            }, 220);
+                        }
+                    }
                 });
             });
 

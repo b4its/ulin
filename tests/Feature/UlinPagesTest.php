@@ -1056,7 +1056,11 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
         'new_incident_title' => 'Pohon Tumbang Sungai Pinang',
         'new_incident_type' => 'Angin Kencang / Pohon Tumbang',
         'new_incident_location' => 'Jl. D.I. Panjaitan, Sungai Pinang, Samarinda',
+        'impact_scope' => 'Jalan Utama & Sekitar Kampus',
+        'estimated_affected_count' => 120,
         'new_incident_description' => 'Pohon besar menutup jalan utama.',
+        'lat' => -0.491,
+        'lng' => 117.145,
     ])->assertRedirect();
 
     $this->assertDatabaseMissing('incidents', [
@@ -1071,7 +1075,13 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
         ->assertStatus(200)
         ->assertSee('Audit Insiden Baru Pemohon')
         ->assertSee($report->report_code)
-        ->assertSee('Pohon Tumbang Sungai Pinang');
+        ->assertSee('Pohon Tumbang Sungai Pinang')
+        ->assertSee('Jalan Utama &amp; Sekitar Kampus', false)
+        ->assertSee('120 orang')
+        ->assertSee('dina@ulin.b4its.cloud')
+        ->assertSee('ta-map-wrap')
+        ->assertSee('ta-evidence-preview-btn')
+        ->assertSee('ta-prev-audit-wrap');
 
     $this->post("/panel/tindak-lanjut/audit-incident/{$report->report_code}", [
         'decision' => 'VALIDATE_NEW_INCIDENT',
@@ -1087,9 +1097,12 @@ test('tindak lanjut can audit pemohon incident report as valid so pemohon can su
         'status' => 'ACTIVE',
     ]);
 
-    // 3. Pemohon now sees the validated active incident in /panel/pengajuan and can submit aid under it
+    // 3. Pemohon now sees the validated active incident + its source in /panel/pengajuan
     loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
     $this->get('/panel/pengajuan')
         ->assertStatus(200)
-        ->assertSee('Pohon Tumbang Sungai Pinang');
+        ->assertSee('Pohon Tumbang Sungai Pinang')
+        ->assertSee("Dilaporkan oleh: Dina Pratiwi ({$report->report_code})")
+        ->assertSee('Riwayat Laporan Insiden Anda')
+        ->assertSee('Terverifikasi di lapangan dan perlu penanganan.');
 });

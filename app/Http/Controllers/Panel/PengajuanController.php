@@ -28,7 +28,14 @@ class PengajuanController extends Controller
         $user = UlinAuthService::activeUser();
 
         $activeIncidents = Incident::query()
+            ->with(['creator', 'reports.reporter'])
             ->where('status', 'ACTIVE')
+            ->orderByDesc('id')
+            ->get();
+
+        $myIncidentReports = IncidentReport::query()
+            ->with(['incident', 'verifier'])
+            ->where('reporter_id', (int) $user['id'])
             ->orderByDesc('id')
             ->get();
 
@@ -58,6 +65,7 @@ class PengajuanController extends Controller
 
         return view('panel.pengajuan', [
             'activeIncidents' => $activeIncidents,
+            'myIncidentReports' => $myIncidentReports,
             'categories' => $categories,
             'revisions' => $revisions,
             'editTicket' => $editTicket,

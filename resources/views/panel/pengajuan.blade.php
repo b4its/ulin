@@ -83,10 +83,17 @@
                                 <select id="pengajuan-incident-id" name="incident_id"
                                         class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                                     @foreach ($activeIncidents as $inc)
+                                        @php
+                                            $firstReport = $inc->reports->first();
+                                            $sourceLabel = $firstReport
+                                                ? 'Dilaporkan oleh: ' . ($firstReport->reporter?->name ?? 'Pemohon') . ' (' . $firstReport->report_code . ')'
+                                                : 'Ditetapkan oleh: ' . ($inc->creator?->name ?? 'Operator Posko') . ' (Posko)';
+                                        @endphp
                                         <option value="{{ $inc->id }}"
                                                 data-type="{{ $inc->type }}"
                                                 data-area="{{ $inc->affected_area ?: 'Area Institusi' }}"
                                                 data-started="{{ $inc->started_at?->format('d M Y H:i') ?? '-' }}"
+                                                data-source="{{ $sourceLabel }}"
                                                 data-desc="{{ $inc->description }}"
                                                 @selected(old('incident_id', $draftPayload['incident_id'] ?? '') == $inc->id)>
                                             {{ $inc->title }} ({{ \App\Support\UlinPrdService::humanUrgency($inc->severity_level) }})
@@ -95,6 +102,7 @@
                                 </select>
                                 <div id="existing-incident-summary" class="rounded-xl border border-ulin-border bg-ulin-sand/50 p-3.5 text-xs space-y-1">
                                     <p class="font-bold text-ulin-espresso" id="inc-summary-meta">-</p>
+                                    <p class="text-[11px] font-semibold text-ulin-amber" id="inc-summary-source">-</p>
                                     <p class="text-ulin-muted" id="inc-summary-desc">-</p>
                                 </div>
                             </div>
@@ -513,6 +521,46 @@
                     @endforelse
                 </div>
             </div>
+
+            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 space-y-3" id="pengajuan-my-reports-section">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-editorial text-lg text-ulin-espresso flex items-center gap-2">
+                        <i class="fa-solid fa-bullhorn text-ulin-amber"></i>
+                        Riwayat Laporan Insiden Anda ({{ ($myIncidentReports ?? collect())->count() }})
+                    </h2>
+                    @if (($myIncidentReports ?? collect())->count() > 0)
+                        <input type="text" data-ulin-search="pengajuan-my-reports" placeholder="Cari laporan..."
+                               class="w-full sm:w-40 rounded-lg border border-ulin-border bg-ulin-cream/80 px-2.5 py-1 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                    @endif
+                </div>
+                <p class="text-xs text-ulin-muted">Pantau status audit dan sumber insiden dari kejadian yang pernah Anda laporkan.</p>
+                <div class="space-y-2.5" data-ulin-list="pengajuan-my-reports" data-per-page="4">
+                    @forelse ($myIncidentReports ?? collect() as $rep)
+                        <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-3.5 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-ulin-amber">{{ $rep->report_code }}</span>
+                                <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($rep->status) }}">
+                                    {{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}
+                                </span>
+                            </div>
+                            <p class="font-semibold text-ulin-espresso">{{ $rep->title }}</p>
+                            <p class="text-[11px] text-ulin-muted">{{ $rep->incident_type }} · {{ $rep->affected_location }}</p>
+                            @if ($rep->incident)
+                                <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                    <i class="fa-solid fa-circle-check mr-1"></i>Insiden Resmi: {{ $rep->incident->code ?: "INC-{$rep->incident->id}" }} — {{ $rep->incident->title }}
+                                </p>
+                            @endif
+                            @if ($rep->verification_notes || $rep->info_request_note || $rep->invalid_reason)
+                                <p class="text-[11px] text-ulin-muted italic">
+                                    Catatan Audit ({{ $rep->verifier?->name ?? 'Petugas' }}): {{ $rep->verification_notes ?: ($rep->info_request_note ?: $rep->invalid_reason) }}
+                                </p>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="rounded-xl bg-ulin-cream p-3 text-xs text-ulin-muted">Anda belum pernah melaporkan kejadian darurat baru.</p>
+                    @endforelse
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -849,8 +897,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const opt = incSelect?.selectedOptions?.[0];
         if (!opt) return;
         const metaEl = document.getElementById('inc-summary-meta');
+        const sourceEl = document.getElementById('inc-summary-source');
         const descEl = document.getElementById('inc-summary-desc');
         if (metaEl) metaEl.textContent = `${opt.dataset.type || '-'} · Wilayah: ${opt.dataset.area || '-'} · Mulai: ${opt.dataset.started || '-'}`;
+        if (sourceEl) sourceEl.textContent = opt.dataset.source || '-';
         if (descEl) descEl.textContent = opt.dataset.desc || '-';
     };
     incSelect?.addEventListener('change', syncIncidentSummary);
