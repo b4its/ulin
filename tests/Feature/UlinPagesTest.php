@@ -133,7 +133,12 @@ test('pengajuan page renders multi-step form, draft saving, and handles submissi
         ->assertSee('pengajuan-map')
         ->assertSee('pengajuan-lat')
         ->assertSee('pengajuan-lng')
+        ->assertSee('pengajuan-new-map')
+        ->assertSee('Daerah yang Terdampak')
+        ->assertDontSee('Latitude (Opsional)')
+        ->assertDontSee('Longitude (Opsional)')
         ->assertSee('pengajuan-preview-modal')
+        ->assertSee('pengajuan-preview-map')
         ->assertSee('pengajuan-preview-confirm');
 
     $this->postJson('/panel/pengajuan/draft', [

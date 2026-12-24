@@ -126,9 +126,9 @@
                                                class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
                                     </div>
                                     <div>
-                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Lokasi Terdampak Kejadian</label>
-                                        <input type="text" name="new_incident_location" value="{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? '') }}"
-                                               placeholder="Area / gedung terdampak"
+                                        <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Daerah yang Terdampak</label>
+                                        <input type="text" name="new_incident_location" id="new-incident-location-input" value="{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? '') }}"
+                                               placeholder="Mis. Sektor Barat / Gedung Kuliah B"
                                                class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso">
                                     </div>
                                     <div>
@@ -152,6 +152,30 @@
                                 <div>
                                     <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Bukti Pendukung Kejadian (Opsional, JPG/PNG/PDF)</label>
                                     <input type="file" name="report_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+                                </div>
+                                <div class="rounded-xl border border-ulin-border bg-ulin-card/80 p-3.5 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="text-xs font-semibold text-ulin-espresso">Lokasi Kejadian (Pilih pada Peta)</label>
+                                        <button type="button" id="pengajuan-new-gps-btn"
+                                                class="inline-flex items-center gap-1.5 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                            <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> Gunakan Lokasi Saat Ini
+                                        </button>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="pengajuan-new-map-search" placeholder="Cari lokasi kejadian di peta..."
+                                               class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                        <button type="button" id="pengajuan-new-map-search-btn"
+                                                class="rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                            <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari
+                                        </button>
+                                    </div>
+                                    <div id="pengajuan-new-map" class="h-[200px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+                                    <input type="hidden" name="new_incident_lat" id="pengajuan-new-lat" value="{{ old('new_incident_lat', $draftPayload['new_incident_lat'] ?? '') }}">
+                                    <input type="hidden" name="new_incident_lng" id="pengajuan-new-lng" value="{{ old('new_incident_lng', $draftPayload['new_incident_lng'] ?? '') }}">
+                                    <div class="rounded-lg border border-ulin-border/70 bg-ulin-cream/70 px-3 py-2 text-[11px] text-ulin-espresso">
+                                        <span class="font-bold text-ulin-amber"><i class="fa-solid fa-map-pin mr-1"></i>Lokasi Terpilih:</span>
+                                        <span id="pengajuan-new-summary-place">{{ old('new_incident_location', $draftPayload['new_incident_location'] ?? 'Klik peta untuk menandai titik lokasi kejadian') }}</span>
+                                    </div>
                                 </div>
                             </div>
                         @else
@@ -309,35 +333,19 @@
 
                             <div id="pengajuan-map" class="h-[220px] sm:h-[250px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
 
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                                <div class="sm:col-span-6">
-                                    <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Nama Tempat / Alamat Lengkap *</label>
-                                    <input type="text" name="location" id="pengajuan-location-input" required
-                                           value="{{ old('location', $editTicket?->location ?? ($draftPayload['location'] ?? '')) }}"
-                                           placeholder="Contoh: Gedung Kuliah A, Lantai 2"
-                                           class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                </div>
-                                <div class="sm:col-span-3">
-                                    <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Latitude (Opsional)</label>
-                                    <input type="number" step="0.000001" name="lat" id="pengajuan-lat"
-                                           value="{{ old('lat', $editTicket?->lat ?? ($draftPayload['lat'] ?? '')) }}"
-                                           placeholder="-6.891500"
-                                           class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                </div>
-                                <div class="sm:col-span-3">
-                                    <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Longitude (Opsional)</label>
-                                    <input type="number" step="0.000001" name="lng" id="pengajuan-lng"
-                                           value="{{ old('lng', $editTicket?->lng ?? ($draftPayload['lng'] ?? '')) }}"
-                                           placeholder="107.610700"
-                                           class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                </div>
+                            <div>
+                                <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Nama Tempat / Alamat Lengkap *</label>
+                                <input type="text" name="location" id="pengajuan-location-input" required
+                                       value="{{ old('location', $editTicket?->location ?? ($draftPayload['location'] ?? '')) }}"
+                                       placeholder="Contoh: Gedung Kuliah A, Lantai 2"
+                                       class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                             </div>
+                            <input type="hidden" name="lat" id="pengajuan-lat" value="{{ old('lat', $editTicket?->lat ?? ($draftPayload['lat'] ?? '')) }}">
+                            <input type="hidden" name="lng" id="pengajuan-lng" value="{{ old('lng', $editTicket?->lng ?? ($draftPayload['lng'] ?? '')) }}">
 
                             <div id="pengajuan-location-summary" class="rounded-lg border border-ulin-border/70 bg-ulin-card px-3 py-2 text-[11px] text-ulin-espresso">
                                 <span class="font-bold text-ulin-amber"><i class="fa-solid fa-map-pin mr-1"></i>Lokasi:</span>
                                 <span id="pengajuan-summary-place">{{ old('location', $editTicket?->location ?: 'Isi alamat atau pilih titik pada peta') }}</span>
-                                <span class="mx-1.5 text-ulin-muted">·</span>
-                                <span id="pengajuan-summary-coords" class="font-mono tabular-nums text-ulin-muted">{{ old('lat', $editTicket?->lat ?: '-') }}, {{ old('lng', $editTicket?->lng ?: '-') }}</span>
                             </div>
                         </div>
 
@@ -532,7 +540,7 @@
                     <span id="preview-val-qty" class="sm:col-span-8 text-ulin-espresso break-words">-</span>
                 </div>
                 <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
-                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Lokasi &amp; Koordinat</span>
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Lokasi</span>
                     <span id="preview-val-location" class="sm:col-span-8 text-ulin-espresso break-words">-</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
@@ -543,6 +551,11 @@
                     <span class="sm:col-span-4 font-semibold text-ulin-muted">Lampiran Bukti</span>
                     <span id="preview-val-file" class="sm:col-span-8 text-ulin-espresso break-all">-</span>
                 </div>
+            </div>
+
+            <div id="pengajuan-preview-map-wrap" style="display: none;" class="rounded-xl border border-ulin-border bg-ulin-cream/55 p-3 space-y-2">
+                <p class="text-[11px] font-bold text-ulin-espresso"><i class="fa-solid fa-map-location-dot mr-1 text-ulin-amber"></i> Titik Lokasi pada Peta</p>
+                <div id="pengajuan-preview-map" class="h-[170px] w-full rounded-lg border border-ulin-border overflow-hidden"></div>
             </div>
         </div>
 
@@ -638,8 +651,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const unitVal = form.querySelector('[name="unit_measure"]')?.value?.trim() || '';
         const neededVal = form.querySelector('[name="needed_at"]')?.value?.trim() || '';
         const locVal = document.getElementById('pengajuan-location-input')?.value?.trim() || '-';
-        const latVal = document.getElementById('pengajuan-lat')?.value?.trim() || '';
-        const lngVal = document.getElementById('pengajuan-lng')?.value?.trim() || '';
+        const activeLat = incMode === 'new'
+            ? document.getElementById('pengajuan-new-lat')?.value?.trim()
+            : document.getElementById('pengajuan-lat')?.value?.trim();
+        const activeLng = incMode === 'new'
+            ? document.getElementById('pengajuan-new-lng')?.value?.trim()
+            : document.getElementById('pengajuan-lng')?.value?.trim();
 
         document.getElementById('preview-val-incident').textContent = incText;
         document.getElementById('preview-val-category').textContent = catSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
@@ -649,10 +666,40 @@ document.addEventListener('DOMContentLoaded', () => {
             qtyVal ? `${qtyVal}${unitVal ? ` ${unitVal}` : ''}` : null,
             neededVal ? `Target: ${neededVal.replace('T', ' ')}` : null,
         ].filter(Boolean).join(' · ') || 'Tidak ditentukan';
-        document.getElementById('preview-val-location').textContent = (latVal && lngVal) ? `${locVal} (${latVal}, ${lngVal})` : locVal;
+        document.getElementById('preview-val-location').textContent = locVal;
 
         previewModal.style.display = 'flex';
         document.body.classList.add('overflow-hidden');
+
+        const previewMapWrap = document.getElementById('pengajuan-preview-map-wrap');
+        const previewMapEl = document.getElementById('pengajuan-preview-map');
+        const pLat = parseFloat(activeLat || '');
+        const pLng = parseFloat(activeLng || '');
+        if (previewMapWrap && previewMapEl && typeof window.L !== 'undefined' && !Number.isNaN(pLat) && !Number.isNaN(pLng)) {
+            previewMapWrap.style.display = 'block';
+            if (!window.__ulinPreviewMap) {
+                window.__ulinPreviewMap = window.L.map(previewMapEl, {
+                    center: [pLat, pLng],
+                    zoom: 16,
+                    zoomControl: false,
+                    dragging: false,
+                    scrollWheelZoom: false,
+                    doubleClickZoom: false,
+                });
+                window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    subdomains: 'abc',
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap',
+                }).addTo(window.__ulinPreviewMap);
+                window.__ulinPreviewMarker = window.L.marker([pLat, pLng]).addTo(window.__ulinPreviewMap);
+            } else {
+                window.__ulinPreviewMap.setView([pLat, pLng], 16);
+                window.__ulinPreviewMarker?.setLatLng([pLat, pLng]);
+            }
+            requestAnimationFrame(() => window.__ulinPreviewMap?.invalidateSize({ animate: false }));
+        } else if (previewMapWrap) {
+            previewMapWrap.style.display = 'none';
+        }
     };
 
     previewClose?.addEventListener('click', closePreviewModal);
@@ -857,114 +904,114 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('input[name="incident_mode"]').forEach((radio) => radio.addEventListener('change', syncIncidentMode));
     syncIncidentMode();
 
-    // Leaflet OpenStreetMap Picker (does NOT auto-write default coordinates unless user clicks/searches/GPS)
-    const mapEl = document.getElementById('pengajuan-map');
-    const latInput = document.getElementById('pengajuan-lat');
-    const lngInput = document.getElementById('pengajuan-lng');
-    const locInput = document.getElementById('pengajuan-location-input');
-    const summaryPlace = document.getElementById('pengajuan-summary-place');
-    const summaryCoords = document.getElementById('pengajuan-summary-coords');
-    const gpsBtn = document.getElementById('pengajuan-gps-btn');
-    const searchInput = document.getElementById('pengajuan-map-search');
-    const searchBtn = document.getElementById('pengajuan-map-search-btn');
+    // Shared Leaflet OpenStreetMap Picker (no coordinates displayed in UI)
+    const initUlinPickerMap = ({ mapId, latId, lngId, locId, summaryId, gpsBtnId, searchInputId, searchBtnId }) => {
+        const el = document.getElementById(mapId);
+        if (!el || typeof window.L === 'undefined') return null;
 
-    if (mapEl && typeof window.L !== 'undefined') {
+        const latIn = document.getElementById(latId);
+        const lngIn = document.getElementById(lngId);
+        const locIn = document.getElementById(locId);
+        const sumEl = document.getElementById(summaryId);
+        const gpsEl = document.getElementById(gpsBtnId);
+        const sInput = document.getElementById(searchInputId);
+        const sBtn = document.getElementById(searchBtnId);
+
         const INDONESIA_BOUNDS = window.L.latLngBounds([-11.2, 94.8], [6.2, 141.1]);
         const isInIndonesia = (lat, lng) => lat >= -11.2 && lat <= 6.2 && lng >= 94.8 && lng <= 141.1;
-        const hasInitCoords = latInput?.value && lngInput?.value;
-        const viewLat = hasInitCoords ? parseFloat(latInput.value) : -2.5;
-        const viewLng = hasInitCoords ? parseFloat(lngInput.value) : 118.0;
+        const hasInitCoords = Boolean(latIn?.value && lngIn?.value);
+        const viewLat = hasInitCoords ? parseFloat(latIn.value) : -2.5;
+        const viewLng = hasInitCoords ? parseFloat(lngIn.value) : 118.0;
 
-        pengajuanMap = window.L.map(mapEl, {
+        const mapInstance = window.L.map(el, {
             center: [viewLat, viewLng],
             zoom: hasInitCoords ? 15 : 5,
             minZoom: 5,
             maxBounds: INDONESIA_BOUNDS,
             maxBoundsViscosity: 1.0,
         });
-        const pengajuanTiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const tiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             subdomains: 'abc',
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors',
-        }).addTo(pengajuanMap);
+        }).addTo(mapInstance);
 
-        let pengajuanFallback = false;
-        pengajuanTiles.on('tileerror', () => {
-            if (pengajuanFallback) return;
-            pengajuanFallback = true;
+        let fallbackDone = false;
+        tiles.on('tileerror', () => {
+            if (fallbackDone) return;
+            fallbackDone = true;
             window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 19,
                 attribution: 'Tiles &copy; Esri',
-            }).addTo(pengajuanMap);
+            }).addTo(mapInstance);
         });
 
-        const refreshPengajuanMap = () => {
-            if (mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) {
-                pengajuanMap.invalidateSize({ animate: false });
+        const refreshSize = () => {
+            if (el.offsetWidth > 0 && el.offsetHeight > 0) {
+                mapInstance.invalidateSize({ animate: false });
             }
         };
-        window.addEventListener('ulin:page-ready', () => requestAnimationFrame(refreshPengajuanMap));
+        window.addEventListener('ulin:page-ready', () => requestAnimationFrame(refreshSize));
         if (typeof ResizeObserver !== 'undefined') {
-            new ResizeObserver(() => refreshPengajuanMap()).observe(mapEl);
+            new ResizeObserver(() => refreshSize()).observe(el);
         }
 
-        const marker = window.L.marker([viewLat, viewLng], { draggable: true }).addTo(pengajuanMap);
+        const marker = window.L.marker([viewLat, viewLng], { draggable: true }).addTo(mapInstance);
 
-        const updateSummary = (placeText, latVal, lngVal) => {
-            if (summaryPlace && placeText) summaryPlace.textContent = placeText;
-            if (summaryCoords) summaryCoords.textContent = `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
+        const updateSummary = (placeText) => {
+            if (sumEl && placeText) sumEl.textContent = placeText;
         };
 
         const reverseGeocode = async (latVal, lngVal) => {
-            updateSummary('Mencari nama tempat...', latVal, lngVal);
+            updateSummary('Mencari nama lokasi...');
             try {
                 const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latVal)}&lon=${encodeURIComponent(lngVal)}&accept-language=id`);
                 if (res.ok) {
                     const data = await res.json();
-                    const full = data.display_name || `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
-                    if (locInput && !locInput.value) locInput.value = full;
-                    updateSummary(locInput?.value || full, latVal, lngVal);
+                    const full = data.display_name || 'Titik lokasi terpilih pada peta';
+                    if (locIn && !locIn.value) locIn.value = full;
+                    updateSummary(locIn?.value || full);
                     return;
                 }
             } catch { /* fallback */ }
-            updateSummary(locInput?.value || `Titik (${latVal.toFixed(6)}, ${lngVal.toFixed(6)})`, latVal, lngVal);
+            updateSummary(locIn?.value || 'Titik lokasi terpilih pada peta');
         };
 
         const setPoint = (latVal, lngVal, doReverse = true) => {
             if (!isInIndonesia(latVal, lngVal)) {
-                window.ulinToast?.('Koordinat di luar wilayah Indonesia tidak didukung pada peta ini.');
+                window.ulinToast?.('Lokasi di luar wilayah Indonesia tidak didukung pada peta ini.');
                 return;
             }
             const latFixed = Number(latVal.toFixed(6));
             const lngFixed = Number(lngVal.toFixed(6));
-            if (latInput) latInput.value = latFixed.toFixed(6);
-            if (lngInput) lngInput.value = lngFixed.toFixed(6);
+            if (latIn) latIn.value = latFixed.toFixed(6);
+            if (lngIn) lngIn.value = lngFixed.toFixed(6);
             marker.setLatLng([latFixed, lngFixed]);
-            pengajuanMap.panTo([latFixed, lngFixed]);
+            mapInstance.panTo([latFixed, lngFixed]);
             if (doReverse) reverseGeocode(latFixed, lngFixed);
-            else updateSummary(locInput?.value || 'Titik terpilih', latFixed, lngFixed);
+            else updateSummary(locIn?.value || 'Titik lokasi terpilih pada peta');
         };
 
-        pengajuanMap.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng, true));
+        mapInstance.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng, true));
         marker.on('dragend', () => {
             const pos = marker.getLatLng();
             setPoint(pos.lat, pos.lng, true);
         });
 
-        gpsBtn?.addEventListener('click', () => {
+        gpsEl?.addEventListener('click', () => {
             if (!navigator.geolocation) {
-                window.ulinToast?.('Browser tidak mendukung GPS. Silakan isi alamat secara manual.');
+                window.ulinToast?.('Browser tidak mendukung GPS. Silakan isi lokasi secara manual.');
                 return;
             }
             navigator.geolocation.getCurrentPosition(
                 (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, true),
-                () => window.ulinToast?.('Izin lokasi ditolak. Silakan klik peta atau isi alamat manual.'),
+                () => window.ulinToast?.('Izin lokasi ditolak. Silakan klik peta atau isi lokasi manual.'),
                 { enableHighAccuracy: true, timeout: 8000 }
             );
         });
 
         const searchPlace = async () => {
-            const q = searchInput?.value?.trim();
+            const q = sInput?.value?.trim();
             if (!q) return;
             try {
                 const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q=${encodeURIComponent(q)}&accept-language=id`);
@@ -974,8 +1021,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         const hit = list[0];
                         const lt = parseFloat(hit.lat);
                         const lg = parseFloat(hit.lon);
-                        if (locInput) locInput.value = hit.display_name || q;
-                        pengajuanMap.setView([lt, lg], 17);
+                        if (locIn) locIn.value = hit.display_name || q;
+                        mapInstance.setView([lt, lg], 17);
                         setPoint(lt, lg, false);
                     } else {
                         window.ulinToast?.('Lokasi tidak ditemukan di peta.');
@@ -986,11 +1033,35 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
-        searchBtn?.addEventListener('click', searchPlace);
-        searchInput?.addEventListener('keydown', (e) => {
+        sBtn?.addEventListener('click', searchPlace);
+        sInput?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); searchPlace(); }
         });
-    }
+
+        return mapInstance;
+    };
+
+    pengajuanMap = initUlinPickerMap({
+        mapId: 'pengajuan-map',
+        latId: 'pengajuan-lat',
+        lngId: 'pengajuan-lng',
+        locId: 'pengajuan-location-input',
+        summaryId: 'pengajuan-summary-place',
+        gpsBtnId: 'pengajuan-gps-btn',
+        searchInputId: 'pengajuan-map-search',
+        searchBtnId: 'pengajuan-map-search-btn',
+    });
+
+    initUlinPickerMap({
+        mapId: 'pengajuan-new-map',
+        latId: 'pengajuan-new-lat',
+        lngId: 'pengajuan-new-lng',
+        locId: 'new-incident-location-input',
+        summaryId: 'pengajuan-new-summary-place',
+        gpsBtnId: 'pengajuan-new-gps-btn',
+        searchInputId: 'pengajuan-new-map-search',
+        searchBtnId: 'pengajuan-new-map-search-btn',
+    });
 
     goToStep(currentStep);
 });
