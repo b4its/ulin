@@ -80,6 +80,6 @@ jobs:
 
       - name: Verify live production endpoint
         run: |
-          code=$(curl -sS -o /dev/null -w "%{http_code}" https://ulin.b4its.cloud/panel/dashboard)
+          code=$(curl -sS -o /dev/null -w "%{http_code}" https://ulin.b4its.cloud/panel/login)
           echo "Live HTTP status: $code"
           test "$code" -eq 200
