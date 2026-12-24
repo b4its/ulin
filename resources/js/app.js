@@ -588,8 +588,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!pagerEl) {
             pagerEl = document.createElement('div');
             pagerEl.setAttribute('data-ulin-pager', listId);
-            pagerEl.className = 'mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-ulin-border/70 pt-3 text-xs';
-            container.parentElement?.appendChild(pagerEl);
+            pagerEl.className = 'mt-4 w-full flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-ulin-border/70 pt-3 px-1 text-xs';
+
+            let anchor = container;
+            if (container.tagName === 'TBODY') {
+                const table = container.closest('table');
+                const scrollWrap = table?.parentElement;
+                anchor = (scrollWrap && scrollWrap.className.includes('overflow-x-auto')) ? scrollWrap : (table || container);
+            }
+            anchor.insertAdjacentElement('afterend', pagerEl);
         }
 
         let currentPage = 1;
@@ -626,11 +633,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             pagerEl.innerHTML = '';
             const info = document.createElement('p');
-            info.className = 'text-ulin-muted tabular-nums';
+            info.className = 'text-ulin-muted tabular-nums whitespace-nowrap';
             info.textContent = `Menampilkan ${showFrom}–${showTo} dari ${total} data`;
 
             const controls = document.createElement('div');
-            controls.className = 'flex flex-wrap items-center gap-1';
+            controls.className = 'flex flex-wrap items-center gap-1.5';
 
             const makeBtn = (label, page, disabled, active) => {
                 const btn = document.createElement('button');
