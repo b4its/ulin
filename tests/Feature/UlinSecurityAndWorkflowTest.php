@@ -858,6 +858,10 @@ test('tts endpoint and edge tts service support long chunked synthesis without m
     }
     expect(implode(' ', $chunks))->toBe(preg_replace('/\s+/', ' ', trim($longText)));
 
+    // Native PHP Sec-MS-GEC v2 token generator must match Edge DRM spec without needing python3 binary
+    expect(EdgeTtsService::generateSecMsGec(1735100000.0))
+        ->toBe('4FF411B390604FA4-5EBA569749FEDF3A4E79D736931225E02271EC4918854ADA650E58C239CB9E3C');
+
     // Resolve exact prosody + pre-seed cache key for synthesized long MP3 so endpoint verification is fast and deterministic
     $variants = UlinDesignSettings::ttsProfiles();
     $speakers = UlinDesignSettings::ttsSpeakers();
