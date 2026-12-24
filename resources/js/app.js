@@ -1417,6 +1417,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (resumeRaw && chatPanel) {
             sessionStorage.removeItem('ulin_asisten_resume');
             const resumeData = JSON.parse(resumeRaw);
+            setChatOpen(true);
             setChatMode(resumeData.mode || 'slide');
             if (Array.isArray(resumeData.history)) {
                 resumeData.history.forEach((turn) => {
