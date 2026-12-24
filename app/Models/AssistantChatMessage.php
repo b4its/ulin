@@ -14,6 +14,7 @@ class AssistantChatMessage extends Model
         'links',
         'items',
         'actions',
+        'previews',
         'provider',
     ];
 
@@ -23,6 +24,7 @@ class AssistantChatMessage extends Model
             'links' => 'array',
             'items' => 'array',
             'actions' => 'array',
+            'previews' => 'array',
         ];
     }
 
