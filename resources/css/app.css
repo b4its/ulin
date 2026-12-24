@@ -76,24 +76,35 @@ input[type="password"]::-ms-clear {
 }
 
 /* Custom Leaflet Ulin Styling */
-.ulin-leaflet-map {
+.ulin-leaflet-map,
+.ulin-leaflet-modal-map {
     z-index: 1;
 }
 
-.dark .ulin-leaflet-map .leaflet-tile-pane {
+.dark .ulin-leaflet-map .leaflet-tile-pane,
+.dark .ulin-leaflet-modal-map .leaflet-tile-pane {
     filter: brightness(0.82) invert(1) contrast(1.05) hue-rotate(180deg) saturate(0.75);
 }
 
-.ulin-leaflet-map .leaflet-popup-content-wrapper {
+.ulin-leaflet-map .leaflet-popup-content-wrapper,
+.ulin-leaflet-modal-map .leaflet-popup-content-wrapper {
     background-color: #FAF6F0;
     color: #2E1E16;
     border-radius: 14px;
     border: 1px solid #D9CBB9;
     box-shadow: 0 12px 28px rgba(30, 20, 14, 0.22);
-    padding: 2px;
+    padding: 0;
 }
 
-.ulin-leaflet-map .leaflet-popup-tip {
+.ulin-leaflet-map .leaflet-popup-content,
+.ulin-leaflet-modal-map .leaflet-popup-content {
+    margin: 12px 16px !important;
+    width: auto !important;
+    max-width: min(290px, 72vw) !important;
+}
+
+.ulin-leaflet-map .leaflet-popup-tip,
+.ulin-leaflet-modal-map .leaflet-popup-tip {
     background-color: #FAF6F0;
 }
 
@@ -364,7 +375,8 @@ input[type="password"]::-ms-clear {
 }
 
 .a11y-invert img,
-.a11y-invert .ulin-leaflet-map {
+.a11y-invert .ulin-leaflet-map,
+.a11y-invert .ulin-leaflet-modal-map {
     filter: invert(1) hue-rotate(180deg);
 }
 

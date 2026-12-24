@@ -14,6 +14,8 @@
     <link rel="icon" type="image/png" href="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
+    <link rel="dns-prefetch" href="https://tile.openstreetmap.org">
     <link href="{{ \App\Support\UlinDesignSettings::googleFontsHref() }}" rel="stylesheet" id="ulin-google-font-link">
     <script>
         (function () {

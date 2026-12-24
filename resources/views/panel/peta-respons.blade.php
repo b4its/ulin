@@ -41,10 +41,10 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-ulin-list="peta-cards" data-per-page="4">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 items-start" data-ulin-list="peta-cards" data-per-page="4">
         @foreach ($tickets as $t)
             @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
-            <div data-ulin-item class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-4 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60 space-y-2.5">
+            <div data-ulin-item class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-4 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60 space-y-2.5 break-words">
                 <div>
                     <div class="flex items-center justify-between gap-2 text-xs">
                         <span class="font-mono font-bold text-ulin-amber">{{ $t->ticket_code }}</span>

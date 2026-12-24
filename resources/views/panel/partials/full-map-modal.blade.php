@@ -53,7 +53,7 @@
         <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
             {{-- Full-size Leaflet Map --}}
             <div class="lg:col-span-9 relative min-h-[260px] h-full bg-ulin-sand">
-                <div id="ulin-full-leaflet-map" class="ulin-leaflet-map w-full h-full" data-requests='@json($requests)'></div>
+                <div id="ulin-full-leaflet-map" class="ulin-leaflet-modal-map w-full h-full" data-requests='@json($requests)'></div>
             </div>
 
             {{-- Legend & Info Panel --}}
@@ -153,22 +153,22 @@
                 const coordsText = (!Number.isNaN(latNum) && !Number.isNaN(lngNum)) ? `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}` : '-';
                 const marker = window.L.marker([latNum, lngNum], { icon }).addTo(markerLayer);
                 marker.bindPopup(`
-                    <div style="min-width:210px;max-width:260px;font-family:'Josefin Sans',sans-serif;line-height:1.4;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <div style="width:max-content;max-width:min(260px,68vw);overflow-wrap:anywhere;font-family:'Josefin Sans',sans-serif;line-height:1.45;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                             <span style="font-weight:800;font-size:11px;color:#9E5A28;">${item.code || '-'}</span>
-                            <span style="font-weight:700;font-size:10px;padding:1px 6px;border-radius:4px;background:${color};color:#fff;">${item.priority || '-'}</span>
+                            <span style="font-weight:700;font-size:10px;padding:2px 7px;border-radius:6px;background:${color};color:#fff;white-space:nowrap;">${item.priority || '-'}</span>
                         </div>
-                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:4px;">${item.title || '-'}</div>
+                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:5px;">${item.title || '-'}</div>
                         <div style="font-size:11px;color:#2E1E16;margin-top:4px;"><strong>Lokasi:</strong> ${item.location || '-'}</div>
                         <div style="font-size:10px;color:#6E5B4F;font-family:monospace;margin-top:2px;">Koordinat: ${coordsText}</div>
-                        <div style="font-size:11px;color:#6E5B4F;margin-top:4px;">
+                        <div style="font-size:11px;color:#6E5B4F;margin-top:5px;">
                             ${item.status ? `<strong>Status:</strong> ${item.status}<br>` : ''}
                             ${item.unit ? `<strong>Unit:</strong> ${item.unit}<br>` : ''}
                             ${item.remaining ? `<strong>Batas Waktu:</strong> ${item.remaining}<br>` : ''}
                             ${item.current_handler ? `<strong>PJ:</strong> ${item.current_handler}` : ''}
                         </div>
                     </div>
-                `);
+                `, { maxWidth: 300, autoPanPadding: [24, 24] });
 
                 if (index === 0) marker.openPopup();
                 bounds.push([item.lat, item.lng]);
@@ -201,6 +201,9 @@
                 window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '&copy; OpenStreetMap contributors',
                     maxZoom: 19,
+                    updateWhenIdle: true,
+                    updateWhenZooming: false,
+                    keepBuffer: 2,
                 }).addTo(fullMap);
 
                 markerLayer = window.L.layerGroup().addTo(fullMap);
