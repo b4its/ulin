@@ -327,8 +327,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const chatHistory = [];
+
     const appendChatMessage = (text, isUser = false, links = []) => {
-        if (!chatMessages) return;
+        if (!chatMessages) return null;
         const wrapper = document.createElement('div');
         wrapper.className = isUser ? 'flex justify-end' : 'flex items-start gap-2.5';
 
@@ -338,13 +340,17 @@ document.addEventListener('DOMContentLoaded', () => {
             : 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs space-y-2';
 
         const p = document.createElement('p');
+        p.className = 'whitespace-pre-line';
         p.textContent = text;
         bubble.appendChild(p);
 
-        if (Array.isArray(links) && links.length > 0) {
+        const renderLinks = (items) => {
+            bubble.querySelector('[data-chat-links]')?.remove();
+            if (!Array.isArray(items) || items.length === 0) return;
             const linksWrap = document.createElement('div');
+            linksWrap.setAttribute('data-chat-links', '1');
             linksWrap.className = 'flex flex-wrap gap-1.5 pt-1';
-            links.forEach((lnk) => {
+            items.forEach((lnk) => {
                 if (!lnk?.url) return;
                 const a = document.createElement('a');
                 a.href = lnk.url;
@@ -353,15 +359,88 @@ document.addEventListener('DOMContentLoaded', () => {
                 linksWrap.appendChild(a);
             });
             bubble.appendChild(linksWrap);
-        }
+        };
 
+        renderLinks(links);
         wrapper.appendChild(bubble);
         chatMessages.appendChild(wrapper);
         chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        return {
+            setText(val) {
+                p.textContent = val;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            },
+            setLinks(items) {
+                renderLinks(items);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            },
+        };
     };
 
-    const replyAsistenUlin = async (query) => {
+    const replyAsistenUlin = async (query, botBubble) => {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const payload = JSON.stringify({
+            message: query,
+            history: chatHistory.slice(-8),
+        });
+
+        try {
+            const res = await fetch('/panel/api/assistant/stream', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'text/event-stream',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: payload,
+            });
+            if (res.status === 401) {
+                return {
+                    reply: 'Silakan masuk ke panel ULin terlebih dahulu untuk memeriksa data tiket, insiden aktif, atau tugas Anda.',
+                    links: [{ label: 'Masuk ke Panel', url: '/panel/login' }],
+                };
+            }
+            if (res.ok && res.body) {
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let sseBuffer = '';
+                let fullReply = '';
+                let finalLinks = [];
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    sseBuffer += decoder.decode(value, { stream: true });
+                    const lines = sseBuffer.split('\n');
+                    sseBuffer = lines.pop() || '';
+                    for (const rawLine of lines) {
+                        const line = rawLine.trim();
+                        if (!line.startsWith('data:')) continue;
+                        const dataStr = line.slice(5).trim();
+                        if (!dataStr) continue;
+                        try {
+                            const evt = JSON.parse(dataStr);
+                            if (typeof evt.delta === 'string' && evt.delta.length > 0) {
+                                fullReply += evt.delta;
+                                botBubble?.setText(fullReply);
+                            }
+                            if (evt.done && Array.isArray(evt.links)) {
+                                finalLinks = evt.links;
+                            }
+                        } catch {
+                            // ignore malformed chunk
+                        }
+                    }
+                }
+                if (fullReply.trim() !== '') {
+                    return { reply: fullReply, links: finalLinks };
+                }
+            }
+        } catch {
+            // Fall through to JSON endpoint
+        }
+
         try {
             const res = await fetch('/panel/api/assistant', {
                 method: 'POST',
@@ -370,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
-                body: JSON.stringify({ message: query }),
+                body: payload,
             });
             if (res.status === 401) {
                 return {
@@ -395,10 +474,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!trimmed) return;
         setChatMode('slide');
         appendChatMessage(trimmed, true);
+        const botBubble = appendChatMessage('Sedang mengetik...', false);
         window.UlinAvatar?.setState('thinking');
-        const data = await replyAsistenUlin(trimmed);
+        const data = await replyAsistenUlin(trimmed, botBubble);
         const replyText = data?.reply || '-';
-        appendChatMessage(replyText, false, data?.links || []);
+        botBubble?.setText(replyText);
+        botBubble?.setLinks(data?.links || []);
+        chatHistory.push({ role: 'user', content: trimmed });
+        chatHistory.push({ role: 'assistant', content: replyText });
+        if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
         window.UlinAvatar?.speak(replyText);
     };
 

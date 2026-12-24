@@ -39,4 +39,10 @@ return [
         'api_key' => env('GOOGLE_MAPS_API_KEY'),
     ],
 
+    'holver_ai' => [
+        'api_key' => env('HOLVERAI_API_KEY'),
+        'base_url' => env('HOLVERAI_BASE_URL', 'https://api.holver.id/v1'),
+        'model' => env('HOLVERAI_MODEL', 'agnes-3.0-flash'),
+    ],
+
 ];

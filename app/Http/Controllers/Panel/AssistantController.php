@@ -12,21 +12,102 @@ use App\Support\UlinPrdService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssistantController extends Controller
 {
     public function query(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'message' => ['required', 'string', 'max:500'],
+            'message' => ['required', 'string', 'max:1000'],
+            'history' => ['nullable', 'array', 'max:10'],
+            'history.*.role' => ['required_with:history', 'in:user,assistant'],
+            'history.*.content' => ['required_with:history', 'string', 'max:1000'],
         ]);
 
         $user = UlinAuthService::activeUser();
-        $canonical = UlinAuthService::canonicalRole($user['role_key']);
         $msg = trim($validated['message']);
-        $lower = strtolower($msg);
 
-        // 1. Check for actual ticket code (ULIN-YYYY-NNNN or legacy UL-0151 / RG-0151)
+        // 1. Always handle exact ticket/report code lookups deterministically with Policy enforcement
+        if ($direct = $this->resolveDirectEntityQuery($msg)) {
+            return response()->json($direct);
+        }
+
+        // 2. Call Holver AI (agnes-3.0-flash) with grounded ULin context
+        $apiKey = trim((string) config('services.holver_ai.api_key', ''));
+        if ($apiKey !== '') {
+            $aiReply = $this->callHolverSync($apiKey, $user, $msg, $validated['history'] ?? []);
+            if ($aiReply !== null) {
+                return response()->json([
+                    'reply' => $aiReply,
+                    'links' => $this->suggestLinks($user, $msg),
+                    'provider' => 'holver-ai',
+                ]);
+            }
+        }
+
+        // 3. Deterministic fallback if API key is absent or upstream is unreachable
+        return response()->json($this->fallbackResponse($user, $msg));
+    }
+
+    public function stream(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:1000'],
+            'history' => ['nullable', 'array', 'max:10'],
+            'history.*.role' => ['required_with:history', 'in:user,assistant'],
+            'history.*.content' => ['required_with:history', 'string', 'max:1000'],
+        ]);
+
+        $user = UlinAuthService::activeUser();
+        $msg = trim($validated['message']);
+        $history = $validated['history'] ?? [];
+
+        return response()->stream(function () use ($user, $msg, $history): void {
+            $sendEvent = static function (array $payload): void {
+                echo 'data: '.json_encode($payload, JSON_UNESCAPED_UNICODE)."\n\n";
+                if (ob_get_level() > 0) {
+                    @ob_flush();
+                }
+                flush();
+            };
+
+            if ($direct = $this->resolveDirectEntityQuery($msg)) {
+                $sendEvent(['delta' => $direct['reply']]);
+                $sendEvent(['done' => true, 'links' => $direct['links'] ?? []]);
+
+                return;
+            }
+
+            $apiKey = trim((string) config('services.holver_ai.api_key', ''));
+            $links = $this->suggestLinks($user, $msg);
+
+            if ($apiKey !== '' && function_exists('curl_init')) {
+                $streamed = $this->streamHolver($apiKey, $user, $msg, $history, $sendEvent);
+                if ($streamed) {
+                    $sendEvent(['done' => true, 'links' => $links]);
+
+                    return;
+                }
+            }
+
+            $fallback = $this->fallbackResponse($user, $msg);
+            $sendEvent(['delta' => $fallback['reply']]);
+            $sendEvent(['done' => true, 'links' => $fallback['links'] ?? []]);
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    /**
+     * @return array{reply: string, links?: array<int, array{label: string, url: string}>}|null
+     */
+    private function resolveDirectEntityQuery(string $msg): ?array
+    {
+        // Ticket code lookup (ULIN-YYYY-NNNN or legacy UL-0151 / RG-0151)
         if (preg_match('/\b(ULIN-\d{4}-\d{4}|UL-\d{4}|RG-\d{4})\b/i', $msg, $matches)) {
             $rawCode = strtoupper($matches[1]);
             $aliasMap = [
@@ -43,43 +124,273 @@ class AssistantController extends Controller
                 ->first();
 
             if (! $ticket || ! Gate::allows('view', $ticket)) {
-                return response()->json([
+                return [
                     'reply' => "Tiket {$code} tidak ditemukan atau Anda tidak memiliki hak akses untuk melihat detailnya.",
                     'links' => [
                         ['label' => 'Buka Pelacakan Permohonan', 'url' => route('panel.pelacakan')],
                     ],
-                ]);
+                ];
             }
 
             $sla = SlaService::evaluate($ticket, false);
             $statusLabel = UlinPrdService::humanStatus($ticket->status, (int) $ticket->approval_step, (bool) $ticket->needs_revision, $ticket->sub_status);
             $pic = $ticket->assignedExecutor?->name ?: ($ticket->assignedUnit?->name ?? 'Pusat Kendali');
 
-            return response()->json([
+            return [
                 'reply' => "Tiket {$ticket->ticket_code} ({$ticket->title}): status saat ini \"{$statusLabel}\", penanggung jawab {$pic}, SLA: {$sla['label']}.",
                 'links' => [
                     ['label' => "Lihat Detail {$ticket->ticket_code}", 'url' => route('panel.pelacakan.detail', $ticket->ticket_code)],
                 ],
-            ]);
+            ];
         }
 
-        // 2. Check for Incident Report code (RPT-YYYY-NNNN)
+        // Incident Report code lookup (RPT-YYYY-NNNN)
         if (preg_match('/\b(RPT-\d{4}-\d{4})\b/i', $msg, $matches)) {
             $reportCode = strtoupper($matches[1]);
             $report = IncidentReport::query()->where('report_code', $reportCode)->first();
 
             if (! $report || ! Gate::allows('view', $report)) {
-                return response()->json([
+                return [
                     'reply' => "Laporan kejadian {$reportCode} tidak ditemukan atau Anda tidak memiliki hak akses untuk melihatnya.",
-                ]);
+                ];
             }
 
-            return response()->json([
-                'reply' => "Laporan {$report->report_code} ({$report->title}) saat ini berstatus {$report->status}.",
-            ]);
+            $statusLabel = UlinPrdService::incidentStatusLabel($report->status);
+
+            return [
+                'reply' => "Laporan {$report->report_code} ({$report->title}) saat ini berstatus {$statusLabel}.",
+            ];
         }
 
-        // 3. Active incidents inquiry (verified active incidents only, no PII)
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     * @param  array<int, array{role: string, content: string}>  $history
+     */
+    private function callHolverSync(string $apiKey, array $user, string $msg, array $history): ?string
+    {
+        $baseUrl = rtrim((string) config('services.holver_ai.base_url', 'https://api.holver.id/v1'), '/');
+        $model = (string) config('services.holver_ai.model', 'agnes-3.0-flash');
+
+        try {
+            $response = Http::withToken($apiKey)
+                ->acceptJson()
+                ->timeout(15)
+                ->post("{$baseUrl}/chat/completions", [
+                    'model' => $model,
+                    'messages' => $this->buildMessages($user, $msg, $history),
+                    'stream' => false,
+                    'temperature' => 0.4,
+                ]);
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $content = data_get($response->json(), 'choices.0.message.content');
+
+            return is_string($content) && trim($content) !== '' ? trim($content) : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     * @param  array<int, array{role: string, content: string}>  $history
+     */
+    private function streamHolver(string $apiKey, array $user, string $msg, array $history, callable $sendEvent): bool
+    {
+        $baseUrl = rtrim((string) config('services.holver_ai.base_url', 'https://api.holver.id/v1'), '/');
+        $model = (string) config('services.holver_ai.model', 'agnes-3.0-flash');
+
+        $payload = json_encode([
+            'model' => $model,
+            'messages' => $this->buildMessages($user, $msg, $history),
+            'stream' => true,
+            'temperature' => 0.4,
+        ], JSON_UNESCAPED_UNICODE);
+
+        $ch = curl_init("{$baseUrl}/chat/completions");
+        if ($ch === false) {
+            return false;
+        }
+
+        $buffer = '';
+        $receivedAny = false;
+
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => [
+                "Authorization: Bearer {$apiKey}",
+                'Content-Type: application/json',
+                'Accept: text/event-stream',
+            ],
+            CURLOPT_RETURNTRANSFER => false,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$buffer, &$receivedAny, $sendEvent): int {
+                $buffer .= $chunk;
+                while (($pos = strpos($buffer, "\n")) !== false) {
+                    $line = trim(substr($buffer, 0, $pos));
+                    $buffer = substr($buffer, $pos + 1);
+                    if ($line === '' || ! str_starts_with($line, 'data:')) {
+                        continue;
+                    }
+                    $jsonStr = trim(substr($line, 5));
+                    if ($jsonStr === '[DONE]') {
+                        continue;
+                    }
+                    $decoded = json_decode($jsonStr, true);
+                    $delta = data_get($decoded, 'choices.0.delta.content');
+                    if (is_string($delta) && $delta !== '') {
+                        $receivedAny = true;
+                        $sendEvent(['delta' => $delta]);
+                    }
+                }
+
+                return strlen($chunk);
+            },
+        ]);
+
+        curl_exec($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr = curl_errno($ch);
+        curl_close($ch);
+
+        return $curlErr === 0 && $httpCode >= 200 && $httpCode < 300 && $receivedAny;
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     * @param  array<int, array{role: string, content: string}>  $history
+     * @return array<int, array{role: string, content: string}>
+     */
+    private function buildMessages(array $user, string $msg, array $history): array
+    {
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
+        $roleNav = collect(UlinAuthService::menuForRole($user['role_key']))
+            ->pluck('label')
+            ->implode(', ');
+
+        $activeIncidents = Incident::query()
+            ->where('status', 'ACTIVE')
+            ->orderByDesc('id')
+            ->limit(4)
+            ->get()
+            ->map(fn (Incident $i): string => ($i->code ?: "INC-{$i->id}").": {$i->title} (Siaga {$i->severity_level}, Wilayah: ".($i->affected_area ?: 'Samarinda').')')
+            ->implode('; ');
+
+        $taskContext = $this->taskSummaryForRole($user, $canonical);
+
+        $systemPrompt = implode("\n", [
+            'Kamu adalah Sari (Asisten ULin), asisten resmi Unit Layanan Insiden dan Notifikasi (ULin) untuk wilayah Kota Samarinda, Kalimantan Timur.',
+            'Jawab dalam Bahasa Indonesia yang ramah, ringkas, jelas, dan langsung pada inti.',
+            'Aturan keamanan: JANGAN pernah mengarang kode tiket, kode laporan, atau status tiket. Jika pengguna menanyakan kode tiket tertentu tanpa data dari sistem, arahkan ke menu Pelacakan Permohonan.',
+            'Alur resmi ULin: (1) Pemohon mengajukan permohonan atau melaporkan kejadian baru -> (2) Operator Posko melakukan triase/routing & audit insiden -> (3) Kepala Unit (Tahap 1) verifikasi teknis -> (4) Pimpinan (Tahap 2) persetujuan strategis untuk urgensi Tinggi/Kritis -> (5) Petugas Lapangan eksekusi & unggah bukti -> (6) Pemohon verifikasi & konfirmasi selesai.',
+            "Pengguna saat ini: {$user['name']} | Peran: {$user['role']} | Unit: ".($user['unit'] ?? '-').'.',
+            "Menu yang tersedia untuk peran ini: {$roleNav}.",
+            'Insiden aktif saat ini: '.($activeIncidents !== '' ? $activeIncidents : 'Belum ada insiden aktif').'.',
+            "Ringkasan tugas pengguna saat ini: {$taskContext}",
+        ]);
+
+        $messages = [
+            ['role' => 'system', 'content' => $systemPrompt],
+        ];
+
+        foreach (array_slice($history, -8) as $turn) {
+            if (! empty($turn['role']) && ! empty($turn['content'])) {
+                $messages[] = [
+                    'role' => $turn['role'] === 'assistant' ? 'assistant' : 'user',
+                    'content' => (string) $turn['content'],
+                ];
+            }
+        }
+
+        $messages[] = ['role' => 'user', 'content' => $msg];
+
+        return $messages;
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     */
+    private function taskSummaryForRole(array $user, string $canonical): string
+    {
+        if ($canonical === 'requester') {
+            $myActive = Ticket::query()->where('requester_id', (int) $user['id'])->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED'])->count();
+            $needRevision = Ticket::query()->where('requester_id', (int) $user['id'])->where('needs_revision', true)->count();
+            $needConfirm = Ticket::query()->where('requester_id', (int) $user['id'])->where('status', 'VERIFICATION')->count();
+
+            return "{$myActive} permohonan aktif, {$needRevision} perlu revisi, {$needConfirm} menunggu konfirmasi selesai.";
+        }
+
+        if ($canonical === 'dispatcher') {
+            $pendingReports = IncidentReport::query()->whereIn('status', ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'])->count();
+            $openTickets = Ticket::query()->where('status', 'OPEN')->count();
+
+            return "{$pendingReports} laporan kejadian menunggu verifikasi awal, {$openTickets} permohonan menunggu triase Posko.";
+        }
+
+        if ($canonical === 'approver_l1') {
+            $count = Ticket::query()->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0))->count();
+
+            return "{$count} permohonan pada unit menunggu persetujuan Kepala Unit.";
+        }
+
+        if ($canonical === 'approver_l2') {
+            $count = Ticket::query()->where('status', 'IN_APPROVAL')->where('approval_step', 2)->where('needs_revision', false)->count();
+
+            return "{$count} permohonan menunggu keputusan Pimpinan (Tahap 2).";
+        }
+
+        if ($canonical === 'executor') {
+            $queued = Ticket::query()->where('status', 'QUEUED')->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0))->count();
+            $inProg = Ticket::query()->where('status', 'IN_PROGRESS')->where('assigned_executor_id', (int) $user['id'])->count();
+
+            return "{$queued} tugas siap diambil di unit, {$inProg} tugas sedang dikerjakan.";
+        }
+
+        return 'Akses pemantauan dan manajemen sistem ULin.';
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     * @return array<int, array{label: string, url: string}>
+     */
+    private function suggestLinks(array $user, string $msg): array
+    {
+        $lower = strtolower($msg);
+        $links = [];
+
+        if ((str_contains($lower, 'aju') || str_contains($lower, 'lapor') || str_contains($lower, 'insiden')) && UlinAuthService::canAccess($user['role_key'], 'pengajuan')) {
+            $links[] = ['label' => 'Buka Halaman Pengajuan', 'url' => route('panel.pengajuan')];
+        }
+        if ((str_contains($lower, 'peta') || str_contains($lower, 'lokasi') || str_contains($lower, 'samarinda')) && UlinAuthService::canAccess($user['role_key'], 'peta')) {
+            $links[] = ['label' => 'Buka Peta Respons', 'url' => route('panel.peta')];
+        }
+        if ((str_contains($lower, 'lacak') || str_contains($lower, 'status') || str_contains($lower, 'revisi')) && UlinAuthService::canAccess($user['role_key'], 'pelacakan')) {
+            $links[] = ['label' => 'Buka Pelacakan Permohonan', 'url' => route('panel.pelacakan')];
+        }
+        if ((str_contains($lower, 'tugas') || str_contains($lower, 'audit') || str_contains($lower, 'lapangan')) && UlinAuthService::canAccess($user['role_key'], 'tindak_lanjut')) {
+            $links[] = ['label' => 'Buka Tindak Lanjut', 'url' => route('panel.tindak-lanjut')];
+        }
+
+        return array_slice($links, 0, 2);
+    }
+
+    /**
+     * @param  array<string, mixed>  $user
+     * @return array{reply: string, links?: array<int, array{label: string, url: string}>}
+     */
+    private function fallbackResponse(array $user, string $msg): array
+    {
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
+        $lower = strtolower($msg);
+
         if (str_contains($lower, 'insiden') || str_contains($lower, 'siaga') || str_contains($lower, 'aktif')) {
             $activeIncidents = Incident::query()
                 ->where('status', 'ACTIVE')
@@ -88,126 +399,53 @@ class AssistantController extends Controller
                 ->get();
 
             if ($activeIncidents->isEmpty()) {
-                return response()->json([
+                return [
                     'reply' => 'Saat ini belum ada insiden darurat berstatus AKTIF.',
-                    'links' => [
-                        ['label' => 'Ajukan Permohonan', 'url' => route('panel.pengajuan')],
-                    ],
-                ]);
+                    'links' => [['label' => 'Ajukan Permohonan', 'url' => route('panel.pengajuan')]],
+                ];
             }
 
             $summary = $activeIncidents->map(fn (Incident $i): string => "{$i->title} (Siaga {$i->severity_level})")->implode('; ');
 
-            return response()->json([
+            return [
                 'reply' => "Insiden aktif saat ini: {$summary}. Anda dapat memilih insiden aktif tersebut saat mengajukan layanan.",
-                'links' => [
-                    ['label' => 'Ajukan Layanan Darurat', 'url' => route('panel.pengajuan')],
-                ],
-            ]);
+                'links' => [['label' => 'Ajukan Layanan Darurat', 'url' => route('panel.pengajuan')]],
+            ];
         }
 
-        // 4. User's pending tasks / approvals / revisions
         if (str_contains($lower, 'tugas') || str_contains($lower, 'antrean') || str_contains($lower, 'menunggu') || str_contains($lower, 'revisi') || str_contains($lower, 'keputusan')) {
-            $links = [];
-            if ($canonical === 'requester') {
-                $myActive = Ticket::query()->where('requester_id', (int) $user['id'])->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED'])->count();
-                $needRevision = Ticket::query()->where('requester_id', (int) $user['id'])->where('needs_revision', true)->count();
-                $needConfirm = Ticket::query()->where('requester_id', (int) $user['id'])->where('status', 'VERIFICATION')->count();
+            $summary = $this->taskSummaryForRole($user, $canonical);
 
-                return response()->json([
-                    'reply' => "Anda memiliki {$myActive} permohonan aktif, {$needRevision} memerlukan revisi, dan {$needConfirm} menunggu konfirmasi selesai dari Anda.",
-                    'links' => [
-                        ['label' => 'Lihat Permohonan Saya', 'url' => route('panel.pelacakan')],
-                    ],
-                ]);
-            }
-
-            if ($canonical === 'dispatcher') {
-                $pendingReports = IncidentReport::query()->whereIn('status', ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'])->count();
-                $openTickets = Ticket::query()->where('status', 'OPEN')->count();
-
-                return response()->json([
-                    'reply' => "Saat ini terdapat {$pendingReports} laporan kejadian menunggu verifikasi awal dan {$openTickets} permohonan menunggu triase Posko.",
-                    'links' => [
-                        ['label' => 'Buka Verifikasi & Triase', 'url' => route('panel.verifikasi-triase')],
-                    ],
-                ]);
-            }
-
-            if ($canonical === 'approver_l1') {
-                $count = Ticket::query()->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0))->count();
-
-                return response()->json([
-                    'reply' => "Terdapat {$count} permohonan pada unit Anda yang menunggu persetujuan Kepala Unit.",
-                    'links' => [
-                        ['label' => 'Buka Antrean Persetujuan', 'url' => route('panel.persetujuan')],
-                    ],
-                ]);
-            }
-
-            if ($canonical === 'approver_l2') {
-                $count = Ticket::query()->where('status', 'IN_APPROVAL')->where('approval_step', 2)->where('needs_revision', false)->count();
-
-                return response()->json([
-                    'reply' => "Terdapat {$count} permohonan yang menunggu keputusan Pimpinan (Tahap 2).",
-                    'links' => [
-                        ['label' => 'Buka Antrean Persetujuan', 'url' => route('panel.persetujuan')],
-                    ],
-                ]);
-            }
-
-            if ($canonical === 'executor') {
-                $queued = Ticket::query()->where('status', 'QUEUED')->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0))->count();
-                $inProg = Ticket::query()->where('status', 'IN_PROGRESS')->where('assigned_executor_id', (int) $user['id'])->count();
-
-                return response()->json([
-                    'reply' => "Terdapat {$queued} tugas siap diambil di unit Anda dan {$inProg} tugas yang sedang Anda kerjakan.",
-                    'links' => [
-                        ['label' => 'Buka Tindak Lanjut', 'url' => route('panel.tindak-lanjut')],
-                    ],
-                ]);
-            }
+            return [
+                'reply' => $summary,
+                'links' => $this->suggestLinks($user, 'tugas lacak'),
+            ];
         }
 
-        // 5. Contextual guidance by topic
         if (str_contains($lower, 'pengajuan') || str_contains($lower, 'ajukan')) {
-            return response()->json([
+            return [
                 'reply' => 'Untuk mengajukan layanan: buka menu Pengajuan, pilih Insiden Aktif atau laporkan kejadian baru pada Langkah 1, lengkapi kebutuhan layanan & lokasi pada Langkah 2, lalu unggah lampiran dan konfirmasi pada Langkah 3.',
                 'links' => UlinAuthService::canAccess($user['role_key'], 'pengajuan')
                     ? [['label' => 'Buka Halaman Pengajuan', 'url' => route('panel.pengajuan')]]
                     : [],
-            ]);
-        }
-
-        if (str_contains($lower, 'revisi') || str_contains($lower, 'perbaiki')) {
-            return response()->json([
-                'reply' => 'Jika Operator Posko atau penyetuju meminta kelengkapan/revisi, buka halaman detail tiket Anda atau menu Pengajuan untuk memperbaiki isian tanpa membuat tiket duplikat.',
-                'links' => [['label' => 'Buka Pelacakan Permohonan', 'url' => route('panel.pelacakan')]],
-            ]);
-        }
-
-        if (str_contains($lower, 'status') || str_contains($lower, 'alur')) {
-            return response()->json([
-                'reply' => 'Alur ULin: Diajukan (Menunggu Verifikasi/Triase) → Dalam Persetujuan (Kepala Unit / Pimpinan) → Siap Dikerjakan Unit → Sedang Dikerjakan → Menunggu Konfirmasi Pemohon → Selesai.',
-            ]);
+            ];
         }
 
         if (str_contains($lower, 'peta') || str_contains($lower, 'lokasi')) {
-            return response()->json([
-                'reply' => 'Peta Respons menampilkan sebaran titik kejadian dan permohonan yang berhak Anda lihat menggunakan Leaflet OpenStreetMap.',
+            return [
+                'reply' => 'Peta Respons menampilkan sebaran titik kejadian dan permohonan di Samarinda menggunakan Google Maps (dengan cadangan Leaflet OpenStreetMap).',
                 'links' => UlinAuthService::canAccess($user['role_key'], 'peta')
                     ? [['label' => 'Buka Peta Respons', 'url' => route('panel.peta')]]
                     : [],
-            ]);
+            ];
         }
 
-        // Role-tailored navigation overview
         $roleNav = collect(UlinAuthService::menuForRole($user['role_key']))
             ->pluck('label')
             ->implode(', ');
 
-        return response()->json([
+        return [
             'reply' => "Halo {$user['name']} ({$user['role']}). Ketik kode tiket (mis. ULIN-2026-0001) untuk memeriksa status aktualnya, atau tanyakan tentang pengajuan, revisi, insiden aktif, dan tugas Anda. Menu tersedia: {$roleNav}.",
-        ]);
+        ];
     }
 }

@@ -11,8 +11,10 @@ use App\Services\IncidentService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -307,6 +309,46 @@ test('asisten ulin backend api enforces TicketPolicy and returns actual ticket s
     $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2026-0001'])
         ->assertStatus(200)
         ->assertJsonPath('reply', 'Tiket ULIN-2026-0001 tidak ditemukan atau Anda tidak memiliki hak akses untuk melihat detailnya.');
+});
+
+test('asisten ulin integrates holver ai agnes-3.0-flash and streams or falls back safely', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    config([
+        'services.holver_ai.api_key' => 'test-holver-key',
+        'services.holver_ai.base_url' => 'https://api.holver.id/v1',
+        'services.holver_ai.model' => 'agnes-3.0-flash',
+    ]);
+
+    Http::fake([
+        'https://api.holver.id/v1/chat/completions' => Http::response([
+            'choices' => [
+                ['message' => ['content' => 'Halo! Saya Sari dari ULin siap membantu pengajuan darurat Anda di Samarinda.']],
+            ],
+        ], 200),
+    ]);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->postJson('/panel/api/assistant', [
+        'message' => 'Bagaimana cara mengajukan bantuan darurat?',
+        'history' => [
+            ['role' => 'user', 'content' => 'Halo'],
+            ['role' => 'assistant', 'content' => 'Halo, ada yang bisa dibantu?'],
+        ],
+    ])
+        ->assertStatus(200)
+        ->assertJsonPath('provider', 'holver-ai')
+        ->assertJsonPath('reply', 'Halo! Saya Sari dari ULin siap membantu pengajuan darurat Anda di Samarinda.');
+
+    Http::assertSent(function (Request $req): bool {
+        return $req->url() === 'https://api.holver.id/v1/chat/completions'
+            && $req->hasHeader('Authorization', 'Bearer test-holver-key')
+            && $req['model'] === 'agnes-3.0-flash';
+    });
+
+    // Streaming endpoint enforces auth & returns SSE stream for ticket lookup
+    $streamRes = $this->post('/panel/api/assistant/stream', ['message' => 'Cek ULIN-2026-0001']);
+    $streamRes->assertStatus(200);
+    expect($streamRes->streamedContent())->toContain('ULIN-2026-0001');
 });
 
 test('incident safe close requires explicit decision when active tickets exist', function () {

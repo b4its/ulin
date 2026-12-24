@@ -108,6 +108,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::get('/api/notifications', [NotifikasiController::class, 'poll'])->name('api.notifications');
         Route::get('/api/tickets/{code}', [TicketApiController::class, 'show'])->name('api.tickets.show');
         Route::post('/api/assistant', [AssistantController::class, 'query'])->name('api.assistant');
+        Route::post('/api/assistant/stream', [AssistantController::class, 'stream'])->name('api.assistant.stream');
 
         // Streaming File Privat terotorisasi
         Route::get('/files/ticket/{code}/attachment', [PrivateFileController::class, 'ticketAttachment'])->name('files.ticket-attachment');
