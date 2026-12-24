@@ -16,9 +16,16 @@ class UlinAuthService
             'kepala_unit', 'approver_l1' => 'approver_l1',
             'pimpinan', 'approver_l2' => 'approver_l2',
             'petugas', 'executor' => 'executor',
-            'super_admin' => 'super_admin',
+            'admin', 'super_admin' => 'super_admin',
             default => 'requester',
         };
+    }
+
+    public static function isAdmin(?array $user = null): bool
+    {
+        $u = $user ?? self::activeUser();
+
+        return self::canonicalRole((string) ($u['role_key'] ?? 'requester')) === 'super_admin';
     }
 
     public static function isPimpinan(?array $user = null): bool
@@ -54,7 +61,7 @@ class UlinAuthService
             'pimpinan' => [
                 'label' => 'Pimpinan (Tahap 2)',
                 'initials' => 'Pp',
-                'description' => 'Keputusan tingkat 2, eskalasi darurat, siaran & tata kelola.',
+                'description' => 'Fokus pada persetujuan kebijakan (Tahap 2), eskalasi darurat, dan pemantauan layanan.',
             ],
             'petugas' => [
                 'label' => 'Petugas Lapangan',
@@ -62,9 +69,9 @@ class UlinAuthService
                 'description' => 'Melaksanakan tiket antrean unit & mengunggah bukti selesai.',
             ],
             'super_admin' => [
-                'label' => 'Admin Utama',
-                'initials' => 'Au',
-                'description' => 'Mengelola master unit, kategori, matriks batas waktu layanan, pengguna & audit.',
+                'label' => 'Admin Sistem',
+                'initials' => 'Ad',
+                'description' => 'Mengelola pengaturan global, manajemen user, manajemen akses role, master data & seluruh kontrol sistem.',
             ],
         ];
     }
@@ -117,6 +124,14 @@ class UlinAuthService
                 'password_plain' => 'UlinPetugas2026!',
                 'initials' => 'Pt',
             ],
+            'super_admin' => [
+                'name' => 'Admin Sistem',
+                'role_key' => 'super_admin',
+                'unit' => 'Pusat Tata Kelola & Administrasi Sistem',
+                'email' => 'admin@ulin.b4its.cloud',
+                'password_plain' => 'UlinAdmin2026!',
+                'initials' => 'Ad',
+            ],
         ];
     }
 
@@ -131,6 +146,18 @@ class UlinAuthService
                     'role_key' => $acc['role_key'],
                     'unit' => $acc['unit'],
                     'initials' => $acc['initials'],
+                ]);
+            }
+        } else {
+            $adminAcc = self::defaultAccounts()['super_admin'];
+            if (! User::query()->where('role_key', 'super_admin')->exists()) {
+                User::query()->create([
+                    'name' => $adminAcc['name'],
+                    'email' => $adminAcc['email'],
+                    'password' => $adminAcc['password_plain'],
+                    'role_key' => $adminAcc['role_key'],
+                    'unit' => $adminAcc['unit'],
+                    'initials' => $adminAcc['initials'],
                 ]);
             }
         }
@@ -271,7 +298,7 @@ class UlinAuthService
         }
 
         $user = User::query()->find($id);
-        if ($user && $user->role_key !== 'pimpinan') {
+        if ($user && $user->role_key !== 'super_admin') {
             $user->delete();
         }
     }
@@ -330,13 +357,14 @@ class UlinAuthService
         }
 
         if (! $user) {
-            $targetRole = $roleKey ?? session('ulin_role', 'pimpinan');
+            $targetRole = $roleKey ?? session('ulin_role', 'super_admin');
             $user = User::query()->where('role_key', $targetRole)->first()
+                ?? User::query()->where('role_key', 'super_admin')->first()
                 ?? User::query()->where('role_key', 'pimpinan')->first()
                 ?? User::query()->first();
         }
 
-        $roleMeta = $roles[$user->role_key] ?? $roles['pimpinan'];
+        $roleMeta = $roles[$user->role_key] ?? $roles['super_admin'];
 
         return [
             'id' => (string) $user->id,
@@ -482,7 +510,7 @@ class UlinAuthService
             'pemohon' => ['dashboard', 'pengajuan', 'peta', 'pelacakan', 'audit'],
             'verifikator' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'pelacakan', 'audit'],
             'kepala_unit' => ['dashboard', 'pengajuan', 'persetujuan', 'peta', 'pelacakan', 'audit'],
-            'pimpinan' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'master_data', 'pengaturan'],
+            'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
             'petugas' => ['dashboard', 'pengajuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
             'super_admin' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'master_data', 'pengaturan'],
         ];
@@ -514,7 +542,7 @@ class UlinAuthService
     {
         self::ensureSeeded();
 
-        foreach (['pemohon', 'verifikator', 'kepala_unit', 'petugas'] as $role) {
+        foreach (['pemohon', 'verifikator', 'kepala_unit', 'pimpinan', 'petugas'] as $role) {
             if (array_key_exists($role, $newPermissions)) {
                 $modules = array_values(array_unique(array_merge(['dashboard'], $newPermissions[$role])));
                 RolePermission::query()->updateOrCreate(
