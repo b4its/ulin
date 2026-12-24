@@ -402,8 +402,154 @@ document.addEventListener('DOMContentLoaded', () => {
             setChatOpen(false);
             setPanduanOpen(false);
             setA11yOpen(false);
+            closePracticeTour();
         }
     });
+
+    // 5b. Interactive Practice Coachmark Engine ("Praktekkan Langsung" across pages & Peralatan ULin)
+    const practiceCoachmark = document.getElementById('ulin-practice-coachmark');
+    const practiceBadgeEl = document.getElementById('ulin-practice-badge');
+    const practiceTitleEl = document.getElementById('ulin-practice-title');
+    const practiceDescEl = document.getElementById('ulin-practice-desc');
+    const practicePrevBtn = document.getElementById('ulin-practice-prev');
+    const practiceNextBtn = document.getElementById('ulin-practice-next');
+    const practiceNextLbl = document.getElementById('ulin-practice-next-label');
+    const practiceCloseBtn = document.getElementById('ulin-practice-close');
+    const PRACTICE_STORAGE_KEY = 'ulin_active_practice_tour';
+
+    let practiceTourState = null; // { sectionId, index, steps }
+    let highlightedPracticeEl = null;
+
+    const clearPracticeHighlight = () => {
+        if (highlightedPracticeEl) {
+            highlightedPracticeEl.classList.remove('ulin-practice-highlight');
+            highlightedPracticeEl = null;
+        }
+    };
+
+    const closePracticeTour = () => {
+        clearPracticeHighlight();
+        sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
+        practiceTourState = null;
+        practiceCoachmark?.classList.add('hidden');
+    };
+
+    const renderPracticeStep = () => {
+        if (!practiceTourState || !practiceCoachmark) return;
+        const { index, steps } = practiceTourState;
+        const step = steps[index];
+        if (!step) {
+            closePracticeTour();
+            return;
+        }
+
+        clearPracticeHighlight();
+        setPanduanOpen(false);
+
+        if (step.trigger === 'open_laporkan') {
+            const triggerBtn = document.querySelector('[data-open-laporkan-modal]');
+            if (!triggerBtn) {
+                sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+                window.location.href = step.url || '/';
+                return;
+            }
+            const drawer = document.getElementById('public-laporkan-modal');
+            if (drawer && drawer.classList.contains('translate-x-full')) {
+                triggerBtn.click();
+            }
+        } else if (step.trigger === 'open_asisten') {
+            setChatOpen(true);
+        } else if (step.trigger === 'open_a11y') {
+            setA11yOpen(true);
+        } else if (step.trigger === 'navigate' && step.url) {
+            try {
+                const targetUrl = new URL(step.url, window.location.origin);
+                const samePath = targetUrl.pathname === window.location.pathname;
+                const sameTab = !targetUrl.searchParams.get('tab') || targetUrl.searchParams.get('tab') === new URLSearchParams(window.location.search).get('tab');
+                if (!samePath || !sameTab) {
+                    sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+                    window.location.href = targetUrl.toString();
+                    return;
+                }
+            } catch { /* stay on current page */ }
+        }
+
+        if (practiceBadgeEl) practiceBadgeEl.textContent = step.badge || `Langkah ${index + 1}`;
+        if (practiceTitleEl) practiceTitleEl.textContent = step.title || 'Praktek Sistem';
+        if (practiceDescEl) practiceDescEl.textContent = step.hint || '';
+        if (practicePrevBtn) practicePrevBtn.disabled = index <= 0;
+        if (practiceNextLbl) {
+            practiceNextLbl.textContent = index + 1 >= steps.length ? 'Selesai Praktek' : 'Selesai & Lanjut';
+        }
+
+        practiceCoachmark.classList.remove('hidden');
+
+        setTimeout(() => {
+            if (!step.selector) return;
+            const selectors = String(step.selector).split(',').map((s) => s.trim()).filter(Boolean);
+            for (const sel of selectors) {
+                const target = document.querySelector(sel);
+                if (target instanceof HTMLElement) {
+                    const hiddenParent = target.closest('[data-laporkan-step-panel].hidden, [data-pengajuan-step].hidden');
+                    if (!hiddenParent) {
+                        target.classList.add('ulin-practice-highlight');
+                        highlightedPracticeEl = target;
+                        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        break;
+                    }
+                }
+            }
+        }, 260);
+    };
+
+    window.ulinStartPractice = (sectionId, stepIndex, steps) => {
+        if (!Array.isArray(steps) || !steps.length) return;
+        practiceTourState = {
+            sectionId,
+            index: Math.max(0, Math.min(steps.length - 1, Number(stepIndex) || 0)),
+            steps,
+        };
+        sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+        renderPracticeStep();
+    };
+
+    practicePrevBtn?.addEventListener('click', () => {
+        if (!practiceTourState || practiceTourState.index <= 0) return;
+        practiceTourState.index -= 1;
+        sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+        renderPracticeStep();
+    });
+
+    practiceNextBtn?.addEventListener('click', () => {
+        if (!practiceTourState) return;
+        const current = practiceTourState.steps[practiceTourState.index];
+        if (current?.key) {
+            window.ulinMarkPanduanStep?.(current.key, true);
+        }
+        if (practiceTourState.index + 1 >= practiceTourState.steps.length) {
+            window.ulinToast?.('Selamat! Anda telah mempraktekkan seluruh langkah pada bagian ini.');
+            closePracticeTour();
+            return;
+        }
+        practiceTourState.index += 1;
+        sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+        renderPracticeStep();
+    });
+
+    practiceCloseBtn?.addEventListener('click', closePracticeTour);
+
+    try {
+        const resumePractice = sessionStorage.getItem(PRACTICE_STORAGE_KEY);
+        if (resumePractice) {
+            const parsed = JSON.parse(resumePractice);
+            if (parsed && Array.isArray(parsed.steps) && parsed.steps.length) {
+                practiceTourState = parsed;
+                setTimeout(renderPracticeStep, 350);
+            }
+        }
+    } catch {
+        sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
+    }
 
     const chatHistory = [];
 
