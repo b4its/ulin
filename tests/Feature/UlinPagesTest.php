@@ -1141,6 +1141,8 @@ test('public darurat page allows unregistered guest to submit emergency with onl
         ->assertStatus(200)
         ->assertSee('darurat-guest-name')
         ->assertSee('darurat-map')
+        ->assertSee('name="location" readonly', false)
+        ->assertSee('name="new_incident_location" readonly', false)
         ->assertSee('data-searchable-select');
 
     $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();

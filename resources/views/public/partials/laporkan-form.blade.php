@@ -140,8 +140,10 @@
                 <div id="darurat-new-map" class="h-[175px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
                 <input type="hidden" id="darurat-new-lat" name="new_incident_lat" value="{{ old('new_incident_lat') }}">
                 <input type="hidden" id="darurat-new-lng" name="new_incident_lng" value="{{ old('new_incident_lng') }}">
-                <input id="darurat-new-location" type="text" name="new_incident_location" value="{{ old('new_incident_location') }}" placeholder="Klik peta untuk mengisi daerah terdampak di Samarinda"
-                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                <input id="darurat-new-location" type="text" name="new_incident_location" readonly value="{{ old('new_incident_location') }}"
+                       placeholder="Otomatis terisi saat memilih titik pada peta"
+                       onclick="document.getElementById('darurat-new-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                       class="w-full rounded-xl border border-ulin-border bg-ulin-sand/50 px-3 py-2 text-xs text-ulin-espresso cursor-pointer">
                 <p id="darurat-new-summary-place" class="text-[11px] text-ulin-muted">Klik peta untuk menandai titik kejadian baru.</p>
             </div>
             <div class="space-y-1">
@@ -217,8 +219,10 @@
             <div id="darurat-map" class="h-[180px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
             <input type="hidden" id="darurat-lat" name="lat" value="{{ old('lat') }}">
             <input type="hidden" id="darurat-lng" name="lng" value="{{ old('lng') }}">
-            <input id="darurat-location" type="text" name="location" value="{{ old('location') }}" placeholder="Klik peta atau ketik alamat lokasi di Samarinda"
-                   class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+            <input id="darurat-location" type="text" name="location" readonly value="{{ old('location') }}"
+                   placeholder="Otomatis terisi saat memilih titik pada peta"
+                   onclick="document.getElementById('darurat-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                   class="w-full rounded-xl border border-ulin-border bg-ulin-sand/50 px-3 py-2 text-xs text-ulin-espresso cursor-pointer">
             <p id="darurat-summary-place" class="text-[11px] text-ulin-muted">Klik peta untuk menandai titik lokasi di Kota Samarinda.</p>
         </div>
 

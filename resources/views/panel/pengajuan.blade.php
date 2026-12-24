@@ -359,10 +359,11 @@
 
                             <div>
                                 <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Nama Tempat / Alamat Lengkap *</label>
-                                <input type="text" name="location" id="pengajuan-location-input" required
+                                <input type="text" name="location" id="pengajuan-location-input" required readonly
                                        value="{{ old('location', $editTicket?->location ?? ($draftPayload['location'] ?? '')) }}"
-                                       placeholder="Contoh: Gedung Kuliah A, Lantai 2"
-                                       class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                       placeholder="Otomatis terisi saat memilih titik pada peta"
+                                       onclick="document.getElementById('pengajuan-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                                       class="w-full rounded-xl border border-ulin-border bg-ulin-sand/50 px-3 py-2 text-xs text-ulin-espresso cursor-pointer focus:border-ulin-amber focus:outline-none">
                             </div>
                             <input type="hidden" name="lat" id="pengajuan-lat" value="{{ old('lat', $editTicket?->lat ?? ($draftPayload['lat'] ?? '')) }}">
                             <input type="hidden" name="lng" id="pengajuan-lng" value="{{ old('lng', $editTicket?->lng ?? ($draftPayload['lng'] ?? '')) }}">
