@@ -171,7 +171,8 @@
                                 <i class="fa-solid fa-arrow-right"></i>
                             </button>
                             <button type="submit" id="pengajuan-submit-new-incident-btn"
-                                    class="hidden inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 min-h-[44px] text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                                    style="display: none;"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 min-h-[44px] text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
                                 <i class="fa-solid fa-paper-plane"></i>
                                 <span>Kirim Laporan Kejadian Baru</span>
                             </button>
@@ -484,8 +485,9 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="pengajuan-preview-title"
-     class="hidden fixed inset-0 z-[9995] flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs">
-    <div class="w-full max-w-2xl max-h-[90vh] rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl flex flex-col overflow-hidden">
+     style="display: none;"
+     class="fixed inset-0 z-[9998] items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto">
+    <div class="w-full max-w-xl max-h-[88vh] my-auto rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl flex flex-col overflow-hidden">
         <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
             <div>
                 <p class="text-[10px] font-bold uppercase tracking-widest text-[#D4AD7A]">Konfirmasi Pengajuan</p>
@@ -498,40 +500,48 @@
         </div>
 
         <div class="p-5 space-y-3.5 overflow-y-auto text-xs">
-            <p class="text-ulin-muted">Periksa kembali ringkasan data permohonan Anda sebelum dikirim ke sistem:</p>
+            <p id="pengajuan-preview-subtitle" class="text-ulin-muted">Periksa kembali ringkasan data Anda sebelum dikirim ke sistem:</p>
 
-            <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-3.5 space-y-2">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3">
-                    <span class="font-semibold text-ulin-muted">Konteks Insiden</span>
-                    <span id="preview-val-incident" class="sm:col-span-2 font-bold text-ulin-espresso break-words">-</span>
+            <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-4 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Konteks Insiden</span>
+                    <span id="preview-val-incident" class="sm:col-span-8 font-bold text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
-                    <span class="font-semibold text-ulin-muted">Kategori Layanan</span>
-                    <span id="preview-val-category" class="sm:col-span-2 font-semibold text-ulin-espresso break-words">-</span>
+                <div class="preview-new-incident-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5" style="display: none;">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Waktu &amp; Lokasi Kejadian</span>
+                    <span id="preview-val-new-meta" class="sm:col-span-8 text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
-                    <span class="font-semibold text-ulin-muted">Tingkat Urgensi</span>
-                    <span id="preview-val-urgency" class="sm:col-span-2 font-bold text-ulin-amber">-</span>
+                <div class="preview-new-incident-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5" style="display: none;">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Dampak &amp; Estimasi</span>
+                    <span id="preview-val-new-impact" class="sm:col-span-8 text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
-                    <span class="font-semibold text-ulin-muted">Judul Permohonan</span>
-                    <span id="preview-val-title" class="sm:col-span-2 font-bold text-ulin-espresso break-words">-</span>
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Kategori Layanan</span>
+                    <span id="preview-val-category" class="sm:col-span-8 font-semibold text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
-                    <span class="font-semibold text-ulin-muted">Jumlah &amp; Target Waktu</span>
-                    <span id="preview-val-qty" class="sm:col-span-2 text-ulin-espresso break-words">-</span>
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Tingkat Urgensi</span>
+                    <span id="preview-val-urgency" class="sm:col-span-8 font-bold text-ulin-amber">-</span>
                 </div>
-                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
-                    <span class="font-semibold text-ulin-muted">Lokasi &amp; Koordinat</span>
-                    <span id="preview-val-location" class="sm:col-span-2 text-ulin-espresso break-words">-</span>
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Judul Permohonan</span>
+                    <span id="preview-val-title" class="sm:col-span-8 font-bold text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
-                    <span class="font-semibold text-ulin-muted">Deskripsi Kebutuhan</span>
-                    <span id="preview-val-desc" class="sm:col-span-2 text-ulin-espresso whitespace-pre-line break-words">-</span>
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Jumlah &amp; Target Waktu</span>
+                    <span id="preview-val-qty" class="sm:col-span-8 text-ulin-espresso break-words">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
-                    <span class="font-semibold text-ulin-muted">Lampiran Pendukung</span>
-                    <span id="preview-val-file" class="sm:col-span-2 text-ulin-espresso break-all">-</span>
+                <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Lokasi &amp; Koordinat</span>
+                    <span id="preview-val-location" class="sm:col-span-8 text-ulin-espresso break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span id="preview-val-desc-label" class="sm:col-span-4 font-semibold text-ulin-muted">Deskripsi</span>
+                    <span id="preview-val-desc" class="sm:col-span-8 text-ulin-espresso whitespace-pre-line break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Lampiran Bukti</span>
+                    <span id="preview-val-file" class="sm:col-span-8 text-ulin-espresso break-all">-</span>
                 </div>
             </div>
         </div>
@@ -544,7 +554,7 @@
             <button type="button" id="pengajuan-preview-confirm"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
                 <i class="fa-solid fa-paper-plane"></i>
-                <span>Ya, Kirim Permohonan</span>
+                <span id="pengajuan-preview-confirm-label">Ya, Kirim Permohonan</span>
             </button>
         </div>
     </div>
@@ -564,8 +574,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const previewCancel = document.getElementById('pengajuan-preview-cancel');
     const previewConfirm = document.getElementById('pengajuan-preview-confirm');
 
+    if (previewModal && previewModal.parentElement !== document.body) {
+        document.body.appendChild(previewModal);
+    }
+
     const closePreviewModal = () => {
-        previewModal?.classList.add('hidden');
+        if (previewModal) previewModal.style.display = 'none';
         document.body.classList.remove('overflow-hidden');
     };
 
@@ -573,20 +587,42 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!form || !previewModal) return;
 
         const incMode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
-        const previewOnlyIncidentRows = document.querySelectorAll('.preview-service-row');
-        previewOnlyIncidentRows.forEach((row) => row.classList.toggle('hidden', incMode === 'new'));
+        document.querySelectorAll('.preview-service-row').forEach((row) => {
+            row.style.display = incMode === 'new' ? 'none' : '';
+        });
+        document.querySelectorAll('.preview-new-incident-row').forEach((row) => {
+            row.style.display = incMode === 'new' ? '' : 'none';
+        });
+
+        const titleEl = document.getElementById('pengajuan-preview-title');
+        const confirmLabelEl = document.getElementById('pengajuan-preview-confirm-label');
+        const descLabelEl = document.getElementById('preview-val-desc-label');
 
         let incText = '-';
         if (incMode === 'new') {
+            if (titleEl) titleEl.textContent = 'Pratinjau Laporan Kejadian Baru';
+            if (confirmLabelEl) confirmLabelEl.textContent = 'Ya, Kirim Laporan Kejadian';
+            if (descLabelEl) descLabelEl.textContent = 'Deskripsi Kejadian';
+
             const newTitle = document.getElementById('new-incident-title-input')?.value?.trim() || 'Kejadian Baru';
-            const newType = form.querySelector('[name="new_incident_type"]')?.value || '';
-            const newLoc = form.querySelector('[name="new_incident_location"]')?.value?.trim() || '';
+            const newType = form.querySelector('[name="new_incident_type"]')?.value || '-';
+            const newAt = form.querySelector('[name="new_incident_occurred_at"]')?.value?.trim() || '';
+            const newLoc = form.querySelector('[name="new_incident_location"]')?.value?.trim() || 'Area Kampus';
+            const scope = form.querySelector('[name="impact_scope"]')?.value?.trim() || '';
+            const count = form.querySelector('[name="estimated_affected_count"]')?.value?.trim() || '';
             const newDesc = form.querySelector('[name="new_incident_description"]')?.value?.trim() || '-';
             const repFile = form.querySelector('[name="report_attachment"]')?.files?.[0];
-            incText = `Laporan Kejadian Baru: ${newTitle}${newType ? ` (${newType})` : ''}${newLoc ? ` · ${newLoc}` : ''}`;
+
+            incText = `${newTitle} (${newType})`;
+            document.getElementById('preview-val-new-meta').textContent = `${newAt ? newAt.replace('T', ' ') + ' · ' : ''}${newLoc}`;
+            document.getElementById('preview-val-new-impact').textContent = [scope || null, count ? `Perkiraan ${count} orang terdampak` : null].filter(Boolean).join(' · ') || 'Tidak ditentukan';
             document.getElementById('preview-val-desc').textContent = newDesc;
             document.getElementById('preview-val-file').textContent = repFile ? `${repFile.name} (${Math.max(1, Math.round(repFile.size / 1024))} KB)` : 'Tidak ada lampiran kejadian';
         } else {
+            if (titleEl) titleEl.textContent = 'Pratinjau Data Permohonan';
+            if (confirmLabelEl) confirmLabelEl.textContent = 'Ya, Kirim Permohonan';
+            if (descLabelEl) descLabelEl.textContent = 'Deskripsi Kebutuhan';
+
             const incSel = document.getElementById('pengajuan-incident-id');
             incText = incSel?.selectedOptions?.[0]?.textContent?.trim() || 'Insiden yang Sedang Terjadi';
             const descVal = document.getElementById('pengajuan-description')?.value?.trim() || '-';
@@ -615,7 +651,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ].filter(Boolean).join(' · ') || 'Tidak ditentukan';
         document.getElementById('preview-val-location').textContent = (latVal && lngVal) ? `${locVal} (${latVal}, ${lngVal})` : locVal;
 
-        previewModal.classList.remove('hidden');
+        previewModal.style.display = 'flex';
         document.body.classList.add('overflow-hidden');
     };
 
@@ -804,10 +840,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (newIncTitle) newIncTitle.required = isNew;
 
         document.querySelectorAll('[data-pengajuan-step="2"], [data-pengajuan-step="3"]').forEach((btn) => {
-            btn.classList.toggle('hidden', isNew);
+            btn.style.display = isNew ? 'none' : '';
         });
-        nextStep2Btn?.classList.toggle('hidden', isNew);
-        submitNewIncBtn?.classList.toggle('hidden', !isNew);
+        if (nextStep2Btn) nextStep2Btn.style.display = isNew ? 'none' : 'inline-flex';
+        if (submitNewIncBtn) submitNewIncBtn.style.display = isNew ? 'inline-flex' : 'none';
 
         serviceReqIds.forEach((id) => {
             const el = document.getElementById(id);
