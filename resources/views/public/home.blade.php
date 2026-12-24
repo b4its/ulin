@@ -929,60 +929,58 @@
 </script>
 @endpush
 
-{{-- Modal Pop-Up: Laporkan & Pengajuan Darurat (Sama seperti halaman Pengajuan) --}}
-<div id="public-laporkan-modal"
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="public-laporkan-modal-title"
-     class="{{ $errors->any() ? 'flex' : 'hidden' }} fixed inset-0 z-[9995] items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-xs">
-    <div class="relative w-full max-w-3xl max-h-[90dvh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl flex flex-col overflow-hidden">
-        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 shrink-0">
-            <div>
-                <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Layanan Publik Cepat · Kota Samarinda</p>
-                <h2 id="public-laporkan-modal-title" class="font-editorial text-xl">Laporkan Kejadian &amp; Ajukan Bantuan</h2>
-            </div>
-            <button type="button" id="public-laporkan-close"
-                    class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0] cursor-pointer"
-                    aria-label="Tutup modal laporkan">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
+{{-- Right Slide-Over Drawer: Laporkan & Pengajuan Darurat (Sama seperti halaman Pengajuan) --}}
+<div id="public-laporkan-backdrop" class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 z-[9994] bg-black/50 backdrop-blur-[1px]"></div>
+<aside id="public-laporkan-modal"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="public-laporkan-modal-title"
+       class="{{ $errors->any() ? '' : 'translate-x-full' }} fixed inset-y-0 right-0 z-[9995] w-full max-w-xl bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
+    <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 shrink-0">
+        <div>
+            <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Layanan Publik Cepat · Kota Samarinda</p>
+            <h2 id="public-laporkan-modal-title" class="font-editorial text-xl">Laporkan Kejadian &amp; Ajukan Bantuan</h2>
         </div>
-
-        <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-            @include('public.partials.laporkan-form')
-        </div>
+        <button type="button" id="public-laporkan-close"
+                class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0] cursor-pointer"
+                aria-label="Tutup panel laporkan">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
     </div>
-</div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+        @include('public.partials.laporkan-form')
+    </div>
+</aside>
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('public-laporkan-modal');
+    const drawer = document.getElementById('public-laporkan-modal');
+    const backdrop = document.getElementById('public-laporkan-backdrop');
     const closeBtn = document.getElementById('public-laporkan-close');
-    if (!modal) return;
+    if (!drawer) return;
 
-    const openModal = () => {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+    const openDrawer = () => {
+        backdrop?.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full');
         document.body.classList.add('overflow-hidden');
         window.dispatchEvent(new CustomEvent('ulin:laporkan-modal-opened'));
     };
 
-    const closeModal = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+    const closeDrawer = () => {
+        backdrop?.classList.add('hidden');
+        drawer.classList.add('translate-x-full');
         document.body.classList.remove('overflow-hidden');
     };
 
     document.querySelectorAll('[data-open-laporkan-modal]').forEach((btn) => {
-        btn.addEventListener('click', openModal);
+        btn.addEventListener('click', openDrawer);
     });
-    closeBtn?.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal();
-    });
+    closeBtn?.addEventListener('click', closeDrawer);
+    backdrop?.addEventListener('click', closeDrawer);
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+        if (e.key === 'Escape' && !drawer.classList.contains('translate-x-full')) closeDrawer();
     });
 });
 </script>

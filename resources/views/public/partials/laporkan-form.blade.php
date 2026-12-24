@@ -244,16 +244,91 @@
 </form>
 
 @once
+{{-- Modal Pratinjau Data Sebelum Kirim (Sama seperti halaman Pengajuan) --}}
+<div id="laporkan-preview-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="laporkan-preview-title"
+     class="hidden fixed inset-0 z-[9998] items-center justify-center p-4 bg-black/55 backdrop-blur-[1px]">
+    <div class="w-full max-w-lg rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 shrink-0">
+            <div>
+                <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Konfirmasi Pengiriman</p>
+                <h3 id="laporkan-preview-title" class="font-editorial text-lg">Pratinjau Data Laporan Anda</h3>
+            </div>
+            <button type="button" id="laporkan-preview-close" class="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer" aria-label="Tutup pratinjau">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 space-y-2.5 text-xs">
+            <div class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted">Pelapor</span>
+                <span id="lp-val-reporter" class="font-bold text-ulin-espresso text-right">-</span>
+            </div>
+            <div class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted">Jenis Pelaporan</span>
+                <span id="lp-val-mode" class="font-bold text-ulin-espresso text-right">-</span>
+            </div>
+            <div id="lp-row-incident" class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted">Insiden / Kejadian</span>
+                <span id="lp-val-incident" class="font-semibold text-ulin-espresso text-right">-</span>
+            </div>
+            <div id="lp-row-type" class="hidden flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted">Jenis Kejadian</span>
+                <span id="lp-val-type" class="font-semibold text-ulin-espresso text-right">-</span>
+            </div>
+            <div id="lp-row-category" class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted">Kategori &amp; Urgensi</span>
+                <span id="lp-val-category" class="font-semibold text-ulin-espresso text-right">-</span>
+            </div>
+            <div id="lp-row-title" class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted">Judul</span>
+                <span id="lp-val-title" class="font-semibold text-ulin-espresso text-right">-</span>
+            </div>
+            <div class="space-y-1 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted block">Deskripsi / Kronologi</span>
+                <p id="lp-val-desc" class="text-ulin-espresso leading-relaxed">-</p>
+            </div>
+            <div class="space-y-1 border-b border-ulin-border/60 pb-2">
+                <span class="font-semibold text-ulin-muted block">Lokasi / Daerah Terdampak</span>
+                <p id="lp-val-location" class="font-semibold text-ulin-espresso">-</p>
+                <div id="laporkan-preview-map-wrap" class="hidden pt-1">
+                    <div id="laporkan-preview-map" class="h-[150px] w-full rounded-lg border border-ulin-border overflow-hidden"></div>
+                </div>
+            </div>
+            <div class="flex justify-between gap-3">
+                <span class="font-semibold text-ulin-muted">Lampiran Bukti</span>
+                <span id="lp-val-file" class="font-semibold text-ulin-espresso text-right">-</span>
+            </div>
+        </div>
+        <div class="px-5 py-3.5 border-t border-ulin-border bg-ulin-cream/60 flex items-center justify-end gap-2.5 shrink-0">
+            <button type="button" id="laporkan-preview-cancel" class="px-4 py-2 rounded-full border border-ulin-border text-xs font-semibold text-ulin-espresso cursor-pointer">
+                Ubah Kembali
+            </button>
+            <button type="button" id="laporkan-preview-confirm" class="px-5 py-2 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover text-[#FAF6F0] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-check-double"></i>
+                <span>Konfirmasi &amp; Kirim</span>
+            </button>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('laporkan-public-form');
     const modeRadios = document.querySelectorAll('input[name="incident_mode"]');
     const existingStep1 = document.getElementById('darurat-existing-step1');
     const newWrap = document.getElementById('darurat-new-wrap');
     const stepPanels = document.querySelectorAll('[data-laporkan-step-panel]');
     const stepBtns = document.querySelectorAll('[data-laporkan-step-btn]');
+    const previewModal = document.getElementById('laporkan-preview-modal');
+    const previewClose = document.getElementById('laporkan-preview-close');
+    const previewCancel = document.getElementById('laporkan-preview-cancel');
+    const previewConfirm = document.getElementById('laporkan-preview-confirm');
     let existingMapCtrl = null;
     let newMapCtrl = null;
+    let previewMapCtrl = null;
     let currentStep = 1;
 
     const showStep = (step) => {
@@ -329,7 +404,113 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             existingMapCtrl?.invalidateSize();
             newMapCtrl?.invalidateSize();
-        }, 160);
+        }, 220);
+    });
+
+    const closePreview = () => {
+        previewModal?.classList.add('hidden');
+        previewModal?.classList.remove('flex');
+    };
+    previewClose?.addEventListener('click', closePreview);
+    previewCancel?.addEventListener('click', closePreview);
+    previewModal?.addEventListener('click', (e) => {
+        if (e.target === previewModal) closePreview();
+    });
+
+    previewConfirm?.addEventListener('click', () => {
+        if (!form) return;
+        form.dataset.confirmed = '1';
+        closePreview();
+        form.submit();
+    });
+
+    form?.addEventListener('submit', (e) => {
+        if (form.dataset.confirmed === '1') return;
+        e.preventDefault();
+
+        const guestInput = document.getElementById('darurat-guest-name');
+        if (guestInput && !guestInput.value.trim()) {
+            window.ulinToast?.('Nama lengkap Anda wajib diisi terlebih dahulu.');
+            guestInput.focus();
+            return;
+        }
+
+        const mode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
+        const reporterText = guestInput ? `${guestInput.value.trim()} (Akun Pemohon Otomatis)` : 'Akun Terdaftar';
+        document.getElementById('lp-val-reporter').textContent = reporterText;
+
+        let latVal = '';
+        let lngVal = '';
+
+        if (mode === 'new') {
+            const nTitle = document.getElementById('darurat-new-title')?.value?.trim() || '';
+            const nDesc = document.getElementById('darurat-new-desc')?.value?.trim() || '';
+            const nLoc = document.getElementById('darurat-new-location')?.value?.trim() || '';
+            const nType = document.getElementById('darurat-new-type')?.value || 'Lainnya';
+            if (!nTitle || !nDesc) {
+                window.ulinToast?.('Mohon lengkapi judul dan kronologi kejadian baru.');
+                return;
+            }
+            latVal = document.getElementById('darurat-new-lat')?.value || '';
+            lngVal = document.getElementById('darurat-new-lng')?.value || '';
+
+            document.getElementById('lp-val-mode').textContent = 'B. Laporkan Kejadian Baru';
+            document.getElementById('lp-row-incident').classList.add('hidden');
+            document.getElementById('lp-row-category').classList.add('hidden');
+            document.getElementById('lp-row-type').classList.remove('hidden');
+            document.getElementById('lp-val-type').textContent = nType;
+            document.getElementById('lp-val-title').textContent = nTitle;
+            document.getElementById('lp-val-desc').textContent = nDesc;
+            document.getElementById('lp-val-location').textContent = nLoc || 'Kota Samarinda';
+            const f = document.getElementById('darurat-new-file')?.files?.[0];
+            document.getElementById('lp-val-file').textContent = f ? f.name : 'Tidak ada lampiran';
+        } else {
+            const titleVal = document.getElementById('darurat-title')?.value?.trim() || '';
+            const descVal = document.getElementById('darurat-desc')?.value?.trim() || '';
+            const locVal = document.getElementById('darurat-location')?.value?.trim() || '';
+            if (!titleVal || !descVal || !locVal) {
+                window.ulinToast?.('Mohon lengkapi judul, deskripsi kebutuhan, dan pilih lokasi pada peta.');
+                if (!titleVal || !descVal) showStep(2);
+                else showStep(3);
+                return;
+            }
+            latVal = document.getElementById('darurat-lat')?.value || '';
+            lngVal = document.getElementById('darurat-lng')?.value || '';
+
+            const incText = incSelect?.selectedOptions?.[0]?.textContent?.trim() || '-';
+            const catText = document.getElementById('darurat-category-id')?.selectedOptions?.[0]?.textContent?.trim() || '-';
+            const urgText = document.getElementById('darurat-urgency')?.selectedOptions?.[0]?.textContent?.trim() || '-';
+
+            document.getElementById('lp-val-mode').textContent = 'A. Insiden yang Sedang Terjadi';
+            document.getElementById('lp-row-incident').classList.remove('hidden');
+            document.getElementById('lp-row-category').classList.remove('hidden');
+            document.getElementById('lp-row-type').classList.add('hidden');
+            document.getElementById('lp-val-incident').textContent = incText;
+            document.getElementById('lp-val-category').textContent = `${catText} · ${urgText}`;
+            document.getElementById('lp-val-title').textContent = titleVal;
+            document.getElementById('lp-val-desc').textContent = descVal;
+            document.getElementById('lp-val-location').textContent = locVal;
+            const f = document.getElementById('darurat-file')?.files?.[0];
+            document.getElementById('lp-val-file').textContent = f ? f.name : 'Tidak ada lampiran';
+        }
+
+        const pMapWrap = document.getElementById('laporkan-preview-map-wrap');
+        const pMapEl = document.getElementById('laporkan-preview-map');
+        const pLat = parseFloat(latVal);
+        const pLng = parseFloat(lngVal);
+        if (pMapWrap && pMapEl && window.UlinMaps && Number.isFinite(pLat) && Number.isFinite(pLng)) {
+            pMapWrap.classList.remove('hidden');
+            setTimeout(() => {
+                window.UlinMaps.renderStaticPinMap(pMapEl, pLat, pLng, previewMapCtrl, 15).then((c) => {
+                    previewMapCtrl = c;
+                });
+            }, 100);
+        } else {
+            pMapWrap?.classList.add('hidden');
+        }
+
+        previewModal?.classList.remove('hidden');
+        previewModal?.classList.add('flex');
     });
 });
 </script>
