@@ -754,13 +754,17 @@
             if (!text) return;
             const cfg = buildTtsCfg();
             window.ULIN_TTS_CONFIG = cfg;
+            const vLabel = ttsProfiles[cfg.profile]?.label || cfg.profile;
+            const sLabel = ttsSpeakers[cfg.speaker]?.label || cfg.speaker;
             if (ttsStatusEl) {
-                const vLabel = ttsProfiles[cfg.profile]?.label || cfg.profile;
-                const sLabel = ttsSpeakers[cfg.speaker]?.label || cfg.speaker;
-                ttsStatusEl.textContent = `Memutar: ${vLabel} · ${sLabel} (${cfg.rate}x)`;
+                ttsStatusEl.textContent = `Menyiapkan suara: ${vLabel} · ${sLabel} (${cfg.rate}x)...`;
             }
             window.ulinSpeakText?.(text, cfg, {
                 force: true,
+                priority: true,
+                onStart: () => {
+                    if (ttsStatusEl) ttsStatusEl.textContent = `Memutar: ${vLabel} · ${sLabel} (${cfg.rate}x)`;
+                },
                 onEnd: () => {
                     if (ttsStatusEl) ttsStatusEl.textContent = 'Pratinjau suara selesai diputar.';
                 },

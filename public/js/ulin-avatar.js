@@ -1353,16 +1353,58 @@
     return rig.ttsPreset;
   }
 
-  function ensureAudioAnalyser() {
+  const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+  function ensureAudioEl() {
     if (!rig.audioEl) {
       rig.audioEl = new Audio();
       rig.audioEl.preload = 'auto';
       rig.audioEl.crossOrigin = 'anonymous';
     }
+    return rig.audioEl;
+  }
+
+  function unlockAvatarAudio() {
+    const audioEl = ensureAudioEl();
+    try {
+      if (!audioEl.src || audioEl.paused) {
+        audioEl.muted = true;
+        audioEl.src = SILENT_WAV_URI;
+        const p = audioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (audioEl.src === SILENT_WAV_URI) {
+              audioEl.pause();
+              audioEl.muted = false;
+            }
+          }).catch(() => {
+            audioEl.muted = false;
+          });
+        } else {
+          audioEl.muted = false;
+        }
+      }
+    } catch {
+      audioEl.muted = false;
+    }
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx && rig.audioCtx && rig.audioCtx.state === 'suspended') {
+      try { rig.audioCtx.resume(); } catch { /* ignore */ }
+    }
+  }
+
+  function ensureAudioAnalyser() {
+    const audioEl = ensureAudioEl();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     if (!rig.audioCtx) {
       rig.audioCtx = new AudioCtx();
+    }
+    // IMPORTANT: Never attach createMediaElementSource unless AudioContext is actively running,
+    // otherwise browsers route audio into a suspended graph and silence output completely.
+    if (rig.audioCtx.state !== 'running') {
+      return null;
     }
     if (!rig.analyser) {
       rig.analyser = rig.audioCtx.createAnalyser();
@@ -1372,9 +1414,13 @@
       rig.freqData = new Uint8Array(rig.analyser.frequencyBinCount);
     }
     if (!rig.audioSource) {
-      rig.audioSource = rig.audioCtx.createMediaElementSource(rig.audioEl);
-      rig.audioSource.connect(rig.analyser);
-      rig.analyser.connect(rig.audioCtx.destination);
+      try {
+        rig.audioSource = rig.audioCtx.createMediaElementSource(audioEl);
+        rig.audioSource.connect(rig.analyser);
+        rig.analyser.connect(rig.audioCtx.destination);
+      } catch {
+        return null;
+      }
     }
     return rig.analyser;
   }
@@ -1401,24 +1447,31 @@
     }, 9000);
   }
 
-  function stopSpeech() {
+  function stopSpeech(opts = {}) {
     rig.speechToken += 1;
     stopKeepAlive();
-    window.ulinSetPriorityTts?.(false);
+    if (!opts?.skipGlobalStop) {
+      window.ulinSetPriorityTts?.(false);
+    }
     if (rig.ttsAbort) {
       try { rig.ttsAbort.abort(); } catch { /* ignore */ }
       rig.ttsAbort = null;
+    }
+    if (rig.activeChunkSettle) {
+      const settleNow = rig.activeChunkSettle;
+      rig.activeChunkSettle = null;
+      settleNow(false);
     }
     rig.audioLipActive = false;
     if (rig.audioEl) {
       try {
         rig.audioEl.onplaying = null;
+        rig.audioEl.ontimeupdate = null;
         rig.audioEl.onended = null;
         rig.audioEl.onerror = null;
         rig.audioEl.pause();
         rig.audioEl.currentTime = 0;
         rig.audioEl.removeAttribute('src');
-        rig.audioEl.load();
       } catch { /* ignore */ }
     }
     if (rig.audioUrl) {
@@ -1426,7 +1479,12 @@
       rig.audioUrl = null;
     }
     rig.activeUtterances = [];
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch { /* ignore */ }
+    try {
+      if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending || window.speechSynthesis.paused)) {
+        window.speechSynthesis.cancel();
+        rig.synthCancelledAt = Date.now();
+      }
+    } catch { /* ignore */ }
   }
 
   function finishSpeakingState() {
@@ -1438,28 +1496,31 @@
     if (isMotionReduced()) drawFrame((performance.now() - rig.startTime) / 1000);
   }
 
-  function splitAvatarText(text, maxLen) {
+  function splitAvatarText(text, maxLen, firstMaxLen = 0) {
     if (typeof window.ulinSplitTtsChunks === 'function') {
-      return window.ulinSplitTtsChunks(text, maxLen);
+      return window.ulinSplitTtsChunks(text, maxLen, firstMaxLen);
     }
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return [];
-    if (clean.length <= maxLen) return [clean];
-    const parts = clean.split(/(?<=[.!?;\n])\s+/);
+    const firstLimit = firstMaxLen > 0 ? firstMaxLen : maxLen;
+    if (clean.length <= firstLimit) return [clean];
+    const parts = clean.split(/(?<=[.!?;\n,])\s+/);
     const out = [];
     let cur = '';
+    const limitFor = () => (out.length === 0 ? firstLimit : maxLen);
     for (const p of parts) {
       const s = p.trim();
       if (!s) continue;
-      if (s.length > maxLen) {
+      const limit = limitFor();
+      if (s.length > limit) {
         if (cur) { out.push(cur); cur = ''; }
-        for (let idx = 0; idx < s.length; idx += maxLen) {
-          out.push(s.slice(idx, idx + maxLen));
+        for (let idx = 0; idx < s.length; idx += limitFor()) {
+          out.push(s.slice(idx, idx + limitFor()));
         }
         continue;
       }
       const next = cur ? `${cur} ${s}` : s;
-      if (next.length <= maxLen) {
+      if (next.length <= limit) {
         cur = next;
       } else {
         if (cur) out.push(cur);
@@ -1486,6 +1547,13 @@
           finishSpeakingState();
           return;
         }
+        const sinceCancel = Date.now() - (rig.synthCancelledAt || 0);
+        if (sinceCancel < 75) {
+          setTimeout(() => {
+            if (expectedToken === rig.speechToken) playNext();
+          }, 75 - sinceCancel);
+          return;
+        }
         const chunkText = chunks[idx++];
         try {
           const u = new SpeechSynthesisUtterance(chunkText);
@@ -1494,6 +1562,8 @@
           rig.activeUtterances.push(u);
 
           let settled = false;
+          let hasStarted = false;
+          const queuedAt = Date.now();
           const settle = () => {
             if (settled) return;
             settled = true;
@@ -1501,23 +1571,25 @@
             if (expectedToken === rig.speechToken) playNext();
           };
 
-          const maxWait = Math.max(12000, chunkText.length * 160);
+          const maxWait = Math.max(12000, chunkText.length * 165);
           const stallCheck = setInterval(() => {
             if (expectedToken !== rig.speechToken) {
               clearInterval(stallCheck);
               return;
             }
-            if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+            if ((hasStarted || Date.now() - queuedAt > 3000) && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
               clearInterval(stallCheck);
+              clearTimeout(hardTimer);
               settle();
             }
-          }, 1500);
+          }, 900);
           const hardTimer = setTimeout(() => {
             clearInterval(stallCheck);
             settle();
           }, maxWait);
 
           u.onstart = () => {
+            hasStarted = true;
             if (expectedToken !== rig.speechToken) return;
             window.ulinSetPriorityTts?.(true);
             setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
@@ -1534,6 +1606,9 @@
           };
 
           startKeepAlive();
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
           window.speechSynthesis.speak(u);
         } catch {
           finishSpeakingState();
@@ -1545,30 +1620,39 @@
     setState('speaking', { durationMs: estMs, baseExpr: opts.baseExpr });
   }
 
-  async function fetchAvatarTtsChunk(chunkText, opts, signal) {
+  async function fetchAvatarTtsChunk(chunkText, opts, parentSignal) {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const tCfg = window.ULIN_TTS_CONFIG || {};
-    const resp = await fetch('/panel/api/tts', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'audio/mpeg, application/json',
-        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
-      },
-      body: JSON.stringify({
-        text: chunkText,
-        profile: tCfg.profile || (opts.preset === 'aksesibilitas' ? 'artikulasi_pelan' : 'ramah_jelas'),
-        speaker: tCfg.speaker || 'sari_wanita_id',
-        rate: Number(tCfg.userRate || tCfg.rate || (rig.ttsPreset === 'aksesibilitas' ? 0.9 : 1.0)),
-        preset: opts.preset || rig.ttsPreset,
-      }),
-      signal,
-    });
-    if (!resp.ok) return null;
-    const ctype = (resp.headers.get('content-type') || '').toLowerCase();
-    if (!ctype.startsWith('audio/')) return null;
-    const blob = await resp.blob();
-    return blob && blob.size > 256 ? blob : null;
+    const timeoutCtrl = new AbortController();
+    const abortFromParent = () => timeoutCtrl.abort();
+    parentSignal?.addEventListener('abort', abortFromParent, { once: true });
+    const timer = setTimeout(() => timeoutCtrl.abort(), 10000);
+    try {
+      const resp = await fetch('/panel/api/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'audio/mpeg, application/json',
+          ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+        },
+        body: JSON.stringify({
+          text: chunkText,
+          profile: tCfg.profile || (opts.preset === 'aksesibilitas' ? 'artikulasi_pelan' : 'ramah_jelas'),
+          speaker: tCfg.speaker || 'sari_wanita_id',
+          rate: Number(tCfg.userRate || tCfg.rate || (rig.ttsPreset === 'aksesibilitas' ? 0.9 : 1.0)),
+          preset: opts.preset || rig.ttsPreset,
+        }),
+        signal: timeoutCtrl.signal,
+      });
+      if (!resp.ok) return null;
+      const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+      if (!ctype.startsWith('audio/')) return null;
+      const blob = await resp.blob();
+      return blob && blob.size > 256 ? blob : null;
+    } finally {
+      clearTimeout(timer);
+      parentSignal?.removeEventListener('abort', abortFromParent);
+    }
   }
 
   async function speak(rawText, opts = {}) {
@@ -1579,13 +1663,15 @@
       return;
     }
 
+    window.ulinStopTts?.({ keepAvatar: true });
     stopSpeech();
+    unlockAvatarAudio();
     const myToken = rig.speechToken;
     const ctrl = new AbortController();
     rig.ttsAbort = ctrl;
     window.ulinSetPriorityTts?.(true);
 
-    const chunks = splitAvatarText(clean, 400);
+    const chunks = splitAvatarText(clean, 380, 180);
     try {
       let nextPromise = fetchAvatarTtsChunk(chunks[0], opts, ctrl.signal).catch(() => null);
 
@@ -1608,9 +1694,6 @@
         const url = URL.createObjectURL(blob);
         rig.audioUrl = url;
         ensureAudioAnalyser();
-        if (rig.audioCtx && rig.audioCtx.state === 'suspended') {
-          try { await rig.audioCtx.resume(); } catch { /* autoplay policy */ }
-        }
 
         const chunkOk = await new Promise((resolve) => {
           if (myToken !== rig.speechToken) {
@@ -1620,9 +1703,20 @@
             return;
           }
 
+          let settled = false;
+          let maxTimer = null;
+          let stallTimer = null;
+          let lastProgressAt = Date.now();
+
           const cleanupChunk = (ok) => {
+            if (settled) return;
+            settled = true;
+            if (maxTimer) clearTimeout(maxTimer);
+            if (stallTimer) clearInterval(stallTimer);
+            if (rig.activeChunkSettle === cleanupChunk) rig.activeChunkSettle = null;
             if (rig.audioEl) {
               rig.audioEl.onplaying = null;
+              rig.audioEl.ontimeupdate = null;
               rig.audioEl.onended = null;
               rig.audioEl.onerror = null;
             }
@@ -1633,14 +1727,34 @@
             resolve(ok);
           };
 
+          rig.activeChunkSettle = cleanupChunk;
+          rig.audioEl.muted = false;
           rig.audioEl.src = url;
+          rig.audioEl.currentTime = 0;
           rig.audioEl.onplaying = () => {
+            lastProgressAt = Date.now();
             if (myToken !== rig.speechToken || rig.audioUrl !== url) return;
             rig.audioLipActive = Boolean(rig.analyser);
             setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
           };
+          rig.audioEl.ontimeupdate = () => {
+            lastProgressAt = Date.now();
+          };
           rig.audioEl.onended = () => cleanupChunk(true);
           rig.audioEl.onerror = () => cleanupChunk(false);
+
+          const expectedMaxMs = Math.max(15000, chunks[i].length * 165);
+          maxTimer = setTimeout(() => cleanupChunk(true), expectedMaxMs);
+          stallTimer = setInterval(() => {
+            if (myToken !== rig.speechToken) {
+              cleanupChunk(false);
+              return;
+            }
+            if (rig.audioEl && !rig.audioEl.paused && Date.now() - lastProgressAt > 4500 && rig.audioEl.readyState < 3) {
+              cleanupChunk(false);
+            }
+          }, 1500);
+
           rig.audioEl.play().catch(() => cleanupChunk(false));
         });
 

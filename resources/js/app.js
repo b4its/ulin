@@ -2751,29 +2751,67 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeTtsAudio = null;
     let activeTtsAudioUrl = null;
     let activeTtsAbort = null;
+    let activeAudioSettle = null;
     let activeUtterances = [];
     let chromeKeepAliveTimer = null;
     let focusTtsTimer = null;
     let isPageReading = false;
     let isPriorityTts = false;
     let ttsGenId = 0;
+    let synthCancelledAt = 0;
     let lastSpokenText = '';
     let lastSpokenAt = 0;
 
-    const splitTtsChunks = (text, maxChars = 400) => {
+    // Tiny silent 1-frame PCM WAV used synchronously on click to unlock browser autoplay for async Edge TTS fetches
+    const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    const sharedTtsAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+    if (sharedTtsAudio) {
+        sharedTtsAudio.preload = 'auto';
+    }
+
+    const unlockSharedTtsAudio = () => {
+        if (!sharedTtsAudio) return;
+        try {
+            if (!sharedTtsAudio.src || sharedTtsAudio.paused) {
+                sharedTtsAudio.muted = true;
+                sharedTtsAudio.src = SILENT_WAV_URI;
+                const p = sharedTtsAudio.play();
+                if (p && typeof p.then === 'function') {
+                    p.then(() => {
+                        if (sharedTtsAudio.src === SILENT_WAV_URI) {
+                            sharedTtsAudio.pause();
+                            sharedTtsAudio.muted = false;
+                        }
+                    }).catch(() => {
+                        sharedTtsAudio.muted = false;
+                    });
+                } else {
+                    sharedTtsAudio.muted = false;
+                }
+            }
+        } catch {
+            sharedTtsAudio.muted = false;
+        }
+    };
+
+    const splitTtsChunks = (text, maxChars = 400, firstMaxChars = 0) => {
         const clean = String(text || '').replace(/\s+/g, ' ').trim();
         if (!clean) return [];
-        if (clean.length <= maxChars) return [clean];
+        const firstLimit = firstMaxChars > 0 ? firstMaxChars : maxChars;
+        if (clean.length <= firstLimit) return [clean];
 
-        const sentences = clean.split(/(?<=[.!?;\n])\s+/);
+        const sentences = clean.split(/(?<=[.!?;\n,])\s+/);
         const chunks = [];
         let current = '';
+
+        const currentLimit = () => (chunks.length === 0 ? firstLimit : maxChars);
 
         for (const rawSentence of sentences) {
             const sentence = rawSentence.trim();
             if (!sentence) continue;
 
-            if (sentence.length > maxChars) {
+            const limit = currentLimit();
+            if (sentence.length > limit) {
                 if (current) {
                     chunks.push(current);
                     current = '';
@@ -2781,12 +2819,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const words = sentence.split(/\s+/);
                 let part = '';
                 for (const word of words) {
+                    const wLimit = currentLimit();
                     const candidate = part ? `${part} ${word}` : word;
-                    if (candidate.length <= maxChars) {
+                    if (candidate.length <= wLimit) {
                         part = candidate;
                     } else {
                         if (part) chunks.push(part);
-                        part = word.length > maxChars ? word.slice(0, maxChars) : word;
+                        part = word.length > currentLimit() ? word.slice(0, currentLimit()) : word;
                     }
                 }
                 if (part) current = part;
@@ -2794,7 +2833,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const candidate = current ? `${current} ${sentence}` : sentence;
-            if (candidate.length <= maxChars) {
+            if (candidate.length <= currentLimit()) {
                 current = candidate;
             } else {
                 if (current) chunks.push(current);
@@ -2843,7 +2882,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isPriorityTts = Boolean(active);
     };
 
-    const stopAllTts = () => {
+    const stopAllTts = (opts = {}) => {
         ttsGenId += 1;
         isPriorityTts = false;
         if (focusTtsTimer) {
@@ -2854,6 +2893,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeTtsAbort) {
             try { activeTtsAbort.abort(); } catch { /* ignore */ }
             activeTtsAbort = null;
+        }
+        if (activeAudioSettle) {
+            const settleNow = activeAudioSettle;
+            activeAudioSettle = null;
+            settleNow(false);
         }
         if (activeTtsAudio) {
             try {
@@ -2869,7 +2913,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         activeUtterances = [];
         if ('speechSynthesis' in window) {
-            try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+            try {
+                if (window.speechSynthesis.speaking || window.speechSynthesis.pending || window.speechSynthesis.paused) {
+                    window.speechSynthesis.cancel();
+                    synthCancelledAt = Date.now();
+                }
+            } catch { /* ignore */ }
+        }
+        if (!opts?.keepAvatar) {
+            window.UlinAvatar?.stopSpeech?.({ skipGlobalStop: true });
         }
         syncSpeakButton(false);
     };
@@ -2899,7 +2951,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (picked) utt.voice = picked;
     };
 
-    const speakBrowserFallback = (text, cfg, onDone = null, expectedGen = ttsGenId) => {
+    const speakBrowserFallback = (text, cfg, onDone = null, expectedGen = ttsGenId, onStarted = null) => {
         const chunks = splitTtsChunks(text, 180);
         if (!chunks.length || !('speechSynthesis' in window)) {
             onDone?.();
@@ -2907,12 +2959,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let idx = 0;
+        let startedNotified = false;
+
         const speakNextChunk = () => {
             if (expectedGen !== ttsGenId) return;
             if (idx >= chunks.length) {
                 stopChromeKeepAlive();
                 activeUtterances = [];
                 onDone?.();
+                return;
+            }
+
+            const sinceCancel = Date.now() - synthCancelledAt;
+            if (sinceCancel < 75) {
+                setTimeout(() => {
+                    if (expectedGen === ttsGenId) speakNextChunk();
+                }, 75 - sinceCancel);
                 return;
             }
 
@@ -2926,6 +2988,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // Keep strong reference so V8 GC never kills the utterance mid-playback
             activeUtterances.push(utt);
             let settled = false;
+            let hasStarted = false;
+            const queuedAt = Date.now();
             const settle = () => {
                 if (settled) return;
                 settled = true;
@@ -2933,22 +2997,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (expectedGen === ttsGenId) speakNextChunk();
             };
 
-            const maxWaitMs = Math.max(12000, chunkText.length * 160);
+            const maxWaitMs = Math.max(12000, chunkText.length * 165);
             const stallCheck = setInterval(() => {
                 if (expectedGen !== ttsGenId) {
                     clearInterval(stallCheck);
                     return;
                 }
-                if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+                const elapsed = Date.now() - queuedAt;
+                // Allow a 3s startup grace window before checking !speaking && !pending
+                if ((hasStarted || elapsed > 3000) && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
                     clearInterval(stallCheck);
+                    clearTimeout(hardTimer);
                     settle();
                 }
-            }, 1500);
+            }, 900);
             const hardTimer = setTimeout(() => {
                 clearInterval(stallCheck);
                 settle();
             }, maxWaitMs);
 
+            utt.onstart = () => {
+                hasStarted = true;
+                if (!startedNotified && expectedGen === ttsGenId) {
+                    startedNotified = true;
+                    onStarted?.();
+                }
+            };
             utt.onend = () => {
                 clearInterval(stallCheck);
                 clearTimeout(hardTimer);
@@ -2962,6 +3036,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             startChromeKeepAlive();
             try {
+                if (window.speechSynthesis.paused) {
+                    window.speechSynthesis.resume();
+                }
                 window.speechSynthesis.speak(utt);
             } catch {
                 clearInterval(stallCheck);
@@ -2973,27 +3050,37 @@ document.addEventListener('DOMContentLoaded', () => {
         speakNextChunk();
     };
 
-    const fetchTtsAudioBlob = async (chunk, cfg, signal) => {
-        const res = await fetch('/panel/api/tts', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'audio/mpeg, application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({
-                text: chunk,
-                profile: cfg.profile || 'ramah_jelas',
-                speaker: cfg.speaker || 'sari_wanita_id',
-                rate: Number(cfg.userRate || cfg.rate || 1.0),
-            }),
-            signal,
-        });
-        if (!res.ok) return null;
-        const ctype = (res.headers.get('content-type') || '').toLowerCase();
-        if (!ctype.startsWith('audio/')) return null;
-        const blob = await res.blob();
-        return blob && blob.size > 256 ? blob : null;
+    const fetchTtsAudioBlob = async (chunk, cfg, parentSignal) => {
+        const pageCsrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const timeoutCtrl = new AbortController();
+        const abortFromParent = () => timeoutCtrl.abort();
+        parentSignal?.addEventListener('abort', abortFromParent, { once: true });
+        const timer = setTimeout(() => timeoutCtrl.abort(), 10000);
+        try {
+            const res = await fetch('/panel/api/tts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'audio/mpeg, application/json',
+                    ...(pageCsrf ? { 'X-CSRF-TOKEN': pageCsrf } : {}),
+                },
+                body: JSON.stringify({
+                    text: chunk,
+                    profile: cfg.profile || 'ramah_jelas',
+                    speaker: cfg.speaker || 'sari_wanita_id',
+                    rate: Number(cfg.userRate || cfg.rate || 1.0),
+                }),
+                signal: timeoutCtrl.signal,
+            });
+            if (!res.ok) return null;
+            const ctype = (res.headers.get('content-type') || '').toLowerCase();
+            if (!ctype.startsWith('audio/')) return null;
+            const blob = await res.blob();
+            return blob && blob.size > 256 ? blob : null;
+        } finally {
+            clearTimeout(timer);
+            parentSignal?.removeEventListener('abort', abortFromParent);
+        }
     };
 
     const speakText = (text, customCfg = null, options = {}) => {
@@ -3009,6 +3096,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const cfg = customCfg || window.ULIN_TTS_CONFIG || { profile: 'ramah_jelas', speaker: 'sari_wanita_id', lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
         stopAllTts();
+        unlockSharedTtsAudio();
         const myGen = ttsGenId;
 
         const readingPage = Boolean(options.pageReading);
@@ -3023,17 +3111,22 @@ document.addEventListener('DOMContentLoaded', () => {
             if (readingPage) syncSpeakButton(false);
             if (typeof options.onEnd === 'function') options.onEnd();
         };
+        const onStart = () => {
+            if (myGen !== ttsGenId) return;
+            if (typeof options.onStart === 'function') options.onStart();
+        };
 
         if (captionText && a11yPrefs.live_caption) {
             captionText.textContent = cleanText;
         }
 
-        if (!cfg.speakerName) {
-            const chunks = splitTtsChunks(cleanText.slice(0, 2400), 400);
+        if (!cfg.speakerName && sharedTtsAudio) {
+            const chunks = splitTtsChunks(cleanText.slice(0, 2400), 380, 180);
             const ctrl = new AbortController();
             activeTtsAbort = ctrl;
 
             (async () => {
+                let startedOnce = false;
                 let nextPromise = fetchTtsAudioBlob(chunks[0], cfg, ctrl.signal).catch(() => null);
 
                 for (let i = 0; i < chunks.length; i++) {
@@ -3049,7 +3142,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (!blob) {
                         const remaining = chunks.slice(i).join(' ');
-                        speakBrowserFallback(remaining, cfg, onDone, myGen);
+                        speakBrowserFallback(remaining, cfg, onDone, myGen, startedOnce ? null : onStart);
                         return;
                     }
 
@@ -3060,10 +3153,24 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         const blobUrl = URL.createObjectURL(blob);
                         activeTtsAudioUrl = blobUrl;
-                        const audio = new Audio(blobUrl);
+                        const audio = sharedTtsAudio;
                         activeTtsAudio = audio;
 
+                        let chunkSettled = false;
+                        let maxTimer = null;
+                        let stallCheckTimer = null;
+                        let lastProgressAt = Date.now();
+
                         const finishChunk = (ok) => {
+                            if (chunkSettled) return;
+                            chunkSettled = true;
+                            if (maxTimer) clearTimeout(maxTimer);
+                            if (stallCheckTimer) clearInterval(stallCheckTimer);
+                            audio.removeEventListener('playing', handlePlaying);
+                            audio.removeEventListener('timeupdate', handleTimeUpdate);
+                            audio.removeEventListener('ended', handleEnded);
+                            audio.removeEventListener('error', handleError);
+                            if (activeAudioSettle === finishChunk) activeAudioSettle = null;
                             if (activeTtsAudio === audio) activeTtsAudio = null;
                             if (activeTtsAudioUrl === blobUrl) {
                                 try { URL.revokeObjectURL(blobUrl); } catch { /* ignore */ }
@@ -3072,15 +3179,47 @@ document.addEventListener('DOMContentLoaded', () => {
                             resolve(ok);
                         };
 
-                        audio.addEventListener('ended', () => finishChunk(true), { once: true });
-                        audio.addEventListener('error', () => finishChunk(false), { once: true });
+                        const handlePlaying = () => {
+                            lastProgressAt = Date.now();
+                            if (!startedOnce && myGen === ttsGenId) {
+                                startedOnce = true;
+                                onStart();
+                            }
+                        };
+                        const handleTimeUpdate = () => {
+                            lastProgressAt = Date.now();
+                        };
+                        const handleEnded = () => finishChunk(true);
+                        const handleError = () => finishChunk(false);
+
+                        activeAudioSettle = finishChunk;
+                        audio.addEventListener('playing', handlePlaying);
+                        audio.addEventListener('timeupdate', handleTimeUpdate);
+                        audio.addEventListener('ended', handleEnded, { once: true });
+                        audio.addEventListener('error', handleError, { once: true });
+
+                        const expectedMaxMs = Math.max(15000, chunks[i].length * 165);
+                        maxTimer = setTimeout(() => finishChunk(true), expectedMaxMs);
+                        stallCheckTimer = setInterval(() => {
+                            if (myGen !== ttsGenId) {
+                                finishChunk(false);
+                                return;
+                            }
+                            if (!audio.paused && Date.now() - lastProgressAt > 4500 && audio.readyState < 3) {
+                                finishChunk(false);
+                            }
+                        }, 1500);
+
+                        audio.muted = false;
+                        audio.src = blobUrl;
+                        audio.currentTime = 0;
                         audio.play().catch(() => finishChunk(false));
                     });
 
                     if (myGen !== ttsGenId) return;
                     if (!played) {
                         const remaining = chunks.slice(i).join(' ');
-                        speakBrowserFallback(remaining, cfg, onDone, myGen);
+                        speakBrowserFallback(remaining, cfg, onDone, myGen, startedOnce ? null : onStart);
                         return;
                     }
                 }
@@ -3090,7 +3229,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        speakBrowserFallback(cleanText, cfg, onDone, myGen);
+        speakBrowserFallback(cleanText, cfg, onDone, myGen, onStart);
     };
     window.ulinSpeakText = speakText;
 
