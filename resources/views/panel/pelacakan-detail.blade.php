@@ -157,6 +157,25 @@
                     <button type="button" id="reset-step-filter" class="hidden text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Tampilkan Semua</button>
                 </div>
 
+                {{-- Skeleton Loader when switching stage / loading timeline --}}
+                <div id="timeline-skeleton" class="hidden space-y-3.5 animate-pulse" aria-hidden="true">
+                    @for ($i = 0; $i < 3; $i++)
+                        <div class="border-l-2 border-ulin-border pl-3.5 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="h-3.5 w-32 rounded bg-ulin-sand/70"></div>
+                                <div class="h-3 w-20 rounded bg-ulin-sand/60"></div>
+                            </div>
+                            <div class="h-4 w-44 rounded bg-ulin-sand/60"></div>
+                            <div class="h-3 w-full rounded bg-ulin-sand/50"></div>
+                        </div>
+                    @endfor
+                </div>
+
+                <div id="timeline-stage-notice" class="hidden rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                    <i class="fa-solid fa-circle-info mr-1"></i>
+                    <span id="timeline-stage-notice-text">Menampilkan seluruh linimasa riwayat secara otomatis.</span>
+                </div>
+
                 <div class="space-y-3.5" id="timeline-logs-container">
                     @foreach ($ticket->logs as $log)
                         <div data-log-item data-log-status="{{ $log->to_status }}" data-log-from="{{ $log->from_status ?? '' }}" class="border-l-2 border-ulin-border pl-3.5 transition-all">
@@ -174,9 +193,9 @@
                         </div>
                     @endforeach
                     <div id="timeline-empty-stage" class="hidden rounded-lg border border-dashed border-ulin-border bg-ulin-cream/60 p-4 text-center text-xs text-ulin-muted space-y-2">
-                        <p>Belum ada catatan aktivitas langsung pada tahap ini.</p>
+                        <p>Belum ada catatan aktivitas pada permohonan ini.</p>
                         <button type="button" id="timeline-empty-reset" class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
-                            Tampilkan Semua Riwayat
+                            Muat Ulang Riwayat
                         </button>
                     </div>
                 </div>
@@ -211,21 +230,126 @@ document.addEventListener('DOMContentLoaded', () => {
     const resetBtn = document.getElementById('reset-step-filter');
     const emptyNotice = document.getElementById('timeline-empty-stage');
     const emptyReset = document.getElementById('timeline-empty-reset');
-    const logItems = document.querySelectorAll('[data-log-item]');
+    const stageNotice = document.getElementById('timeline-stage-notice');
+    const stageNoticeText = document.getElementById('timeline-stage-notice-text');
+    const skeletonEl = document.getElementById('timeline-skeleton');
+    const containerEl = document.getElementById('timeline-logs-container');
     const stepBtns = document.querySelectorAll('.stepper-btn');
+    const apiUrl = @json(route('panel.api.tickets.show', $ticket->ticket_code));
     let activeStage = null;
+    let activeRequestId = 0;
+
+    function escHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function renderLogItems(logs) {
+        if (!containerEl) return;
+        const emptyEl = document.getElementById('timeline-empty-stage');
+        containerEl.querySelectorAll('[data-log-item]').forEach((el) => el.remove());
+
+        logs.forEach((l) => {
+            const div = document.createElement('div');
+            div.setAttribute('data-log-item', '');
+            div.setAttribute('data-log-status', l.to_status_raw || '');
+            div.setAttribute('data-log-from', l.from_status_raw || '');
+            div.className = 'border-l-2 border-ulin-border pl-3.5 transition-all';
+            div.innerHTML = `
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-ulin-espresso">${escHtml(l.action)}</span>
+                    <span class="tabular-nums text-ulin-muted">${escHtml(l.created_at)}</span>
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                    <span class="rounded-md bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">${escHtml(l.from_status || 'Baru')}</span>
+                    <i class="fa-solid fa-arrow-right text-[10px] text-ulin-muted"></i>
+                    <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">${escHtml(l.to_status)}</span>
+                </div>
+                <p class="mt-0.5 text-xs text-ulin-espresso">${escHtml(l.note)}</p>
+                <p class="text-[10px] text-ulin-muted">Oleh: ${escHtml(l.actor || 'Sistem')}</p>
+            `;
+            if (emptyEl) {
+                containerEl.insertBefore(div, emptyEl);
+            } else {
+                containerEl.appendChild(div);
+            }
+        });
+    }
+
+    function applyStageFilter(stageKey, stageLabel) {
+        const logItems = document.querySelectorAll('[data-log-item]');
+        if (logItems.length === 0) {
+            emptyNotice?.classList.remove('hidden');
+            stageNotice?.classList.add('hidden');
+            return;
+        }
+        emptyNotice?.classList.add('hidden');
+
+        if (!stageKey) {
+            logItems.forEach((el) => el.classList.remove('hidden'));
+            stageNotice?.classList.add('hidden');
+            resetBtn?.classList.add('hidden');
+            return;
+        }
+
+        let visible = 0;
+        logItems.forEach((el) => {
+            const match = el.dataset.logStatus === stageKey || el.dataset.logFrom === stageKey;
+            el.classList.toggle('hidden', !match);
+            if (match) visible++;
+        });
+
+        if (visible === 0) {
+            logItems.forEach((el) => el.classList.remove('hidden'));
+            if (stageNoticeText) {
+                stageNoticeText.textContent = `Tahap "${stageLabel}" belum memiliki catatan khusus — menampilkan seluruh linimasa riwayat secara otomatis.`;
+            }
+            stageNotice?.classList.remove('hidden');
+            resetBtn?.classList.remove('hidden');
+        } else {
+            stageNotice?.classList.add('hidden');
+            resetBtn?.classList.remove('hidden');
+        }
+    }
+
+    async function loadAndFilterTimeline(stageKey, stageLabel) {
+        const reqId = ++activeRequestId;
+        skeletonEl?.classList.remove('hidden');
+        containerEl?.classList.add('hidden');
+        stageNotice?.classList.add('hidden');
+
+        try {
+            const res = await fetch(apiUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+            if (res.ok) {
+                const payload = await res.json();
+                if (reqId !== activeRequestId) return;
+                if (payload?.ticket?.logs) {
+                    renderLogItems(payload.ticket.logs);
+                }
+            }
+        } catch (e) {
+            // Fallback ke data DOM yang sudah tersedia jika jaringan bermasalah
+        }
+
+        if (reqId !== activeRequestId) return;
+        applyStageFilter(stageKey, stageLabel);
+        skeletonEl?.classList.add('hidden');
+        containerEl?.classList.remove('hidden');
+    }
 
     function showAllLogs() {
         activeStage = null;
-        logItems.forEach((el) => el.classList.remove('hidden'));
         stepBtns.forEach((b) => b.classList.remove('ring-2', 'ring-ulin-amber'));
-        emptyNotice?.classList.add('hidden');
-        resetBtn?.classList.add('hidden');
+        loadAndFilterTimeline(null, '');
     }
 
     stepBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
             const st = btn.getAttribute('data-step-filter');
+            const label = btn.textContent?.trim() || st;
             if (activeStage === st) {
                 showAllLogs();
                 return;
@@ -233,16 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
             activeStage = st;
             stepBtns.forEach((b) => b.classList.remove('ring-2', 'ring-ulin-amber'));
             btn.classList.add('ring-2', 'ring-ulin-amber');
-
-            let visible = 0;
-            logItems.forEach((el) => {
-                const match = el.dataset.logStatus === st || el.dataset.logFrom === st;
-                el.classList.toggle('hidden', !match);
-                if (match) visible++;
-            });
-
-            emptyNotice?.classList.toggle('hidden', visible > 0);
-            resetBtn?.classList.remove('hidden');
+            loadAndFilterTimeline(st, label);
         });
     });
 
