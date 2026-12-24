@@ -214,9 +214,9 @@
                     scrollWheelZoom: true,
                 });
 
-                const modalTiles = window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                    subdomains: 'abcd',
-                    attribution: '&copy; OpenStreetMap &copy; CARTO',
+                const modalTiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    subdomains: 'abc',
+                    attribution: '&copy; OpenStreetMap contributors',
                     maxZoom: 19,
                     updateWhenIdle: true,
                     updateWhenZooming: false,
@@ -227,9 +227,8 @@
                 modalTiles.on('tileerror', () => {
                     if (modalFallback) return;
                     modalFallback = true;
-                    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        subdomains: 'abc',
-                        attribution: '&copy; OpenStreetMap contributors',
+                    window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri',
                         maxZoom: 19,
                         updateWhenIdle: true,
                         updateWhenZooming: false,

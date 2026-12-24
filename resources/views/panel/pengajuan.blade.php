@@ -666,20 +666,19 @@ document.addEventListener('DOMContentLoaded', () => {
             maxBounds: INDONESIA_BOUNDS,
             maxBoundsViscosity: 1.0,
         });
-        const pengajuanTiles = window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            subdomains: 'abcd',
+        const pengajuanTiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            subdomains: 'abc',
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            attribution: '&copy; OpenStreetMap contributors',
         }).addTo(pengajuanMap);
 
         let pengajuanFallback = false;
         pengajuanTiles.on('tileerror', () => {
             if (pengajuanFallback) return;
             pengajuanFallback = true;
-            window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                subdomains: 'abc',
+            window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 19,
-                attribution: '&copy; OpenStreetMap',
+                attribution: 'Tiles &copy; Esri',
             }).addTo(pengajuanMap);
         });
 

@@ -18,8 +18,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
     <link rel="dns-prefetch" href="https://tile.openstreetmap.org">
-    <link rel="preconnect" href="https://a.basemaps.cartocdn.com" crossorigin>
-    <link rel="dns-prefetch" href="https://a.basemaps.cartocdn.com">
+    <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+    <link rel="dns-prefetch" href="https://server.arcgisonline.com">
     <link href="{{ \App\Support\UlinDesignSettings::googleFontsHref() }}" rel="stylesheet" id="ulin-google-font-link">
     <script>
         (function () {

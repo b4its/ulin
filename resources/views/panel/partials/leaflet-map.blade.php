@@ -49,9 +49,9 @@
                 scrollWheelZoom: false,
             });
 
-            const primaryTiles = window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                subdomains: 'abcd',
-                attribution: '&copy; OpenStreetMap &copy; CARTO',
+            const primaryTiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                subdomains: 'abc',
+                attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19,
                 updateWhenIdle: true,
                 updateWhenZooming: false,
@@ -62,14 +62,13 @@
             primaryTiles.on('tileerror', () => {
                 if (fallbackApplied) return;
                 fallbackApplied = true;
-                const osmFallback = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    subdomains: 'abc',
-                    attribution: '&copy; OpenStreetMap contributors',
+                const freeFallback = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri',
                     maxZoom: 19,
                     updateWhenIdle: true,
                     updateWhenZooming: false,
                 }).addTo(map);
-                osmFallback.on('tileerror', () => {
+                freeFallback.on('tileerror', () => {
                     document.getElementById('ulin-map-fallback')?.classList.remove('hidden');
                 });
             });
