@@ -325,6 +325,7 @@ test('peralatan ulin unified launcher with asisten ulin and accessibility render
         ->assertSee('Aksesibilitas')
         ->assertSee('ulin-a11y-panel')
         ->assertSee('ulin-a11y-expand')
+        ->assertSee('ULIN_ACCOUNT_SCOPE')
         ->assertSee('data-a11y-toggle="tts_enabled"', false)
         ->assertSee('1. Penglihatan (Visual)')
         ->assertSee('2. Pendengaran (Audio)')

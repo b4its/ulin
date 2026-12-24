@@ -43,7 +43,8 @@ window.ulinToast = (message, duration = 4000) => {
         document.body.classList.add('a11y-flash-active');
     }
 
-    const customTimeout = parseInt(localStorage.getItem('ulin-a11y-timeout') || '0', 10);
+    const a11yTimeoutKey = `ulin-a11y-timeout:${window.ULIN_ACCOUNT_SCOPE || 'guest'}`;
+    const customTimeout = parseInt(localStorage.getItem(a11yTimeoutKey) || '0', 10);
     const effectiveDuration = customTimeout > 0 ? customTimeout : duration;
 
     const dismiss = () => {
@@ -1570,7 +1571,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const captionBar = document.getElementById('ulin-live-caption-bar');
     const captionText = document.getElementById('ulin-live-caption-text');
 
-    const a11yKey = 'ulin-a11y-prefs';
+    const accountScope = window.ULIN_ACCOUNT_SCOPE || 'guest';
+    const a11yKey = `ulin-a11y-prefs:${accountScope}`;
+    const a11yTimeoutStorageKey = `ulin-a11y-timeout:${accountScope}`;
     const defaultA11y = {
         scale: null,
         timeout: '4000',
@@ -1765,7 +1768,7 @@ document.addEventListener('DOMContentLoaded', () => {
             root.style.fontSize = `${a11yPrefs.scale}%`;
         }
         if (a11yPrefs.timeout) {
-            localStorage.setItem('ulin-a11y-timeout', String(a11yPrefs.timeout));
+            localStorage.setItem(a11yTimeoutStorageKey, String(a11yPrefs.timeout));
         }
 
         document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
@@ -1916,7 +1919,7 @@ document.addEventListener('DOMContentLoaded', () => {
         stopAllTts();
         a11yPrefs = { ...defaultA11y };
         localStorage.removeItem(a11yKey);
-        localStorage.removeItem('ulin-a11y-timeout');
+        localStorage.removeItem(a11yTimeoutStorageKey);
         document.documentElement.style.fontSize = '';
         applyA11y();
         window.ulinToast?.('Pengaturan aksesibilitas dikembalikan ke awal.');

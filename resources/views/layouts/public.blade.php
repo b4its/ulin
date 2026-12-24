@@ -1,5 +1,6 @@
 @php
     $globalDesign = \App\Support\UlinDesignSettings::current();
+    $publicActiveUser = \App\Support\UlinAuthService::activeUser();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -26,6 +27,7 @@
     <script>
         window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());
         window.ULIN_MAPS_CONFIG = @json(['googleApiKey' => (string) config('services.google_maps.api_key')]);
+        window.ULIN_ACCOUNT_SCOPE = @json($publicActiveUser ? ('user_' . $publicActiveUser['id']) : 'guest');
     </script>
     @stack('styles')
 </head>
