@@ -15,6 +15,7 @@ use App\Http\Controllers\Panel\PersetujuanController;
 use App\Http\Controllers\Panel\ProfilController;
 use App\Http\Controllers\Panel\TicketApiController;
 use App\Http\Controllers\Panel\TindakLanjutController;
+use App\Http\Controllers\Panel\TtsController;
 use App\Http\Controllers\PublicController;
 use App\Http\Middleware\EnsureUlinRoleAccess;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +71,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
     Route::get('/api/notifications', [NotifikasiController::class, 'poll'])->name('api.notifications');
     Route::get('/api/tickets/{code}', [TicketApiController::class, 'show'])->name('api.tickets.show');
+    Route::get('/api/tts', [TtsController::class, 'speak'])->name('api.tts');
 
     Route::middleware(EnsureUlinRoleAccess::class.':notifikasi')->group(function (): void {
         Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');
