@@ -3,130 +3,159 @@
 @section('title', 'Pengaturan Sistem · ULin')
 @section('header_kicker', 'ADMINISTRASI SISTEM')
 @section('header_title', 'Pengaturan Sistem & Kebijakan')
-@section('header_subtitle', 'Konfigurasi tampilan global, kategori layanan, matriks persetujuan, target SLA, dan penjadwal.')
+@section('header_subtitle', 'Konfigurasi tampilan global, unit organisasi, kategori layanan, dan kebijakan operasional.')
 
 @section('content')
 @php
-    $activeTab = $tab ?? 'tampilan';
+    $activeTab = in_array(($tab ?? 'tampilan'), ['tampilan', 'unit', 'kategori', 'operasional'], true) ? $tab : 'tampilan';
+    $sectionOptions = [
+        'tampilan' => 'Tampilan & Suara',
+        'unit' => 'Unit Organisasi',
+        'kategori' => 'Kategori Layanan',
+        'operasional' => 'Kebijakan & Penjadwal',
+    ];
 @endphp
 <div class="space-y-5">
-    {{-- Submenu Tabs inside Pengaturan Sistem (keeps sidebar clean!) --}}
-    <div class="flex flex-wrap gap-2">
-        @foreach ([
-            'tampilan' => ['icon' => 'fa-palette', 'label' => 'Tampilan & Suara'],
-            'matriks' => ['icon' => 'fa-diagram-project', 'label' => 'Matriks Persetujuan & SLA'],
-            'kategori' => ['icon' => 'fa-layer-group', 'label' => 'Kategori & Unit'],
-            'operasional' => ['icon' => 'fa-clock-rotate-left', 'label' => 'Kebijakan & Penjadwal'],
-        ] as $tKey => $tMeta)
-            <a href="{{ route('panel.pengaturan', ['tab' => $tKey]) }}"
-               class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition {{ $activeTab === $tKey ? 'bg-ulin-amber text-[#FAF6F0]' : 'border border-ulin-border bg-ulin-card text-ulin-espresso hover:border-ulin-amber' }}">
-                <i class="fa-solid {{ $tMeta['icon'] }}"></i>
-                <span>{{ $tMeta['label'] }}</span>
-            </a>
-        @endforeach
+    {{-- Dropdown Submenu inside Pengaturan Sistem --}}
+    <div class="rounded-2xl border border-ulin-border bg-ulin-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <label for="pengaturan-section-select" class="block text-xs font-bold uppercase tracking-wider text-ulin-amber">Bagian Pengaturan Sistem</label>
+            <p class="text-[11px] text-ulin-muted mt-0.5">Pilih modul pengaturan yang ingin Anda kelola.</p>
+        </div>
+        <div class="w-full sm:w-72">
+            <select id="pengaturan-section-select"
+                    onchange="if (this.value) window.location.href = this.value;"
+                    aria-label="Pilih bagian pengaturan sistem"
+                    class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-xs font-semibold text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber cursor-pointer">
+                @foreach ($sectionOptions as $sKey => $sLabel)
+                    <option value="{{ route('panel.pengaturan', ['tab' => $sKey]) }}" @selected($activeTab === $sKey)>
+                        {{ $sLabel }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
     </div>
 
-    @if ($activeTab === 'matriks')
-        {{-- Dynamic Approval Matrix & SLA Configurator --}}
-        <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-4">
-            <div>
-                <h2 class="font-editorial text-xl text-ulin-espresso">Matriks Persetujuan Dinamis &amp; SLA</h2>
-                <p class="text-xs text-ulin-muted">Sesuaikan tingkat persetujuan (Kepala Unit L1 / Pimpinan L2), target respon, target penyelesaian, dan eskalasi per kategori dan urgensi.</p>
+    @if ($activeTab === 'unit')
+        {{-- Unit Organisasi (CRUD + Search + Pagination > 4) --}}
+        <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="font-editorial text-xl text-ulin-espresso">Unit Organisasi</h2>
+                    <p class="text-xs text-ulin-muted mt-0.5">Daftar unit kerja pelaksana di instansi yang bertanggung jawab menangani permohonan layanan sesuai bidangnya.</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                    <input type="text" data-ulin-search="pengaturan-units" placeholder="Cari kode atau nama unit..."
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="min-w-[920px] w-full divide-y divide-ulin-border text-left text-xs">
-                    <thead class="bg-ulin-cream/80 text-[10px] font-bold uppercase text-ulin-muted">
-                        <tr>
-                            <th class="px-3 py-2.5">Kategori Layanan</th>
-                            <th class="px-3 py-2.5">Urgensi</th>
-                            <th class="px-3 py-2.5">L1 (Ka. Unit)</th>
-                            <th class="px-3 py-2.5">L2 (Pimpinan)</th>
-                            <th class="px-3 py-2.5">Respon (Jam)</th>
-                            <th class="px-3 py-2.5">Selesai (Jam)</th>
-                            <th class="px-3 py-2.5">Batas Kewenangan</th>
-                            <th class="px-3 py-2.5">Simpan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-ulin-border/70">
-                        @foreach ($matrices as $m)
-                            <tr>
-                                <form method="POST" action="{{ route('panel.pengaturan.matrix', $m->id) }}">
-                                    @csrf
-                                    <td class="px-3 py-2.5 font-semibold text-ulin-espresso">{{ $m->serviceCategory?->name }}</td>
-                                    <td class="px-3 py-2.5">
-                                        <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($m->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($m->urgency_level) }}</span>
-                                    </td>
-                                    <td class="px-3 py-2.5 text-center">
-                                        <input type="checkbox" name="require_l1" value="1" @checked($m->require_l1) class="h-4 w-4">
-                                    </td>
-                                    <td class="px-3 py-2.5 text-center">
-                                        <input type="checkbox" name="require_l2" value="1" @checked($m->require_l2) class="h-4 w-4">
-                                    </td>
-                                    <td class="px-3 py-2.5">
-                                        <input type="number" name="sla_response_hours" min="1" value="{{ $m->sla_response_hours }}" class="w-16 rounded-lg border border-ulin-border bg-ulin-cream px-2 py-1 tabular-nums">
-                                    </td>
-                                    <td class="px-3 py-2.5">
-                                        <input type="number" name="sla_resolution_hours" min="1" value="{{ $m->sla_resolution_hours }}" class="w-16 rounded-lg border border-ulin-border bg-ulin-cream px-2 py-1 tabular-nums">
-                                    </td>
-                                    <td class="px-3 py-2.5">
-                                        <input type="text" name="authority_limit" value="{{ $m->authority_limit }}" placeholder="Opsional" class="w-32 rounded-lg border border-ulin-border bg-ulin-cream px-2 py-1">
-                                    </td>
-                                    <td class="px-3 py-2.5">
-                                        <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">Simpan</button>
-                                    </td>
-                                </form>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <form method="POST" action="{{ route('panel.pengaturan.unit') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 rounded-xl border border-ulin-border bg-ulin-cream/55 p-3.5 text-xs">
+                @csrf
+                <input type="text" name="code" required placeholder="Kode (mis. IT)" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2 uppercase">
+                <input type="text" name="name" required placeholder="Nama Unit Organisasi" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                <input type="text" name="description" placeholder="Deskripsi singkat unit..." class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                <button type="submit" class="rounded-lg bg-ulin-amber px-4 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                    <i class="fa-solid fa-plus mr-1"></i> Tambah Unit
+                </button>
+            </form>
+
+            <div class="divide-y divide-ulin-border text-xs" data-ulin-list="pengaturan-units" data-per-page="4">
+                @foreach ($units as $u)
+                    <div data-ulin-item class="py-3 space-y-2.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold text-ulin-espresso">{{ $u->name }} <span class="font-mono text-ulin-amber">({{ $u->code }})</span></p>
+                                <p class="text-ulin-muted mt-0.5">{{ $u->description ?: 'Tidak ada deskripsi tambahan.' }}</p>
+                            </div>
+                            <form method="POST" action="{{ route('panel.pengaturan.unit.destroy', $u->id) }}" onsubmit="return confirm('Hapus unit {{ $u->name }}?')" class="shrink-0">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                    Hapus
+                                </button>
+                            </form>
+                        </div>
+
+                        <details class="rounded-xl border border-ulin-border/70 bg-ulin-cream/40 px-3 py-2">
+                            <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit Unit</summary>
+                            <form method="POST" action="{{ route('panel.pengaturan.unit.update', $u->id) }}" class="mt-2.5 grid grid-cols-1 sm:grid-cols-4 gap-2">
+                                @csrf
+                                @method('PUT')
+                                <input type="text" name="code" value="{{ $u->code }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5 uppercase">
+                                <input type="text" name="name" value="{{ $u->name }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
+                                <input type="text" name="description" value="{{ $u->description }}" placeholder="Deskripsi..." class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
+                                <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1.5 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">Simpan Perubahan</button>
+                            </form>
+                        </details>
+                    </div>
+                @endforeach
             </div>
         </div>
     @elseif ($activeTab === 'kategori')
-        {{-- Service Categories & Organizational Units --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 space-y-4">
-                <h2 class="font-editorial text-xl text-ulin-espresso">Unit Organisasi</h2>
-                <form method="POST" action="{{ route('panel.pengaturan.unit') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                    @csrf
-                    <input type="text" name="code" required placeholder="Kode (mis. IT)" class="rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2 uppercase">
-                    <input type="text" name="name" required placeholder="Nama Unit" class="sm:col-span-2 rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2">
-                    <input type="text" name="description" placeholder="Deskripsi singkat unit..." class="sm:col-span-2 rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2">
-                    <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-2 font-semibold text-white cursor-pointer">Tambah Unit</button>
-                </form>
-                <div class="divide-y divide-ulin-border text-xs">
-                    @foreach ($units as $u)
-                        <div class="py-2.5 flex items-center justify-between">
-                            <div>
-                                <p class="font-bold text-ulin-espresso">{{ $u->name }} <span class="font-mono text-ulin-amber">({{ $u->code }})</span></p>
-                                <p class="text-ulin-muted">{{ $u->description }}</p>
-                            </div>
-                        </div>
-                    @endforeach
+        {{-- Kategori Layanan (CRUD + Search + Pagination > 4) --}}
+        <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="font-editorial text-xl text-ulin-espresso">Kategori Layanan</h2>
+                    <p class="text-xs text-ulin-muted mt-0.5">Jenis layanan darurat yang dapat dipilih pemohon dan otomatis diarahkan ke Unit Organisasi penanggung jawabnya.</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                    <input type="text" data-ulin-search="pengaturan-categories" placeholder="Cari kategori atau unit..."
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                 </div>
             </div>
 
-            <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 space-y-4">
-                <h2 class="font-editorial text-xl text-ulin-espresso">Kategori Layanan</h2>
-                <form method="POST" action="{{ route('panel.pengaturan.category') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    @csrf
-                    <input type="text" name="name" required placeholder="Nama Kategori Layanan" class="rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2">
-                    <select name="default_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2">
-                        @foreach ($units as $u)
-                            <option value="{{ $u->id }}">{{ $u->name }}</option>
-                        @endforeach
-                    </select>
-                    <input type="text" name="description" placeholder="Deskripsi layanan..." class="sm:col-span-2 rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2">
-                    <button type="submit" class="sm:col-span-2 rounded-lg bg-ulin-amber px-3 py-2 font-semibold text-white cursor-pointer">Tambah Kategori</button>
-                </form>
-                <div class="divide-y divide-ulin-border text-xs">
-                    @foreach ($categories as $c)
-                        <div class="py-2.5">
-                            <p class="font-bold text-ulin-espresso">{{ $c->name }}</p>
-                            <p class="text-ulin-muted">Unit default: {{ $c->defaultUnit?->name ?? '-' }} · {{ $c->description }}</p>
-                        </div>
+            <form method="POST" action="{{ route('panel.pengaturan.category') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 rounded-xl border border-ulin-border bg-ulin-cream/55 p-3.5 text-xs">
+                @csrf
+                <input type="text" name="name" required placeholder="Nama Kategori Layanan" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                <select name="default_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                    @foreach ($units as $u)
+                        <option value="{{ $u->id }}">{{ $u->name }}</option>
                     @endforeach
-                </div>
+                </select>
+                <input type="text" name="description" placeholder="Deskripsi layanan..." class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-2">
+                <button type="submit" class="rounded-lg bg-ulin-amber px-4 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                    <i class="fa-solid fa-plus mr-1"></i> Tambah Kategori
+                </button>
+            </form>
+
+            <div class="divide-y divide-ulin-border text-xs" data-ulin-list="pengaturan-categories" data-per-page="4">
+                @foreach ($categories as $c)
+                    <div data-ulin-item class="py-3 space-y-2.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold text-ulin-espresso">{{ $c->name }}</p>
+                                <p class="text-ulin-muted mt-0.5">Unit penanggung jawab: <span class="font-semibold text-ulin-espresso">{{ $c->defaultUnit?->name ?? '-' }}</span>{{ $c->description ? " · {$c->description}" : '' }}</p>
+                            </div>
+                            <form method="POST" action="{{ route('panel.pengaturan.category.destroy', $c->id) }}" onsubmit="return confirm('Hapus kategori {{ $c->name }}?')" class="shrink-0">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-lg border border-rose-300 px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                    Hapus
+                                </button>
+                            </form>
+                        </div>
+
+                        <details class="rounded-xl border border-ulin-border/70 bg-ulin-cream/40 px-3 py-2">
+                            <summary class="cursor-pointer font-semibold text-ulin-amber hover:underline">Edit Kategori</summary>
+                            <form method="POST" action="{{ route('panel.pengaturan.category.update', $c->id) }}" class="mt-2.5 grid grid-cols-1 sm:grid-cols-4 gap-2">
+                                @csrf
+                                @method('PUT')
+                                <input type="text" name="name" value="{{ $c->name }}" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
+                                <select name="default_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
+                                    @foreach ($units as $u)
+                                        <option value="{{ $u->id }}" @selected($c->default_unit_id === $u->id)>{{ $u->name }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="description" value="{{ $c->description }}" placeholder="Deskripsi..." class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1.5">
+                                <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-1.5 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">Simpan Perubahan</button>
+                            </form>
+                        </details>
+                    </div>
+                @endforeach
             </div>
         </div>
     @elseif ($activeTab === 'operasional')

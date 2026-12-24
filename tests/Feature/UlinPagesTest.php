@@ -4,6 +4,7 @@ use App\Models\Incident;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\UlinNotification;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\IncidentService;
 use App\Support\EdgeTtsService;
@@ -232,8 +233,10 @@ test('pengaturan page provides submenus, live preview, and saves global design s
         ->assertSee('Pengaturan Halaman Global')
         ->assertSee('Pratinjau Real-Time')
         ->assertSee('Simpan Desain')
-        ->assertSee('Matriks Persetujuan &amp; SLA', false)
-        ->assertSee('Kategori &amp; Unit', false)
+        ->assertDontSee('Matriks Persetujuan &amp; SLA', false)
+        ->assertSee('pengaturan-section-select')
+        ->assertSee('Unit Organisasi')
+        ->assertSee('Kategori Layanan')
         ->assertSee('tts_voice_profile')
         ->assertSee('tts_voice_speaker')
         ->assertSee('data-searchable-select')
@@ -900,6 +903,53 @@ test('admin-only crud enforces 403 for non-admin and allows search pagination', 
     ]);
 
     $this->get('/panel/dashboard')->assertStatus(200)->assertSee('data-ulin-search="dashboard-pq"', false)->assertSee('data-per-page="4"', false);
+
+    // Separated Pengaturan tabs: Unit Organisasi & Kategori Layanan with CRUD, search, and pagination (> 4)
+    $this->get('/panel/pengaturan?tab=unit')
+        ->assertStatus(200)
+        ->assertSee('data-ulin-search="pengaturan-units"', false)
+        ->assertSee('data-ulin-list="pengaturan-units"', false)
+        ->assertSee('data-per-page="4"', false);
+
+    $this->post('/panel/pengaturan/unit', [
+        'code' => 'LAB',
+        'name' => 'Unit Laboratorium Terpadu',
+        'description' => 'Pengelolaan lab darurat',
+    ])->assertRedirect('/panel/pengaturan?tab=unit');
+
+    $labUnit = Unit::query()->where('code', 'LAB')->firstOrFail();
+    $this->put('/panel/pengaturan/unit/'.$labUnit->id, [
+        'code' => 'LAB',
+        'name' => 'Unit Lab & Riset',
+        'description' => 'Diperbarui',
+    ])->assertRedirect('/panel/pengaturan?tab=unit');
+    $this->assertDatabaseHas('units', ['id' => $labUnit->id, 'name' => 'Unit Lab & Riset']);
+
+    $this->get('/panel/pengaturan?tab=kategori')
+        ->assertStatus(200)
+        ->assertSee('data-ulin-search="pengaturan-categories"', false)
+        ->assertSee('data-ulin-list="pengaturan-categories"', false)
+        ->assertSee('data-per-page="4"', false);
+
+    $this->post('/panel/pengaturan/kategori', [
+        'name' => 'Dukungan Perangkat Lab',
+        'default_unit_id' => $labUnit->id,
+        'description' => 'Alat ukur darurat',
+    ])->assertRedirect('/panel/pengaturan?tab=kategori');
+
+    $newCat = ServiceCategory::query()->where('name', 'Dukungan Perangkat Lab')->firstOrFail();
+    $this->put('/panel/pengaturan/kategori/'.$newCat->id, [
+        'name' => 'Dukungan Riset & Lab',
+        'default_unit_id' => $labUnit->id,
+        'description' => 'Diperbarui',
+    ])->assertRedirect('/panel/pengaturan?tab=kategori');
+    $this->assertDatabaseHas('service_categories', ['id' => $newCat->id, 'name' => 'Dukungan Riset & Lab']);
+
+    $this->delete('/panel/pengaturan/kategori/'.$newCat->id)->assertRedirect('/panel/pengaturan?tab=kategori');
+    $this->assertDatabaseMissing('service_categories', ['id' => $newCat->id]);
+
+    $this->delete('/panel/pengaturan/unit/'.$labUnit->id)->assertRedirect('/panel/pengaturan?tab=unit');
+    $this->assertDatabaseMissing('units', ['id' => $labUnit->id]);
 });
 
 test('requester reports new incident as PENDING_VERIFICATION which operator verifies and activates', function () {
