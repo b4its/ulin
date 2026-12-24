@@ -158,6 +158,8 @@ test('pelacakan and detail permohonan render search results and progress', funct
     $this->get('/panel/pelacakan/ULIN-2026-0001')
         ->assertStatus(200)
         ->assertSee('Linimasa Riwayat')
+        ->assertSee('timeline-skeleton')
+        ->assertSee('timeline-stage-notice')
         ->assertSee('timeline-empty-stage')
         ->assertSee('Bukti Penyelesaian');
 });
