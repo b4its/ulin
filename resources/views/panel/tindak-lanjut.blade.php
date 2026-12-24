@@ -109,7 +109,7 @@
                     <label class="mb-1 block font-semibold">Catatan *</label>
                     <textarea name="note" rows="2" required placeholder="Tuliskan progres atau hambatan di lapangan..." class="w-full rounded-lg border border-ulin-border bg-ulin-cream px-3 py-2"></textarea>
                 </div>
-                <button type="submit" class="w-full rounded-lg bg-ulin-espresso px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber cursor-pointer">
+                <button type="submit" class="w-full rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover cursor-pointer">
                     Simpan Pembaruan
                 </button>
             </form>

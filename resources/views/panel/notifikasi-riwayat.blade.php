@@ -70,7 +70,7 @@
                     @if ($isUnread)
                         <form method="POST" action="{{ route('panel.notifikasi.read', $n->id) }}">
                             @csrf
-                            <button type="submit" class="rounded-lg bg-ulin-espresso px-3 py-1.5 text-xs font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                            <button type="submit" class="rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover cursor-pointer">
                                 Tandai Dibaca
                             </button>
                         </form>

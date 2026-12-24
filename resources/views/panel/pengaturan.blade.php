@@ -352,7 +352,7 @@
                             <input type="text" id="tts-preview-text" value="Halo, ini adalah pratinjau suara Text to Speech sistem ULin Unit Layanan Insiden dan Notifikasi."
                                    class="flex-1 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" id="tts-preview-play-btn" class="rounded-xl bg-ulin-espresso px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] cursor-pointer"><i class="fa-solid fa-play mr-1"></i>Dengarkan</button>
+                                <button type="button" id="tts-preview-play-btn" class="rounded-xl bg-ulin-espresso dark:bg-ulin-amber px-3.5 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover cursor-pointer"><i class="fa-solid fa-play mr-1"></i>Dengarkan</button>
                                 <button type="button" id="tts-preview-stop-btn" class="rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-stop mr-1"></i>Stop</button>
                             </div>
                         </div>

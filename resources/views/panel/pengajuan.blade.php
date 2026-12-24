@@ -181,7 +181,7 @@
                                     <div id="pengajuan-report-file-preview" style="display: none;" class="mt-2 flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
                                         <span id="pengajuan-report-file-name" class="truncate font-semibold text-ulin-espresso min-w-0 flex-1"></span>
                                         <div class="flex items-center gap-1.5 shrink-0">
-                                            <button type="button" id="pengajuan-report-file-preview-btn" class="rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                            <button type="button" id="pengajuan-report-file-preview-btn" class="rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover cursor-pointer">
                                                 <i class="fa-solid fa-eye mr-1"></i> Pratinjau
                                             </button>
                                             <button type="button" id="pengajuan-report-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
@@ -332,7 +332,7 @@
                                     <p class="text-[11px] text-ulin-muted">Isi nama lokasi secara manual atau pilih titik pada peta / GPS. Koordinat hanya disimpan jika Anda tentukan.</p>
                                 </div>
                                 <button type="button" id="pengajuan-gps-btn"
-                                        class="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-ulin-espresso px-3 py-2 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber transition-colors cursor-pointer">
+                                        class="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-ulin-espresso dark:bg-ulin-amber px-3 py-2 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover transition-colors cursor-pointer">
                                     <i class="fa-solid fa-location-crosshairs"></i>
                                     <span>Gunakan Lokasi Saya</span>
                                 </button>
@@ -409,7 +409,7 @@
                             <div id="pengajuan-file-preview" style="display: none;" class="mt-2 flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs">
                                 <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso min-w-0 flex-1"></span>
                                 <div class="flex items-center gap-1.5 shrink-0">
-                                    <button type="button" id="pengajuan-file-preview-btn" class="rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                    <button type="button" id="pengajuan-file-preview-btn" class="rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover cursor-pointer">
                                         <i class="fa-solid fa-eye mr-1"></i> Pratinjau
                                     </button>
                                     <button type="button" id="pengajuan-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
@@ -580,7 +580,7 @@
                     <div class="sm:col-span-8 flex flex-wrap items-center justify-between gap-2">
                         <span id="preview-val-file" class="text-ulin-espresso break-all">-</span>
                         <button type="button" id="preview-val-file-btn" style="display: none;"
-                                class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                class="shrink-0 rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover cursor-pointer">
                             <i class="fa-solid fa-eye-slash mr-1"></i> Sembunyikan
                         </button>
                     </div>
@@ -592,7 +592,7 @@
 
             <div id="pengajuan-preview-map-wrap" style="display: none;" class="rounded-xl border border-ulin-border bg-ulin-cream/55 p-3 space-y-2">
                 <p class="text-[11px] font-bold text-ulin-espresso"><i class="fa-solid fa-map-location-dot mr-1 text-ulin-amber"></i> Titik Lokasi pada Peta</p>
-                <div id="pengajuan-preview-map" class="h-[170px] w-full rounded-lg border border-ulin-border overflow-hidden"></div>
+                <div id="pengajuan-preview-map" class="ulin-leaflet-modal-map h-[170px] w-full rounded-lg border border-ulin-border overflow-hidden"></div>
             </div>
         </div>
 

@@ -81,7 +81,7 @@
                     Reset
                 </a>
             </div>
-            <a href="{{ route('panel.laporan.export', $filters) }}" class="inline-flex items-center gap-2 rounded-xl bg-ulin-espresso px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber">
+            <a href="{{ route('panel.laporan.export', $filters) }}" class="inline-flex items-center gap-2 rounded-xl bg-ulin-espresso dark:bg-ulin-amber px-4 py-2 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover">
                 <i class="fa-solid fa-file-csv"></i> Ekspor CSV Sesuai Filter
             </a>
         </div>
