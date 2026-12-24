@@ -22,12 +22,6 @@
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div class="xl:col-span-8">
             <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm dark:border-white/10 dark:bg-ulin-sand/60 sm:p-6">
-                @if ($activeIncidents->isEmpty())
-                    <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                        <i class="fa-solid fa-circle-info mr-2"></i>
-                        Saat ini belum ada insiden berstatus <strong>ACTIVE</strong>. Hubungi Dispatcher / Posko untuk mengaktifkan event insiden terlebih dahulu.
-                    </div>
-                @else
                     <form method="POST"
                           id="pengajuan-wizard-form"
                           action="{{ $editTicket ? route('panel.pengajuan.update', $editTicket->ticket_code) : route('panel.pengajuan.store') }}"
@@ -56,14 +50,46 @@
 
                         {{-- Step 1: Insiden & Layanan --}}
                         <div data-pengajuan-pane="1" class="space-y-4">
+                            @if (! $editTicket)
+                                <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 space-y-3 dark:border-white/10 dark:bg-ulin-sand/40">
+                                    <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-ulin-espresso">
+                                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                                            <input type="radio" name="incident_mode" value="existing" @checked($activeIncidents->isNotEmpty()) class="h-4 w-4">
+                                            <span>Pilih Event Insiden Aktif</span>
+                                        </label>
+                                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                                            <input type="radio" name="incident_mode" value="new" @checked($activeIncidents->isEmpty()) class="h-4 w-4">
+                                            <span>Laporkan Insiden Baru (Ditetapkan Operator Posko)</span>
+                                        </label>
+                                    </div>
+
+                                    <div id="pengajuan-new-incident-fields" class="{{ $activeIncidents->isEmpty() ? '' : 'hidden' }} grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Nama Kejadian / Insiden Baru *</label>
+                                            <input type="text" name="new_incident_title" id="new-incident-title-input"
+                                                   placeholder="Contoh: Banjir Area Fakultas Teknik"
+                                                   class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Jenis Darurat</label>
+                                            <select name="new_incident_type" class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                                @foreach (['Kabut Asap', 'Banjir', 'Gempa Bumi', 'Kebakaran', 'Gangguan Operasional'] as $it)
+                                                    <option value="{{ $it }}">{{ $it }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
+                                <div id="pengajuan-existing-incident-wrap" class="{{ $activeIncidents->isEmpty() && ! $editTicket ? 'hidden' : '' }}">
                                     <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Event Insiden Aktif *</label>
-                                    <select name="incident_id" @disabled((bool) $editTicket) required
+                                    <select name="incident_id" @disabled((bool) $editTicket)
                                             class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
                                         @foreach ($activeIncidents as $inc)
                                             <option value="{{ $inc->id }}" @selected(($editTicket?->incident_id ?? old('incident_id')) == $inc->id)>
-                                                {{ $inc->title }} ({{ $inc->severity_level }})
+                                                {{ $inc->title }} ({{ $inc->status === 'MONITORING' ? 'Usulan Pemohon · Menunggu Penetapan' : $inc->severity_level }})
                                             </option>
                                         @endforeach
                                     </select>
@@ -177,7 +203,6 @@
                             </div>
                         </div>
                     </form>
-                @endif
             </div>
         </div>
 
@@ -270,6 +295,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.querySelectorAll('[data-pengajuan-prev]').forEach((b) => {
         b.addEventListener('click', () => goToStep(b.getAttribute('data-pengajuan-prev')));
+    });
+
+    const newIncBox = document.getElementById('pengajuan-new-incident-fields');
+    const existingIncWrap = document.getElementById('pengajuan-existing-incident-wrap');
+    const newIncTitle = document.getElementById('new-incident-title-input');
+    document.querySelectorAll('input[name="incident_mode"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+            const isNew = radio.value === 'new' && radio.checked;
+            newIncBox?.classList.toggle('hidden', !isNew);
+            existingIncWrap?.classList.toggle('hidden', isNew);
+            if (newIncTitle) newIncTitle.required = isNew;
+        });
     });
 });
 </script>

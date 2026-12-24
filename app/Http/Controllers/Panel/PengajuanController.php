@@ -19,7 +19,11 @@ class PengajuanController extends Controller
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
 
-        $activeIncidents = Incident::query()->where('status', 'ACTIVE')->orderByDesc('id')->get();
+        $activeIncidents = Incident::query()
+            ->whereIn('status', ['ACTIVE', 'MONITORING'])
+            ->orderByRaw("CASE status WHEN 'ACTIVE' THEN 1 ELSE 2 END")
+            ->orderByDesc('id')
+            ->get();
         $categories = ServiceCategory::query()->with('defaultUnit')->where('is_active', true)->orderBy('id')->get();
         $revisions = Ticket::query()
             ->with(['incident', 'serviceCategory', 'assignedUnit'])
@@ -52,6 +56,28 @@ class PengajuanController extends Controller
 
         $defaultIncident = Incident::query()->where('status', 'ACTIVE')->first();
         $defaultCategory = ServiceCategory::query()->where('is_active', true)->first();
+
+        if ($request->input('incident_mode') === 'new' || $request->filled('new_incident_title')) {
+            $request->validate([
+                'new_incident_title' => ['required', 'string', 'max:200'],
+                'new_incident_type' => ['nullable', 'string', 'max:64'],
+            ]);
+
+            $createdIncident = Incident::query()->create([
+                'title' => trim((string) $request->input('new_incident_title')),
+                'type' => trim((string) ($request->input('new_incident_type') ?: 'Darurat Operasional')),
+                'severity_level' => strtoupper((string) ($request->input('urgency_level') ?: 'HIGH')),
+                'status' => 'MONITORING',
+                'description' => (string) $request->input('description', 'Dilaporkan oleh pemohon.'),
+                'started_at' => now(),
+                'created_by' => (int) $user['id'],
+            ]);
+
+            $request->merge([
+                'incident_id' => $createdIncident->id,
+                'needs_triage' => '1',
+            ]);
+        }
 
         if (! $request->filled('incident_id') && $defaultIncident) {
             $request->merge(['incident_id' => $defaultIncident->id]);
