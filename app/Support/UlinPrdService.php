@@ -2,22 +2,20 @@
 
 namespace App\Support;
 
+use App\Enums\TicketSubStatus;
 use App\Models\ApprovalMatrix;
 use App\Models\Incident;
-use App\Models\RoleNotification;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\TicketApproval;
 use App\Models\TicketEvidence;
 use App\Models\TicketLog;
-use App\Models\UlinNotification;
 use App\Models\Unit;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Services\NotificationService;
+use App\Services\SlaService;
+use App\Services\TicketWorkflowService;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class UlinPrdService
 {
@@ -29,6 +27,7 @@ class UlinPrdService
         'VERIFICATION' => 'Menunggu Konfirmasi',
         'CLOSED' => 'Selesai',
         'REJECTED' => 'Ditolak',
+        'CANCELLED' => 'Dibatalkan',
         'DRAFT' => 'Draf',
         'SUBMITTED' => 'Baru Diajukan',
         'TRIAGE' => 'Pemeriksaan Posko',
@@ -44,6 +43,10 @@ class UlinPrdService
         'SUBMIT' => 'Pengajuan Dikirim',
         'AUTO_ROUTE' => 'Diteruskan ke Unit',
         'TRIAGE_OVERRIDE' => 'Triase & Penyesuaian Unit',
+        'VERIFIED_NEW_INCIDENT' => 'Laporan Diverifikasi & Insiden Ditetapkan',
+        'LINKED_EXISTING_INCIDENT' => 'Laporan Dihubungkan ke Insiden Aktif',
+        'REQUEST_ADDITIONAL_INFO' => 'Diminta Kelengkapan Informasi',
+        'REPORT_INVALID' => 'Laporan Dinyatakan Tidak Valid',
         'APPROVE_L1' => 'Disetujui Kepala Unit (Tahap 1)',
         'APPROVE_L2' => 'Disetujui Pimpinan (Tahap 2)',
         'REQUEST_REVISION' => 'Diminta Revisi',
@@ -51,15 +54,43 @@ class UlinPrdService
         'REJECT' => 'Ditolak',
         'AUTO_ESCALATED' => 'Eskalasi Darurat Otomatis',
         'ESCALATION_OVERRIDE' => 'Disetujui via Eskalasi Darurat Pimpinan',
+        'ASSIGN_EXECUTOR' => 'Petugas Lapangan Ditugaskan',
         'START_EXECUTION' => 'Mulai Dikerjakan',
+        'PROGRESS_UPDATE' => 'Pembaruan Progres Pelaksanaan',
+        'REPORT_BLOCKER' => 'Kendala Pelaksanaan Dilaporkan',
+        'REQUEST_REASSIGNMENT' => 'Permintaan Pengalihan Unit',
+        'APPROVE_REASSIGNMENT' => 'Pengalihan Unit Disetujui',
+        'REJECT_REASSIGNMENT' => 'Pengalihan Unit Ditolak',
         'RESOLVE' => 'Bukti Penyelesaian Diunggah',
-        'CONFIRM_CLOSE' => 'Dikonfirmasi Selesai',
+        'CONFIRM_CLOSE' => 'Dikonfirmasi Selesai oleh Pemohon',
         'REOPEN' => 'Dikembalikan untuk Perbaikan',
-        'AUTO_CLOSE_48H' => 'Ditutup Otomatis (48 Jam)',
+        'REOPEN_CLOSED' => 'Dibuka Kembali',
+        'AUTO_CLOSE_48H' => 'Ditutup Otomatis Sistem (48 Jam)',
     ];
 
-    public static function humanStatus(string $status, int $approvalStep = 1, bool $needsRevision = false): string
+    public const URGENCY_WEIGHT = [
+        'CRITICAL' => 1,
+        'HIGH' => 2,
+        'MEDIUM' => 3,
+        'LOW' => 4,
+    ];
+
+    public const URGENCY_LABELS = [
+        'CRITICAL' => 'Kritis',
+        'HIGH' => 'Tinggi',
+        'MEDIUM' => 'Sedang',
+        'LOW' => 'Rendah',
+    ];
+
+    public static function humanStatus(string $status, int $approvalStep = 1, bool $needsRevision = false, ?string $subStatus = null): string
     {
+        if ($subStatus) {
+            $enum = TicketSubStatus::tryFrom($subStatus);
+            if ($enum && in_array($status, ['OPEN', 'IN_APPROVAL', 'IN_PROGRESS', 'QUEUED', 'VERIFICATION'], true)) {
+                return $enum->label();
+            }
+        }
+
         if ($status === 'IN_APPROVAL') {
             if ($needsRevision) {
                 return "Perlu Revisi (Tahap {$approvalStep})";
@@ -94,7 +125,7 @@ class UlinPrdService
             'IN_PROGRESS' => 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200',
             'VERIFICATION' => 'border border-emerald-300/70 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-200',
             'CLOSED' => 'border border-emerald-400/60 bg-emerald-600/15 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-200',
-            'REJECTED' => 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200',
+            'REJECTED', 'CANCELLED' => 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200',
             default => 'border border-ulin-border bg-ulin-sand/70 text-ulin-espresso',
         };
     }
@@ -109,23 +140,12 @@ class UlinPrdService
         };
     }
 
-    public const URGENCY_WEIGHT = [
-        'CRITICAL' => 1,
-        'HIGH' => 2,
-        'MEDIUM' => 3,
-        'LOW' => 4,
-    ];
-
-    public const URGENCY_LABELS = [
-        'CRITICAL' => 'Kritis',
-        'HIGH' => 'Tinggi',
-        'MEDIUM' => 'Sedang',
-        'LOW' => 'Rendah',
-    ];
-
-    public static function ensureSeeded(): void
+    /**
+     * Seed baseline master data & demo tickets ONLY when auto_seed is enabled or $force = true.
+     */
+    public static function ensureSeeded(bool $force = false): void
     {
-        UlinAuthService::ensureSeeded();
+        UlinAuthService::ensureSeeded($force);
 
         if (Unit::query()->count() === 0) {
             $units = [
@@ -139,21 +159,8 @@ class UlinPrdService
             }
         }
 
-        $unitMap = Unit::query()->pluck('id', 'code');
-        $userUnitMap = [
-            'pemohon' => $unitMap['SAR'] ?? null,
-            'verifikator' => $unitMap['POS'] ?? null,
-            'kepala_unit' => $unitMap['SAR'] ?? null,
-            'pimpinan' => $unitMap['POS'] ?? null,
-            'petugas' => $unitMap['SAR'] ?? null,
-        ];
-        foreach ($userUnitMap as $roleKey => $unitId) {
-            if ($unitId) {
-                User::query()->where('role_key', $roleKey)->whereNull('unit_id')->update(['unit_id' => $unitId]);
-            }
-        }
-
         if (ServiceCategory::query()->count() === 0) {
+            $unitMap = Unit::query()->pluck('id', 'code');
             $categories = [
                 [
                     'name' => 'Dispensasi Akademik / Kerja',
@@ -198,30 +205,55 @@ class UlinPrdService
                         'require_l2' => $requireL2,
                         'sla_response_hours' => $respHours,
                         'sla_resolution_hours' => $resHours,
+                        'fast_track_critical' => $urgency === 'CRITICAL',
                     ]);
                 }
+            }
+        }
+
+        if (! $force && ! config('ulin.auto_seed', false)) {
+            return;
+        }
+
+        $unitMap = Unit::query()->pluck('id', 'code');
+        $userUnitMap = [
+            'pemohon' => $unitMap['SAR'] ?? null,
+            'verifikator' => $unitMap['POS'] ?? null,
+            'kepala_unit' => $unitMap['SAR'] ?? null,
+            'pimpinan' => $unitMap['POS'] ?? null,
+            'petugas' => $unitMap['SAR'] ?? null,
+        ];
+        foreach ($userUnitMap as $roleKey => $unitId) {
+            if ($unitId) {
+                User::query()->where('role_key', $roleKey)->whereNull('unit_id')->update(['unit_id' => $unitId]);
             }
         }
 
         if (Incident::query()->count() === 0) {
             $dispatcher = User::query()->where('role_key', 'verifikator')->first() ?? User::query()->first();
             Incident::query()->create([
+                'code' => 'INC-2026-0001',
                 'title' => 'Kabut Asap Lintas Wilayah Kampus 2026',
                 'type' => 'Kabut Asap',
                 'severity_level' => 'CRITICAL',
                 'status' => 'ACTIVE',
                 'description' => 'Kualitas udara memburuk (ISPU > 250). Seluruh unit layanan diaktifkan untuk dispensasi, masker N95, dan ruang aman.',
+                'affected_area' => 'Seluruh Wilayah Kampus',
                 'started_at' => now()->subHours(18),
                 'created_by' => $dispatcher?->id,
+                'pic_user_id' => $dispatcher?->id,
             ]);
             Incident::query()->create([
+                'code' => 'INC-2026-0002',
                 'title' => 'Siaga Banjir & Genangan Zona Timur',
                 'type' => 'Banjir',
                 'severity_level' => 'HIGH',
                 'status' => 'MONITORING',
                 'description' => 'Pemantauan debit air di area parkiran timur dan akses laboratorium dasar.',
+                'affected_area' => 'Zona Timur Kampus',
                 'started_at' => now()->subDays(2),
                 'created_by' => $dispatcher?->id,
+                'pic_user_id' => $dispatcher?->id,
             ]);
         }
 
@@ -241,6 +273,10 @@ class UlinPrdService
         $catFasilitas = ServiceCategory::query()->where('name', 'like', '%Fasilitas%')->first() ?? ServiceCategory::query()->first();
         $catLogistik = ServiceCategory::query()->where('name', 'like', '%Logistik%')->first() ?? $catFasilitas;
 
+        if (! $incident || ! $pemohon || ! $catFasilitas) {
+            return;
+        }
+
         // 1. ULIN-2026-0001 -> IN_APPROVAL (Step L2, Critical)
         $t1 = Ticket::query()->create([
             'ticket_code' => 'ULIN-2026-0001',
@@ -252,17 +288,22 @@ class UlinPrdService
             'description' => 'Permintaan penyediaan ruang aman kapasitas 60 orang beserta 3 unit air purifier di Gedung Kuliah A.',
             'location' => 'Gedung Kuliah A, Lantai 2',
             'urgency_level' => 'CRITICAL',
+            'proposed_urgency' => 'CRITICAL',
             'status' => 'IN_APPROVAL',
+            'sub_status' => TicketSubStatus::WaitingL2Approval->value,
             'approval_step' => 2,
             'sla_response_due_at' => now()->addHour(),
             'sla_due_at' => now()->addHours(3),
             'lat' => -6.8915,
             'lng' => 107.6107,
+            'location_confirmed' => true,
         ]);
         TicketApproval::query()->create([
             'ticket_id' => $t1->id,
             'level' => 1,
+            'round' => 1,
             'approver_id' => $kepalaUnit->id,
+            'unit_id' => $catFasilitas->default_unit_id,
             'decision' => 'APPROVED',
             'note' => 'Ruang A-204 dan 3 unit purifier tersedia.',
             'decided_at' => now()->subMinutes(25),
@@ -270,11 +311,14 @@ class UlinPrdService
         TicketApproval::query()->create([
             'ticket_id' => $t1->id,
             'level' => 2,
+            'round' => 1,
+            'unit_id' => $catFasilitas->default_unit_id,
             'decision' => 'PENDING',
         ]);
         TicketLog::query()->create([
             'ticket_id' => $t1->id,
             'actor_id' => $pemohon->id,
+            'actor_role' => 'Pemohon',
             'from_status' => null,
             'to_status' => 'OPEN',
             'action' => 'SUBMIT',
@@ -283,10 +327,11 @@ class UlinPrdService
         TicketLog::query()->create([
             'ticket_id' => $t1->id,
             'actor_id' => $kepalaUnit->id,
+            'actor_role' => 'Kepala Unit (Tahap 1)',
             'from_status' => 'IN_APPROVAL',
             'to_status' => 'IN_APPROVAL',
             'action' => 'APPROVE_L1',
-            'note' => 'Disetujui L1, diteruskan ke Approver L2.',
+            'note' => 'Disetujui L1, diteruskan ke Pimpinan (Tahap 2).',
         ]);
 
         // 2. ULIN-2026-0002 -> IN_PROGRESS (High, claimed by Executor)
@@ -301,16 +346,21 @@ class UlinPrdService
             'description' => 'Permohonan distribusi 300 masker N95 dan 2 tabung oksigen portabel di selasar Fakultas Teknik.',
             'location' => 'Selasar Fakultas Teknik',
             'urgency_level' => 'HIGH',
+            'proposed_urgency' => 'HIGH',
             'status' => 'IN_PROGRESS',
+            'sub_status' => TicketSubStatus::InExecution->value,
             'approval_step' => 2,
             'sla_response_due_at' => now()->subHours(2),
             'sla_due_at' => now()->addHours(10),
+            'started_at' => now()->subHour(),
             'lat' => -6.8898,
             'lng' => 107.6122,
+            'location_confirmed' => true,
         ]);
         TicketLog::query()->create([
             'ticket_id' => $t2->id,
             'actor_id' => $pimpinan->id,
+            'actor_role' => 'Pimpinan (Tahap 2)',
             'from_status' => 'IN_APPROVAL',
             'to_status' => 'QUEUED',
             'action' => 'APPROVE_L2',
@@ -319,6 +369,7 @@ class UlinPrdService
         TicketLog::query()->create([
             'ticket_id' => $t2->id,
             'actor_id' => $petugas->id,
+            'actor_role' => 'Petugas Lapangan',
             'from_status' => 'QUEUED',
             'to_status' => 'IN_PROGRESS',
             'action' => 'START_EXECUTION',
@@ -337,25 +388,33 @@ class UlinPrdService
             'description' => 'Pemasangan penyaring udara HEPA dan penyegelan ventilasi laboratorium terpadu.',
             'location' => 'Laboratorium Terpadu, Lantai 3',
             'urgency_level' => 'MEDIUM',
+            'proposed_urgency' => 'MEDIUM',
             'status' => 'CLOSED',
             'approval_step' => 2,
             'sla_response_due_at' => now()->subHours(12),
             'sla_due_at' => now()->addHours(12),
+            'started_at' => now()->subHours(5),
             'resolved_at' => now()->subHours(3),
             'closed_at' => now()->subHours(1),
+            'confirmation_type' => 'USER_CONFIRMED',
             'lat' => -6.8931,
             'lng' => 107.6089,
+            'location_confirmed' => true,
         ]);
         TicketEvidence::query()->create([
             'ticket_id' => $t3->id,
             'uploaded_by' => $petugas->id,
             'file_path' => 'samples/sample-hepa-lab.pdf',
+            'original_name' => 'sample-hepa-lab.pdf',
             'file_type' => 'pdf',
+            'version' => 1,
             'notes' => '2 unit HEPA terpasang dan diuji dengan indeks PM2.5 normal.',
+            'realization_at' => now()->subHours(3),
         ]);
         TicketLog::query()->create([
             'ticket_id' => $t3->id,
             'actor_id' => $petugas->id,
+            'actor_role' => 'Petugas Lapangan',
             'from_status' => 'IN_PROGRESS',
             'to_status' => 'VERIFICATION',
             'action' => 'RESOLVE',
@@ -364,6 +423,7 @@ class UlinPrdService
         TicketLog::query()->create([
             'ticket_id' => $t3->id,
             'actor_id' => $pemohon->id,
+            'actor_role' => 'Pemohon',
             'from_status' => 'VERIFICATION',
             'to_status' => 'CLOSED',
             'action' => 'CONFIRM_CLOSE',
@@ -373,535 +433,73 @@ class UlinPrdService
 
     public static function nextTicketCode(): string
     {
-        $year = now()->format('Y');
-        $count = Ticket::query()->count() + 1;
-
-        do {
-            $code = sprintf('ULIN-%s-%04d', $year, $count);
-            $exists = Ticket::query()->where('ticket_code', $code)->exists();
-            $count++;
-        } while ($exists);
-
-        return $code;
+        return TicketWorkflowService::nextTicketCodeLocked();
     }
 
     /**
-     * Create a ticket in OPEN -> IN_APPROVAL (or stay OPEN if triage requested).
-     *
      * @param  array<string, mixed>  $data
-     * @param  array<string, string>  $actor
+     * @param  array<string, mixed>  $actor
      */
     public static function createTicket(array $data, array $actor): Ticket
     {
         self::ensureSeeded();
 
-        $incident = Incident::query()->findOrFail($data['incident_id']);
-        if (! in_array($incident->status, ['ACTIVE', 'MONITORING'], true)) {
-            throw ValidationException::withMessages([
-                'incident_id' => 'Pengajuan baru tidak dapat dikirim pada insiden yang sudah ditutup (CLOSED).',
-            ]);
-        }
-
-        $category = ServiceCategory::query()->findOrFail($data['service_category_id']);
-        $urgency = strtoupper((string) ($data['urgency_level'] ?? 'MEDIUM'));
-        $matrix = ApprovalMatrix::query()
-            ->where('service_category_id', $category->id)
-            ->where('urgency_level', $urgency)
-            ->first();
-
-        $responseHours = $matrix?->sla_response_hours ?? 12;
-        $resolutionHours = $matrix?->sla_resolution_hours ?? 48;
-        $stayOpen = ! empty($data['needs_triage']) || $incident->status === 'MONITORING';
-        $nextStatus = $stayOpen ? 'OPEN' : 'IN_APPROVAL';
-
-        return DB::transaction(function () use ($data, $actor, $incident, $category, $urgency, $responseHours, $resolutionHours, $nextStatus, $stayOpen, $matrix): Ticket {
-            $ticket = Ticket::query()->create([
-                'ticket_code' => self::nextTicketCode(),
-                'incident_id' => $incident->id,
-                'requester_id' => (int) $actor['id'],
-                'service_category_id' => $category->id,
-                'assigned_unit_id' => $category->default_unit_id,
-                'title' => $data['title'],
-                'description' => $data['description'],
-                'location' => $data['location'],
-                'urgency_level' => $urgency,
-                'status' => 'OPEN',
-                'approval_step' => 1,
-                'needs_revision' => false,
-                'supporting_attachment' => $data['supporting_attachment'] ?? null,
-                'sla_response_due_at' => now()->addHours($responseHours),
-                'sla_due_at' => now()->addHours($resolutionHours),
-                'lat' => (float) ($data['lat'] ?? -6.8920),
-                'lng' => (float) ($data['lng'] ?? 107.6112),
-            ]);
-
-            self::logTicket(
-                $ticket,
-                (int) $actor['id'],
-                null,
-                'OPEN',
-                'SUBMIT',
-                "Tiket diajukan ke {$category->defaultUnit?->name} ({$urgency})."
-            );
-
-            if (! $stayOpen) {
-                $ticket->update(['status' => $nextStatus]);
-                self::logTicket(
-                    $ticket,
-                    (int) $actor['id'],
-                    'OPEN',
-                    'IN_APPROVAL',
-                    'AUTO_ROUTE',
-                    "Auto-routing ke {$category->defaultUnit?->name}. SLA selesai {$resolutionHours} jam."
-                );
-
-                TicketApproval::query()->create([
-                    'ticket_id' => $ticket->id,
-                    'level' => 1,
-                    'decision' => 'PENDING',
-                ]);
-                if ($matrix?->require_l2) {
-                    TicketApproval::query()->create([
-                        'ticket_id' => $ticket->id,
-                        'level' => 2,
-                        'decision' => 'PENDING',
-                    ]);
-                }
-
-                self::notifyRole(
-                    'kepala_unit',
-                    'APPROVAL_QUEUE',
-                    "Tiket {$ticket->ticket_code} menunggu Approval L1",
-                    "{$ticket->title} ({$urgency}) perlu ditinjau.",
-                    $ticket->id,
-                    $incident->id,
-                    $ticket->assigned_unit_id
-                );
-            } else {
-                self::notifyRole(
-                    'verifikator',
-                    'TRIAGE_QUEUE',
-                    "Tiket {$ticket->ticket_code} masuk antrean OPEN (Triase)",
-                    "{$ticket->title} menunggu validasi Dispatcher.",
-                    $ticket->id,
-                    $incident->id
-                );
-            }
-
-            self::notifyUser(
-                (int) $actor['id'],
-                'STATUS_CHANGED',
-                "Pengajuan {$ticket->ticket_code} terkirim",
-                'Status saat ini: '.self::statusLabel($nextStatus),
-                $ticket->id,
-                $incident->id
-            );
-
-            return $ticket->fresh();
-        });
+        return TicketWorkflowService::createTicket($data, $actor);
     }
 
     /**
-     * In-place revision edit by Requester without resetting approval_step progress.
-     *
      * @param  array<string, mixed>  $data
-     * @param  array<string, string>  $actor
+     * @param  array<string, mixed>  $actor
      */
     public static function resubmitRevision(Ticket $ticket, array $data, array $actor): Ticket
     {
-        if ((int) $ticket->requester_id !== (int) $actor['id']) {
-            throw new AccessDeniedHttpException('Anda tidak berhak mengubah tiket milik pemohon lain.');
-        }
-
-        if (! $ticket->needs_revision) {
-            throw ValidationException::withMessages([
-                'status' => 'Tiket ini tidak sedang dalam status revisi.',
-            ]);
-        }
-
-        $category = ServiceCategory::query()->findOrFail($data['service_category_id']);
-        $urgency = strtoupper((string) ($data['urgency_level'] ?? $ticket->urgency_level));
-
-        $ticket->update([
-            'service_category_id' => $category->id,
-            'assigned_unit_id' => $category->default_unit_id,
-            'title' => $data['title'],
-            'description' => $data['description'],
-            'location' => $data['location'],
-            'lat' => isset($data['lat']) ? (float) $data['lat'] : $ticket->lat,
-            'lng' => isset($data['lng']) ? (float) $data['lng'] : $ticket->lng,
-            'urgency_level' => $urgency,
-            'needs_revision' => false,
-            'revision_note' => null,
-            'supporting_attachment' => $data['supporting_attachment'] ?? $ticket->supporting_attachment,
-        ]);
-
-        self::logTicket(
-            $ticket,
-            (int) $actor['id'],
-            $ticket->status,
-            $ticket->status,
-            'RESUBMIT_REVISION',
-            "Revisi selesai dikirim ulang oleh pemohon (tetap di step L{$ticket->approval_step})."
-        );
-
-        $targetRole = $ticket->approval_step === 2 ? 'pimpinan' : 'kepala_unit';
-        self::notifyRole(
-            $targetRole,
-            'APPROVAL_QUEUE',
-            "Revisi selesai: {$ticket->ticket_code}",
-            "{$ticket->title} dikirim ulang oleh pemohon.",
-            $ticket->id,
-            $ticket->incident_id,
-            $ticket->assigned_unit_id
-        );
-
-        return $ticket->fresh();
+        return TicketWorkflowService::resubmitRevision($ticket, $data, $actor);
     }
 
     /**
-     * Dispatcher triage: override urgency and/or re-route unit anytime on OPEN / IN_APPROVAL.
-     *
-     * @param  array<string, string>  $actor
+     * @param  array<string, mixed>  $actor
      */
     public static function triageTicket(Ticket $ticket, string $urgencyLevel, int $unitId, ?string $note, array $actor): Ticket
     {
-        $canonical = UlinAuthService::canonicalRole($actor['role_key']);
-        if (! in_array($canonical, ['dispatcher', 'approver_l2', 'super_admin'], true)) {
-            throw new AccessDeniedHttpException('Hanya Dispatcher atau Pimpinan yang dapat melakukan triase.');
-        }
-
-        $urgency = strtoupper($urgencyLevel);
-        $matrix = ApprovalMatrix::query()
-            ->where('service_category_id', $ticket->service_category_id)
-            ->where('urgency_level', $urgency)
-            ->first();
-
-        $fromStatus = $ticket->status;
-        $toStatus = $fromStatus === 'OPEN' ? 'IN_APPROVAL' : $fromStatus;
-
-        $incidentActivated = false;
-        if ($ticket->incident && $ticket->incident->status === 'MONITORING') {
-            $ticket->incident->update(['status' => 'ACTIVE']);
-            self::broadcastIncident($ticket->incident, User::query()->find((int) $actor['id']));
-            $incidentActivated = true;
-        }
-
-        $ticket->update([
-            'urgency_level' => $urgency,
-            'assigned_unit_id' => $unitId,
-            'sla_response_due_at' => ($ticket->created_at ?? now())->copy()->addHours($matrix?->sla_response_hours ?? 4),
-            'sla_due_at' => ($ticket->created_at ?? now())->copy()->addHours($matrix?->sla_resolution_hours ?? 24),
-            'status' => $toStatus,
-        ]);
-
-        $unitName = Unit::query()->find($unitId)?->name ?? '-';
-        $activationNote = $incidentActivated ? 'Insiden ditetapkan AKTIF oleh Operator Posko · ' : '';
-        self::logTicket(
-            $ticket,
-            (int) $actor['id'],
-            $fromStatus,
-            $toStatus,
-            'TRIAGE_OVERRIDE',
-            trim($activationNote.($note ? $note.' · ' : '')."Urgensi: {$urgency}, Unit tujuan: {$unitName}.")
-        );
-
-        TicketApproval::query()->firstOrCreate(
-            ['ticket_id' => $ticket->id, 'level' => 1],
-            ['decision' => 'PENDING']
-        );
-        if ($matrix?->require_l2) {
-            TicketApproval::query()->firstOrCreate(
-                ['ticket_id' => $ticket->id, 'level' => 2],
-                ['decision' => 'PENDING']
-            );
-        }
-
-        self::notifyUser(
-            $ticket->requester_id,
-            'STATUS_CHANGED',
-            "Triase diperbarui untuk {$ticket->ticket_code}",
-            "Dialihkan ke {$unitName} dengan prioritas {$urgency}.",
-            $ticket->id,
-            $ticket->incident_id
-        );
-
-        return $ticket->fresh();
+        return TicketWorkflowService::triageTicket($ticket, $urgencyLevel, $unitId, $note, $actor);
     }
 
     /**
-     * L1 / L2 Approval decision with strict role & level isolation, in-place revision, and Escalation Override.
-     *
-     * @param  array<string, string>  $actor
+     * @param  array<string, mixed>  $actor
      */
     public static function decideApproval(Ticket $ticket, string $action, ?string $note, array $actor): Ticket
     {
-        $action = strtoupper($action);
-        $cleanNote = trim((string) $note);
-        $canonical = UlinAuthService::canonicalRole($actor['role_key']);
-
-        if (in_array($action, ['REJECT', 'REQUEST_REVISION', 'ESCALATION_OVERRIDE'], true) && $cleanNote === '') {
-            throw ValidationException::withMessages([
-                'note' => 'Catatan atau alasan wajib diisi untuk aksi penolakan, permintaan revisi, atau eskalasi override.',
-            ]);
-        }
-
-        if ($ticket->status !== 'IN_APPROVAL') {
-            throw ValidationException::withMessages([
-                'status' => "Tiket {$ticket->ticket_code} tidak berada pada tahap IN_APPROVAL.",
-            ]);
-        }
-
-        // Escalation Override by Approver L2 / Super Admin
-        if ($action === 'ESCALATION_OVERRIDE') {
-            if (! in_array($canonical, ['approver_l2', 'super_admin'], true)) {
-                throw new AccessDeniedHttpException('Hanya Approver L2 atau Super Admin yang dapat melakukan Escalation Override.');
-            }
-            if (! $ticket->is_escalated) {
-                throw ValidationException::withMessages([
-                    'status' => 'Tiket ini belum berstatus ESCALATED.',
-                ]);
-            }
-
-            $ticket->update([
-                'status' => 'QUEUED',
-                'needs_revision' => false,
-                'approval_step' => 2,
-            ]);
-
-            TicketApproval::query()->updateOrCreate(
-                ['ticket_id' => $ticket->id, 'level' => 2],
-                [
-                    'approver_id' => (int) $actor['id'],
-                    'decision' => 'APPROVED',
-                    'note' => "ESCALATION OVERRIDE: {$cleanNote}",
-                    'decided_at' => now(),
-                ]
-            );
-
-            self::logTicket($ticket, (int) $actor['id'], 'IN_APPROVAL', 'QUEUED', 'ESCALATION_OVERRIDE', $cleanNote);
-            self::notifyRole('petugas', 'EXECUTOR_QUEUE', "{$ticket->ticket_code} siap dieksekusi (Eskalasi L2)", $cleanNote, $ticket->id, $ticket->incident_id, $ticket->assigned_unit_id);
-            self::notifyUser($ticket->requester_id, 'STATUS_CHANGED', "{$ticket->ticket_code} disetujui via Eskalasi L2", $cleanNote, $ticket->id, $ticket->incident_id);
-
-            return $ticket->fresh();
-        }
-
-        $level = (int) $ticket->approval_step;
-        if ($level === 1) {
-            if (! in_array($canonical, ['approver_l1', 'approver_l2', 'super_admin'], true)) {
-                throw new AccessDeniedHttpException('Hanya Approver L1 yang berwenang memproses tahap L1.');
-            }
-        } elseif ($level === 2) {
-            if (! in_array($canonical, ['approver_l2', 'super_admin'], true)) {
-                throw new AccessDeniedHttpException('Approver L1 tidak berwenang menyetujui tahap L2.');
-            }
-        }
-
-        $matrix = ApprovalMatrix::query()
-            ->where('service_category_id', $ticket->service_category_id)
-            ->where('urgency_level', $ticket->urgency_level)
-            ->first();
-
-        if ($action === 'APPROVE') {
-            TicketApproval::query()->updateOrCreate(
-                ['ticket_id' => $ticket->id, 'level' => $level],
-                [
-                    'approver_id' => (int) $actor['id'],
-                    'decision' => 'APPROVED',
-                    'note' => $cleanNote ?: "Disetujui level {$level} oleh {$actor['name']}.",
-                    'decided_at' => now(),
-                ]
-            );
-
-            if ($level === 1 && ($matrix?->require_l2 ?? false)) {
-                $ticket->update([
-                    'status' => 'IN_APPROVAL',
-                    'approval_step' => 2,
-                    'needs_revision' => false,
-                ]);
-                TicketApproval::query()->firstOrCreate(['ticket_id' => $ticket->id, 'level' => 2], ['decision' => 'PENDING']);
-                self::logTicket($ticket, (int) $actor['id'], 'IN_APPROVAL', 'IN_APPROVAL', 'APPROVE_L1', $cleanNote ?: "Disetujui L1 oleh {$actor['name']}, lanjut L2.");
-                self::notifyRole('pimpinan', 'APPROVAL_QUEUE', "{$ticket->ticket_code} menunggu Approval L2", "{$ticket->title} ({$ticket->urgency_level}).", $ticket->id, $ticket->incident_id);
-                self::notifyUser($ticket->requester_id, 'STATUS_CHANGED', "{$ticket->ticket_code} disetujui L1", 'Diteruskan ke Approver L2.', $ticket->id, $ticket->incident_id);
-            } else {
-                $ticket->update([
-                    'status' => 'QUEUED',
-                    'needs_revision' => false,
-                ]);
-                self::logTicket($ticket, (int) $actor['id'], 'IN_APPROVAL', 'QUEUED', "APPROVE_L{$level}", $cleanNote ?: "Disetujui penuh oleh {$actor['name']}, masuk antrean unit.");
-                self::notifyRole('petugas', 'EXECUTOR_QUEUE', "{$ticket->ticket_code} masuk antrean unit", "{$ticket->title} siap diklaim Executor.", $ticket->id, $ticket->incident_id, $ticket->assigned_unit_id);
-                self::notifyUser($ticket->requester_id, 'STATUS_CHANGED', "{$ticket->ticket_code} disetujui penuh", 'Tiket masuk antrean unit pelaksana (QUEUED).', $ticket->id, $ticket->incident_id);
-            }
-        } elseif ($action === 'REQUEST_REVISION') {
-            TicketApproval::query()->updateOrCreate(
-                ['ticket_id' => $ticket->id, 'level' => $level],
-                [
-                    'approver_id' => (int) $actor['id'],
-                    'decision' => 'REVISION',
-                    'note' => $cleanNote,
-                    'decided_at' => now(),
-                ]
-            );
-            $ticket->update([
-                'needs_revision' => true,
-                'revision_note' => $cleanNote,
-            ]);
-            self::logTicket($ticket, (int) $actor['id'], 'IN_APPROVAL', 'IN_APPROVAL', 'REQUEST_REVISION', $cleanNote);
-            self::notifyUser($ticket->requester_id, 'STATUS_CHANGED', "{$ticket->ticket_code} perlu revisi (Step L{$level})", $cleanNote, $ticket->id, $ticket->incident_id);
-        } elseif ($action === 'REJECT') {
-            TicketApproval::query()->updateOrCreate(
-                ['ticket_id' => $ticket->id, 'level' => $level],
-                [
-                    'approver_id' => (int) $actor['id'],
-                    'decision' => 'REJECTED',
-                    'note' => $cleanNote,
-                    'decided_at' => now(),
-                ]
-            );
-            $ticket->update([
-                'status' => 'REJECTED',
-                'needs_revision' => false,
-            ]);
-            self::logTicket($ticket, (int) $actor['id'], 'IN_APPROVAL', 'REJECTED', 'REJECT', $cleanNote);
-            self::notifyUser($ticket->requester_id, 'STATUS_CHANGED', "{$ticket->ticket_code} ditolak", $cleanNote, $ticket->id, $ticket->incident_id);
-        } else {
-            throw ValidationException::withMessages(['action' => 'Aksi persetujuan tidak valid.']);
-        }
-
-        return $ticket->fresh();
+        return TicketWorkflowService::decideApproval($ticket, $action, $note, $actor);
     }
 
     /**
-     * Executor claims & starts ticket (QUEUED -> IN_PROGRESS).
-     *
-     * @param  array<string, string>  $actor
+     * @param  array<string, mixed>  $actor
      */
     public static function startExecution(Ticket $ticket, ?string $note, array $actor): Ticket
     {
-        $canonical = UlinAuthService::canonicalRole($actor['role_key']);
-        if (! in_array($canonical, ['executor', 'approver_l2', 'super_admin'], true)) {
-            throw new AccessDeniedHttpException('Hanya Executor yang dapat mengklaim tiket unit.');
-        }
-
-        if ($ticket->status !== 'QUEUED') {
-            throw ValidationException::withMessages([
-                'status' => 'Tiket harus berstatus QUEUED sebelum diklaim Executor.',
-            ]);
-        }
-
-        $ticket->update([
-            'status' => 'IN_PROGRESS',
-            'assigned_executor_id' => (int) $actor['id'],
-        ]);
-
-        self::logTicket($ticket, (int) $actor['id'], 'QUEUED', 'IN_PROGRESS', 'START_EXECUTION', trim((string) $note) ?: "Diklaim dan dikerjakan oleh {$actor['name']}.");
-        self::notifyUser($ticket->requester_id, 'STATUS_CHANGED', "{$ticket->ticket_code} sedang dikerjakan", "Executor {$actor['name']} telah mengklaim dan mengerjakan permohonan Anda.", $ticket->id, $ticket->incident_id);
-
-        return $ticket->fresh();
+        return TicketWorkflowService::startExecution($ticket, $note, $actor);
     }
 
     /**
-     * Executor submits completion proof -> VERIFICATION (HTTP 422 if proof missing).
-     *
-     * @param  array<string, string>  $actor
+     * @param  array<string, mixed>  $actor
      */
     public static function resolveWithEvidence(Ticket $ticket, ?string $filePath, ?string $fileType, ?string $notes, array $actor): Ticket
     {
-        $canonical = UlinAuthService::canonicalRole($actor['role_key']);
-        if (! in_array($canonical, ['executor', 'approver_l2', 'super_admin'], true)) {
-            throw new AccessDeniedHttpException('Hanya Executor yang dapat menyelesaikan tiket.');
-        }
+        $files = $filePath ? [['path' => $filePath, 'original_name' => basename($filePath), 'file_type' => $fileType ?: 'file']] : [];
 
-        if (! in_array($ticket->status, ['QUEUED', 'IN_PROGRESS'], true)) {
-            throw ValidationException::withMessages([
-                'status' => 'Tiket tidak berada pada tahap pelaksanaan.',
-            ]);
-        }
-
-        $cleanNotes = trim((string) $notes);
-        if (empty($filePath) || $cleanNotes === '') {
-            throw ValidationException::withMessages([
-                'proof_file' => 'Bukti penyelesaian (JPG/PNG/PDF) dan catatan realisasi wajib dilampirkan sebelum mengirim ke tahap VERIFICATION.',
-            ]);
-        }
-
-        $fromStatus = $ticket->status;
-
-        TicketEvidence::query()->create([
-            'ticket_id' => $ticket->id,
-            'uploaded_by' => (int) $actor['id'],
-            'file_path' => $filePath,
-            'file_type' => $fileType ?: 'file',
-            'notes' => $cleanNotes,
-        ]);
-
-        $now = now();
-        $isBreached = $ticket->sla_due_at ? $now->greaterThan($ticket->sla_due_at) : false;
-
-        $ticket->update([
-            'status' => 'VERIFICATION',
-            'assigned_executor_id' => $ticket->assigned_executor_id ?: (int) $actor['id'],
-            'resolved_at' => $now,
-            'is_sla_breached' => $isBreached,
-        ]);
-
-        self::logTicket($ticket, (int) $actor['id'], $fromStatus, 'VERIFICATION', 'RESOLVE', "Bukti diunggah: {$cleanNotes}");
-        self::notifyUser($ticket->requester_id, 'PROOF_UPLOADED', "{$ticket->ticket_code} menunggu konfirmasi Anda", 'Bukti penyelesaian telah diunggah. Silakan Konfirmasi Selesai atau ajukan Belum Sesuai.', $ticket->id, $ticket->incident_id);
-
-        return $ticket->fresh();
+        return TicketWorkflowService::resolveWithEvidences($ticket, $files, $notes, $actor);
     }
 
     /**
-     * Requester confirms completion (CLOSED) or disputes back to IN_PROGRESS (REOPEN, mandatory note).
-     *
-     * @param  array<string, string>  $actor
+     * @param  array<string, mixed>  $actor
      */
     public static function requesterConfirmOrReopen(Ticket $ticket, string $action, ?string $note, array $actor): Ticket
     {
-        $canonical = UlinAuthService::canonicalRole($actor['role_key']);
-        if ((int) $ticket->requester_id !== (int) $actor['id'] && ! in_array($canonical, ['approver_l2', 'super_admin'], true)) {
-            throw new AccessDeniedHttpException('Hanya pemohon pemilik tiket yang dapat mengonfirmasi atau menyanggah hasil.');
-        }
-
-        if ($ticket->status !== 'VERIFICATION') {
-            throw ValidationException::withMessages([
-                'status' => 'Konfirmasi atau sanggahan hanya dapat dilakukan pada tiket berstatus VERIFICATION.',
-            ]);
-        }
-
-        $action = strtoupper($action);
-        $cleanNote = trim((string) $note);
-
-        if ($action === 'CONFIRM_CLOSE') {
-            $ticket->update([
-                'status' => 'CLOSED',
-                'closed_at' => now(),
-            ]);
-            self::logTicket($ticket, (int) $actor['id'], 'VERIFICATION', 'CLOSED', 'CONFIRM_CLOSE', $cleanNote ?: 'Pemohon mengonfirmasi penyelesaian sudah sesuai.');
-
-            return $ticket->fresh();
-        }
-
-        if ($action === 'REQUEST_REOPEN') {
-            if ($cleanNote === '') {
-                throw ValidationException::withMessages([
-                    'note' => 'Alasan sanggahan wajib diisi saat mengembalikan tiket ke pelaksana.',
-                ]);
-            }
-
-            $ticket->update(['status' => 'IN_PROGRESS']);
-            self::logTicket($ticket, (int) $actor['id'], 'VERIFICATION', 'IN_PROGRESS', 'REOPEN', $cleanNote);
-
-            self::notifyRole('petugas', 'EXECUTOR_QUEUE', "{$ticket->ticket_code} disanggah pemohon (IN_PROGRESS)", $cleanNote, $ticket->id, $ticket->incident_id, $ticket->assigned_unit_id);
-
-            return $ticket->fresh();
-        }
-
-        throw ValidationException::withMessages(['action' => 'Aksi tidak dikenali.']);
+        return TicketWorkflowService::requesterConfirmOrReopen($ticket, $action, $note, $actor);
     }
 
     /**
-     * Priority Queue sorting: CRITICAL -> HIGH -> MEDIUM -> LOW, then earliest sla_due_at.
+     * Priority Queue sorting: CRITICAL -> HIGH -> MEDIUM -> LOW, breached SLA first, earliest due date, oldest age.
      *
      * @param  Collection<int, Ticket>  $tickets
      * @return Collection<int, Ticket>
@@ -915,6 +513,10 @@ class UlinPrdService
                 return $wA <=> $wB;
             }
 
+            if ((bool) $a->is_sla_breached !== (bool) $b->is_sla_breached) {
+                return $a->is_sla_breached ? -1 : 1;
+            }
+
             $dueA = $a->sla_due_at?->timestamp ?? PHP_INT_MAX;
             $dueB = $b->sla_due_at?->timestamp ?? PHP_INT_MAX;
             if ($dueA !== $dueB) {
@@ -926,86 +528,11 @@ class UlinPrdService
     }
 
     /**
-     * Evaluate SLA (warning >= 75% elapsed, breach) AND auto-escalation for CRITICAL tickets > 50% response SLA without L1 decision.
-     *
      * @return array<string, mixed>
      */
     public static function slaMeta(Ticket $ticket): array
     {
-        if (! $ticket->sla_due_at || ! $ticket->created_at) {
-            return ['percent' => 0, 'warning' => false, 'breached' => false, 'escalated' => (bool) $ticket->is_escalated, 'label' => 'Terjadwal'];
-        }
-
-        $isTerminal = in_array($ticket->status, ['VERIFICATION', 'CLOSED', 'REJECTED'], true);
-        $now = now();
-        $totalSeconds = max(1, $ticket->created_at->diffInSeconds($ticket->sla_due_at, false));
-        $elapsedSeconds = max(0, $ticket->created_at->diffInSeconds($now, false));
-        $percent = (int) min(100, round(($elapsedSeconds / $totalSeconds) * 100));
-        $breached = $ticket->is_sla_breached || (! $isTerminal && $now->greaterThan($ticket->sla_due_at));
-        $warning = ! $breached && ! $isTerminal && $percent >= 75;
-
-        if (! $isTerminal && $breached && ! $ticket->is_sla_breached) {
-            $ticket->update(['is_sla_breached' => true]);
-        }
-
-        // Emergency Escalation: CRITICAL & IN_APPROVAL step 1 & > 50% response SLA elapsed
-        if (
-            $ticket->urgency_level === 'CRITICAL'
-            && $ticket->status === 'IN_APPROVAL'
-            && (int) $ticket->approval_step === 1
-            && ! $ticket->is_escalated
-            && $ticket->sla_response_due_at
-        ) {
-            $respTotal = max(1, $ticket->created_at->diffInSeconds($ticket->sla_response_due_at, false));
-            $respElapsed = max(0, $ticket->created_at->diffInSeconds($now, false));
-            if ($respElapsed >= ($respTotal * 0.5)) {
-                $ticket->update([
-                    'is_escalated' => true,
-                    'escalated_at' => $now,
-                ]);
-                self::logTicket(
-                    $ticket,
-                    null,
-                    'IN_APPROVAL',
-                    'IN_APPROVAL',
-                    'AUTO_ESCALATED',
-                    'Tiket CRITICAL melewati 50% SLA respon tanpa keputusan L1; otomatis ditandai ESCALATED untuk override L2.'
-                );
-                self::notifyRole('pimpinan', 'ESCALATED', "ESKALASI DARURAT: {$ticket->ticket_code}", 'Tiket CRITICAL melewati 50% SLA respon L1 dan siap di-override.', $ticket->id, $ticket->incident_id);
-            }
-        }
-
-        if ($warning && ! $ticket->sla_warning_sent) {
-            $ticket->update(['sla_warning_sent' => true]);
-            self::notifyRole('verifikator', 'SLA_WARNING', "Peringatan SLA >= 75%: {$ticket->ticket_code}", "{$ticket->title} mendekati batas waktu SLA.", $ticket->id, $ticket->incident_id);
-        }
-
-        $remainingLabel = $breached
-            ? 'Melewati Batas Waktu'
-            : ($isTerminal ? 'Selesai Tepat Waktu' : 'Sisa '.self::formatRemainingShort($now, $ticket->sla_due_at));
-
-        return [
-            'percent' => $percent,
-            'warning' => $warning,
-            'breached' => $breached,
-            'escalated' => (bool) $ticket->is_escalated,
-            'label' => $remainingLabel,
-        ];
-    }
-
-    private static function formatRemainingShort(Carbon $from, Carbon $to): string
-    {
-        $minutes = max(1, (int) $from->diffInMinutes($to));
-        if ($minutes < 60) {
-            return "{$minutes} menit";
-        }
-        $hours = intdiv($minutes, 60);
-        if ($hours < 24) {
-            return "{$hours} jam";
-        }
-        $days = intdiv($hours, 24);
-
-        return "{$days} hari";
+        return SlaService::evaluate($ticket, true);
     }
 
     public static function statusLabel(string $status): string
@@ -1015,121 +542,26 @@ class UlinPrdService
 
     public static function logTicket(Ticket $ticket, ?int $actorId, ?string $fromStatus, string $toStatus, string $action, ?string $note): void
     {
-        TicketLog::query()->create([
-            'ticket_id' => $ticket->id,
-            'actor_id' => $actorId,
-            'from_status' => $fromStatus,
-            'to_status' => $toStatus,
-            'action' => $action,
-            'note' => $note,
-        ]);
+        TicketWorkflowService::logTicket($ticket, $actorId, null, $fromStatus, $toStatus, $action, $note);
     }
 
     public static function notifyUser(int $userId, string $type, string $title, string $message, ?int $ticketId = null, ?int $incidentId = null): void
     {
-        UlinNotification::query()->create([
-            'user_id' => $userId,
-            'ticket_id' => $ticketId,
-            'incident_id' => $incidentId,
-            'type' => $type,
-            'title' => $title,
-            'message' => $message,
-        ]);
-
-        $user = User::query()->find($userId);
-        if ($user) {
-            RoleNotification::query()->create([
-                'role_key' => $user->role_key,
-                'title' => $title,
-                'detail' => $message,
-            ]);
-        }
+        NotificationService::sendPersonal($userId, $type, $title, $message, $ticketId, $incidentId);
     }
 
     public static function notifyRole(string $roleKey, string $type, string $title, string $message, ?int $ticketId = null, ?int $incidentId = null, ?int $unitId = null): void
     {
-        $query = User::query()->where('role_key', $roleKey);
-        if ($unitId !== null && in_array($roleKey, ['kepala_unit', 'petugas'], true)) {
-            $unitUsers = (clone $query)->where('unit_id', $unitId)->get();
-            $users = $unitUsers->isNotEmpty() ? $unitUsers : $query->get();
-        } else {
-            $users = $query->get();
-        }
-
-        foreach ($users as $user) {
-            UlinNotification::query()->create([
-                'user_id' => $user->id,
-                'ticket_id' => $ticketId,
-                'incident_id' => $incidentId,
-                'type' => $type,
-                'title' => $title,
-                'message' => $message,
-            ]);
-        }
-
-        RoleNotification::query()->create([
-            'role_key' => $roleKey,
-            'title' => $title,
-            'detail' => $message,
-        ]);
+        NotificationService::sendToRole($roleKey, $type, $title, $message, $ticketId, $incidentId, $unitId);
     }
 
     public static function autoCloseStaleResolved(): int
     {
-        $cutoff = now()->subHours(48);
-        $stale = Ticket::query()
-            ->where('status', 'VERIFICATION')
-            ->whereNotNull('resolved_at')
-            ->get()
-            ->filter(fn (Ticket $t): bool => $t->resolved_at !== null && $t->resolved_at->lessThanOrEqualTo($cutoff));
-
-        foreach ($stale as $ticket) {
-            $ticket->update([
-                'status' => 'CLOSED',
-                'closed_at' => now(),
-            ]);
-            self::logTicket(
-                $ticket,
-                null,
-                'VERIFICATION',
-                'CLOSED',
-                'AUTO_CLOSE_48H',
-                'Tiket ditutup otomatis oleh sistem setelah 48 jam berstatus VERIFICATION tanpa sanggahan.'
-            );
-            self::notifyUser(
-                $ticket->requester_id,
-                'STATUS_CHANGED',
-                "{$ticket->ticket_code} ditutup otomatis",
-                'Tiket dikonfirmasi selesai otomatis setelah 48 jam tanpa komplain.',
-                $ticket->id,
-                $ticket->incident_id
-            );
-        }
-
-        return $stale->count();
+        return SlaService::autoCloseStaleResolved();
     }
 
     public static function broadcastIncident(Incident $incident, ?User $actor = null): void
     {
-        $title = "Siaga Insiden {$incident->severity_level}: {$incident->title}";
-        $message = "{$incident->type} — {$incident->description}";
-
-        foreach (User::query()->get() as $user) {
-            UlinNotification::query()->create([
-                'user_id' => $user->id,
-                'incident_id' => $incident->id,
-                'type' => 'INCIDENT_BROADCAST',
-                'title' => $title,
-                'message' => $message,
-            ]);
-        }
-
-        foreach (array_keys(UlinAuthService::roleDefinitions()) as $roleKey) {
-            RoleNotification::query()->create([
-                'role_key' => $roleKey,
-                'title' => $title,
-                'detail' => $message,
-            ]);
-        }
+        NotificationService::broadcastIncident($incident);
     }
 }

@@ -12,7 +12,7 @@ class UlinDesignSettings
     public static function defaults(): array
     {
         return [
-            'font_family' => 'josefin_sans',
+            'font_family' => 'plus_jakarta',
             'font_scale' => '100',
             'accent_color' => '#9E5A28',
             'border_radius' => '16',
@@ -21,7 +21,29 @@ class UlinDesignSettings
             'tts_voice_profile' => 'ramah_jelas',
             'tts_voice_speaker' => 'sari_wanita_id',
             'tts_rate' => '1.0',
+            'timezone' => (string) config('ulin.timezone', 'Asia/Jakarta'),
+            'auto_close_enabled' => config('ulin.auto_close_enabled', true) ? '1' : '0',
+            'auto_close_hours' => (string) config('ulin.auto_close_hours', 48),
         ];
+    }
+
+    public static function timezone(): string
+    {
+        $tz = self::current()['timezone'] ?? config('ulin.timezone', 'Asia/Jakarta');
+
+        return in_array($tz, timezone_identifiers_list(), true) ? $tz : 'Asia/Jakarta';
+    }
+
+    public static function autoCloseEnabled(): bool
+    {
+        return (self::current()['auto_close_enabled'] ?? '1') === '1';
+    }
+
+    public static function autoCloseHours(): int
+    {
+        $hours = (int) (self::current()['auto_close_hours'] ?? 48);
+
+        return max(12, min(336, $hours));
     }
 
     /**
@@ -232,7 +254,10 @@ class UlinDesignSettings
     {
         $catalog = self::fontCatalog();
         $key = $fontKey ?? self::current()['font_family'];
-        $families = ['Josefin+Sans:ital,wght@0,300..700;1,300..700'];
+        $families = [
+            'Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800',
+            'DM+Serif+Display:ital@0;1',
+        ];
 
         $selected = $catalog[$key]['google'] ?? null;
         if ($selected && ! in_array($selected, $families, true)) {
@@ -291,10 +316,11 @@ class UlinDesignSettings
     {
         $s = self::current();
         $catalog = self::fontCatalog();
-        $fontStack = $catalog[$s['font_family']]['stack'] ?? $catalog['josefin_sans']['stack'];
+        $fontStack = $catalog[$s['font_family']]['stack'] ?? $catalog['plus_jakarta']['stack'];
+        $serifStack = $catalog['editorial_serif']['stack'] ?? "'DM Serif Display', Georgia, Cambria, serif";
         $scale = in_array($s['font_scale'], ['90', '100', '110', '120'], true) ? $s['font_scale'] : '100';
         $accent = preg_match('/^#[0-9A-Fa-f]{6}$/', $s['accent_color']) ? $s['accent_color'] : '#9E5A28';
 
-        return ":root { font-size: {$scale}%; --font-sans: {$fontStack}; --font-serif: {$fontStack}; --color-ulin-amber: {$accent}; }";
+        return ":root { font-size: {$scale}%; --font-sans: {$fontStack}; --font-serif: {$serifStack}; --color-ulin-amber: {$accent}; }";
     }
 }
