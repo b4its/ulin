@@ -473,6 +473,77 @@
         </div>
     </div>
 </div>
+
+{{-- Modal Pratinjau Data Sebelum Kirim Permohonan --}}
+<div id="pengajuan-preview-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="pengajuan-preview-title"
+     class="hidden fixed inset-0 z-[9995] flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs">
+    <div class="w-full max-w-2xl max-h-[90vh] rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl flex flex-col overflow-hidden">
+        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-[#D4AD7A]">Konfirmasi Pengajuan</p>
+                <h2 id="pengajuan-preview-title" class="font-editorial text-lg sm:text-xl text-[#FAF6F0]">Pratinjau Data Permohonan</h2>
+            </div>
+            <button type="button" id="pengajuan-preview-close" aria-label="Tutup pratinjau"
+                    class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] cursor-pointer">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <div class="p-5 space-y-3.5 overflow-y-auto text-xs">
+            <p class="text-ulin-muted">Periksa kembali ringkasan data permohonan Anda sebelum dikirim ke sistem:</p>
+
+            <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-3.5 space-y-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3">
+                    <span class="font-semibold text-ulin-muted">Konteks Insiden</span>
+                    <span id="preview-val-incident" class="sm:col-span-2 font-bold text-ulin-espresso break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                    <span class="font-semibold text-ulin-muted">Kategori Layanan</span>
+                    <span id="preview-val-category" class="sm:col-span-2 font-semibold text-ulin-espresso break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                    <span class="font-semibold text-ulin-muted">Tingkat Urgensi</span>
+                    <span id="preview-val-urgency" class="sm:col-span-2 font-bold text-ulin-amber">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                    <span class="font-semibold text-ulin-muted">Judul Permohonan</span>
+                    <span id="preview-val-title" class="sm:col-span-2 font-bold text-ulin-espresso break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                    <span class="font-semibold text-ulin-muted">Jumlah &amp; Target Waktu</span>
+                    <span id="preview-val-qty" class="sm:col-span-2 text-ulin-espresso break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                    <span class="font-semibold text-ulin-muted">Lokasi &amp; Koordinat</span>
+                    <span id="preview-val-location" class="sm:col-span-2 text-ulin-espresso break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                    <span class="font-semibold text-ulin-muted">Deskripsi Kebutuhan</span>
+                    <span id="preview-val-desc" class="sm:col-span-2 text-ulin-espresso whitespace-pre-line break-words">-</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 border-t border-ulin-border/60 pt-2">
+                    <span class="font-semibold text-ulin-muted">Lampiran Pendukung</span>
+                    <span id="preview-val-file" class="sm:col-span-2 text-ulin-espresso break-all">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-5 py-3.5 border-t border-ulin-border bg-ulin-cream/50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 shrink-0">
+            <button type="button" id="pengajuan-preview-cancel"
+                    class="rounded-xl border border-ulin-border bg-ulin-card px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/60 cursor-pointer">
+                Periksa Kembali
+            </button>
+            <button type="button" id="pengajuan-preview-confirm"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Ya, Kirim Permohonan</span>
+            </button>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -483,11 +554,89 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitBtn = document.getElementById('pengajuan-submit-btn');
     const submitIcon = document.getElementById('pengajuan-submit-icon');
     const submitLabel = document.getElementById('pengajuan-submit-label');
+    const previewModal = document.getElementById('pengajuan-preview-modal');
+    const previewClose = document.getElementById('pengajuan-preview-close');
+    const previewCancel = document.getElementById('pengajuan-preview-cancel');
+    const previewConfirm = document.getElementById('pengajuan-preview-confirm');
 
-    // Prevent double submit & show loading indicator
+    const closePreviewModal = () => {
+        previewModal?.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    const openPreviewModal = () => {
+        if (!form || !previewModal) return;
+
+        const incMode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
+        let incText = '-';
+        if (incMode === 'new') {
+            const newTitle = document.getElementById('new-incident-title-input')?.value?.trim() || 'Kejadian Baru';
+            const newType = form.querySelector('[name="new_incident_type"]')?.value || '';
+            const newLoc = form.querySelector('[name="new_incident_location"]')?.value?.trim() || '';
+            incText = `Laporan Kejadian Baru: ${newTitle}${newType ? ` (${newType})` : ''}${newLoc ? ` · ${newLoc}` : ''}`;
+        } else {
+            const incSel = document.getElementById('pengajuan-incident-id');
+            incText = incSel?.selectedOptions?.[0]?.textContent?.trim() || 'Insiden Aktif';
+        }
+
+        const catSel = document.getElementById('service-category-select');
+        const urgSel = document.getElementById('pengajuan-urgency');
+        const titleVal = document.getElementById('pengajuan-title')?.value?.trim() || '-';
+        const qtyVal = form.querySelector('[name="quantity"]')?.value?.trim() || '';
+        const unitVal = form.querySelector('[name="unit_measure"]')?.value?.trim() || '';
+        const neededVal = form.querySelector('[name="needed_at"]')?.value?.trim() || '';
+        const locVal = document.getElementById('pengajuan-location-input')?.value?.trim() || '-';
+        const latVal = document.getElementById('pengajuan-lat')?.value?.trim() || '';
+        const lngVal = document.getElementById('pengajuan-lng')?.value?.trim() || '';
+        const descVal = document.getElementById('pengajuan-description')?.value?.trim() || '-';
+        const fileObj = document.getElementById('pengajuan-file-input')?.files?.[0];
+
+        document.getElementById('preview-val-incident').textContent = incText;
+        document.getElementById('preview-val-category').textContent = catSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
+        document.getElementById('preview-val-urgency').textContent = urgSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
+        document.getElementById('preview-val-title').textContent = titleVal;
+        document.getElementById('preview-val-qty').textContent = [
+            qtyVal ? `${qtyVal}${unitVal ? ` ${unitVal}` : ''}` : null,
+            neededVal ? `Target: ${neededVal.replace('T', ' ')}` : null,
+        ].filter(Boolean).join(' · ') || 'Tidak ditentukan';
+        document.getElementById('preview-val-location').textContent = (latVal && lngVal) ? `${locVal} (${latVal}, ${lngVal})` : locVal;
+        document.getElementById('preview-val-desc').textContent = descVal;
+        document.getElementById('preview-val-file').textContent = fileObj ? `${fileObj.name} (${Math.max(1, Math.round(fileObj.size / 1024))} KB)` : 'Tidak ada lampiran baru';
+
+        previewModal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    };
+
+    previewClose?.addEventListener('click', closePreviewModal);
+    previewCancel?.addEventListener('click', closePreviewModal);
+    previewModal?.addEventListener('click', (e) => {
+        if (e.target === previewModal) closePreviewModal();
+    });
+
+    previewConfirm?.addEventListener('click', () => {
+        if (!form) return;
+        form.dataset.previewConfirmed = '1';
+        closePreviewModal();
+        if (submitBtn) {
+            submitBtn.dataset.submitting = '1';
+            submitBtn.disabled = true;
+            if (submitIcon) submitIcon.className = 'fa-solid fa-spinner fa-spin';
+            if (submitLabel) submitLabel.textContent = 'Mengirim permohonan...';
+        }
+        form.submit();
+    });
+
+    // Show preview modal before final submit & prevent double submit
     form?.addEventListener('submit', (e) => {
         if (submitBtn?.dataset.submitting === '1') {
             e.preventDefault();
+            return;
+        }
+        if (form.dataset.previewConfirmed !== '1') {
+            e.preventDefault();
+            if (form.reportValidity()) {
+                openPreviewModal();
+            }
             return;
         }
         if (submitBtn) {
