@@ -971,3 +971,58 @@ test('pimpinan-only crud enforces 403 for non-pimpinan and allows search with pa
     $this->get('/panel/dashboard')->assertStatus(200)->assertSee('data-ulin-search="dashboard-pq"', false)->assertSee('data-per-page="4"', false);
     $this->get('/panel/master-data')->assertStatus(200)->assertSee('data-ulin-search="master-units"', false)->assertSee('data-per-page="4"', false);
 });
+
+test('requester can propose new incident which dispatcher activates during triage', function () {
+    UlinPrdService::ensureSeeded();
+
+    // 1. Pemohon reports a new incident with service request
+    $this->post('/panel/login', [
+        'email' => 'dina@ulin.b4its.cloud',
+        'password' => 'UlinPemohon2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Banjir Gedung Olahraga',
+        'new_incident_type' => 'Banjir',
+        'urgency_level' => 'HIGH',
+        'title' => 'Penyediaan perahu karet dan posko kering',
+        'location' => 'Gedung Olahraga Kampus',
+        'description' => 'Air setinggi 60cm menggenangi akses utama.',
+    ])->assertRedirect('/panel/pelacakan/ULIN-2026-0004');
+
+    $this->assertDatabaseHas('incidents', [
+        'title' => 'Banjir Gedung Olahraga',
+        'status' => 'MONITORING',
+    ]);
+    $this->assertDatabaseHas('tickets', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'status' => 'OPEN',
+    ]);
+
+    // 2. Operator Posko validates & activates the incident during triage
+    $this->post('/panel/login', [
+        'email' => 'rina@ulin.b4its.cloud',
+        'password' => 'UlinVerifikator2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $ticket = Ticket::query()->where('ticket_code', 'ULIN-2026-0004')->firstOrFail();
+
+    $this->post('/panel/persetujuan/triage', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'triage_action' => 'APPROVE_TRIAGE',
+        'urgency_level' => 'CRITICAL',
+        'assigned_unit_id' => $ticket->assigned_unit_id,
+        'note' => 'Insiden banjir diverifikasi dan ditetapkan aktif.',
+    ])->assertRedirect('/panel/persetujuan?kode=ULIN-2026-0004');
+
+    $this->assertDatabaseHas('incidents', [
+        'title' => 'Banjir Gedung Olahraga',
+        'status' => 'ACTIVE',
+    ]);
+    $this->assertDatabaseHas('tickets', [
+        'ticket_code' => 'ULIN-2026-0004',
+        'status' => 'IN_APPROVAL',
+        'urgency_level' => 'CRITICAL',
+    ]);
+});
