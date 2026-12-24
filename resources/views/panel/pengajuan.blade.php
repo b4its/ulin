@@ -131,21 +131,66 @@
 
                         {{-- Step 2: Rincian & Lokasi --}}
                         <div data-pengajuan-pane="2" class="hidden space-y-4">
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Judul Permohonan *</label>
-                                    <input type="text" name="title" required
-                                           value="{{ old('title', $editTicket?->title) }}"
-                                           placeholder="Contoh: Dispensasi Kuliah Terdampak Kabut Asap"
-                                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Judul Permohonan *</label>
+                                <input type="text" name="title" required
+                                       value="{{ old('title', $editTicket?->title) }}"
+                                       placeholder="Contoh: Dispensasi Kuliah Terdampak Kabut Asap"
+                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                            </div>
+
+                            {{-- Interactive Leaflet Map & Coordinates Picker --}}
+                            <div class="rounded-2xl border border-ulin-border bg-ulin-cream/55 p-4 space-y-3 dark:border-white/10 dark:bg-ulin-sand/40">
+                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                    <div>
+                                        <label class="block text-xs font-bold text-ulin-espresso">Lokasi Kejadian / Titik Koordinat Peta *</label>
+                                        <p class="text-[11px] text-ulin-muted">Klik peta, geser pin, cari nama tempat, atau gunakan GPS untuk mengisi nama tempat &amp; koordinat akurat.</p>
+                                    </div>
+                                    <button type="button" id="pengajuan-gps-btn"
+                                            class="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-ulin-espresso px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber transition-colors cursor-pointer">
+                                        <i class="fa-solid fa-location-crosshairs"></i>
+                                        <span>Gunakan Lokasi Saya</span>
+                                    </button>
                                 </div>
 
-                                <div>
-                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lokasi Kejadian / Unit Penerima *</label>
-                                    <input type="text" name="location" required
-                                           value="{{ old('location', $editTicket?->location) }}"
-                                           placeholder="Contoh: Gedung Kuliah A, Lantai 2 / Fakultas Teknik"
-                                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                                <div class="flex flex-col gap-2 sm:flex-row">
+                                    <input type="text" id="pengajuan-map-search" placeholder="Cari nama gedung, jalan, atau lokasi di peta..."
+                                           class="flex-1 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    <button type="button" id="pengajuan-map-search-btn"
+                                            class="rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                        <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari di Peta
+                                    </button>
+                                </div>
+
+                                <div id="pengajuan-map" class="ulin-leaflet-map h-[230px] sm:h-[260px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                                    <div class="sm:col-span-6">
+                                        <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Nama Tempat / Alamat Lengkap *</label>
+                                        <input type="text" name="location" id="pengajuan-location-input" required
+                                               value="{{ old('location', $editTicket?->location) }}"
+                                               placeholder="Contoh: Gedung Kuliah A, Jl. Ganesha No. 10"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Latitude (Garis Lintang)</label>
+                                        <input type="number" step="0.000001" name="lat" id="pengajuan-lat"
+                                               value="{{ old('lat', $editTicket?->lat ?? '-6.891500') }}"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label class="mb-1 block text-[11px] font-semibold text-ulin-espresso">Longitude (Garis Bujur)</label>
+                                        <input type="number" step="0.000001" name="lng" id="pengajuan-lng"
+                                               value="{{ old('lng', $editTicket?->lng ?? '107.610700') }}"
+                                               class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 font-mono text-xs tabular-nums text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div id="pengajuan-location-summary" class="rounded-lg border border-ulin-border/70 bg-ulin-card px-3 py-2 text-[11px] text-ulin-espresso">
+                                    <span class="font-bold text-ulin-amber"><i class="fa-solid fa-map-pin mr-1"></i>Titik Terpilih:</span>
+                                    <span id="pengajuan-summary-place">{{ old('location', $editTicket?->location ?: 'Klik peta atau cari lokasi untuk menentukan titik') }}</span>
+                                    <span class="mx-1.5 text-ulin-muted">·</span>
+                                    <span id="pengajuan-summary-coords" class="font-mono tabular-nums text-ulin-muted">{{ old('lat', $editTicket?->lat ?? '-6.891500') }}, {{ old('lng', $editTicket?->lng ?? '107.610700') }}</span>
                                 </div>
                             </div>
 
@@ -260,6 +305,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const stepBtns = document.querySelectorAll('.pengajuan-step-btn');
     const stepPanes = document.querySelectorAll('[data-pengajuan-pane]');
+    let pengajuanMap = null;
     function goToStep(step) {
         stepPanes.forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-pengajuan-pane') !== String(step)));
         stepBtns.forEach((b) => {
@@ -270,6 +316,134 @@ document.addEventListener('DOMContentLoaded', () => {
             b.classList.toggle('border-ulin-border', !active);
             b.classList.toggle('bg-ulin-cream/70', !active);
             b.classList.toggle('text-ulin-espresso', !active);
+        });
+        if (String(step) === '2' && pengajuanMap) {
+            setTimeout(() => pengajuanMap.invalidateSize(), 60);
+        }
+    }
+
+    // Leaflet OpenStreetMap Location Picker
+    const mapEl = document.getElementById('pengajuan-map');
+    const latInput = document.getElementById('pengajuan-lat');
+    const lngInput = document.getElementById('pengajuan-lng');
+    const locInput = document.getElementById('pengajuan-location-input');
+    const summaryPlace = document.getElementById('pengajuan-summary-place');
+    const summaryCoords = document.getElementById('pengajuan-summary-coords');
+    const gpsBtn = document.getElementById('pengajuan-gps-btn');
+    const searchInput = document.getElementById('pengajuan-map-search');
+    const searchBtn = document.getElementById('pengajuan-map-search-btn');
+
+    if (mapEl && typeof window.L !== 'undefined') {
+        const initLat = parseFloat(latInput?.value || '-6.891500') || -6.891500;
+        const initLng = parseFloat(lngInput?.value || '107.610700') || 107.610700;
+
+        pengajuanMap = window.L.map(mapEl).setView([initLat, initLng], 16);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+        }).addTo(pengajuanMap);
+
+        const marker = window.L.marker([initLat, initLng], { draggable: true }).addTo(pengajuanMap);
+
+        const updateSummary = (placeText, latVal, lngVal) => {
+            if (summaryPlace && placeText) summaryPlace.textContent = placeText;
+            if (summaryCoords) summaryCoords.textContent = `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
+        };
+
+        const reverseGeocode = async (latVal, lngVal) => {
+            updateSummary('Mencari nama tempat...', latVal, lngVal);
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latVal)}&lon=${encodeURIComponent(lngVal)}&accept-language=id`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const place = data.name || data.address?.building || data.address?.amenity || data.address?.road || '';
+                    const full = data.display_name || place || `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`;
+                    if (locInput) locInput.value = full;
+                    updateSummary(full, latVal, lngVal);
+                    marker.bindPopup(`<div style="font-family:'Josefin Sans',sans-serif;font-size:12px;"><strong>${full}</strong><br><code>${latVal.toFixed(6)}, ${lngVal.toFixed(6)}</code></div>`).openPopup();
+                    return;
+                }
+            } catch (e) { /* fallback below */ }
+            const fallback = locInput?.value || `Titik Koordinat (${latVal.toFixed(6)}, ${lngVal.toFixed(6)})`;
+            updateSummary(fallback, latVal, lngVal);
+        };
+
+        const setPoint = (latVal, lngVal, doReverse = true) => {
+            const latFixed = Number(latVal.toFixed(6));
+            const lngFixed = Number(lngVal.toFixed(6));
+            if (latInput) latInput.value = latFixed.toFixed(6);
+            if (lngInput) lngInput.value = lngFixed.toFixed(6);
+            marker.setLatLng([latFixed, lngFixed]);
+            pengajuanMap.panTo([latFixed, lngFixed]);
+            if (doReverse) {
+                reverseGeocode(latFixed, lngFixed);
+            } else {
+                updateSummary(locInput?.value || 'Titik kustom', latFixed, lngFixed);
+            }
+        };
+
+        pengajuanMap.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng, true));
+        marker.on('dragend', () => {
+            const pos = marker.getLatLng();
+            setPoint(pos.lat, pos.lng, true);
+        });
+
+        [latInput, lngInput].forEach((inp) => {
+            inp?.addEventListener('change', () => {
+                const lt = parseFloat(latInput.value);
+                const lg = parseFloat(lngInput.value);
+                if (!Number.isNaN(lt) && !Number.isNaN(lg) && lt >= -90 && lt <= 90 && lg >= -180 && lg <= 180) {
+                    setPoint(lt, lg, true);
+                }
+            });
+        });
+
+        locInput?.addEventListener('input', () => {
+            if (summaryPlace) summaryPlace.textContent = locInput.value || '-';
+        });
+
+        gpsBtn?.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                window.ulinToast?.('Browser Anda tidak mendukung GPS.', true);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, true),
+                () => window.ulinToast?.('Izin lokasi ditolak atau tidak tersedia.', true),
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        });
+
+        const searchPlace = async () => {
+            const q = searchInput?.value?.trim();
+            if (!q) return;
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}&accept-language=id`);
+                if (res.ok) {
+                    const list = await res.json();
+                    if (list.length > 0) {
+                        const hit = list[0];
+                        const lt = parseFloat(hit.lat);
+                        const lg = parseFloat(hit.lon);
+                        if (locInput) locInput.value = hit.display_name || q;
+                        pengajuanMap.setView([lt, lg], 17);
+                        setPoint(lt, lg, false);
+                        updateSummary(hit.display_name || q, lt, lg);
+                    } else {
+                        window.ulinToast?.('Lokasi tidak ditemukan di peta.', true);
+                    }
+                }
+            } catch (e) {
+                window.ulinToast?.('Gagal mencari lokasi di peta.', true);
+            }
+        };
+
+        searchBtn?.addEventListener('click', searchPlace);
+        searchInput?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchPlace();
+            }
         });
     }
 

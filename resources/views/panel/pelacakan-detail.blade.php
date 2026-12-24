@@ -70,7 +70,14 @@
             <div class="rounded-xl border border-ulin-border bg-ulin-card p-5 shadow-xs  space-y-3">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-ulin-muted">Rincian Permohonan</h2>
                 <p class="text-sm text-ulin-espresso ">{{ $ticket->description }}</p>
-                <p class="text-xs text-ulin-muted"><i class="fa-solid fa-location-dot mr-1"></i>{{ $ticket->location }}</p>
+                <p class="text-xs text-ulin-muted">
+                    <i class="fa-solid fa-location-dot mr-1 text-ulin-amber"></i>{{ $ticket->location }}
+                    @if ($ticket->lat && $ticket->lng)
+                        <span class="ml-2 inline-flex items-center rounded-md bg-ulin-cream px-2 py-0.5 font-mono text-[11px] tabular-nums text-ulin-espresso border border-ulin-border">
+                            Koordinat: {{ number_format((float) $ticket->lat, 6) }}, {{ number_format((float) $ticket->lng, 6) }}
+                        </span>
+                    @endif
+                </p>
                 @if ($ticket->supporting_attachment)
                     @php
                         $attPath = $ticket->supporting_attachment === 'uploads/evidences/sample-hepa-lab.pdf'
