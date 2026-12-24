@@ -134,10 +134,15 @@
                         <option value="{{ $unit->id }}" @selected($selected->assigned_unit_id === $unit->id)>{{ $unit->name }}</option>
                     @endforeach
                 </select>
-                <input type="text" name="note" placeholder="Catatan override triase..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs  ">
-                <button type="submit" class="rounded-lg bg-ulin-amber px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-blue-600 cursor-pointer">
-                    Simpan Triase
-                </button>
+                <input type="text" name="note" placeholder="Catatan triase / alasan revisi..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs  ">
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" name="triage_action" value="APPROVE_TRIAGE" class="flex-1 rounded-lg bg-ulin-amber px-3 py-2 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                        Tetapkan &amp; Teruskan
+                    </button>
+                    <button type="submit" name="triage_action" value="REQUEST_REVISION" class="rounded-lg border border-amber-400 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 dark:text-amber-200 cursor-pointer">
+                        Minta Revisi
+                    </button>
+                </div>
             </form>
         </div>
     @endif

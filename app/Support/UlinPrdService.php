@@ -396,9 +396,9 @@ class UlinPrdService
         self::ensureSeeded();
 
         $incident = Incident::query()->findOrFail($data['incident_id']);
-        if ($incident->status !== 'ACTIVE') {
+        if (! in_array($incident->status, ['ACTIVE', 'MONITORING'], true)) {
             throw ValidationException::withMessages([
-                'incident_id' => 'Pengajuan baru hanya dapat dikirim pada insiden berstatus ACTIVE.',
+                'incident_id' => 'Pengajuan baru tidak dapat dikirim pada insiden yang sudah ditutup (CLOSED).',
             ]);
         }
 
@@ -411,7 +411,7 @@ class UlinPrdService
 
         $responseHours = $matrix?->sla_response_hours ?? 12;
         $resolutionHours = $matrix?->sla_resolution_hours ?? 48;
-        $stayOpen = ! empty($data['needs_triage']);
+        $stayOpen = ! empty($data['needs_triage']) || $incident->status === 'MONITORING';
         $nextStatus = $stayOpen ? 'OPEN' : 'IN_APPROVAL';
 
         return DB::transaction(function () use ($data, $actor, $incident, $category, $urgency, $responseHours, $resolutionHours, $nextStatus, $stayOpen, $matrix): Ticket {
@@ -578,6 +578,13 @@ class UlinPrdService
         $fromStatus = $ticket->status;
         $toStatus = $fromStatus === 'OPEN' ? 'IN_APPROVAL' : $fromStatus;
 
+        $incidentActivated = false;
+        if ($ticket->incident && $ticket->incident->status === 'MONITORING') {
+            $ticket->incident->update(['status' => 'ACTIVE']);
+            self::broadcastIncident($ticket->incident, User::query()->find((int) $actor['id']));
+            $incidentActivated = true;
+        }
+
         $ticket->update([
             'urgency_level' => $urgency,
             'assigned_unit_id' => $unitId,
@@ -587,19 +594,26 @@ class UlinPrdService
         ]);
 
         $unitName = Unit::query()->find($unitId)?->name ?? '-';
+        $activationNote = $incidentActivated ? 'Insiden ditetapkan AKTIF oleh Operator Posko · ' : '';
         self::logTicket(
             $ticket,
             (int) $actor['id'],
             $fromStatus,
             $toStatus,
             'TRIAGE_OVERRIDE',
-            trim(($note ? $note.' · ' : '')."Urgensi: {$urgency}, Unit tujuan: {$unitName}.")
+            trim($activationNote.($note ? $note.' · ' : '')."Urgensi: {$urgency}, Unit tujuan: {$unitName}.")
         );
 
         TicketApproval::query()->firstOrCreate(
             ['ticket_id' => $ticket->id, 'level' => 1],
             ['decision' => 'PENDING']
         );
+        if ($matrix?->require_l2) {
+            TicketApproval::query()->firstOrCreate(
+                ['ticket_id' => $ticket->id, 'level' => 2],
+                ['decision' => 'PENDING']
+            );
+        }
 
         self::notifyUser(
             $ticket->requester_id,

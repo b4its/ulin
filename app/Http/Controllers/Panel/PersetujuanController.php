@@ -69,12 +69,21 @@ class PersetujuanController extends Controller
 
         $validated = $request->validate([
             'ticket_code' => ['required', 'string'],
+            'triage_action' => ['nullable', 'in:APPROVE_TRIAGE,REQUEST_REVISION'],
             'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'assigned_unit_id' => ['required', 'exists:units,id'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
+
+        if (($validated['triage_action'] ?? 'APPROVE_TRIAGE') === 'REQUEST_REVISION') {
+            $updated = UlinPrdService::decideApproval($ticket, 'REQUEST_REVISION', $validated['note'] ?? '', $user);
+
+            return redirect()->route('panel.persetujuan', ['kode' => $updated->ticket_code])
+                ->with('status', "Tiket {$updated->ticket_code} dikembalikan ke Pemohon untuk revisi.");
+        }
+
         $updated = UlinPrdService::triageTicket(
             $ticket,
             $validated['urgency_level'],
