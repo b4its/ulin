@@ -16,8 +16,16 @@ class EnsureUlinRoleAccess
     {
         $user = UlinAuthService::activeUser();
 
+        if (! $user) {
+            if ($request->expectsJson() || $request->is('panel/api/*')) {
+                return response()->json(['message' => 'Autentikasi diperlukan.'], 401);
+            }
+
+            return redirect()->route('panel.login');
+        }
+
         if (! UlinAuthService::canAccess($user['role_key'], $module)) {
-            if (! $request->isMethod('GET')) {
+            if (! $request->isMethod('GET') || $request->expectsJson() || $request->is('panel/api/*')) {
                 abort(403, "Peran {$user['role']} tidak memiliki akses untuk aksi ini.");
             }
 
