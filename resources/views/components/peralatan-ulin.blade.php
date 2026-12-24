@@ -1,10 +1,11 @@
 {{-- Unified "Peralatan Ulin" Floating Launcher (Bottom-Right, All Pages) --}}
 <div id="peralatan-ulin-root" class="fixed bottom-5 right-5 z-[9990] flex flex-col items-end gap-3">
-    {{-- 1. Asisten Ulin Chat Panel --}}
+    {{-- 1. Asisten Ulin Chat Panel (Modal -> Auto Right Slide-Over on Typing) --}}
     <section id="asisten-ulin-panel"
              role="dialog"
              aria-modal="false"
              aria-label="Asisten Ulin"
+             data-chat-mode="modal"
              class="hidden w-[calc(100vw-2.5rem)] sm:w-[370px] max-h-[75vh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
         <div class="bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] px-5 py-4 flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
             <div class="flex items-center gap-3">
@@ -19,11 +20,19 @@
                     </p>
                 </div>
             </div>
-            <button type="button" id="asisten-ulin-close"
-                    class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
-                    aria-label="Tutup Asisten Ulin">
-                <i class="fa-solid fa-xmark text-sm"></i>
-            </button>
+            <div class="flex items-center gap-1">
+                <button type="button" id="asisten-ulin-undock"
+                        class="hidden w-8 h-8 rounded-full hover:bg-white/10 items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
+                        title="Perkecil ke tampilan ringkas"
+                        aria-label="Perkecil Asisten Ulin">
+                    <i class="fa-solid fa-down-left-and-up-right-to-center text-xs"></i>
+                </button>
+                <button type="button" id="asisten-ulin-close"
+                        class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer"
+                        aria-label="Tutup Asisten Ulin">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
         </div>
 
         <div id="asisten-ulin-messages" class="p-4 space-y-3 max-h-[260px] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
