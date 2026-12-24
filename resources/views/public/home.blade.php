@@ -438,53 +438,54 @@
     </footer>
 </div>
 
-{{-- Interactive Popup Modal: Cara Kerja ULin di Samarinda (Smooth Fade-In / Fade-Out + Auto-Play WebP Scenes) --}}
+{{-- Interactive Popup Modal: Cara Kerja ULin di Samarinda (Fixed Responsive Frame + Safe Scroll) --}}
 <div id="cara-kerja-modal"
      role="dialog"
      aria-modal="true"
      aria-labelledby="cara-kerja-modal-title"
-     class="hidden fixed inset-0 z-[9998] items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-300 ease-out overflow-y-auto">
+     class="hidden fixed inset-0 z-[9998] items-center justify-center p-2.5 sm:p-6 bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-300 ease-out overflow-hidden">
     <div id="cara-kerja-modal-panel"
-         class="w-full max-w-4xl my-auto rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300 ease-out">
-        <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
-            <div class="flex items-center gap-3 min-w-0">
-                <span class="w-9 h-9 rounded-xl bg-ulin-amber/20 border border-[#D4AD7A]/40 flex items-center justify-center shrink-0">
+         class="ck-modal-fixed w-full min-w-0 flex flex-col rounded-2xl sm:rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300 ease-out">
+        <div class="px-3.5 sm:px-5 py-3 sm:py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-2.5 border-b border-white/10 shrink-0 min-w-0">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-ulin-amber/20 border border-[#D4AD7A]/40 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-play text-xs text-[#D4AD7A]"></i>
                 </span>
-                <div class="min-w-0">
-                    <h2 id="cara-kerja-modal-title" class="font-editorial text-lg sm:text-xl text-[#FAF6F0] truncate">Cara Kerja ULin di Samarinda</h2>
-                    <p class="text-[11px] text-[#D4AD7A] truncate">Satu penanggung jawab utama, koordinasi tercatat · 8 skenario layanan darurat Kota Samarinda.</p>
+                <div class="min-w-0 flex-1">
+                    <h2 id="cara-kerja-modal-title" class="font-editorial text-base sm:text-xl text-[#FAF6F0] truncate">Cara Kerja ULin di Samarinda</h2>
+                    <p class="text-[10px] sm:text-[11px] text-[#D4AD7A] truncate">Satu penanggung jawab utama, koordinasi tercatat · 8 skenario Samarinda.</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <span id="ck-live-pill" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#FAF6F0]">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="ck-live-text">Sedang Diputar</span>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span id="ck-live-pill" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-semibold text-[#FAF6F0]">
+                    <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="ck-live-text" class="hidden sm:inline">Sedang Diputar</span>
+                    <span class="sm:hidden">Live</span>
                 </span>
                 <button type="button" id="close-cara-kerja-modal" aria-label="Tutup simulasi cara kerja"
-                        class="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                        class="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer shrink-0">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
             </div>
         </div>
 
-        <div class="p-4 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
-            {{-- Scenario Selector Tabs --}}
-            <div id="ck-scenario-tabs" role="tablist" aria-label="Pilih skenario Samarinda" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+        <div class="ck-modal-body flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3.5 sm:space-y-4">
+            {{-- Scenario Selector Tabs (Flush Left Scrollable Bar - Never Left-Clipped) --}}
+            <div id="ck-scenario-tabs" role="tablist" aria-label="Pilih skenario Samarinda" class="w-full min-w-0 flex items-center justify-start gap-1.5 overflow-x-auto pb-1.5 snap-x"></div>
 
             {{-- Cartoon / Illustrated WebP Player --}}
-            <div id="ck-cartoon-player" class="cartoon-player">
+            <div id="ck-cartoon-player" class="cartoon-player w-full min-w-0">
                 <div id="ck-cartoon-bars" class="cartoon-bars"></div>
                 <div id="ck-cartoon-viewport" class="cartoon-viewport"></div>
                 <div id="ck-cartoon-subtitle" class="cartoon-subtitle">-</div>
-                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-ulin-card border-t border-ulin-border">
-                    <div class="flex items-center gap-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3 py-2 sm:py-2.5 bg-ulin-card border-t border-ulin-border">
+                    <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" id="ck-prev-btn" aria-label="Langkah sebelumnya"
                                 class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber cursor-pointer">
                             <i class="fa-solid fa-backward-step text-[11px]"></i>
                         </button>
                         <button type="button" id="ck-play-btn"
-                                class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-3.5 py-1.5 text-xs font-semibold text-[#FAF6F0] cursor-pointer">
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] cursor-pointer">
                             <i id="ck-play-icon" class="fa-solid fa-pause text-[11px]"></i>
                             <span id="ck-play-label">Jeda</span>
                         </button>
@@ -493,32 +494,32 @@
                             <i class="fa-solid fa-forward-step text-[11px]"></i>
                         </button>
                     </div>
-                    <div id="ck-chapters" class="flex flex-wrap items-center gap-1.5"></div>
+                    <div id="ck-chapters" class="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0"></div>
                 </div>
             </div>
 
             {{-- Interactive Flow Tracker + Scenario Context Box --}}
-            <div class="grid lg:grid-cols-12 gap-4 items-stretch">
-                <div class="lg:col-span-7 rounded-2xl border border-ulin-border bg-ulin-cream/70 p-4 flex flex-col justify-between gap-3">
-                    <div class="space-y-2.5">
-                        <div class="flex items-center justify-between text-[11px] font-semibold text-ulin-muted">
-                            <span>Progres Alur Layanan</span>
-                            <span id="ck-flow-pct" class="font-mono tabular-nums text-ulin-amber font-bold">20%</span>
+            <div class="grid lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch min-w-0">
+                <div class="lg:col-span-7 min-w-0 rounded-2xl border border-ulin-border bg-ulin-cream/70 p-3 sm:p-4 flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-ulin-muted">
+                            <span class="truncate">Progres Alur Layanan</span>
+                            <span id="ck-flow-pct" class="font-mono tabular-nums text-ulin-amber font-bold shrink-0">20%</span>
                         </div>
                         <div class="h-2 rounded-full bg-ulin-sand overflow-hidden">
                             <div id="ck-flow-fill" class="h-full rounded-full bg-ulin-amber transition-all duration-300" style="width: 20%"></div>
                         </div>
                     </div>
-                    <div id="ck-flow-nodes" class="grid grid-cols-5 gap-1.5"></div>
-                    <p class="text-[11px] text-ulin-muted text-center">Klik tahap atau adegan di atas untuk melompat langsung ke langkah terkait.</p>
+                    <div id="ck-flow-nodes" class="grid grid-cols-5 gap-1 sm:gap-1.5 min-w-0"></div>
+                    <p class="text-[10px] sm:text-[11px] text-ulin-muted text-center">Klik tahap atau adegan di atas untuk melompat langsung ke langkah terkait.</p>
                 </div>
 
-                <div class="lg:col-span-5 rounded-2xl bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] p-4 flex flex-col justify-between gap-3">
-                    <div class="space-y-1.5">
-                        <span id="ck-case-badge" class="inline-block rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#EFE3C8]">-</span>
-                        <h3 id="ck-case-title" class="font-editorial text-lg text-[#FAF6F0]">-</h3>
-                        <p id="ck-case-desc" class="text-xs text-[#FAF6F0]/80 leading-relaxed">-</p>
-                        <p id="ck-case-meta" class="text-[11px] text-[#D4AD7A] font-medium pt-1">-</p>
+                <div class="lg:col-span-5 min-w-0 rounded-2xl bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] p-3.5 sm:p-4 flex flex-col justify-between gap-3">
+                    <div class="space-y-1.5 min-w-0">
+                        <span id="ck-case-badge" class="inline-block max-w-full truncate rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#EFE3C8]">-</span>
+                        <h3 id="ck-case-title" class="font-editorial text-base sm:text-lg text-[#FAF6F0] break-words">-</h3>
+                        <p id="ck-case-desc" class="text-xs text-[#FAF6F0]/80 leading-relaxed break-words">-</p>
+                        <p id="ck-case-meta" class="text-[11px] text-[#D4AD7A] font-medium pt-1 break-words">-</p>
                     </div>
                     <a href="{{ $isAuthenticated ? route('panel.pengajuan') : route('panel.login') }}"
                        class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-ulin-amber hover:bg-ulin-amber-hover px-4 py-2.5 text-xs font-semibold text-[#FAF6F0] transition-colors">
@@ -773,7 +774,7 @@
             tabsEl.innerHTML = CASES.map((c, idx) => {
                 const active = idx === caseIdx;
                 return `<button type="button" role="tab" aria-selected="${active}" data-ck-case="${idx}"
-                    class="whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-ulin-amber text-[#FAF6F0] shadow-2xs' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber'}">${esc(c.tab)}</button>`;
+                    class="shrink-0 snap-start whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-ulin-amber text-[#FAF6F0] shadow-2xs' : 'border border-ulin-border bg-ulin-cream text-ulin-espresso hover:border-ulin-amber'}">${esc(c.tab)}</button>`;
             }).join('');
             tabsEl.querySelectorAll('[data-ck-case]').forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -785,6 +786,10 @@
                     startLoop();
                 });
             });
+            const activeTab = tabsEl.querySelector(`[data-ck-case="${caseIdx}"]`);
+            if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+                activeTab.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+            }
         };
 
         const renderPlayer = () => {
@@ -845,11 +850,11 @@
                     const done = i < activeStep;
                     const now = i === activeStep;
                     const stepToScene = Math.max(0, Math.min(3, i === 0 ? 0 : i - 1));
-                    return `<button type="button" data-ck-flow="${stepToScene}" class="flex flex-col items-center gap-1 text-center cursor-pointer group">
-                        <span class="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center transition-all ${done ? 'bg-emerald-600 text-white' : (now ? 'bg-ulin-amber text-[#FAF6F0] ring-2 ring-ulin-amber/30 scale-110' : 'bg-ulin-sand text-ulin-muted border border-ulin-border')}">
+                    return `<button type="button" data-ck-flow="${stepToScene}" class="min-w-0 flex flex-col items-center gap-1 text-center cursor-pointer group">
+                        <span class="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center transition-all ${done ? 'bg-emerald-600 text-white' : (now ? 'bg-ulin-amber text-[#FAF6F0] ring-2 ring-ulin-amber/30 scale-105' : 'bg-ulin-sand text-ulin-muted border border-ulin-border')}">
                             ${done ? '<i class="fa-solid fa-check text-[9px]"></i>' : (i + 1)}
                         </span>
-                        <span class="text-[10px] font-semibold leading-tight ${done ? 'text-emerald-700 dark:text-emerald-300' : (now ? 'text-ulin-amber font-bold' : 'text-ulin-muted')}">${esc(lbl)}</span>
+                        <span class="w-full truncate text-[9px] sm:text-[10px] font-semibold leading-tight ${done ? 'text-emerald-700 dark:text-emerald-300' : (now ? 'text-ulin-amber font-bold' : 'text-ulin-muted')}">${esc(lbl)}</span>
                     </button>`;
                 }).join('');
                 flowNodesEl.querySelectorAll('[data-ck-flow]').forEach((b) => {
