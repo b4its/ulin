@@ -75,6 +75,12 @@
                                     @if ($item->needs_revision)
                                         <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">Perlu Revisi</span>
                                     @endif
+                                    @include('panel.partials.consideration-badge', [
+                                        'needsConsideration' => $item->needs_consideration,
+                                        'aiReviewStatus' => $item->ai_review_status,
+                                        'aiReviewNote' => $item->ai_review_note,
+                                        'workflowStatus' => $item->status,
+                                    ])
                                 </div>
                             </td>
                             <td class="px-3 py-3">

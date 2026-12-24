@@ -58,9 +58,17 @@
                         @endphp
                         <a data-ulin-item href="{{ route('panel.verifikasi-triase', ['tab' => $tab, 'report' => $rep->report_code]) }}"
                            class="block rounded-xl border p-3.5 transition {{ $selectedReport && $selectedReport->id === $rep->id ? 'border-ulin-amber bg-ulin-amber/5' : 'border-ulin-border bg-ulin-cream/50 hover:border-ulin-amber' }}">
-                            <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                 <span class="font-mono text-xs font-bold text-ulin-amber">{{ $rep->report_code }}</span>
-                                <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ $stEnum?->badgeClass() ?? '' }}">{{ $stEnum?->label() ?? $rep->status }}</span>
+                                <div class="flex flex-wrap items-center gap-1">
+                                    @include('panel.partials.consideration-badge', [
+                                        'needsConsideration' => $rep->needs_consideration,
+                                        'aiReviewStatus' => $rep->ai_review_status,
+                                        'aiReviewNote' => $rep->ai_review_note,
+                                        'workflowStatus' => $rep->status,
+                                    ])
+                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ $stEnum?->badgeClass() ?? '' }}">{{ $stEnum?->label() ?? $rep->status }}</span>
+                                </div>
                             </div>
                             <p class="mt-1 text-xs font-bold text-ulin-espresso">{{ $rep->title }}</p>
                             <p class="mt-0.5 text-[11px] text-ulin-muted">{{ $rep->incident_type }} · {{ $rep->affected_location }}</p>
@@ -82,9 +90,15 @@
                     @endphp
                     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-ulin-border pb-3">
                         <div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-mono text-xs font-bold text-ulin-amber">{{ $selectedReport->report_code }}</span>
                                 <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ $repEnum?->badgeClass() ?? '' }}">{{ $repEnum?->label() ?? $selectedReport->status }}</span>
+                                @include('panel.partials.consideration-badge', [
+                                    'needsConsideration' => $selectedReport->needs_consideration,
+                                    'aiReviewStatus' => $selectedReport->ai_review_status,
+                                    'aiReviewNote' => $selectedReport->ai_review_note,
+                                    'workflowStatus' => $selectedReport->status,
+                                ])
                             </div>
                             <h3 class="mt-1 text-base font-bold text-ulin-espresso">{{ $selectedReport->title }}</h3>
                             <p class="text-xs text-ulin-muted">Pelapor: {{ $selectedReport->reporter?->name }} ({{ $selectedReport->reporter?->unit }}) · Kejadian: {{ $selectedReport->occurred_at?->format('d M Y H:i') ?? '-' }}</p>
@@ -125,6 +139,13 @@
                             </p>
                         @endif
                     </div>
+
+                    @if ($selectedReport->ai_review_note)
+                        <div class="rounded-xl border {{ $selectedReport->needs_consideration ? 'border-orange-300/80 bg-orange-50/80 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200' : 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200' }} p-3.5 text-xs space-y-1">
+                            <p class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Hasil Pemeriksaan AI Sari</p>
+                            <p>{{ $selectedReport->ai_review_note }}</p>
+                        </div>
+                    @endif
 
                     @if ($repDups->isNotEmpty())
                         <div class="rounded-xl border border-amber-300 bg-amber-50/80 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 space-y-1">
@@ -270,7 +291,15 @@
                                 @endif
                             </td>
                             <td class="px-3 py-3 whitespace-nowrap">
-                                <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($ot->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($ot->urgency_level) }}</span>
+                                <div class="flex flex-wrap items-center gap-1">
+                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($ot->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($ot->urgency_level) }}</span>
+                                    @include('panel.partials.consideration-badge', [
+                                        'needsConsideration' => $ot->needs_consideration,
+                                        'aiReviewStatus' => $ot->ai_review_status,
+                                        'aiReviewNote' => $ot->ai_review_note,
+                                        'workflowStatus' => $ot->status,
+                                    ])
+                                </div>
                             </td>
                             <td class="px-3 py-3">
                                 @if ($ot->reassignment_status === 'PENDING')

@@ -538,12 +538,25 @@
                 <div class="space-y-2.5" data-ulin-list="pengajuan-my-reports" data-per-page="4">
                     @forelse ($myIncidentReports ?? collect() as $rep)
                         <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-3.5 space-y-1.5 text-xs">
-                            <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                 <span class="font-mono font-bold text-ulin-amber">{{ $rep->report_code }}</span>
-                                <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($rep->status) }}">
-                                    {{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}
-                                </span>
+                                <div class="flex flex-wrap items-center gap-1">
+                                    @include('panel.partials.consideration-badge', [
+                                        'needsConsideration' => $rep->needs_consideration,
+                                        'aiReviewStatus' => $rep->ai_review_status,
+                                        'aiReviewNote' => $rep->ai_review_note,
+                                        'workflowStatus' => $rep->status,
+                                    ])
+                                    <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($rep->status) }}">
+                                        {{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}
+                                    </span>
+                                </div>
                             </div>
+                            @if ($rep->ai_review_note)
+                                <p class="text-[11px] {{ $rep->needs_consideration ? 'text-orange-800 dark:text-orange-300' : 'text-emerald-700 dark:text-emerald-300' }}">
+                                    <i class="fa-solid fa-robot mr-1"></i>{{ $rep->ai_review_note }}
+                                </p>
+                            @endif
                             <p class="font-semibold text-ulin-espresso">{{ $rep->title }}</p>
                             <p class="text-[11px] text-ulin-muted">{{ $rep->incident_type }} · {{ $rep->affected_location }}</p>
                             @if ($rep->incident)

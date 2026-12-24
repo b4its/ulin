@@ -84,6 +84,11 @@
                 <p id="drawer-revision-note" class="mt-0.5"></p>
             </div>
 
+            <div id="drawer-consideration-banner" class="hidden rounded-lg border border-orange-300 bg-orange-50 p-3 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200">
+                <p class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Pemeriksaan AI Sari · Perlu Dipertimbangkan</p>
+                <p id="drawer-consideration-note" class="mt-0.5 text-[11px]"></p>
+            </div>
+
             {{-- Inline Action Area --}}
             <div id="drawer-actions-box" class="space-y-3 border-t border-ulin-border pt-4 ">
                 <textarea id="drawer-action-note" rows="2" placeholder="Catatan / alasan keputusan (wajib untuk Revisi, Tolak, Sanggah, atau Eskalasi Override)..."
@@ -335,6 +340,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const revBanner = document.getElementById('drawer-revision-banner');
         revBanner.classList.toggle('hidden', !ticket.needs_revision);
         document.getElementById('drawer-revision-note').textContent = ticket.revision_note || '';
+
+        const consBanner = document.getElementById('drawer-consideration-banner');
+        if (consBanner) {
+            const showCons = Boolean(ticket.needs_consideration) && !['CLOSED', 'REJECTED'].includes(String(ticket.status || '').toUpperCase());
+            consBanner.classList.toggle('hidden', !showCons);
+            const consNoteEl = document.getElementById('drawer-consideration-note');
+            if (consNoteEl) consNoteEl.textContent = ticket.ai_review_note || 'Ditandai Perlu Dipertimbangkan sesuai kebijakan AI Sari.';
+        }
 
         // Action buttons based on status & canonical role
         const btnWrap = document.getElementById('drawer-action-buttons');

@@ -7,12 +7,13 @@
 
 @section('content')
 @php
-    $activeTab = in_array(($tab ?? 'tampilan'), ['tampilan', 'unit', 'kategori', 'operasional'], true) ? $tab : 'tampilan';
+    $activeTab = in_array(($tab ?? 'tampilan'), ['tampilan', 'unit', 'kategori', 'operasional', 'pertimbangan'], true) ? $tab : 'tampilan';
     $sectionOptions = [
         'tampilan' => ['label' => 'Tampilan & Suara', 'icon' => 'fa-solid fa-sliders'],
         'unit' => ['label' => 'Unit Organisasi', 'icon' => 'fa-solid fa-building'],
         'kategori' => ['label' => 'Kategori Layanan', 'icon' => 'fa-solid fa-layer-group'],
         'operasional' => ['label' => 'Kebijakan & Penjadwal', 'icon' => 'fa-solid fa-gear'],
+        'pertimbangan' => ['label' => 'AI Sari & Pertimbangan (' . ($considerationStats['total'] ?? 0) . ')', 'icon' => 'fa-solid fa-robot'],
     ];
 @endphp
 <div class="space-y-5">
@@ -176,6 +177,112 @@
                     Simpan Kebijakan Operasional
                 </button>
             </form>
+        </div>
+    @elseif ($activeTab === 'pertimbangan')
+        {{-- AI Sari Document Inspection Policy & Bulk Reject "Perlu Dipertimbangkan" --}}
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+            <div class="lg:col-span-5 rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-5">
+                <div>
+                    <h2 class="font-editorial text-xl text-ulin-espresso flex items-center gap-2">
+                        <i class="fa-solid fa-robot text-ulin-amber"></i> Kebijakan Pemeriksaan AI Sari
+                    </h2>
+                    <p class="text-xs text-ulin-muted mt-1">
+                        Asisten AI Sari memeriksa dokumen atau gambar bukti saat pemohon mengajukan permohonan atau melaporkan insiden baru. Jika belum sesuai, item langsung ditandai <strong>Perlu Dipertimbangkan</strong>.
+                    </p>
+                </div>
+
+                <form method="POST" action="{{ route('panel.pengaturan.pertimbangan.policy') }}" class="space-y-4 text-xs">
+                    @csrf
+                    <div>
+                        <label for="ai_review_default_status" class="mb-1.5 block font-semibold text-ulin-espresso">Status Default Pengajuan &amp; Laporan</label>
+                        <select id="ai_review_default_status" name="ai_review_default_status" data-searchable-select="Pilih kebijakan default AI Sari..."
+                                class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-xs text-ulin-espresso">
+                            <option value="PERLU_DIPERTIMBANGKAN" @selected(($design['ai_review_default_status'] ?? 'PERLU_DIPERTIMBANGKAN') === 'PERLU_DIPERTIMBANGKAN')>
+                                Perlu Dipertimbangkan (Default · Wajib Lolos Cek AI Sari)
+                            </option>
+                            <option value="LOLOS_JIKA_TANPA_MASALAH" @selected(($design['ai_review_default_status'] ?? 'PERLU_DIPERTIMBANGKAN') === 'LOLOS_JIKA_TANPA_MASALAH')>
+                                Longgar (Tandai Perlu Dipertimbangkan Jika Dokumen Tidak Sesuai)
+                            </option>
+                        </select>
+                        <p class="mt-1.5 text-[11px] text-ulin-muted">Secara default, seluruh pengajuan/laporan tanpa verifikasi dokumen yang sesuai ditandai <strong>Perlu Dipertimbangkan</strong>.</p>
+                    </div>
+
+                    <button type="submit" class="rounded-full bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                        Simpan Kebijakan AI Sari
+                    </button>
+                </form>
+
+                <div class="border-t border-ulin-border pt-4 space-y-3">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                            <i class="fa-solid fa-ban mr-1"></i> Tolak Massal "Perlu Dipertimbangkan"
+                        </h3>
+                        <p class="text-[11px] text-ulin-muted mt-0.5">
+                            Saat ini terdapat <strong>{{ $considerationStats['total'] ?? 0 }}</strong> item aktif ({{ $considerationStats['tickets'] ?? 0 }} permohonan layanan, {{ $considerationStats['reports'] ?? 0 }} laporan kejadian) yang bertanda <strong>Perlu Dipertimbangkan</strong>.
+                        </p>
+                    </div>
+
+                    <form method="POST"
+                          action="{{ route('panel.pengaturan.reject-consideration') }}"
+                          data-ulin-confirm-delete="Tolak seluruh {{ $considerationStats['total'] ?? 0 }} pengajuan dan laporan yang saat ini bertanda Perlu Dipertimbangkan?"
+                          data-ulin-confirm-title="Konfirmasi Penolakan Massal"
+                          data-ulin-confirm-btn="Ya, Tolak Semua"
+                          class="space-y-3 text-xs">
+                        @csrf
+                        <div>
+                            <label for="bulk_rejection_reason" class="mb-1 block font-semibold text-ulin-espresso">Alasan Penolakan Massal</label>
+                            <textarea id="bulk_rejection_reason" name="rejection_reason" rows="2"
+                                      placeholder="Alasan penolakan untuk pemohon..."
+                                      class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">Ditolak massal melalui Pengaturan Sistem karena berstatus Perlu Dipertimbangkan dan dokumen belum sesuai hasil pemeriksaan AI Sari.</textarea>
+                        </div>
+                        <button type="submit"
+                                id="pengaturan-reject-all-consideration-btn"
+                                @disabled(($considerationStats['total'] ?? 0) === 0)
+                                class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-rose-700 hover:bg-rose-800 disabled:opacity-50 px-5 py-2.5 text-xs font-semibold text-white cursor-pointer">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                            <span>Tolak Semua yang Perlu Pertimbangan ({{ $considerationStats['total'] ?? 0 }})</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="font-editorial text-xl text-ulin-espresso">Daftar Antrean "Perlu Dipertimbangkan"</h2>
+                        <p class="text-xs text-ulin-muted mt-0.5">Pengajuan &amp; laporan kejadian aktif yang belum lolos pemeriksaan dokumen AI Sari.</p>
+                    </div>
+                    <div class="relative w-full sm:w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
+                        <input type="text" data-ulin-search="pengaturan-pertimbangan" placeholder="Cari kode, judul, pemohon..."
+                               class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="divide-y divide-ulin-border text-xs" data-ulin-list="pengaturan-pertimbangan" data-per-page="4">
+                    @forelse ($considerationItems ?? collect() as $cItem)
+                        <div data-ulin-item class="py-3 space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a href="{{ $cItem['url'] }}" class="font-mono font-bold text-ulin-amber hover:underline">{{ $cItem['code'] }}</a>
+                                    <span class="rounded-md bg-ulin-sand px-2 py-0.5 text-[10px] font-semibold text-ulin-espresso">{{ $cItem['kind'] }}</span>
+                                    <span class="inline-flex items-center gap-1 rounded-md border border-orange-300/80 bg-orange-500/15 px-2 py-0.5 text-[10px] font-bold text-orange-800 dark:border-orange-500/40 dark:bg-orange-500/20 dark:text-orange-200">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> Perlu Dipertimbangkan
+                                    </span>
+                                </div>
+                                <span class="text-[11px] text-ulin-muted">{{ $cItem['actor'] }}</span>
+                            </div>
+                            <p class="font-bold text-ulin-espresso">{{ $cItem['title'] }}</p>
+                            <p class="text-[11px] text-ulin-muted"><i class="fa-solid fa-location-dot mr-1"></i>{{ $cItem['location'] }}</p>
+                            <p class="rounded-lg border border-orange-300/60 bg-orange-50/70 dark:bg-orange-500/10 px-2.5 py-1.5 text-[11px] text-orange-900 dark:text-orange-200">
+                                <i class="fa-solid fa-robot mr-1 text-ulin-amber"></i>{{ $cItem['note'] }}
+                            </p>
+                        </div>
+                    @empty
+                        <p class="py-8 text-center text-xs text-ulin-muted">Tidak ada pengajuan atau laporan aktif yang berstatus Perlu Dipertimbangkan.</p>
+                    @endforelse
+                </div>
+            </div>
         </div>
     @else
         {{-- Tampilan & Suara (Existing Design Settings) --}}

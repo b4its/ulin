@@ -148,6 +148,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
             Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
             Route::post('/pengaturan', [PengaturanController::class, 'update'])->name('pengaturan.update');
             Route::post('/pengaturan/operasional', [PengaturanController::class, 'updateOperational'])->name('pengaturan.operasional');
+            Route::post('/pengaturan/pertimbangan-policy', [PengaturanController::class, 'updateConsiderationPolicy'])->name('pengaturan.pertimbangan.policy');
+            Route::post('/pengaturan/tolak-semua-pertimbangan', [PengaturanController::class, 'rejectAllConsideration'])->name('pengaturan.reject-consideration');
             Route::post('/pengaturan/kategori', [PengaturanController::class, 'storeCategory'])->name('pengaturan.category');
             Route::put('/pengaturan/kategori/{id}', [PengaturanController::class, 'updateCategory'])->name('pengaturan.category.update');
             Route::delete('/pengaturan/kategori/{id}', [PengaturanController::class, 'destroyCategory'])->name('pengaturan.category.destroy');

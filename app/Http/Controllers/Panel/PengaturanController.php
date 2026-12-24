@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\IncidentReportStatus;
+use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalMatrix;
+use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\Unit;
+use App\Services\AiDocumentReviewService;
 use App\Services\AuditService;
 use App\Support\UlinAuthService;
 use App\Support\UlinDesignSettings;
@@ -22,15 +26,56 @@ class PengaturanController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $tab = (string) $request->query('tab', 'tampilan');
-        if (! in_array($tab, ['tampilan', 'unit', 'kategori', 'operasional'], true)) {
+        if (! in_array($tab, ['tampilan', 'unit', 'kategori', 'operasional', 'pertimbangan'], true)) {
             $tab = 'tampilan';
         }
+
+        $pendingConsiderationTickets = Ticket::query()
+            ->with(['requester', 'serviceCategory', 'incident'])
+            ->where('needs_consideration', true)
+            ->whereIn('status', [TicketStatus::Open->value, TicketStatus::InApproval->value])
+            ->orderByDesc('id')
+            ->get();
+
+        $pendingConsiderationReports = IncidentReport::query()
+            ->with(['reporter'])
+            ->where('needs_consideration', true)
+            ->whereIn('status', [IncidentReportStatus::PendingVerification->value, IncidentReportStatus::NeedsInformation->value])
+            ->orderByDesc('id')
+            ->get();
+
+        $considerationItems = collect()
+            ->merge($pendingConsiderationTickets->map(fn (Ticket $t): array => [
+                'kind' => 'Permohonan Layanan',
+                'code' => $t->ticket_code,
+                'title' => $t->title,
+                'actor' => $t->requester?->name ?? 'Pemohon',
+                'location' => $t->location,
+                'note' => $t->ai_review_note ?: 'Ditandai Perlu Dipertimbangkan sesuai kebijakan default sistem.',
+                'url' => route('panel.pelacakan.detail', $t->ticket_code),
+            ]))
+            ->merge($pendingConsiderationReports->map(fn (IncidentReport $r): array => [
+                'kind' => 'Laporan Kejadian Baru',
+                'code' => $r->report_code,
+                'title' => $r->title,
+                'actor' => $r->reporter?->name ?? 'Pelapor',
+                'location' => $r->affected_location,
+                'note' => $r->ai_review_note ?: 'Ditandai Perlu Dipertimbangkan sesuai kebijakan default sistem.',
+                'url' => route('panel.verifikasi-triase', ['report' => $r->report_code]),
+            ]))
+            ->values();
 
         return view('panel.pengaturan', [
             'tab' => $tab,
             'design' => UlinDesignSettings::current(),
             'units' => Unit::query()->orderBy('id')->get(),
             'categories' => ServiceCategory::query()->with('defaultUnit')->orderBy('id')->get(),
+            'considerationItems' => $considerationItems,
+            'considerationStats' => [
+                'tickets' => $pendingConsiderationTickets->count(),
+                'reports' => $pendingConsiderationReports->count(),
+                'total' => $considerationItems->count(),
+            ],
         ]);
     }
 
@@ -92,6 +137,50 @@ class PengaturanController extends Controller
 
         return redirect()->route('panel.pengaturan', ['tab' => 'operasional'])
             ->with('status', 'Kebijakan operasional & zona waktu berhasil disimpan.');
+    }
+
+    public function updateConsiderationPolicy(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ai_review_default_status' => ['required', 'in:PERLU_DIPERTIMBANGKAN,LOLOS_JIKA_TANPA_MASALAH'],
+        ]);
+
+        UlinDesignSettings::save([
+            'ai_review_default_status' => $validated['ai_review_default_status'],
+        ]);
+
+        $actor = UlinAuthService::activeUser();
+        AuditService::record(
+            'SETTINGS-AI-SARI',
+            'Kebijakan Default AI Sari Diperbarui',
+            "Kebijakan default pemeriksaan dokumen diatur ke {$validated['ai_review_default_status']}.",
+            'konfigurasi',
+            (int) $actor['id'],
+            $actor['name'],
+            $actor['role']
+        );
+
+        return redirect()->route('panel.pengaturan', ['tab' => 'pertimbangan'])
+            ->with('status', 'Kebijakan default pemeriksaan AI Sari berhasil disimpan.');
+    }
+
+    public function rejectAllConsideration(Request $request): RedirectResponse
+    {
+        UlinPrdService::ensureSeeded();
+        $validated = $request->validate([
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $actor = UlinAuthService::activeUser();
+        $result = AiDocumentReviewService::rejectAllNeedingConsideration($actor, $validated['rejection_reason'] ?? null);
+        $total = $result['tickets'] + $result['reports'];
+
+        $msg = $total > 0
+            ? "Berhasil menolak {$total} pengajuan/laporan yang bertanda Perlu Dipertimbangkan ({$result['tickets']} permohonan, {$result['reports']} laporan kejadian)."
+            : 'Tidak ada pengajuan atau laporan aktif yang bertanda Perlu Dipertimbangkan.';
+
+        return redirect()->route('panel.pengaturan', ['tab' => 'pertimbangan'])
+            ->with('status', $msg);
     }
 
     public function storeCategory(Request $request): RedirectResponse

@@ -57,11 +57,23 @@
                     @if ($ticket->is_escalated)
                         <span class="rounded-md bg-[#B42318] px-2.5 py-0.5 text-xs font-bold text-white">Eskalasi Darurat</span>
                     @endif
+                    @include('panel.partials.consideration-badge', [
+                        'needsConsideration' => $ticket->needs_consideration,
+                        'aiReviewStatus' => $ticket->ai_review_status,
+                        'aiReviewNote' => $ticket->ai_review_note,
+                        'workflowStatus' => $ticket->status,
+                    ])
                 </div>
                 <p class="text-xs text-ulin-muted">
                     Insiden: <strong class="text-ulin-espresso">{{ $ticket->incident?->title ?? ($ticket->incidentReport ? "Laporan {$ticket->incidentReport->report_code} ({$ticket->incidentReport->status})" : '-') }}</strong>
                     · Diperbarui: {{ $ticket->updated_at?->diffForHumans() }}
                 </p>
+                @if ($ticket->ai_review_note)
+                    <div class="mt-2 rounded-xl border {{ $ticket->needs_consideration ? 'border-orange-300/80 bg-orange-50/80 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200' : 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200' }} px-3 py-2 text-xs">
+                        <span class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Pemeriksaan AI Sari:</span>
+                        <span>{{ $ticket->ai_review_note }}</span>
+                    </div>
+                @endif
             </div>
 
             <div class="text-left sm:text-right text-xs">

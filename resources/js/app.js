@@ -2314,6 +2314,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 9. Global Center Delete Confirmation Modal ([data-ulin-confirm-delete])
     const delModal = document.getElementById('ulin-delete-confirm-modal');
+    const delTitle = document.getElementById('ulin-delete-confirm-title');
     const delMsg = document.getElementById('ulin-delete-confirm-message');
     const delCancel = document.getElementById('ulin-delete-confirm-cancel');
     const delSubmit = document.getElementById('ulin-delete-confirm-submit');
@@ -2333,7 +2334,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!msg || form.dataset.ulinDeleteConfirmed === '1') return;
         e.preventDefault();
         pendingDeleteForm = form;
+        if (delTitle) delTitle.textContent = form.getAttribute('data-ulin-confirm-title') || 'Konfirmasi Hapus Data';
         if (delMsg) delMsg.textContent = msg;
+        if (delSubmit) delSubmit.textContent = form.getAttribute('data-ulin-confirm-btn') || 'Ya, Hapus';
         if (delModal) {
             delModal.classList.remove('hidden');
             delModal.classList.add('flex');
