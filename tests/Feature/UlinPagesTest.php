@@ -930,3 +930,41 @@ test('prd document upload allows only pdf or image and supports universal docume
         'notes' => 'Mencoba upload txt.',
     ])->assertStatus(422)->assertJsonValidationErrors(['proof_file']);
 });
+
+test('pimpinan-only crud enforces 403 for non-pimpinan and allows search with pagination > 4', function () {
+    UlinPrdService::ensureSeeded();
+
+    // Non-pimpinan (Verifikator/Dispatcher) gets 403 on Pimpinan-only CRUD
+    $this->post('/panel/login', [
+        'email' => 'rina@ulin.b4its.cloud',
+        'password' => 'UlinVerifikator2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->put('/panel/pelacakan/ULIN-2026-0001', [
+        'title' => 'Coba Edit Non-Pimpinan',
+        'location' => 'Lokasi',
+        'urgency_level' => 'HIGH',
+    ])->assertStatus(403);
+
+    $this->delete('/panel/pelacakan/ULIN-2026-0001')->assertStatus(403);
+
+    // Pimpinan can update ticket via Pelacakan CRUD
+    $this->post('/panel/login', [
+        'email' => 'ratna@ulin.b4its.cloud',
+        'password' => 'UlinPimpinan2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->put('/panel/pelacakan/ULIN-2026-0001', [
+        'title' => 'Ruang aman berfilter udara (Diperbarui Pimpinan)',
+        'location' => 'Gedung Kuliah A, Lantai 2',
+        'urgency_level' => 'CRITICAL',
+    ])->assertRedirect('/panel/pelacakan');
+
+    $this->assertDatabaseHas('tickets', [
+        'ticket_code' => 'ULIN-2026-0001',
+        'title' => 'Ruang aman berfilter udara (Diperbarui Pimpinan)',
+    ]);
+
+    $this->get('/panel/dashboard')->assertStatus(200)->assertSee('data-ulin-search="dashboard-pq"', false)->assertSee('data-per-page="4"', false);
+    $this->get('/panel/master-data')->assertStatus(200)->assertSee('data-ulin-search="master-units"', false)->assertSee('data-per-page="4"', false);
+});
