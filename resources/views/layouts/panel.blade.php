@@ -39,7 +39,7 @@
         <div id="ulin-flash-message" data-message="{{ session('status') }}" class="hidden"></div>
     @endif
 
-    <div class="min-h-screen flex flex-col lg:flex-row">
+    <div class="min-h-dvh flex flex-col lg:flex-row">
         {{-- Mobile Top Bar --}}
         <div class="lg:hidden flex items-center justify-between px-5 py-3.5 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] border-b border-white/10">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
@@ -65,11 +65,11 @@
         {{-- Mobile Drawer Backdrop --}}
         <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-[9980] bg-black/50 backdrop-blur-xs lg:hidden"></div>
 
-        {{-- Dark Espresso Sidebar (Fixed on all screen sizes, scrollable top nav + pinned bottom profile) --}}
-        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 h-screen lg:flex lg:flex-col lg:w-64 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-5 border-r border-black/20 transition-all duration-200">
+        {{-- Dark Espresso Sidebar (Fixed on all screen sizes, dvh-safe for tablet/mobile landscape) --}}
+        <aside id="panel-sidebar" class="hidden fixed inset-y-0 left-0 z-[9985] w-72 h-dvh lg:flex lg:flex-col lg:w-64 bg-[#2E1E16] dark:bg-[#140E0A] text-[#F6EFE6] px-4 py-4 border-r border-black/20 transition-all duration-200">
             {{-- Top Section (Scrollable Navigation) --}}
             <div class="flex-1 min-h-0 overflow-y-auto pr-1">
-                <div class="flex items-center justify-between lg:justify-start gap-2 mb-6 px-1">
+                <div class="flex items-center justify-between lg:justify-start gap-2 mb-5 px-1">
                     <a href="{{ route('home') }}" class="sidebar-brand flex items-center gap-3 px-2 group min-w-0">
                         <img src="{{ asset('assets/logo/symbol/logo_light.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_light.png')) }}" alt="Logo Ulin" class="h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105 dark:hidden">
                         <img src="{{ asset('assets/logo/symbol/logo_dark.png') }}?v={{ filemtime(public_path('assets/logo/symbol/logo_dark.png')) }}" alt="Logo Ulin" class="hidden dark:block h-8 w-8 rounded-lg shrink-0 object-contain transition-transform group-hover:scale-105">
@@ -99,7 +99,7 @@
             </div>
 
             {{-- Bottom Section (Pinned Profile & Back Link) --}}
-            <div class="shrink-0 pt-4 mt-3 border-t border-white/10 space-y-2">
+            <div class="shrink-0 pt-3 mt-2 border-t border-white/10 space-y-1.5">
                 {{-- Active Account Profile with Right-Side Dropdown --}}
                 <div class="relative" id="sidebar-profile-wrapper">
                     <button type="button"
