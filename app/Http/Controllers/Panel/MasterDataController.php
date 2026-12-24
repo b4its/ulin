@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ApprovalMatrix;
 use App\Models\ServiceCategory;
 use App\Models\Unit;
+use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,11 +22,13 @@ class MasterDataController extends Controller
             'units' => Unit::query()->orderBy('id')->get(),
             'categories' => ServiceCategory::query()->with('defaultUnit')->orderBy('id')->get(),
             'matrices' => ApprovalMatrix::query()->with('serviceCategory')->orderBy('service_category_id')->get(),
+            'isPimpinan' => UlinAuthService::isPimpinan(),
         ]);
     }
 
     public function storeUnit(Request $request): RedirectResponse
     {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengelola master unit kerja.');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'code' => ['required', 'string', 'max:16', 'unique:units,code'],
@@ -43,6 +46,7 @@ class MasterDataController extends Controller
 
     public function storeCategory(Request $request): RedirectResponse
     {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengelola kategori layanan.');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'default_unit_id' => ['required', 'exists:units,id'],
@@ -88,5 +92,70 @@ class MasterDataController extends Controller
         ]);
 
         return redirect()->route('panel.master-data')->with('status', 'Aturan matriks approval & SLA berhasil diperbarui.');
+    }
+
+    public function updateUnit(Request $request, int $id): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengubah unit kerja.');
+        $unit = Unit::query()->findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'code' => ['required', 'string', 'max:16', 'unique:units,code,'.$unit->id],
+            'description' => ['nullable', 'string', 'max:400'],
+        ]);
+
+        $unit->update([
+            'name' => $validated['name'],
+            'code' => strtoupper(trim($validated['code'])),
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        return redirect()->route('panel.master-data')->with('status', "Unit kerja \"{$unit->name}\" berhasil diperbarui.");
+    }
+
+    public function destroyUnit(int $id): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat menghapus unit kerja.');
+        $unit = Unit::query()->findOrFail($id);
+        if (ServiceCategory::query()->where('default_unit_id', $unit->id)->exists()) {
+            return redirect()->route('panel.master-data')->with('status', 'Unit kerja yang masih digunakan kategori layanan tidak dapat dihapus.');
+        }
+        $name = $unit->name;
+        $unit->delete();
+
+        return redirect()->route('panel.master-data')->with('status', "Unit kerja \"{$name}\" berhasil dihapus.");
+    }
+
+    public function updateCategory(Request $request, int $id): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengubah kategori layanan.');
+        $cat = ServiceCategory::query()->findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'default_unit_id' => ['required', 'exists:units,id'],
+            'description' => ['nullable', 'string', 'max:400'],
+        ]);
+
+        $cat->update([
+            'name' => $validated['name'],
+            'default_unit_id' => (int) $validated['default_unit_id'],
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        return redirect()->route('panel.master-data')->with('status', "Kategori \"{$cat->name}\" berhasil diperbarui.");
+    }
+
+    public function destroyCategory(int $id): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat menghapus kategori layanan.');
+        $cat = ServiceCategory::query()->withCount('tickets')->findOrFail($id);
+        if ($cat->tickets_count > 0) {
+            return redirect()->route('panel.master-data')->with('status', 'Kategori yang sudah memiliki tiket layanan tidak dapat dihapus.');
+        }
+        $name = $cat->name;
+        ApprovalMatrix::query()->where('service_category_id', $cat->id)->delete();
+        $cat->delete();
+
+        return redirect()->route('panel.master-data')->with('status', "Kategori \"{$name}\" berhasil dihapus.");
     }
 }

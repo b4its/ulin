@@ -37,6 +37,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::middleware(EnsureUlinRoleAccess::class.':insiden')->group(function (): void {
         Route::get('/insiden', [InsidenController::class, 'index'])->name('insiden');
         Route::post('/insiden', [InsidenController::class, 'store'])->name('insiden.store');
+        Route::put('/insiden/{id}', [InsidenController::class, 'update'])->name('insiden.update');
+        Route::delete('/insiden/{id}', [InsidenController::class, 'destroy'])->name('insiden.destroy');
         Route::post('/insiden/{id}/status', [InsidenController::class, 'updateStatus'])->name('insiden.status');
     });
 
@@ -60,6 +62,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
     Route::get('/pelacakan', [PelacakanController::class, 'index'])->name('pelacakan');
     Route::get('/pelacakan/{code}', [PelacakanController::class, 'show'])->name('pelacakan.detail');
+    Route::put('/pelacakan/{code}', [PelacakanController::class, 'update'])->name('pelacakan.update');
+    Route::delete('/pelacakan/{code}', [PelacakanController::class, 'destroy'])->name('pelacakan.destroy');
     Route::post('/pelacakan/{code}/confirm', [PelacakanController::class, 'confirmOrReopen'])->name('pelacakan.confirm');
 
     Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
@@ -70,6 +74,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::middleware(EnsureUlinRoleAccess::class.':notifikasi')->group(function (): void {
         Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');
         Route::post('/notifikasi', [NotifikasiController::class, 'store'])->name('notifikasi.store');
+        Route::put('/notifikasi/{id}', [NotifikasiController::class, 'update'])->name('notifikasi.update');
+        Route::delete('/notifikasi/{id}', [NotifikasiController::class, 'destroy'])->name('notifikasi.destroy');
     });
 
     Route::middleware(EnsureUlinRoleAccess::class.':manajemen_akses')->group(function (): void {
@@ -90,7 +96,11 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::middleware(EnsureUlinRoleAccess::class.':master_data')->group(function (): void {
         Route::get('/master-data', [MasterDataController::class, 'index'])->name('master-data');
         Route::post('/master-data/units', [MasterDataController::class, 'storeUnit'])->name('master-data.units.store');
+        Route::put('/master-data/units/{id}', [MasterDataController::class, 'updateUnit'])->name('master-data.units.update');
+        Route::delete('/master-data/units/{id}', [MasterDataController::class, 'destroyUnit'])->name('master-data.units.destroy');
         Route::post('/master-data/categories', [MasterDataController::class, 'storeCategory'])->name('master-data.categories.store');
+        Route::put('/master-data/categories/{id}', [MasterDataController::class, 'updateCategory'])->name('master-data.categories.update');
+        Route::delete('/master-data/categories/{id}', [MasterDataController::class, 'destroyCategory'])->name('master-data.categories.destroy');
         Route::post('/master-data/matrices/{id}', [MasterDataController::class, 'updateMatrix'])->name('master-data.matrices.update');
     });
 

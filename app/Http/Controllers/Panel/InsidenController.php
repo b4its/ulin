@@ -25,6 +25,7 @@ class InsidenController extends Controller
 
         return view('panel.insiden', [
             'incidents' => $incidents,
+            'isPimpinan' => UlinAuthService::isPimpinan(),
         ]);
     }
 
@@ -81,5 +82,47 @@ class InsidenController extends Controller
 
         return redirect()->route('panel.insiden')
             ->with('status', "Status insiden \"{$incident->title}\" diperbarui menjadi {$validated['status']}.");
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang berhak mengubah data insiden.');
+        UlinPrdService::ensureSeeded();
+        $incident = Incident::query()->findOrFail($id);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'type' => ['required', 'string', 'max:64'],
+            'severity_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
+            'status' => ['required', 'in:ACTIVE,MONITORING,CLOSED'],
+            'description' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $incident->update([
+            'title' => $validated['title'],
+            'type' => $validated['type'],
+            'severity_level' => $validated['severity_level'],
+            'status' => $validated['status'],
+            'description' => $validated['description'],
+            'ended_at' => $validated['status'] === 'CLOSED' ? ($incident->ended_at ?? now()) : null,
+        ]);
+
+        return redirect()->route('panel.insiden')
+            ->with('status', "Insiden \"{$incident->title}\" berhasil diperbarui.");
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang berhak menghapus insiden.');
+        $incident = Incident::query()->withCount('tickets')->findOrFail($id);
+        if ($incident->tickets_count > 0) {
+            return redirect()->route('panel.insiden')
+                ->with('status', 'Insiden yang sudah memiliki tiket layanan tidak dapat dihapus.');
+        }
+        $title = $incident->title;
+        $incident->delete();
+
+        return redirect()->route('panel.insiden')
+            ->with('status', "Insiden \"{$title}\" berhasil dihapus.");
     }
 }

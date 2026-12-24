@@ -47,6 +47,7 @@ class PelacakanController extends Controller
             'statusFilter' => $statusFilter,
             'tickets' => $tickets,
             'user' => $user,
+            'isPimpinan' => UlinAuthService::isPimpinan($user),
         ]);
     }
 
@@ -112,5 +113,33 @@ class PelacakanController extends Controller
             ->with('status', $updated->status === 'CLOSED'
                 ? "Tiket {$updated->ticket_code} telah dikonfirmasi selesai (CLOSED)."
                 : "Tiket {$updated->ticket_code} dibuka kembali dan dikembalikan ke Executor.");
+    }
+
+    public function update(Request $request, string $code): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat mengubah data tiket secara langsung.');
+        $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'location' => ['required', 'string', 'max:200'],
+            'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
+        ]);
+
+        $ticket->update($validated);
+
+        return redirect()->route('panel.pelacakan')
+            ->with('status', "Tiket {$ticket->ticket_code} berhasil diperbarui.");
+    }
+
+    public function destroy(string $code): RedirectResponse
+    {
+        abort_unless(UlinAuthService::isPimpinan(), 403, 'Hanya Pimpinan yang dapat menghapus tiket.');
+        $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
+        $ticketCode = $ticket->ticket_code;
+        $ticket->delete();
+
+        return redirect()->route('panel.pelacakan')
+            ->with('status', "Tiket {$ticketCode} berhasil dihapus.");
     }
 }

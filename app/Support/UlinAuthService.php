@@ -21,6 +21,13 @@ class UlinAuthService
         };
     }
 
+    public static function isPimpinan(?array $user = null): bool
+    {
+        $u = $user ?? self::activeUser();
+
+        return in_array(self::canonicalRole((string) ($u['role_key'] ?? 'requester')), ['approver_l2', 'super_admin'], true);
+    }
+
     /**
      * Role definitions (role-only metadata without personal names).
      *
