@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\UlinAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProfilController extends Controller
@@ -23,8 +24,9 @@ class ProfilController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:150'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($activeUser['id'])],
             'unit' => ['required', 'string', 'max:150'],
+            'phone' => ['nullable', 'string', 'max:32'],
             'password' => ['nullable', 'string', 'min:6'],
         ]);
 

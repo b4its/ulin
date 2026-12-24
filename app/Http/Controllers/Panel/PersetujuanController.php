@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\Unit;
+use App\Models\User;
+use App\Services\SlaService;
+use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\JsonResponse;
@@ -20,18 +23,19 @@ class PersetujuanController extends Controller
         $user = UlinAuthService::activeUser();
         $canonical = UlinAuthService::canonicalRole($user['role_key']);
 
-        $query = Ticket::query()->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'approvals']);
+        $query = Ticket::query()->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'approvals', 'assignedExecutor']);
 
         if ($canonical === 'dispatcher') {
             $query->whereIn('status', ['OPEN', 'IN_APPROVAL']);
         } elseif ($canonical === 'approver_l1') {
-            $query->where('status', 'IN_APPROVAL')->where('approval_step', 1);
-            if (! empty($user['unit_id'])) {
-                $unitTickets = (clone $query)->where('assigned_unit_id', (int) $user['unit_id'])->get();
-                if ($unitTickets->isNotEmpty()) {
-                    $query->where('assigned_unit_id', (int) $user['unit_id']);
-                }
-            }
+            // Strict unit isolation: Kepala Unit ONLY sees their own unit's L1 queue or QUEUED tickets needing executor assignment
+            $unitId = (int) ($user['unit_id'] ?? 0);
+            $query->where('assigned_unit_id', $unitId)
+                ->where(function ($sub): void {
+                    $sub->where(function ($q): void {
+                        $q->where('status', 'IN_APPROVAL')->where('approval_step', 1);
+                    })->orWhere('status', 'QUEUED');
+                });
         } elseif (in_array($canonical, ['approver_l2', 'super_admin'], true)) {
             $query->where(function ($sub): void {
                 $sub->where(function ($q): void {
@@ -39,24 +43,32 @@ class PersetujuanController extends Controller
                 })->orWhere('is_escalated', true)->orWhereIn('status', ['OPEN', 'IN_APPROVAL']);
             });
         } else {
-            $query->where('status', 'IN_APPROVAL');
+            $query->whereRaw('1 = 0');
         }
 
         $all = $query->get();
         foreach ($all as $t) {
-            UlinPrdService::slaMeta($t);
+            SlaService::evaluate($t, true);
         }
 
-        $queue = UlinPrdService::sortPriorityQueue($all->fresh());
+        $queue = UlinPrdService::sortPriorityQueue($all->fresh(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'approvals', 'assignedExecutor']));
         $selectedCode = strtoupper(trim((string) $request->query('kode', '')));
         $selected = $selectedCode !== ''
             ? ($queue->firstWhere('ticket_code', $selectedCode) ?? $queue->first())
             : $queue->first();
 
+        $unitExecutors = User::query()
+            ->where('role_key', 'petugas')
+            ->where('is_active', true)
+            ->when($canonical === 'approver_l1' && ! empty($user['unit_id']), fn ($q) => $q->where('unit_id', (int) $user['unit_id']))
+            ->orderBy('name')
+            ->get();
+
         return view('panel.persetujuan', [
             'queue' => $queue,
             'selected' => $selected,
-            'units' => Unit::query()->orderBy('id')->get(),
+            'units' => Unit::query()->where('is_active', true)->orderBy('id')->get(),
+            'unitExecutors' => $unitExecutors,
             'user' => $user,
             'canonicalRole' => $canonical,
         ]);
@@ -78,13 +90,13 @@ class PersetujuanController extends Controller
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
 
         if (($validated['triage_action'] ?? 'APPROVE_TRIAGE') === 'REQUEST_REVISION') {
-            $updated = UlinPrdService::decideApproval($ticket, 'REQUEST_REVISION', $validated['note'] ?? '', $user);
+            $updated = TicketWorkflowService::decideApproval($ticket, 'REQUEST_REVISION', $validated['note'] ?? '', $user);
 
             return redirect()->route('panel.persetujuan', ['kode' => $updated->ticket_code])
                 ->with('status', "Tiket {$updated->ticket_code} dikembalikan ke Pemohon untuk revisi.");
         }
 
-        $updated = UlinPrdService::triageTicket(
+        $updated = TicketWorkflowService::triageTicket(
             $ticket,
             $validated['urgency_level'],
             (int) $validated['assigned_unit_id'],
@@ -125,7 +137,7 @@ class PersetujuanController extends Controller
         ]);
 
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
-        $updated = UlinPrdService::decideApproval(
+        $updated = TicketWorkflowService::decideApproval(
             $ticket,
             $validated['action'],
             $validated['note'] ?? null,
@@ -135,13 +147,29 @@ class PersetujuanController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'message' => "Keputusan {$updated->ticket_code}: ".UlinPrdService::statusLabel($updated->status),
+                'message' => "Keputusan {$updated->ticket_code}: ".UlinPrdService::humanStatus($updated->status, (int) $updated->approval_step, (bool) $updated->needs_revision, $updated->sub_status),
                 'ticket_code' => $updated->ticket_code,
                 'status' => $updated->status,
             ]);
         }
 
         return redirect()->route('panel.pelacakan.detail', $updated->ticket_code)
-            ->with('status', "Keputusan {$updated->ticket_code} dicatat: ".UlinPrdService::statusLabel($updated->status));
+            ->with('status', "Keputusan {$updated->ticket_code} dicatat: ".UlinPrdService::humanStatus($updated->status, (int) $updated->approval_step, (bool) $updated->needs_revision, $updated->sub_status));
+    }
+
+    public function assign(Request $request): RedirectResponse
+    {
+        $user = UlinAuthService::activeUser();
+        $validated = $request->validate([
+            'ticket_code' => ['required', 'string'],
+            'executor_id' => ['required', 'exists:users,id'],
+            'note' => ['nullable', 'string', 'max:400'],
+        ]);
+
+        $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
+        $updated = TicketWorkflowService::assignExecutor($ticket, (int) $validated['executor_id'], $validated['note'] ?? null, $user);
+
+        return redirect()->route('panel.persetujuan', ['kode' => $updated->ticket_code])
+            ->with('status', "Petugas {$updated->assignedExecutor?->name} ditugaskan untuk {$updated->ticket_code}.");
     }
 }

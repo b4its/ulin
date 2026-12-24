@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Models\Incident;
 use App\Models\User;
+use App\Services\AuditService;
+use App\Services\IncidentService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\RedirectResponse;
@@ -18,13 +20,27 @@ class InsidenController extends Controller
         UlinPrdService::ensureSeeded();
 
         $incidents = Incident::query()
-            ->withCount('tickets')
+            ->with(['pic', 'creator'])
+            ->withCount([
+                'tickets',
+                'tickets as active_tickets_count' => fn ($q) => $q->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED']),
+                'tickets as critical_tickets_count' => fn ($q) => $q->where('urgency_level', 'CRITICAL')->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED']),
+                'tickets as closed_tickets_count' => fn ($q) => $q->where('status', 'CLOSED'),
+                'reports',
+            ])
             ->orderByRaw("CASE status WHEN 'ACTIVE' THEN 1 WHEN 'MONITORING' THEN 2 ELSE 3 END")
             ->orderByDesc('id')
             ->get();
 
+        $pics = User::query()
+            ->where('is_active', true)
+            ->whereIn('role_key', ['verifikator', 'pimpinan', 'kepala_unit', 'super_admin'])
+            ->orderBy('name')
+            ->get();
+
         return view('panel.insiden', [
             'incidents' => $incidents,
+            'pics' => $pics,
             'isPimpinan' => UlinAuthService::isAdmin(),
         ]);
     }
@@ -38,24 +54,13 @@ class InsidenController extends Controller
             'severity_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'status' => ['required', 'in:ACTIVE,MONITORING,CLOSED'],
             'description' => ['required', 'string', 'max:1000'],
+            'affected_area' => ['nullable', 'string', 'max:255'],
+            'pic_user_id' => ['nullable', 'exists:users,id'],
             'broadcast' => ['nullable', 'boolean'],
         ]);
 
         $actor = UlinAuthService::activeUser();
-        $incident = Incident::query()->create([
-            'title' => $validated['title'],
-            'type' => $validated['type'],
-            'severity_level' => $validated['severity_level'],
-            'status' => $validated['status'],
-            'description' => $validated['description'],
-            'started_at' => now(),
-            'ended_at' => $validated['status'] === 'CLOSED' ? now() : null,
-            'created_by' => (int) $actor['id'],
-        ]);
-
-        if ($incident->status === 'ACTIVE' && ($validated['broadcast'] ?? true)) {
-            UlinPrdService::broadcastIncident($incident, User::query()->find((int) $actor['id']));
-        }
+        $incident = IncidentService::createOfficial($validated, $actor);
 
         return redirect()->route('panel.insiden')
             ->with('status', "Insiden \"{$incident->title}\" berhasil dibuat ({$incident->status}).");
@@ -65,23 +70,20 @@ class InsidenController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $incident = Incident::query()->findOrFail($id);
+        $actor = UlinAuthService::activeUser();
 
         $validated = $request->validate([
             'status' => ['required', 'in:ACTIVE,MONITORING,CLOSED'],
             'broadcast' => ['nullable', 'boolean'],
+            'closing_reason' => ['nullable', 'string', 'max:1000'],
+            'evaluation_summary' => ['nullable', 'string', 'max:1500'],
+            'open_tickets_decision' => ['nullable', 'in:KEEP_RUNNING,TRANSFER_TO_MONITORING'],
         ]);
 
-        $incident->update([
-            'status' => $validated['status'],
-            'ended_at' => $validated['status'] === 'CLOSED' ? now() : null,
-        ]);
-
-        if ($validated['status'] === 'ACTIVE' && ($validated['broadcast'] ?? false)) {
-            UlinPrdService::broadcastIncident($incident);
-        }
+        $updated = IncidentService::updateStatus($incident, $validated['status'], $actor, $validated);
 
         return redirect()->route('panel.insiden')
-            ->with('status', "Status insiden \"{$incident->title}\" diperbarui menjadi {$validated['status']}.");
+            ->with('status', "Status insiden \"{$updated->title}\" diperbarui menjadi {$updated->status}.");
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -89,6 +91,7 @@ class InsidenController extends Controller
         abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang berhak mengubah data insiden.');
         UlinPrdService::ensureSeeded();
         $incident = Incident::query()->findOrFail($id);
+        $actor = UlinAuthService::activeUser();
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:200'],
@@ -96,16 +99,33 @@ class InsidenController extends Controller
             'severity_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'status' => ['required', 'in:ACTIVE,MONITORING,CLOSED'],
             'description' => ['required', 'string', 'max:1000'],
+            'affected_area' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $before = $incident->only(['title', 'type', 'severity_level', 'status', 'description']);
         $incident->update([
             'title' => $validated['title'],
             'type' => $validated['type'],
             'severity_level' => $validated['severity_level'],
             'status' => $validated['status'],
             'description' => $validated['description'],
+            'affected_area' => $validated['affected_area'] ?? $incident->affected_area,
             'ended_at' => $validated['status'] === 'CLOSED' ? ($incident->ended_at ?? now()) : null,
         ]);
+
+        AuditService::record(
+            $incident->code ?: "INC-{$incident->id}",
+            'Data Insiden Diperbarui',
+            "Admin Sistem memperbarui data insiden \"{$incident->title}\".",
+            'insiden',
+            (int) $actor['id'],
+            $actor['name'],
+            $actor['role'],
+            'incident',
+            $incident->id,
+            $before,
+            $validated
+        );
 
         return redirect()->route('panel.insiden')
             ->with('status', "Insiden \"{$incident->title}\" berhasil diperbarui.");

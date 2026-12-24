@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuditService;
 use App\Support\UlinAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,16 +14,19 @@ class ManajemenAksesController extends Controller
     public function index(): View
     {
         $roles = UlinAuthService::roleDefinitions();
-        $manageableRoles = array_intersect_key($roles, array_flip(['pemohon', 'verifikator', 'kepala_unit', 'petugas']));
+        $manageableRoles = array_intersect_key($roles, array_flip(['pemohon', 'verifikator', 'kepala_unit', 'pimpinan', 'petugas']));
 
         $modules = [
             'pengajuan' => 'Pengajuan',
+            'verifikasi_triase' => 'Verifikasi & Triase',
+            'insiden' => 'Manajemen Insiden',
             'persetujuan' => 'Persetujuan',
             'peta' => 'Peta Respons',
             'tindak_lanjut' => 'Tindak Lanjut',
             'pelacakan' => 'Pelacakan',
+            'laporan' => 'Laporan',
             'audit' => 'Audit Trail',
-            'notifikasi' => 'Buat Notifikasi',
+            'notifikasi' => 'Siaran Notifikasi',
         ];
 
         return view('panel.manajemen-akses', [
@@ -35,15 +39,30 @@ class ManajemenAksesController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $input = $request->input('permissions', []);
-        $allowedModules = ['pengajuan', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi'];
+        $allowedModules = ['pengajuan', 'verifikasi_triase', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit', 'notifikasi'];
         $sanitized = [];
 
-        foreach (['pemohon', 'verifikator', 'kepala_unit', 'petugas'] as $role) {
+        foreach (['pemohon', 'verifikator', 'kepala_unit', 'pimpinan', 'petugas'] as $role) {
             $roleModules = is_array($input[$role] ?? null) ? $input[$role] : [];
             $sanitized[$role] = array_values(array_intersect($roleModules, $allowedModules));
         }
 
         UlinAuthService::savePermissionsMatrix($sanitized);
+        $actor = UlinAuthService::activeUser();
+
+        AuditService::record(
+            'ACCESS-MATRIX',
+            'Perubahan Hak Akses Role',
+            'Matriks hak akses modul berdasarkan role diperbarui.',
+            'konfigurasi',
+            (int) $actor['id'],
+            $actor['name'],
+            $actor['role'],
+            'role_permission',
+            null,
+            null,
+            $sanitized
+        );
 
         return redirect()->route('panel.manajemen-akses')
             ->with('status', 'Hak akses berdasarkan role berhasil diperbarui.');
@@ -51,6 +70,8 @@ class ManajemenAksesController extends Controller
 
     public function reset(): RedirectResponse
     {
+        abort_if(app()->isProduction() || ! config('ulin.demo_mode', false), 403, 'Operasi reset hak akses dinonaktifkan di lingkungan production.');
+
         UlinAuthService::resetPermissionsMatrix();
 
         return redirect()->route('panel.manajemen-akses')

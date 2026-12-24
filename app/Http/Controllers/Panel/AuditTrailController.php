@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\TicketLog;
+use App\Services\AuditService;
 use App\Support\UlinAuthService;
+use App\Support\UlinDesignSettings;
 use App\Support\UlinPrdService;
-use App\Support\UlinWorkflowStore;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -15,64 +17,85 @@ class AuditTrailController extends Controller
     public function index(Request $request): View
     {
         UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
+
         $query = trim((string) $request->query('q', ''));
-        $filter = $request->query('filter', '');
+        $filter = (string) $request->query('filter', '');
         $roles = UlinAuthService::roleDefinitions();
+        $tz = UlinDesignSettings::timezone();
 
-        $ticketLogs = TicketLog::query()
+        $visibleCodes = AuditService::visibleTicketCodesForUser($user);
+
+        $ticketLogsQuery = TicketLog::query()
             ->with(['ticket.assignedUnit', 'ticket.incident', 'actor'])
-            ->orderByDesc('id')
-            ->get()
-            ->map(function (TicketLog $log) use ($roles): array {
-                $cat = match (true) {
-                    str_contains($log->action, 'APPROVE') || str_contains($log->action, 'REJECT') || str_contains($log->action, 'REVISION') => 'keputusan',
-                    $log->action === 'RESOLVE' => 'bukti',
-                    default => 'pengajuan',
-                };
+            ->orderByDesc('id');
 
-                $dt = $log->created_at?->timezone('Asia/Jakarta')->locale('id');
-                $actorRole = $log->actor?->role_key ? ($roles[$log->actor->role_key]['label'] ?? $log->actor->role_key) : 'Sistem Otomatis';
-                $unitName = $log->ticket?->assignedUnit?->name ?? 'Pusat Kendali';
+        if ($visibleCodes !== null) {
+            $ticketLogsQuery->whereHas('ticket', fn ($q) => $q->whereIn('ticket_code', $visibleCodes));
+        }
 
-                return [
-                    'date' => $dt ? $dt->translatedFormat('d M Y') : now('Asia/Jakarta')->locale('id')->translatedFormat('d M Y'),
-                    'clock' => $dt ? $dt->format('H.i').' WIB' : now('Asia/Jakarta')->format('H.i').' WIB',
-                    'reference' => $log->ticket?->ticket_code ?? '-',
-                    'ticket_title' => $log->ticket?->title ?? 'Aktivitas Operasional',
-                    'incident_id' => $log->ticket?->incident_id,
-                    'incident_title' => $log->ticket?->incident?->title ?? 'Operasional Umum',
-                    'source' => "Riwayat Permohonan · {$unitName}",
-                    'activity' => UlinPrdService::humanAction($log->action),
-                    'from_label' => $log->from_status ? UlinPrdService::statusLabel($log->from_status) : 'Baru',
-                    'to_label' => UlinPrdService::statusLabel($log->to_status),
-                    'actor' => $log->actor?->name ?? 'Sistem',
-                    'actor_role' => $actorRole,
-                    'note' => $log->note ?? '-',
-                    'category' => $cat,
-                ];
-            })
-            ->all();
+        $ticketLogs = $ticketLogsQuery->get()->map(function (TicketLog $log) use ($roles, $tz): array {
+            $cat = match (true) {
+                str_contains($log->action, 'APPROVE') || str_contains($log->action, 'REJECT') || str_contains($log->action, 'REVISION') => 'keputusan',
+                $log->action === 'RESOLVE' => 'bukti',
+                default => 'pengajuan',
+            };
 
-        $legacyAudits = array_map(function (array $row): array {
+            $dt = $log->created_at?->copy()->timezone($tz)->locale('id');
+            $actorRole = $log->actor_role ?: ($log->actor?->role_key ? ($roles[$log->actor->role_key]['label'] ?? $log->actor->role_key) : 'Sistem Otomatis');
+            $unitName = $log->ticket?->assignedUnit?->name ?? 'Pusat Kendali';
+
             return [
-                'date' => now('Asia/Jakarta')->locale('id')->translatedFormat('d M Y'),
-                'clock' => ($row['time'] ?? '08.00').' WIB',
-                'reference' => $row['reference'] ?? '-',
-                'ticket_title' => 'Catatan Operasional Sistem',
+                'date' => $dt ? $dt->translatedFormat('d M Y') : now($tz)->locale('id')->translatedFormat('d M Y'),
+                'clock' => $dt ? $dt->format('H.i').' WIB' : now($tz)->format('H.i').' WIB',
+                'reference' => $log->ticket?->ticket_code ?? '-',
+                'ticket_title' => $log->ticket?->title ?? 'Aktivitas Operasional',
+                'incident_id' => $log->ticket?->incident_id,
+                'incident_title' => $log->ticket?->incident?->title ?? 'Operasional Umum',
+                'source' => "Riwayat Permohonan · {$unitName}",
+                'activity' => UlinPrdService::humanAction($log->action),
+                'from_label' => $log->from_status ? UlinPrdService::statusLabel($log->from_status) : 'Baru',
+                'to_label' => UlinPrdService::statusLabel($log->to_status),
+                'actor' => $log->actor?->name ?? 'Sistem',
+                'actor_role' => $actorRole,
+                'note' => $log->note ?? '-',
+                'reason' => $log->reason ?? null,
+                'category' => $cat,
+            ];
+        })->all();
+
+        $auditQuery = AuditLog::query()->orderByDesc('id');
+        if ($visibleCodes !== null) {
+            $auditQuery->where(function ($q) use ($visibleCodes, $user): void {
+                $q->whereIn('reference', $visibleCodes)
+                    ->orWhere('actor_id', (int) $user['id']);
+            });
+        }
+
+        $systemAudits = $auditQuery->get()->map(function (AuditLog $row) use ($tz): array {
+            $dt = ($row->occurred_at ?? $row->created_at)?->copy()->timezone($tz)->locale('id');
+
+            return [
+                'date' => $dt ? $dt->translatedFormat('d M Y') : now($tz)->locale('id')->translatedFormat('d M Y'),
+                'clock' => $row->logged_time ? $row->logged_time.' WIB' : ($dt ? $dt->format('H.i').' WIB' : '-'),
+                'reference' => $row->reference ?: '-',
+                'ticket_title' => $row->object_type ? strtoupper($row->object_type) : 'Catatan Operasional Sistem',
                 'incident_id' => null,
-                'incident_title' => 'Operasional Umum',
-                'source' => 'Log Sistem ULin',
-                'activity' => $row['activity'] ?? '-',
+                'incident_title' => 'Operasional ULin',
+                'source' => 'Audit Sistem',
+                'activity' => $row->activity ?: '-',
                 'from_label' => '',
                 'to_label' => '',
-                'actor' => $row['actor'] ?? 'Sistem',
-                'actor_role' => 'Operasional',
-                'note' => $row['note'] ?? '-',
-                'category' => $row['category'] ?? 'pengajuan',
+                'actor' => $row->actor ?: 'Sistem',
+                'actor_role' => $row->actor_role ?: 'Operasional',
+                'note' => $row->note ?: '-',
+                'reason' => $row->reason ?? null,
+                'category' => $row->category ?: 'pengajuan',
             ];
-        }, UlinWorkflowStore::allAudits());
+        })->all();
 
-        $logs = array_merge($ticketLogs, $legacyAudits);
+        $logs = array_merge($ticketLogs, $systemAudits);
 
         if ($query !== '') {
             $normalized = strtoupper($query);
@@ -94,6 +117,7 @@ class AuditTrailController extends Controller
             'logs' => $logs,
             'query' => $query,
             'filter' => $filter,
+            'isScoped' => ! in_array($canonical, ['dispatcher', 'approver_l2', 'super_admin'], true),
         ]);
     }
 }

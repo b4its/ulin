@@ -4,10 +4,16 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
+use App\Models\TicketLog;
+use App\Services\AuditService;
+use App\Services\NotificationService;
+use App\Services\SlaService;
+use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class PelacakanController extends Controller
@@ -15,17 +21,26 @@ class PelacakanController extends Controller
     public function index(Request $request): View
     {
         UlinPrdService::ensureSeeded();
-        UlinPrdService::autoCloseStaleResolved();
         $user = UlinAuthService::activeUser();
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
+
         $q = trim((string) $request->query('q', ''));
         $statusFilter = trim((string) $request->query('status', ''));
 
         $query = Ticket::query()
-            ->with(['incident', 'serviceCategory', 'assignedUnit', 'requester', 'assignedExecutor'])
+            ->with(['incident', 'incidentReport', 'serviceCategory', 'assignedUnit', 'requester', 'assignedExecutor'])
             ->orderByDesc('id');
 
-        if ($user['role_key'] === 'pemohon') {
+        if ($canonical === 'requester') {
             $query->where('requester_id', (int) $user['id']);
+        } elseif (in_array($canonical, ['approver_l1', 'executor'], true)) {
+            $unitId = (int) ($user['unit_id'] ?? 0);
+            $query->where(function ($sub) use ($user, $unitId): void {
+                $sub->where('requester_id', (int) $user['id']);
+                if ($unitId > 0) {
+                    $sub->orWhere('assigned_unit_id', $unitId);
+                }
+            });
         }
 
         if ($q !== '') {
@@ -68,6 +83,7 @@ class PelacakanController extends Controller
         $ticket = Ticket::query()
             ->with([
                 'incident',
+                'incidentReport.verifier',
                 'serviceCategory',
                 'assignedUnit',
                 'requester',
@@ -79,13 +95,11 @@ class PelacakanController extends Controller
             ->where('ticket_code', $normalizedCode)
             ->firstOrFail();
 
-        if ($user['role_key'] === 'pemohon' && (int) $ticket->requester_id !== (int) $user['id']) {
-            abort(403, 'Anda tidak memiliki akses untuk melihat tiket milik pemohon lain.');
-        }
+        Gate::authorize('view', $ticket);
 
         return view('panel.pelacakan-detail', [
             'ticket' => $ticket,
-            'sla' => UlinPrdService::slaMeta($ticket),
+            'sla' => SlaService::evaluate($ticket, true),
             'user' => $user,
         ]);
     }
@@ -94,15 +108,21 @@ class PelacakanController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
-
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
 
         $validated = $request->validate([
-            'action' => ['required', 'in:CONFIRM_CLOSE,REQUEST_REOPEN'],
+            'action' => ['required', 'in:CONFIRM_CLOSE,REQUEST_REOPEN,REOPEN_CLOSED'],
             'note' => ['nullable', 'string', 'max:800'],
         ]);
 
-        $updated = UlinPrdService::requesterConfirmOrReopen(
+        if ($validated['action'] === 'REOPEN_CLOSED') {
+            $updated = TicketWorkflowService::reopenClosedTicket($ticket, (string) ($validated['note'] ?? ''), $user);
+
+            return redirect()->route('panel.pelacakan.detail', $updated->ticket_code)
+                ->with('status', "Tiket {$updated->ticket_code} dibuka kembali dengan alasan tercatat.");
+        }
+
+        $updated = TicketWorkflowService::requesterConfirmOrReopen(
             $ticket,
             $validated['action'],
             $validated['note'] ?? null,
@@ -111,14 +131,64 @@ class PelacakanController extends Controller
 
         return redirect()->route('panel.pelacakan.detail', $updated->ticket_code)
             ->with('status', $updated->status === 'CLOSED'
-                ? "Tiket {$updated->ticket_code} telah dikonfirmasi selesai (CLOSED)."
-                : "Tiket {$updated->ticket_code} dibuka kembali dan dikembalikan ke Executor.");
+                ? "Tiket {$updated->ticket_code} telah dikonfirmasi selesai."
+                : "Tiket {$updated->ticket_code} dikembalikan ke petugas untuk perbaikan.");
+    }
+
+    public function comment(Request $request, string $code): RedirectResponse
+    {
+        $user = UlinAuthService::activeUser();
+        $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
+        Gate::authorize('view', $ticket);
+
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:800'],
+        ]);
+
+        TicketLog::query()->create([
+            'ticket_id' => $ticket->id,
+            'actor_id' => (int) $user['id'],
+            'actor_role' => $user['role'],
+            'from_status' => $ticket->status,
+            'to_status' => $ticket->status,
+            'action' => 'COMMUNICATION',
+            'note' => trim($validated['message']),
+        ]);
+
+        AuditService::record(
+            $ticket->ticket_code,
+            'Pesan Komunikasi',
+            trim($validated['message']),
+            'komunikasi',
+            (int) $user['id'],
+            $user['name'],
+            $user['role'],
+            'ticket',
+            $ticket->id
+        );
+
+        if ((int) $ticket->requester_id !== (int) $user['id']) {
+            NotificationService::sendPersonal(
+                $ticket->requester_id,
+                'COMMUNICATION',
+                "Pesan Baru pada {$ticket->ticket_code}",
+                "{$user['name']}: ".trim($validated['message']),
+                $ticket->id,
+                $ticket->incident_id,
+                'MEDIUM',
+                route('panel.pelacakan.detail', $ticket->ticket_code)
+            );
+        }
+
+        return redirect()->route('panel.pelacakan.detail', $ticket->ticket_code)
+            ->with('status', 'Pesan komunikasi telah dicatat pada tiket.');
     }
 
     public function update(Request $request, string $code): RedirectResponse
     {
         abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat mengubah data tiket secara langsung.');
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
+        $user = UlinAuthService::activeUser();
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:200'],
@@ -126,7 +196,22 @@ class PelacakanController extends Controller
             'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
         ]);
 
+        $before = $ticket->only(['title', 'location', 'urgency_level']);
         $ticket->update($validated);
+
+        AuditService::record(
+            $ticket->ticket_code,
+            'Pembaruan Data Tiket (Admin)',
+            "Admin memperbarui data tiket {$ticket->ticket_code}.",
+            'administrasi',
+            (int) $user['id'],
+            $user['name'],
+            $user['role'],
+            'ticket',
+            $ticket->id,
+            $before,
+            $validated
+        );
 
         return redirect()->route('panel.pelacakan')
             ->with('status', "Tiket {$ticket->ticket_code} berhasil diperbarui.");
@@ -136,7 +221,21 @@ class PelacakanController extends Controller
     {
         abort_unless(UlinAuthService::isAdmin(), 403, 'Hanya Admin Sistem yang dapat menghapus tiket.');
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($code)))->firstOrFail();
+        $user = UlinAuthService::activeUser();
         $ticketCode = $ticket->ticket_code;
+
+        AuditService::record(
+            $ticketCode,
+            'Penghapusan Tiket (Admin)',
+            "Tiket {$ticketCode} ({$ticket->title}) dihapus oleh Admin Sistem.",
+            'administrasi',
+            (int) $user['id'],
+            $user['name'],
+            $user['role'],
+            'ticket',
+            $ticket->id
+        );
+
         $ticket->delete();
 
         return redirect()->route('panel.pelacakan')

@@ -4,20 +4,22 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
-use App\Support\UlinAuthService;
+use App\Services\FileStorageService;
+use App\Services\SlaService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 class TicketApiController extends Controller
 {
     public function show(string $code): JsonResponse
     {
         UlinPrdService::ensureSeeded();
-        $user = UlinAuthService::activeUser();
 
         $ticket = Ticket::query()
             ->with([
                 'incident',
+                'incidentReport',
                 'serviceCategory',
                 'assignedUnit',
                 'requester',
@@ -29,12 +31,9 @@ class TicketApiController extends Controller
             ->where('ticket_code', strtoupper(trim($code)))
             ->firstOrFail();
 
-        $canonical = UlinAuthService::canonicalRole($user['role_key']);
-        if ($canonical === 'requester' && (int) $ticket->requester_id !== (int) $user['id']) {
-            abort(403, 'Anda tidak memiliki akses untuk melihat tiket milik pemohon lain.');
-        }
+        Gate::authorize('view', $ticket);
 
-        $sla = UlinPrdService::slaMeta($ticket);
+        $sla = SlaService::evaluate($ticket, true);
 
         return response()->json([
             'ticket' => [
@@ -45,32 +44,31 @@ class TicketApiController extends Controller
                 'urgency_level' => $ticket->urgency_level,
                 'urgency_label' => UlinPrdService::humanUrgency($ticket->urgency_level),
                 'status' => $ticket->status,
-                'status_label' => UlinPrdService::humanStatus($ticket->status, (int) $ticket->approval_step, (bool) $ticket->needs_revision),
+                'sub_status' => $ticket->sub_status,
+                'status_label' => UlinPrdService::humanStatus($ticket->status, (int) $ticket->approval_step, (bool) $ticket->needs_revision, $ticket->sub_status),
                 'approval_step' => $ticket->approval_step,
                 'needs_revision' => (bool) $ticket->needs_revision,
                 'revision_note' => $ticket->revision_note,
                 'is_escalated' => (bool) $ticket->is_escalated,
-                'incident' => $ticket->incident?->title,
+                'incident' => $ticket->incident?->title ?? ($ticket->incidentReport ? "Laporan {$ticket->incidentReport->report_code} (Menunggu Verifikasi)" : '-'),
                 'category' => $ticket->serviceCategory?->name,
                 'unit_id' => $ticket->assigned_unit_id,
                 'unit_name' => $ticket->assignedUnit?->name,
                 'requester_name' => $ticket->requester?->name,
                 'executor_name' => $ticket->assignedExecutor?->name,
-                'supporting_attachment' => $ticket->supporting_attachment ? asset($ticket->supporting_attachment) : null,
+                'supporting_attachment' => FileStorageService::attachmentUrl($ticket),
+                'supporting_attachment_name' => $ticket->supporting_original_name ?: ($ticket->supporting_attachment ? basename($ticket->supporting_attachment) : null),
                 'sla' => $sla,
-                'sla_due_at' => $ticket->sla_due_at?->format('d M Y H:i'),
-                'evidences' => $ticket->evidences->map(function ($e): array {
-                    $path = $e->file_path === 'uploads/evidences/sample-hepa-lab.pdf'
-                        ? 'samples/sample-hepa-lab.pdf'
-                        : $e->file_path;
-
+                'sla_due_at' => $sla['due_formatted'] ?? '-',
+                'evidences' => $ticket->evidences->map(function ($e) use ($ticket): array {
                     return [
                         'id' => $e->id,
-                        'file_name' => basename($path),
-                        'file_url' => asset($path),
+                        'file_name' => $e->original_name ?: basename($e->file_path),
+                        'file_url' => FileStorageService::evidenceUrl($e, $ticket),
                         'file_type' => $e->file_type,
+                        'version' => (int) ($e->version ?? 1),
                         'notes' => $e->notes,
-                        'uploader' => $e->uploader?->name,
+                        'uploader' => $e->uploader?->name ?? 'Petugas',
                         'created_at' => $e->created_at?->format('d M Y H:i'),
                     ];
                 })->values()->all(),
