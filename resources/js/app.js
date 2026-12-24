@@ -329,8 +329,125 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const chatHistory = [];
 
+    const escapeChatHtml = (str) =>
+        String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+
+    const renderChatMarkdown = (md) => {
+        const raw = String(md ?? '');
+        const codeBlocks = [];
+        const withPlaceholders = raw.replace(/```([\s\S]*?)```/g, (_, code) => {
+            const idx = codeBlocks.length;
+            codeBlocks.push(
+                `<pre class="my-1.5 overflow-x-auto rounded-lg bg-ulin-cream border border-ulin-border p-2 font-mono text-[11px] text-ulin-espresso"><code>${escapeChatHtml(code.trim())}</code></pre>`
+            );
+            return `@@ULIN_CODE_${idx}@@`;
+        });
+
+        const inlineFormat = (line) =>
+            escapeChatHtml(line)
+                .replace(/`([^`]+)`/g, '<code class="rounded bg-ulin-sand px-1 py-0.5 font-mono text-[11px] text-ulin-espresso">$1</code>')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-ulin-espresso">$1</strong>')
+                .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+        const lines = withPlaceholders.split(/\r?\n/);
+        const html = [];
+        let listMode = null;
+
+        const closeList = () => {
+            if (listMode === 'ul') html.push('</ul>');
+            if (listMode === 'ol') html.push('</ol>');
+            listMode = null;
+        };
+
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (/^@@ULIN_CODE_(\d+)@@$/.test(trimmed)) {
+                closeList();
+                const idx = Number(trimmed.match(/\d+/)[0]);
+                html.push(codeBlocks[idx] || '');
+                continue;
+            }
+            if (trimmed === '') {
+                closeList();
+                continue;
+            }
+            const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+            if (headingMatch) {
+                closeList();
+                html.push(`<p class="font-bold text-ulin-espresso pt-1">${inlineFormat(headingMatch[2])}</p>`);
+                continue;
+            }
+            const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
+            if (ulMatch) {
+                if (listMode !== 'ul') {
+                    closeList();
+                    listMode = 'ul';
+                    html.push('<ul class="list-disc pl-4 space-y-0.5">');
+                }
+                html.push(`<li>${inlineFormat(ulMatch[1])}</li>`);
+                continue;
+            }
+            const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+            if (olMatch) {
+                if (listMode !== 'ol') {
+                    closeList();
+                    listMode = 'ol';
+                    html.push('<ol class="list-decimal pl-4 space-y-0.5">');
+                }
+                html.push(`<li>${inlineFormat(olMatch[1])}</li>`);
+                continue;
+            }
+            closeList();
+            html.push(`<p>${inlineFormat(trimmed)}</p>`);
+        }
+        closeList();
+
+        return html.join('') || `<p>${escapeChatHtml(raw)}</p>`;
+    };
+
+    const stripMarkdownForSpeech = (md) =>
+        String(md ?? '')
+            .replace(/```[\s\S]*?```/g, ' ')
+            .replace(/`([^`]+)`/g, '$1')
+            .replace(/\*\*([^*]+)\*\*/g, '$1')
+            .replace(/\*([^*]+)\*/g, '$1')
+            .replace(/^#{1,3}\s+/gm, '')
+            .replace(/^\s*[-*]\s+/gm, '');
+
+    const copyTextToClipboard = async (value) => {
+        if (navigator.clipboard?.writeText) {
+            try {
+                await navigator.clipboard.writeText(value);
+                return true;
+            } catch {
+                // fallback below
+            }
+        }
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch {
+            ok = false;
+        }
+        ta.remove();
+        return ok;
+    };
+
     const appendChatMessage = (text, isUser = false, links = []) => {
         if (!chatMessages) return null;
+        let rawText = String(text ?? '');
         const wrapper = document.createElement('div');
         wrapper.className = isUser ? 'flex justify-end' : 'flex items-start gap-2.5';
 
@@ -339,10 +456,37 @@ document.addEventListener('DOMContentLoaded', () => {
             ? 'max-w-[85%] rounded-2xl rounded-tr-sm bg-ulin-amber text-[#FAF6F0] px-3.5 py-2.5 shadow-xs space-y-2'
             : 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs space-y-2';
 
-        const p = document.createElement('p');
-        p.className = 'whitespace-pre-line';
-        p.textContent = text;
-        bubble.appendChild(p);
+        const contentEl = document.createElement('div');
+        if (isUser) {
+            contentEl.className = 'whitespace-pre-line';
+            contentEl.textContent = rawText;
+        } else {
+            contentEl.className = 'space-y-1.5 leading-relaxed';
+            contentEl.innerHTML = renderChatMarkdown(rawText);
+        }
+        bubble.appendChild(contentEl);
+
+        let copyBtn = null;
+        if (!isUser) {
+            const toolsRow = document.createElement('div');
+            toolsRow.className = 'flex items-center justify-end gap-2 pt-1 border-t border-ulin-border/40';
+            copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.setAttribute('data-asisten-copy-btn', '1');
+            copyBtn.className = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold text-ulin-muted hover:text-ulin-amber hover:bg-ulin-sand/60 transition cursor-pointer';
+            copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i><span>Salin</span>';
+            copyBtn.addEventListener('click', async () => {
+                const ok = await copyTextToClipboard(rawText);
+                if (ok) {
+                    copyBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i><span class="text-emerald-700 dark:text-emerald-300">Tersalin</span>';
+                    setTimeout(() => {
+                        copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i><span>Salin</span>';
+                    }, 1800);
+                }
+            });
+            toolsRow.appendChild(copyBtn);
+            bubble.appendChild(toolsRow);
+        }
 
         const renderLinks = (items) => {
             bubble.querySelector('[data-chat-links]')?.remove();
@@ -368,7 +512,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return {
             setText(val) {
-                p.textContent = val;
+                rawText = String(val ?? '');
+                if (isUser) {
+                    contentEl.textContent = rawText;
+                } else {
+                    contentEl.innerHTML = renderChatMarkdown(rawText);
+                }
                 chatMessages.scrollTop = chatMessages.scrollHeight;
             },
             setLinks(items) {
@@ -483,7 +632,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chatHistory.push({ role: 'user', content: trimmed });
         chatHistory.push({ role: 'assistant', content: replyText });
         if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
-        window.UlinAvatar?.speak(replyText);
+        window.UlinAvatar?.speak(stripMarkdownForSpeech(replyText));
     };
 
     chatForm?.addEventListener('submit', (e) => {
