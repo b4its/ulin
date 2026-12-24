@@ -9,32 +9,26 @@
 @php
     $activeTab = in_array(($tab ?? 'tampilan'), ['tampilan', 'unit', 'kategori', 'operasional'], true) ? $tab : 'tampilan';
     $sectionOptions = [
-        'tampilan' => 'Tampilan & Suara',
-        'unit' => 'Unit Organisasi',
-        'kategori' => 'Kategori Layanan',
-        'operasional' => 'Kebijakan & Penjadwal',
+        'tampilan' => ['label' => 'Tampilan & Suara', 'icon' => 'fa-solid fa-sliders'],
+        'unit' => ['label' => 'Unit Organisasi', 'icon' => 'fa-solid fa-building'],
+        'kategori' => ['label' => 'Kategori Layanan', 'icon' => 'fa-solid fa-layer-group'],
+        'operasional' => ['label' => 'Kebijakan & Penjadwal', 'icon' => 'fa-solid fa-gear'],
     ];
 @endphp
 <div class="space-y-5">
-    {{-- Dropdown Submenu inside Pengaturan Sistem --}}
-    <div class="rounded-2xl border border-ulin-border bg-ulin-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-            <label for="pengaturan-section-select" class="block text-xs font-bold uppercase tracking-wider text-ulin-amber">Bagian Pengaturan Sistem</label>
-            <p class="text-[11px] text-ulin-muted mt-0.5">Pilih modul pengaturan yang ingin Anda kelola.</p>
-        </div>
-        <div class="w-full sm:w-72">
-            <select id="pengaturan-section-select"
-                    onchange="if (this.value) window.location.href = this.value;"
-                    aria-label="Pilih bagian pengaturan sistem"
-                    class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-xs font-semibold text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber cursor-pointer">
-                @foreach ($sectionOptions as $sKey => $sLabel)
-                    <option value="{{ route('panel.pengaturan', ['tab' => $sKey]) }}" @selected($activeTab === $sKey)>
-                        {{ $sLabel }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
-    </div>
+    {{-- Horizontal Tab Bar inside Pengaturan Sistem --}}
+    <nav id="pengaturan-section-tabs" aria-label="Navigasi bagian pengaturan sistem"
+         class="flex items-center gap-1 border-b border-ulin-border overflow-x-auto">
+        @foreach ($sectionOptions as $sKey => $sMeta)
+            @php $isActiveTab = $activeTab === $sKey; @endphp
+            <a href="{{ route('panel.pengaturan', ['tab' => $sKey]) }}"
+               aria-current="{{ $isActiveTab ? 'page' : 'false' }}"
+               class="inline-flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs transition-colors rounded-t-xl border-b-2 -mb-px {{ $isActiveTab ? 'border-ulin-amber bg-ulin-amber/10 text-ulin-amber font-bold' : 'border-transparent text-ulin-muted hover:text-ulin-espresso hover:bg-ulin-sand/50 font-semibold' }}">
+                <i class="{{ $sMeta['icon'] }} text-[12px]"></i>
+                <span>{{ $sMeta['label'] }}</span>
+            </a>
+        @endforeach
+    </nav>
 
     @if ($activeTab === 'unit')
         {{-- Unit Organisasi (CRUD + Search + Pagination > 4) --}}

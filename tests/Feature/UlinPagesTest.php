@@ -245,7 +245,7 @@ test('pengaturan page provides submenus, live preview, and saves global design s
         ->assertSee('Pratinjau Real-Time')
         ->assertSee('Simpan Desain')
         ->assertDontSee('Matriks Persetujuan &amp; SLA', false)
-        ->assertSee('pengaturan-section-select')
+        ->assertSee('pengaturan-section-tabs')
         ->assertSee('Unit Organisasi')
         ->assertSee('Kategori Layanan')
         ->assertSee('tts_voice_profile')
