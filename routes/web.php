@@ -6,7 +6,6 @@ use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\InsidenController;
 use App\Http\Controllers\Panel\ManajemenAksesController;
 use App\Http\Controllers\Panel\ManajemenUserController;
-use App\Http\Controllers\Panel\MasterDataController;
 use App\Http\Controllers\Panel\NotifikasiController;
 use App\Http\Controllers\Panel\PelacakanController;
 use App\Http\Controllers\Panel\PengajuanController;
@@ -93,17 +92,6 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::post('/users/{id}/role', [ManajemenUserController::class, 'updateRole'])->name('users.update-role');
         Route::delete('/users/{id}', [ManajemenUserController::class, 'destroy'])->name('users.destroy');
         Route::post('/users/reset', [ManajemenUserController::class, 'reset'])->name('users.reset');
-    });
-
-    Route::middleware(EnsureUlinRoleAccess::class.':master_data')->group(function (): void {
-        Route::get('/master-data', [MasterDataController::class, 'index'])->name('master-data');
-        Route::post('/master-data/units', [MasterDataController::class, 'storeUnit'])->name('master-data.units.store');
-        Route::put('/master-data/units/{id}', [MasterDataController::class, 'updateUnit'])->name('master-data.units.update');
-        Route::delete('/master-data/units/{id}', [MasterDataController::class, 'destroyUnit'])->name('master-data.units.destroy');
-        Route::post('/master-data/categories', [MasterDataController::class, 'storeCategory'])->name('master-data.categories.store');
-        Route::put('/master-data/categories/{id}', [MasterDataController::class, 'updateCategory'])->name('master-data.categories.update');
-        Route::delete('/master-data/categories/{id}', [MasterDataController::class, 'destroyCategory'])->name('master-data.categories.destroy');
-        Route::post('/master-data/matrices/{id}', [MasterDataController::class, 'updateMatrix'])->name('master-data.matrices.update');
     });
 
     Route::middleware(EnsureUlinRoleAccess::class.':pengaturan')->group(function (): void {

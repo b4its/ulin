@@ -728,21 +728,22 @@ test('prd dispatcher can create incident with broadcast and master data can be m
 
     $this->assertDatabaseHas('incidents', ['title' => 'Banjir Bandang Kampus Selatan', 'status' => 'ACTIVE']);
 
-    // Pimpinan is focused on Tahap 2 and redirected away from Admin Master Data
+    // Pimpinan is focused on Tahap 2 and redirected away from Admin Users
     $this->post('/panel/login', [
         'email' => 'ratna@ulin.b4its.cloud',
         'password' => 'UlinPimpinan2026!',
     ])->assertRedirect('/panel/dashboard');
 
-    $this->get('/panel/master-data')->assertRedirect('/panel/dashboard');
+    $this->get('/panel/users')->assertRedirect('/panel/dashboard');
 
-    // Admin Sistem can access Master Data & SLA Matrix
+    // Admin Sistem can access Manajemen User & Master Data route is removed
     $this->post('/panel/login', [
         'email' => 'admin@ulin.b4its.cloud',
         'password' => 'UlinAdmin2026!',
     ])->assertRedirect('/panel/dashboard');
 
-    $this->get('/panel/master-data')->assertStatus(200)->assertSee('Matriks Persetujuan Berjenjang');
+    $this->get('/panel/users')->assertStatus(200);
+    $this->get('/panel/master-data')->assertStatus(404);
 });
 
 test('prd dynamic approval matrix: dispensasi LOW skips L2 and goes straight to QUEUED after L1', function () {
@@ -1030,7 +1031,7 @@ test('pimpinan-only crud enforces 403 for non-pimpinan and allows search with pa
     ]);
 
     $this->get('/panel/dashboard')->assertStatus(200)->assertSee('data-ulin-search="dashboard-pq"', false)->assertSee('data-per-page="4"', false);
-    $this->get('/panel/master-data')->assertStatus(200)->assertSee('data-ulin-search="master-units"', false)->assertSee('data-per-page="4"', false);
+    $this->get('/panel/insiden')->assertStatus(200)->assertSee('data-ulin-search="insiden-list"', false)->assertSee('data-per-page="4"', false);
 });
 
 test('requester can propose new incident which dispatcher activates during triage', function () {

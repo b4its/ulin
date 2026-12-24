@@ -479,12 +479,6 @@ class UlinAuthService
                 'active' => request()->routeIs('panel.insiden*'),
                 'icon_class' => 'fa-solid fa-triangle-exclamation',
             ],
-            'master_data' => [
-                'label' => 'Master Data & Matriks Batas Waktu',
-                'route' => 'panel.master-data',
-                'active' => request()->routeIs('panel.master-data*'),
-                'icon_class' => 'fa-solid fa-sitemap',
-            ],
             'pengaturan' => [
                 'label' => 'Pengaturan',
                 'route' => 'panel.pengaturan',
@@ -512,7 +506,7 @@ class UlinAuthService
             'kepala_unit' => ['dashboard', 'pengajuan', 'persetujuan', 'peta', 'pelacakan', 'audit'],
             'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
             'petugas' => ['dashboard', 'pengajuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit'],
-            'super_admin' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'master_data', 'pengaturan'],
+            'super_admin' => ['dashboard', 'pengajuan', 'insiden', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'audit', 'notifikasi', 'manajemen_akses', 'users', 'pengaturan'],
         ];
     }
 
