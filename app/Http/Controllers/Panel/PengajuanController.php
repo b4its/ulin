@@ -117,16 +117,20 @@ class PengajuanController extends Controller
         if ($isNewReport && ! $request->filled('title')) {
             $repData = $request->validate([
                 'new_incident_title' => ['required', 'string', 'max:200'],
-                'new_incident_type' => ['nullable', 'string', 'max:64'],
+                'new_incident_type' => ['required', 'string', 'max:64'],
                 'new_incident_occurred_at' => ['nullable', 'date'],
-                'new_incident_location' => ['nullable', 'string', 'max:255'],
+                'new_incident_location' => ['required', 'string', 'max:255'],
                 'new_incident_lat' => ['nullable', 'numeric', 'between:-90,90'],
                 'new_incident_lng' => ['nullable', 'numeric', 'between:-180,180'],
                 'impact_scope' => ['nullable', 'string', 'max:120'],
                 'estimated_affected_count' => ['nullable', 'integer', 'min:1', 'max:100000'],
-                'new_incident_description' => ['nullable', 'string', 'max:1500'],
+                'new_incident_description' => ['required', 'string', 'max:1500'],
                 'report_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             ], [
+                'new_incident_title.required' => 'Nama kejadian baru wajib diisi.',
+                'new_incident_type.required' => 'Jenis kejadian wajib dipilih.',
+                'new_incident_location.required' => 'Daerah yang terdampak / lokasi peta kejadian wajib dipilih.',
+                'new_incident_description.required' => 'Deskripsi atau kronologi kejadian wajib diisi.',
                 'report_attachment.mimes' => 'Format bukti kejadian hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
             ]);
 
@@ -140,14 +144,14 @@ class PengajuanController extends Controller
 
             $report = IncidentVerificationService::createReport([
                 'title' => $repData['new_incident_title'],
-                'incident_type' => $repData['new_incident_type'] ?? 'Lainnya',
+                'incident_type' => $repData['new_incident_type'],
                 'occurred_at' => $repData['new_incident_occurred_at'] ?? now(),
-                'affected_location' => $repData['new_incident_location'] ?: 'Kota Samarinda',
+                'affected_location' => $repData['new_incident_location'],
                 'lat' => $repData['new_incident_lat'] ?? null,
                 'lng' => $repData['new_incident_lng'] ?? null,
                 'impact_scope' => $repData['impact_scope'] ?? null,
                 'estimated_affected_count' => $repData['estimated_affected_count'] ?? null,
-                'description' => $repData['new_incident_description'] ?: $repData['new_incident_title'],
+                'description' => $repData['new_incident_description'],
                 'supporting_attachment' => $attachmentPath,
                 'supporting_original_name' => $attachmentName,
             ], $user);

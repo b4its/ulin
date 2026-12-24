@@ -13,6 +13,7 @@ use App\Support\UlinPrdService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -46,16 +47,59 @@ class PublicEmergencyController extends Controller
         UlinPrdService::ensureSeeded();
 
         $activeUser = UlinAuthService::activeUser();
-        $createdAutoAccount = null;
+        $mode = $request->input('incident_mode', 'existing');
 
+        // 1. Validate EVERY required field BEFORE creating any account, ticket, or incident report
+        $rules = [];
         if (! $activeUser) {
-            $guestData = $request->validate([
-                'guest_name' => ['required', 'string', 'min:2', 'max:120'],
-            ], [
-                'guest_name.required' => 'Nama lengkap Anda wajib diisi agar akun Pemohon dapat dibuat otomatis.',
-            ]);
+            $rules['guest_name'] = ['required', 'string', 'min:2', 'max:120'];
+        }
 
-            $fullName = trim($guestData['guest_name']);
+        if ($mode === 'new') {
+            $rules = array_merge($rules, [
+                'new_incident_title' => ['required', 'string', 'max:180'],
+                'new_incident_type' => ['required', 'string', 'max:80'],
+                'new_incident_location' => ['required', 'string', 'max:255'],
+                'new_incident_lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
+                'new_incident_lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
+                'estimated_affected_count' => ['nullable', 'integer', 'min:1', 'max:100000'],
+                'new_incident_description' => ['required', 'string', 'max:2000'],
+                'report_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            ]);
+        } else {
+            $rules = array_merge($rules, [
+                'incident_id' => ['required', 'integer', 'exists:incidents,id'],
+                'service_category_id' => ['required', 'integer', 'exists:service_categories,id'],
+                'title' => ['required', 'string', 'max:180'],
+                'description' => ['required', 'string', 'max:2000'],
+                'requester_urgency' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
+                'location' => ['required', 'string', 'max:255'],
+                'lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
+                'lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
+                'supporting_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            ]);
+        }
+
+        $validated = $request->validate($rules, [
+            'guest_name.required' => 'Nama lengkap Anda wajib diisi agar akun Pemohon dapat dibuat otomatis.',
+            'new_incident_title.required' => 'Judul kejadian baru wajib diisi.',
+            'new_incident_type.required' => 'Jenis kejadian wajib dipilih.',
+            'new_incident_location.required' => 'Daerah terdampak pada peta wajib dipilih.',
+            'new_incident_description.required' => 'Kronologi kejadian wajib diisi.',
+            'incident_id.required' => 'Silakan pilih insiden yang sedang terjadi.',
+            'service_category_id.required' => 'Silakan pilih kategori layanan.',
+            'title.required' => 'Judul kebutuhan layanan wajib diisi.',
+            'description.required' => 'Rincian kebutuhan & lokasi wajib diisi.',
+            'requester_urgency.required' => 'Tingkat urgensi wajib dipilih.',
+            'location.required' => 'Titik lokasi pada peta wajib dipilih.',
+            'supporting_attachment.mimes' => 'Format file yang diperbolehkan hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
+            'report_attachment.mimes' => 'Format bukti kejadian hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
+        ]);
+
+        // 2. Persist user (if guest) + report/ticket atomically only after full validation passes
+        $createdAutoAccount = null;
+        if (! $activeUser) {
+            $fullName = trim((string) $validated['guest_name']);
             $slug = Str::slug($fullName, '.');
             $slug = $slug !== '' ? Str::limit($slug, 24, '') : 'warga';
             $email = "{$slug}.".strtolower(Str::random(5)).'@ulin.b4its.cloud';
@@ -68,7 +112,7 @@ class PublicEmergencyController extends Controller
                 substr($words[0], 0, 1).(isset($words[1]) ? substr($words[1], 0, 1) : (strlen($words[0]) > 1 ? substr($words[0], 1, 1) : ''))
             );
 
-            $userModel = User::query()->create([
+            $createdAutoAccount = DB::transaction(fn (): User => User::query()->create([
                 'name' => $fullName,
                 'email' => $email,
                 'password' => Str::random(16),
@@ -76,32 +120,18 @@ class PublicEmergencyController extends Controller
                 'unit' => 'Masyarakat / Pemohon Umum',
                 'initials' => $initials,
                 'is_active' => true,
-            ]);
+            ]));
 
-            Auth::login($userModel);
+            Auth::login($createdAutoAccount);
             $request->session()->regenerate();
             session([
                 'ulin_authenticated' => true,
-                'ulin_user_id' => $userModel->id,
+                'ulin_user_id' => $createdAutoAccount->id,
             ]);
             $activeUser = UlinAuthService::activeUser();
-            $createdAutoAccount = $userModel;
         }
 
-        $mode = $request->input('incident_mode', 'existing');
-
         if ($mode === 'new') {
-            $repData = $request->validate([
-                'new_incident_title' => ['required', 'string', 'max:180'],
-                'new_incident_type' => ['nullable', 'string', 'max:80'],
-                'new_incident_location' => ['nullable', 'string', 'max:255'],
-                'new_incident_lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
-                'new_incident_lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
-                'estimated_affected_count' => ['nullable', 'integer', 'min:1', 'max:100000'],
-                'new_incident_description' => ['required', 'string', 'max:2000'],
-                'report_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
-            ]);
-
             $attachmentPath = null;
             $attachmentName = null;
             if ($request->hasFile('report_attachment')) {
@@ -111,13 +141,13 @@ class PublicEmergencyController extends Controller
             }
 
             $report = IncidentVerificationService::createReport([
-                'title' => $repData['new_incident_title'],
-                'incident_type' => $repData['new_incident_type'] ?? 'Lainnya',
-                'affected_location' => $repData['new_incident_location'] ?: 'Kota Samarinda',
-                'lat' => $repData['new_incident_lat'] ?? null,
-                'lng' => $repData['new_incident_lng'] ?? null,
-                'estimated_affected_count' => $repData['estimated_affected_count'] ?? null,
-                'description' => $repData['new_incident_description'],
+                'title' => $validated['new_incident_title'],
+                'incident_type' => $validated['new_incident_type'],
+                'affected_location' => $validated['new_incident_location'],
+                'lat' => $validated['new_incident_lat'] ?? null,
+                'lng' => $validated['new_incident_lng'] ?? null,
+                'estimated_affected_count' => $validated['estimated_affected_count'] ?? null,
+                'description' => $validated['new_incident_description'],
                 'supporting_attachment' => $attachmentPath,
                 'supporting_original_name' => $attachmentName,
             ], $activeUser);
@@ -133,18 +163,6 @@ class PublicEmergencyController extends Controller
             return redirect()->route('panel.pengajuan')
                 ->with('status', "Laporan kejadian baru {$report->report_code} berhasil dikirim.{$aiNotice}{$accountNotice}");
         }
-
-        $validated = $request->validate([
-            'incident_id' => ['required', 'integer', 'exists:incidents,id'],
-            'service_category_id' => ['required', 'integer', 'exists:service_categories,id'],
-            'title' => ['required', 'string', 'max:180'],
-            'description' => ['required', 'string', 'max:2000'],
-            'requester_urgency' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
-            'location' => ['required', 'string', 'max:255'],
-            'lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
-            'lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
-            'supporting_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
-        ]);
 
         if ($request->hasFile('supporting_attachment')) {
             $stored = FileStorageService::storePrivate($request->file('supporting_attachment'), 'attachments');
