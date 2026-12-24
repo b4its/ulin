@@ -79,6 +79,8 @@ class TicketApiController extends Controller
                     'action' => UlinPrdService::humanAction($l->action),
                     'from_status' => $l->from_status ? UlinPrdService::statusLabel($l->from_status) : 'Baru',
                     'to_status' => UlinPrdService::statusLabel($l->to_status),
+                    'from_status_raw' => $l->from_status,
+                    'to_status_raw' => $l->to_status,
                     'note' => $l->note,
                     'actor' => $l->actor?->name ?? 'Sistem',
                     'created_at' => $l->created_at?->format('d M Y H:i'),
