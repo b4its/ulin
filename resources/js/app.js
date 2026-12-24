@@ -549,19 +549,85 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderActions(items);
                 chatMessages.scrollTop = chatMessages.scrollHeight;
             },
+            setMediaPreview({ lat, lng, file }) {
+                bubble.querySelector('[data-chat-media-preview]')?.remove();
+                const hasCoords = Boolean(lat && lng);
+                if (!hasCoords && !file) return;
+
+                const wrap = document.createElement('div');
+                wrap.setAttribute('data-chat-media-preview', '1');
+                wrap.className = 'space-y-2 pt-1';
+
+                if (hasCoords && window.UlinMaps) {
+                    const mapBox = document.createElement('div');
+                    mapBox.className = 'rounded-xl border border-ulin-border overflow-hidden bg-ulin-cream';
+                    const mapLabel = document.createElement('p');
+                    mapLabel.className = 'px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-ulin-muted border-b border-ulin-border/60';
+                    mapLabel.textContent = 'Pratinjau Titik Peta (Samarinda)';
+                    const mapDiv = document.createElement('div');
+                    mapDiv.className = 'h-[130px] w-full';
+                    mapBox.appendChild(mapLabel);
+                    mapBox.appendChild(mapDiv);
+                    wrap.appendChild(mapBox);
+                    setTimeout(() => {
+                        window.UlinMaps.renderStaticPinMap(mapDiv, parseFloat(lat), parseFloat(lng), null, 15);
+                    }, 80);
+                }
+
+                if (file) {
+                    const fileBox = document.createElement('div');
+                    fileBox.className = 'rounded-xl border border-ulin-border bg-ulin-cream p-2 space-y-1.5';
+                    const fileLabel = document.createElement('p');
+                    fileLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-ulin-muted';
+                    fileLabel.textContent = `Pratinjau Lampiran: ${file.name}`;
+                    fileBox.appendChild(fileLabel);
+
+                    const objUrl = URL.createObjectURL(file);
+                    if (file.type?.startsWith('image/')) {
+                        const img = document.createElement('img');
+                        img.src = objUrl;
+                        img.alt = file.name;
+                        img.className = 'w-full max-h-40 object-contain rounded-lg border border-ulin-border bg-ulin-card';
+                        fileBox.appendChild(img);
+                    } else {
+                        const pdfNote = document.createElement('div');
+                        pdfNote.className = 'flex items-center justify-between gap-2 text-[11px] text-ulin-espresso';
+                        pdfNote.innerHTML = `<span><i class="fa-solid fa-file-pdf text-red-600 mr-1.5"></i>${escapeChatHtml(file.name)}</span>`;
+                        const openBtn = document.createElement('button');
+                        openBtn.type = 'button';
+                        openBtn.className = 'rounded-md border border-ulin-border bg-ulin-card px-2 py-0.5 text-[10px] font-semibold hover:border-ulin-amber cursor-pointer';
+                        openBtn.textContent = 'Buka Pratinjau';
+                        openBtn.addEventListener('click', () => window.openUlinDocPreview?.(objUrl, file.name));
+                        pdfNote.appendChild(openBtn);
+                        fileBox.appendChild(pdfNote);
+                    }
+                    wrap.appendChild(fileBox);
+                }
+
+                const actionsNode = bubble.querySelector('[data-chat-actions]');
+                if (actionsNode) bubble.insertBefore(wrap, actionsNode);
+                else bubble.appendChild(wrap);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            },
         };
     };
 
     const chatMapWrap = document.getElementById('asisten-chat-map-wrap');
     const chatMapConfirmBtn = document.getElementById('asisten-chat-map-confirm');
+    const chatMapClearBtn = document.getElementById('asisten-chat-map-clear');
     const chatLatInput = document.getElementById('asisten-chat-lat');
     const chatLngInput = document.getElementById('asisten-chat-lng');
     const chatLocInput = document.getElementById('asisten-chat-location-text');
+    const chatSummaryPlace = document.getElementById('asisten-chat-summary-place');
     const chatUploadWrap = document.getElementById('asisten-chat-upload-wrap');
     const chatFileInput = document.getElementById('asisten-chat-file-input');
     const chatFileNameEl = document.getElementById('asisten-chat-file-name');
+    const chatFilePreviewBtn = document.getElementById('asisten-chat-file-preview');
+    const chatFileChangeBtn = document.getElementById('asisten-chat-file-change');
     const chatFileClearBtn = document.getElementById('asisten-chat-file-clear');
+    const chatFilePreviewBox = document.getElementById('asisten-chat-file-preview-box');
     let chatPickerMapCtrl = null;
+    let chatFileObjectUrl = null;
     let wizardMetaCache = null;
 
     const wizardState = {
@@ -571,20 +637,59 @@ document.addEventListener('DOMContentLoaded', () => {
         data: {},
     };
 
+    const syncChatFileUi = () => {
+        const file = wizardState.data.file || null;
+        if (chatFileNameEl) {
+            chatFileNameEl.textContent = file ? file.name : 'Belum ada file dipilih (maks 5MB)';
+        }
+        chatFilePreviewBtn?.classList.toggle('hidden', !file);
+        chatFileChangeBtn?.classList.toggle('hidden', !file);
+        chatFileClearBtn?.classList.toggle('hidden', !file);
+        if (!file && chatFilePreviewBox) {
+            chatFilePreviewBox.classList.add('hidden');
+            chatFilePreviewBox.innerHTML = '';
+        }
+    };
+
+    const clearChatFileSelection = () => {
+        wizardState.data.file = null;
+        if (chatFileInput) chatFileInput.value = '';
+        if (chatFileObjectUrl) {
+            URL.revokeObjectURL(chatFileObjectUrl);
+            chatFileObjectUrl = null;
+        }
+        syncChatFileUi();
+    };
+
     const setChatUploadActive = (enabled) => {
         if (!chatUploadWrap || !chatFileInput) return;
         chatUploadWrap.classList.toggle('hidden', !enabled);
         chatFileInput.disabled = !enabled;
-        if (!enabled) {
-            chatFileInput.value = '';
-            if (chatFileNameEl) chatFileNameEl.textContent = 'Belum ada file dipilih (maks 5MB)';
-            chatFileClearBtn?.classList.add('hidden');
+        if (enabled) {
+            syncChatFileUi();
         }
+    };
+
+    const syncChatMapClearBtn = () => {
+        const hasCoords = Boolean(chatLatInput?.value && chatLngInput?.value);
+        chatMapClearBtn?.classList.toggle('hidden', !hasCoords);
+    };
+
+    const clearChatMapSelection = () => {
+        if (chatLatInput) chatLatInput.value = '';
+        if (chatLngInput) chatLngInput.value = '';
+        if (chatLocInput) chatLocInput.value = '';
+        if (chatSummaryPlace) chatSummaryPlace.textContent = 'Klik peta atau gunakan GPS untuk menandai titik.';
+        delete wizardState.data.lat;
+        delete wizardState.data.lng;
+        delete wizardState.data.affected_location;
+        syncChatMapClearBtn();
     };
 
     const setChatMapActive = (enabled) => {
         if (!chatMapWrap) return;
         chatMapWrap.classList.toggle('hidden', !enabled);
+        syncChatMapClearBtn();
         if (enabled && window.UlinMaps && !chatPickerMapCtrl) {
             window.UlinMaps.createPickerMap({
                 mapId: 'asisten-chat-map',
@@ -609,6 +714,8 @@ document.addEventListener('DOMContentLoaded', () => {
         wizardState.mode = null;
         wizardState.step = null;
         wizardState.data = {};
+        clearChatFileSelection();
+        clearChatMapSelection();
         setChatUploadActive(false);
         setChatMapActive(false);
     };
@@ -616,19 +723,64 @@ document.addEventListener('DOMContentLoaded', () => {
     chatFileInput?.addEventListener('change', () => {
         const file = chatFileInput.files?.[0];
         if (!file) return;
-        if (chatFileNameEl) chatFileNameEl.textContent = file.name;
-        chatFileClearBtn?.classList.remove('hidden');
+        if (chatFileObjectUrl) URL.revokeObjectURL(chatFileObjectUrl);
+        chatFileObjectUrl = URL.createObjectURL(file);
+        wizardState.data.file = file;
+        syncChatFileUi();
+    });
+
+    chatFilePreviewBtn?.addEventListener('click', () => {
+        const file = wizardState.data.file;
+        if (!file || !chatFilePreviewBox) return;
+        if (!chatFilePreviewBox.classList.contains('hidden')) {
+            chatFilePreviewBox.classList.add('hidden');
+            return;
+        }
+        const url = chatFileObjectUrl || URL.createObjectURL(file);
+        chatFileObjectUrl = url;
+        chatFilePreviewBox.innerHTML = '';
+        if (file.type?.startsWith('image/')) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = file.name;
+            img.className = 'w-full max-h-40 object-contain rounded-lg';
+            chatFilePreviewBox.appendChild(img);
+        } else {
+            const frame = document.createElement('iframe');
+            frame.src = url;
+            frame.title = file.name;
+            frame.className = 'w-full h-40 rounded-lg bg-white';
+            chatFilePreviewBox.appendChild(frame);
+        }
+        chatFilePreviewBox.classList.remove('hidden');
+    });
+
+    chatFileChangeBtn?.addEventListener('click', () => {
+        chatFileInput?.click();
     });
 
     chatFileClearBtn?.addEventListener('click', () => {
-        if (chatFileInput) chatFileInput.value = '';
-        if (chatFileNameEl) chatFileNameEl.textContent = 'Belum ada file dipilih (maks 5MB)';
-        chatFileClearBtn.classList.add('hidden');
+        clearChatFileSelection();
+    });
+
+    document.getElementById('asisten-chat-map')?.addEventListener('click', () => {
+        setTimeout(syncChatMapClearBtn, 120);
+    });
+    document.getElementById('asisten-chat-gps-btn')?.addEventListener('click', () => {
+        setTimeout(syncChatMapClearBtn, 600);
+    });
+    document.getElementById('asisten-chat-map-search-btn')?.addEventListener('click', () => {
+        setTimeout(syncChatMapClearBtn, 600);
+    });
+
+    chatMapClearBtn?.addEventListener('click', () => {
+        clearChatMapSelection();
+        window.ulinToast?.('Titik lokasi peta dihapus.');
     });
 
     chatMapConfirmBtn?.addEventListener('click', () => {
         if (!wizardState.active || wizardState.step !== 'location') return;
-        const locVal = (chatLocInput?.value || document.getElementById('asisten-chat-summary-place')?.textContent || 'Kota Samarinda').trim();
+        const locVal = (chatLocInput?.value || chatSummaryPlace?.textContent || 'Kota Samarinda').trim();
         const latVal = chatLatInput?.value || '';
         const lngVal = chatLngInput?.value || '';
         if (!latVal || !lngVal) {
@@ -640,7 +792,12 @@ document.addEventListener('DOMContentLoaded', () => {
         wizardState.data.lng = lngVal;
         setChatMapActive(false);
         appendChatMessage(`Lokasi dipilih: ${locVal}`, true);
-        advanceWizardStep('attachment');
+        if (wizardState.data.returnToConfirm) {
+            delete wizardState.data.returnToConfirm;
+            advanceWizardStep('confirm');
+        } else {
+            advanceWizardStep('attachment');
+        }
     });
 
     const loadWizardMeta = async () => {
@@ -747,14 +904,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (nextStep === 'confirm') {
-            const fileObj = chatFileInput?.files?.[0];
+            const fileObj = wizardState.data.file || null;
             const fileSummary = fileObj ? fileObj.name : 'Tidak ada lampiran';
+            const locSummary = wizardState.data.affected_location || 'Belum ditandai di peta';
             const summary = wizardState.mode === 'new'
                 ? [
                     '**Ringkasan Laporan Kejadian Baru:**',
                     `- **Judul Kejadian:** ${wizardState.data.new_incident_title}`,
                     `- **Jenis Kejadian:** ${wizardState.data.new_incident_type}`,
-                    `- **Lokasi Peta:** ${wizardState.data.affected_location}`,
+                    `- **Lokasi Peta:** ${locSummary}`,
                     `- **Kronologi:** ${wizardState.data.new_incident_description}`,
                     `- **Bukti File:** ${fileSummary}`,
                 ].join('\n')
@@ -764,7 +922,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     `- **Kategori Layanan:** ${wizardState.data.category_label}`,
                     `- **Tingkat Urgensi:** ${wizardState.data.urgency_label}`,
                     `- **Judul Kebutuhan:** ${wizardState.data.title}`,
-                    `- **Lokasi Peta:** ${wizardState.data.affected_location}`,
+                    `- **Lokasi Peta:** ${locSummary}`,
                     `- **Detail:** ${wizardState.data.description}`,
                     `- **Bukti File:** ${fileSummary}`,
                 ].join('\n');
@@ -772,8 +930,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const b = appendChatMessage(summary, false);
             b?.setActions([
                 { id: 'submit_wizard', label: wizardState.mode === 'new' ? 'Kirim Laporan Kejadian' : 'Kirim Permohonan Sekarang' },
+                { id: 'edit_location', label: 'Ganti Lokasi' },
+                ...(wizardState.data.lat ? [{ id: 'clear_location', label: 'Hapus Lokasi' }] : []),
+                { id: 'edit_attachment', label: fileObj ? 'Ganti / Pratinjau File' : 'Tambah File' },
+                ...(fileObj ? [{ id: 'clear_attachment', label: 'Hapus File' }] : []),
                 { id: 'cancel_wizard', label: 'Batalkan' },
             ]);
+            b?.setMediaPreview({
+                lat: wizardState.data.lat,
+                lng: wizardState.data.lng,
+                file: fileObj,
+            });
         }
     };
 
@@ -800,7 +967,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (wizardState.data.lng) fd.append('lng', wizardState.data.lng);
         }
 
-        const fileObj = chatFileInput?.files?.[0];
+        const fileObj = wizardState.data.file || null;
         if (fileObj) {
             fd.append('attachment', fileObj);
         }
@@ -899,16 +1066,37 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (act.id === 'confirm_attachment') {
-            const fileObj = chatFileInput?.files?.[0];
+            const fileObj = wizardState.data.file || null;
             appendChatMessage(fileObj ? `Lampiran dipilih: ${fileObj.name}` : 'Lanjutkan tanpa lampiran', true);
             setChatUploadActive(false);
             await advanceWizardStep('confirm');
             return;
         }
         if (act.id === 'skip_attachment') {
-            if (chatFileInput) chatFileInput.value = '';
+            clearChatFileSelection();
             appendChatMessage('Lewati lampiran bukti', true);
             setChatUploadActive(false);
+            await advanceWizardStep('confirm');
+            return;
+        }
+        if (act.id === 'edit_location') {
+            wizardState.data.returnToConfirm = true;
+            await advanceWizardStep('location');
+            return;
+        }
+        if (act.id === 'clear_location') {
+            clearChatMapSelection();
+            appendChatMessage('Lokasi peta dihapus.', true);
+            await advanceWizardStep('confirm');
+            return;
+        }
+        if (act.id === 'edit_attachment') {
+            await advanceWizardStep('attachment');
+            return;
+        }
+        if (act.id === 'clear_attachment') {
+            clearChatFileSelection();
+            appendChatMessage('Lampiran bukti dihapus.', true);
             await advanceWizardStep('confirm');
             return;
         }

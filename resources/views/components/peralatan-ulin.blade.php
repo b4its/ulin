@@ -113,23 +113,42 @@
             <input type="hidden" id="asisten-chat-location-text" value="">
             <div class="flex items-center justify-between gap-2">
                 <p id="asisten-chat-summary-place" class="text-[11px] text-ulin-muted truncate">Klik peta atau gunakan GPS untuk menandai titik.</p>
-                <button type="button" id="asisten-chat-map-confirm"
-                        class="shrink-0 rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer">
-                    Gunakan Lokasi Ini
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="asisten-chat-map-clear"
+                            class="hidden rounded-lg border border-red-300 bg-ulin-card px-2.5 py-1.5 text-[11px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer">
+                        Hapus Lokasi
+                    </button>
+                    <button type="button" id="asisten-chat-map-confirm"
+                            class="rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer">
+                        Gunakan Lokasi Ini
+                    </button>
+                </div>
             </div>
         </div>
 
         {{-- Document Upload Bar (ONLY active & visible during guided pengajuan/laporan document step) --}}
-        <div id="asisten-chat-upload-wrap" class="hidden border-t border-ulin-border bg-ulin-sand/60 px-3 py-2 flex items-center justify-between gap-2 shrink-0 text-xs">
-            <label for="asisten-chat-file-input" class="flex-1 flex items-center gap-2 min-w-0 cursor-pointer">
-                <span class="inline-flex items-center gap-1 rounded-lg bg-ulin-card border border-ulin-border px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber shrink-0">
-                    <i class="fa-solid fa-paperclip text-ulin-amber"></i> Pilih Bukti (PDF/Gambar)
-                </span>
-                <span id="asisten-chat-file-name" class="text-[11px] text-ulin-muted truncate">Belum ada file dipilih (maks 5MB)</span>
-                <input id="asisten-chat-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" disabled class="hidden">
-            </label>
-            <button type="button" id="asisten-chat-file-clear" class="hidden text-[11px] font-semibold text-red-600 hover:underline shrink-0 cursor-pointer">Hapus</button>
+        <div id="asisten-chat-upload-wrap" class="hidden border-t border-ulin-border bg-ulin-sand/60 px-3 py-2 space-y-2 shrink-0 text-xs">
+            <div class="flex items-center justify-between gap-2">
+                <label for="asisten-chat-file-input" class="flex-1 flex items-center gap-2 min-w-0 cursor-pointer">
+                    <span class="inline-flex items-center gap-1 rounded-lg bg-ulin-card border border-ulin-border px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber shrink-0">
+                        <i class="fa-solid fa-paperclip text-ulin-amber"></i> Pilih Bukti (PDF/Gambar)
+                    </span>
+                    <span id="asisten-chat-file-name" class="text-[11px] text-ulin-muted truncate">Belum ada file dipilih (maks 5MB)</span>
+                    <input id="asisten-chat-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" disabled class="hidden">
+                </label>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="asisten-chat-file-preview" class="hidden rounded-md border border-ulin-border bg-ulin-card px-2 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                        <i class="fa-solid fa-eye text-ulin-amber mr-1"></i>Pratinjau
+                    </button>
+                    <button type="button" id="asisten-chat-file-change" class="hidden rounded-md border border-ulin-border bg-ulin-card px-2 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                        Ganti
+                    </button>
+                    <button type="button" id="asisten-chat-file-clear" class="hidden rounded-md border border-red-300 bg-ulin-card px-2 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer">
+                        Hapus
+                    </button>
+                </div>
+            </div>
+            <div id="asisten-chat-file-preview-box" class="hidden rounded-xl border border-ulin-border bg-ulin-card p-2"></div>
         </div>
 
         <form id="asisten-ulin-form" class="p-3 border-t border-ulin-border bg-ulin-card flex items-center gap-2 shrink-0">
