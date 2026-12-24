@@ -13,8 +13,9 @@ class TtsController extends Controller
     public function speak(Request $request): Response
     {
         $validated = $request->validate([
-            'text' => ['required', 'string', 'max:600'],
+            'text' => ['required', 'string', 'max:2500'],
             'profile' => ['nullable', 'string', 'max:64'],
+            'preset' => ['nullable', 'string', 'max:64'],
             'speaker' => ['nullable', 'string', 'max:120'],
             'rate' => ['nullable', 'numeric', 'min:0.5', 'max:2.0'],
         ]);
@@ -23,7 +24,7 @@ class TtsController extends Controller
         $variants = UlinDesignSettings::ttsProfiles();
         $speakers = UlinDesignSettings::ttsSpeakers();
 
-        $profileKey = $validated['profile'] ?? $cfg['profile'];
+        $profileKey = $validated['profile'] ?? ($validated['preset'] === 'aksesibilitas' ? 'artikulasi_pelan' : null) ?? $cfg['profile'];
         $speakerKey = $validated['speaker'] ?? $cfg['speaker'];
         $vMeta = $variants[$profileKey] ?? $variants['ramah_jelas'];
         $sMeta = $speakers[$speakerKey] ?? null;
@@ -60,6 +61,8 @@ class TtsController extends Controller
 
         return response($mp3, 200, [
             'Content-Type' => 'audio/mpeg',
+            'Content-Length' => (string) strlen($mp3),
+            'Accept-Ranges' => 'bytes',
             'Cache-Control' => 'public, max-age=3600',
         ]);
     }

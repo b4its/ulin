@@ -43,7 +43,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 
     // TTS publik untuk aksesibilitas (non-PII text) atau dapat diakses saat panel aktif
-    Route::get('/api/tts', [TtsController::class, 'speak'])->name('api.tts');
+    Route::match(['get', 'post'], '/api/tts', [TtsController::class, 'speak'])->name('api.tts');
 
     // Seluruh halaman & API internal wajib terautentikasi & aktif
     Route::middleware(EnsureUlinAuthenticated::class)->group(function (): void {

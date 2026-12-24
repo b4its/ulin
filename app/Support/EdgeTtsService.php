@@ -11,7 +11,7 @@ class EdgeTtsService
     private const GEC_VERSION = '2-143.0.3650.75';
 
     /**
-     * Synthesize text to MP3 bytes via Microsoft Edge Neural TTS (id-ID-GadisNeural / id-ID-ArdiNeural / etc.).
+     * Synthesize text (splitting long text safely along sentence boundaries) to MP3 bytes via Microsoft Edge Neural TTS.
      */
     public static function synthesize(string $text, string $voice = 'id-ID-GadisNeural', string $rate = '+0%', string $pitch = '+0Hz', ?string $fallbackVoice = null): ?string
     {
@@ -19,36 +19,147 @@ class EdgeTtsService
         if ($cleanText === '') {
             return null;
         }
-        $cleanText = mb_substr($cleanText, 0, 600);
+        $cleanText = mb_substr($cleanText, 0, 2500);
 
-        $cacheKey = 'ulin_edge_tts_'.md5("{$voice}|{$rate}|{$pitch}|{$cleanText}");
+        $cacheKey = 'ulin_edge_tts_v2_'.md5("{$voice}|{$rate}|{$pitch}|{$cleanText}");
         $cached = Cache::get($cacheKey);
         if (is_string($cached) && $cached !== '') {
             return $cached;
         }
 
-        $mp3 = null;
-        try {
-            $mp3 = self::fetchMp3FromEdge($cleanText, $voice, $rate, $pitch);
-        } catch (\Throwable) {
-            $mp3 = null;
-        }
+        $chunks = self::splitTextChunks($cleanText, 420);
+        $combinedAudio = '';
 
-        if (($mp3 === null || $mp3 === '') && $fallbackVoice && $fallbackVoice !== $voice) {
-            try {
-                $mp3 = self::fetchMp3FromEdge($cleanText, $fallbackVoice, $rate, $pitch);
-            } catch (\Throwable) {
-                $mp3 = null;
+        foreach ($chunks as $chunk) {
+            $chunkAudio = self::synthesizeChunkWithRetry($chunk, $voice, $rate, $pitch, $fallbackVoice);
+            if ($chunkAudio === null || $chunkAudio === '') {
+                return null;
             }
+            $combinedAudio .= self::stripId3Header($chunkAudio, $combinedAudio !== '');
         }
 
-        if (is_string($mp3) && $mp3 !== '') {
-            Cache::put($cacheKey, $mp3, now()->addHours(12));
+        if ($combinedAudio !== '') {
+            Cache::put($cacheKey, $combinedAudio, now()->addHours(12));
 
-            return $mp3;
+            return $combinedAudio;
         }
 
         return null;
+    }
+
+    /**
+     * Split text into natural sentence/clause chunks up to $maxChars characters.
+     *
+     * @return array<int, string>
+     */
+    public static function splitTextChunks(string $text, int $maxChars = 420): array
+    {
+        $clean = trim(preg_replace('/\s+/', ' ', $text) ?? '');
+        if ($clean === '') {
+            return [];
+        }
+        if (mb_strlen($clean) <= $maxChars) {
+            return [$clean];
+        }
+
+        $sentences = preg_split('/(?<=[.!?;\n])\s+/u', $clean) ?: [$clean];
+        $chunks = [];
+        $current = '';
+
+        foreach ($sentences as $sentence) {
+            $sentence = trim($sentence);
+            if ($sentence === '') {
+                continue;
+            }
+
+            if (mb_strlen($sentence) > $maxChars) {
+                if ($current !== '') {
+                    $chunks[] = $current;
+                    $current = '';
+                }
+                $words = preg_split('/\s+/u', $sentence) ?: [$sentence];
+                $part = '';
+                foreach ($words as $word) {
+                    $candidate = $part === '' ? $word : "{$part} {$word}";
+                    if (mb_strlen($candidate) <= $maxChars) {
+                        $part = $candidate;
+                    } else {
+                        if ($part !== '') {
+                            $chunks[] = $part;
+                        }
+                        $part = mb_strlen($word) > $maxChars ? mb_substr($word, 0, $maxChars) : $word;
+                    }
+                }
+                if ($part !== '') {
+                    $current = $part;
+                }
+
+                continue;
+            }
+
+            $candidate = $current === '' ? $sentence : "{$current} {$sentence}";
+            if (mb_strlen($candidate) <= $maxChars) {
+                $current = $candidate;
+            } else {
+                if ($current !== '') {
+                    $chunks[] = $current;
+                }
+                $current = $sentence;
+            }
+        }
+
+        if ($current !== '') {
+            $chunks[] = $current;
+        }
+
+        return $chunks;
+    }
+
+    private static function synthesizeChunkWithRetry(string $chunk, string $voice, string $rate, string $pitch, ?string $fallbackVoice): ?string
+    {
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            try {
+                $mp3 = self::fetchMp3FromEdge($chunk, $voice, $rate, $pitch);
+                if (is_string($mp3) && $mp3 !== '') {
+                    return $mp3;
+                }
+            } catch (\Throwable) {
+                // retry or fall back cleanly
+            }
+        }
+
+        if ($fallbackVoice && $fallbackVoice !== $voice) {
+            try {
+                $mp3 = self::fetchMp3FromEdge($chunk, $fallbackVoice, $rate, $pitch);
+                if (is_string($mp3) && $mp3 !== '') {
+                    return $mp3;
+                }
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private static function stripId3Header(string $mp3Bytes, bool $strip): string
+    {
+        if (! $strip || strlen($mp3Bytes) < 10) {
+            return $mp3Bytes;
+        }
+
+        if (substr($mp3Bytes, 0, 3) === 'ID3') {
+            $size = ((ord($mp3Bytes[6]) & 0x7F) << 21)
+                | ((ord($mp3Bytes[7]) & 0x7F) << 14)
+                | ((ord($mp3Bytes[8]) & 0x7F) << 7)
+                | (ord($mp3Bytes[9]) & 0x7F);
+            $offset = 10 + $size;
+            if ($offset < strlen($mp3Bytes)) {
+                return substr($mp3Bytes, $offset);
+            }
+        }
+
+        return $mp3Bytes;
     }
 
     /**
@@ -131,12 +242,12 @@ class EdgeTtsService
             .'&ConnectionId='.$reqId;
 
         $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-        $fp = @stream_socket_client("ssl://{$host}:443", $errno, $errstr, 8, STREAM_CLIENT_CONNECT, $ctx);
+        $fp = @stream_socket_client("ssl://{$host}:443", $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
         if (! $fp) {
             return null;
         }
 
-        stream_set_timeout($fp, 10);
+        stream_set_timeout($fp, 20);
 
         $wsKey = base64_encode(random_bytes(16));
         $handshake = "GET {$path} HTTP/1.1\r\n"
@@ -187,6 +298,7 @@ class EdgeTtsService
         self::sendWsTextFrame($fp, $ssmlMsg);
 
         $audioData = '';
+        $turnEnded = false;
         while (! feof($fp)) {
             $frame = self::readWsFrame($fp);
             if ($frame === null) {
@@ -195,7 +307,13 @@ class EdgeTtsService
             if ($frame['opcode'] === 0x8) {
                 break;
             }
+            if ($frame['opcode'] === 0x9) {
+                self::sendWsPongFrame($fp, $frame['payload']);
+
+                continue;
+            }
             if ($frame['opcode'] === 0x1 && str_contains($frame['payload'], 'Path:turn.end')) {
+                $turnEnded = true;
                 break;
             }
             if ($frame['opcode'] === 0x2 && strlen($frame['payload']) >= 2) {
@@ -208,7 +326,23 @@ class EdgeTtsService
 
         fclose($fp);
 
-        return $audioData !== '' ? $audioData : null;
+        // Require explicit Path:turn.end before accepting audio so truncated mid-stream reads are never cached or played
+        return $turnEnded && $audioData !== '' ? $audioData : null;
+    }
+
+    /**
+     * @param  resource  $fp
+     */
+    private static function sendWsPongFrame($fp, string $payload = ''): void
+    {
+        $len = min(125, strlen($payload));
+        $data = substr($payload, 0, $len);
+        $mask = random_bytes(4);
+        $masked = '';
+        for ($i = 0; $i < $len; $i++) {
+            $masked .= $data[$i] ^ $mask[$i % 4];
+        }
+        @fwrite($fp, chr(0x8A).chr(0x80 | $len).$mask.$masked);
     }
 
     /**
@@ -287,10 +421,36 @@ class EdgeTtsService
     private static function readExact($fp, int $bytes): ?string
     {
         $buf = '';
+        $deadline = microtime(true) + 20.0;
+
         while (strlen($buf) < $bytes) {
-            $chunk = @fread($fp, $bytes - strlen($buf));
-            if ($chunk === false || $chunk === '') {
+            if (feof($fp) || microtime(true) > $deadline) {
                 return null;
+            }
+
+            $meta = stream_get_meta_data($fp);
+            if (! empty($meta['timed_out'])) {
+                return null;
+            }
+
+            $chunk = @fread($fp, $bytes - strlen($buf));
+            if ($chunk === false) {
+                return null;
+            }
+            if ($chunk === '') {
+                $read = [$fp];
+                $write = null;
+                $except = null;
+                $ready = @stream_select($read, $write, $except, 2, 0);
+                if ($ready === false || $ready === 0) {
+                    if (feof($fp)) {
+                        return null;
+                    }
+
+                    continue;
+                }
+
+                continue;
             }
             $buf .= $chunk;
         }
