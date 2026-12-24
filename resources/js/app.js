@@ -219,10 +219,22 @@ document.addEventListener('DOMContentLoaded', () => {
         setMenuOpen(Boolean(menuHidden));
     });
 
-    openAsistenBtn?.addEventListener('click', () => setChatOpen(true));
-    openA11yBtn?.addEventListener('click', () => setA11yOpen(true));
-    chatClose?.addEventListener('click', () => setChatOpen(false));
-    a11yClose?.addEventListener('click', () => setA11yOpen(false));
+    openAsistenBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setChatOpen(true);
+    });
+    openA11yBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setA11yOpen(true);
+    });
+    chatClose?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setChatOpen(false);
+    });
+    a11yClose?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setA11yOpen(false);
+    });
 
     chatExpand?.addEventListener('click', () => {
         const current = chatPanel?.getAttribute('data-chat-mode') || 'modal';
@@ -393,6 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const defaultA11y = {
         scale: null,
         timeout: '4000',
+        tts_enabled: false,
         select_speak: false,
         contrast: false,
         invert: false,
@@ -426,8 +439,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let activeTtsAudio = null;
+    let focusTtsTimer = null;
+    let isPageReading = false;
+    let lastSpokenText = '';
+    let lastSpokenAt = 0;
+
+    const syncSpeakButton = (reading) => {
+        isPageReading = Boolean(reading);
+        if (!a11ySpeak) return;
+        const labelSpan = a11ySpeak.querySelector('span');
+        if (labelSpan) {
+            labelSpan.textContent = isPageReading ? 'Hentikan Bacaan' : 'Pembaca Layar (Bacakan Halaman)';
+        }
+        a11ySpeak.setAttribute('aria-pressed', isPageReading ? 'true' : 'false');
+    };
 
     const stopAllTts = () => {
+        if (focusTtsTimer) {
+            clearTimeout(focusTtsTimer);
+            focusTtsTimer = null;
+        }
         if (activeTtsAudio) {
             try {
                 activeTtsAudio.pause();
@@ -438,11 +469,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
         }
+        syncSpeakButton(false);
     };
     window.ulinStopTts = stopAllTts;
 
-    const speakBrowserFallback = (text, cfg) => {
-        if (!text || !('speechSynthesis' in window)) return;
+    const speakBrowserFallback = (text, cfg, onDone = null) => {
+        if (!text || !('speechSynthesis' in window)) {
+            onDone?.();
+            return;
+        }
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = cfg.lang || 'id-ID';
         utt.pitch = Number(cfg.pitch || 1.0);
@@ -472,44 +507,70 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        utt.onend = () => onDone?.();
+        utt.onerror = () => onDone?.();
         window.speechSynthesis.speak(utt);
     };
 
-    const speakText = (text, customCfg = null) => {
-        if (!text) return;
+    const speakText = (text, customCfg = null, options = {}) => {
+        const cleanText = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!cleanText) return;
+
+        const now = Date.now();
+        if (!options.force && cleanText === lastSpokenText && now - lastSpokenAt < 350) {
+            return;
+        }
+        lastSpokenText = cleanText;
+        lastSpokenAt = now;
+
         const cfg = customCfg || window.ULIN_TTS_CONFIG || { profile: 'ramah_jelas', speaker: 'sari_wanita_id', lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
         stopAllTts();
 
+        const readingPage = Boolean(options.pageReading);
+        if (readingPage) {
+            syncSpeakButton(true);
+        }
+
+        const onDone = () => {
+            if (readingPage) syncSpeakButton(false);
+        };
+
         if (captionText && a11yPrefs.live_caption) {
-            captionText.textContent = text;
+            captionText.textContent = cleanText;
         }
 
         // Prefer Edge Neural TTS (GadisNeural / ArdiNeural) via /panel/api/tts unless a custom local device voice was explicitly chosen
         if (!cfg.speakerName) {
             const params = new URLSearchParams({
-                text: text.slice(0, 600),
+                text: cleanText.slice(0, 600),
                 profile: cfg.profile || 'ramah_jelas',
                 speaker: cfg.speaker || 'sari_wanita_id',
                 rate: String(cfg.userRate || cfg.rate || '1.0'),
             });
             const audio = new Audio(`/panel/api/tts?${params.toString()}`);
             activeTtsAudio = audio;
+            audio.addEventListener('ended', () => {
+                if (activeTtsAudio === audio) {
+                    activeTtsAudio = null;
+                    onDone();
+                }
+            }, { once: true });
             audio.addEventListener('error', () => {
                 if (activeTtsAudio === audio) {
                     activeTtsAudio = null;
-                    speakBrowserFallback(text, cfg);
+                    speakBrowserFallback(cleanText, cfg, onDone);
                 }
             }, { once: true });
             audio.play().catch(() => {
                 if (activeTtsAudio === audio) {
                     activeTtsAudio = null;
-                    speakBrowserFallback(text, cfg);
+                    speakBrowserFallback(cleanText, cfg, onDone);
                 }
             });
             return;
         }
 
-        speakBrowserFallback(text, cfg);
+        speakBrowserFallback(cleanText, cfg, onDone);
     };
     window.ulinSpeakText = speakText;
 
@@ -525,6 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
         root.classList.toggle('a11y-guided-access', Boolean(a11yPrefs.guided_access));
         root.classList.toggle('a11y-live-caption', Boolean(a11yPrefs.live_caption));
         root.classList.toggle('a11y-flash-notif', Boolean(a11yPrefs.flash_notif));
+        root.classList.toggle('a11y-tts-active', Boolean(a11yPrefs.tts_enabled));
 
         assistiveBar?.classList.toggle('hidden', !a11yPrefs.assistive_touch);
         captionBar?.classList.toggle('hidden', !a11yPrefs.live_caption);
@@ -590,6 +652,9 @@ document.addEventListener('DOMContentLoaded', () => {
             a11yPrefs[key] = !a11yPrefs[key];
             localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
             applyA11y();
+            if (key === 'tts_enabled' && !a11yPrefs.tts_enabled) {
+                stopAllTts();
+            }
         });
     });
 
@@ -609,24 +674,52 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Select-to-Speak on mouseup
-    document.addEventListener('mouseup', () => {
+    // Select-to-Speak on mouseup (ignore simple clicks on interactive controls so buttons/links never need double-click)
+    document.addEventListener('mouseup', (e) => {
         if (!a11yPrefs.select_speak && !a11yPrefs.tts_enabled) return;
-        const selected = window.getSelection()?.toString().trim();
+        const target = e.target;
+        if (target instanceof HTMLElement && target.closest('button, a, select, input, textarea, summary, [role="button"], #peralatan-ulin-root')) {
+            return;
+        }
+        const selected = window.getSelection()?.toString().replace(/\s+/g, ' ').trim();
         if (selected && selected.length > 2) {
             speakText(selected);
         }
     });
 
-    // Auto Text-to-Speech on interactive elements when tts_enabled is active
+    const extractInteractiveLabel = (el) => {
+        const aria = el.getAttribute('aria-label');
+        if (aria) return aria;
+
+        if (el instanceof HTMLSelectElement) {
+            const fieldLabel = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent : '';
+            const selectedText = el.selectedOptions?.[0]?.textContent || '';
+            return [fieldLabel, selectedText].filter(Boolean).join(': ');
+        }
+
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+            const fieldLabel = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent : '';
+            return fieldLabel || el.placeholder || el.value || '';
+        }
+
+        return el.textContent || '';
+    };
+
+    // Auto Text-to-Speech on interactive elements when tts_enabled is active (debounced so clicks never stall)
     document.addEventListener('focusin', (e) => {
         if (!a11yPrefs.tts_enabled) return;
         const target = e.target;
         if (!(target instanceof HTMLElement)) return;
-        if (target.closest('#peralatan-ulin-root')) return;
-        const label = target.getAttribute('aria-label') || target.textContent?.trim();
+        if (target.closest('#peralatan-ulin-root, #ulin-assistive-touch')) return;
+        if (!target.matches('a, button, input, select, textarea, summary, [role="button"], [role="menuitem"], [role="tab"], [tabindex]')) return;
+
+        const label = extractInteractiveLabel(target).replace(/\s+/g, ' ').trim();
         if (label && label.length > 1 && label.length < 180) {
-            speakText(label);
+            if (focusTtsTimer) clearTimeout(focusTtsTimer);
+            focusTtsTimer = setTimeout(() => {
+                focusTtsTimer = null;
+                speakText(label);
+            }, 80);
         }
     });
 
@@ -650,6 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     a11yReset?.addEventListener('click', () => {
+        stopAllTts();
         a11yPrefs = { ...defaultA11y };
         localStorage.removeItem(a11yKey);
         localStorage.removeItem('ulin-a11y-timeout');
@@ -659,27 +753,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     a11ySpeak?.addEventListener('click', () => {
-        if (!('speechSynthesis' in window)) {
-            window.ulinToast?.('Browser Anda belum mendukung fitur pembaca layar.');
+        if (isPageReading) {
+            stopAllTts();
             return;
         }
-        if (window.speechSynthesis.speaking) {
-            window.speechSynthesis.cancel();
-            a11ySpeak.querySelector('span').textContent = 'Pembaca Layar (Bacakan Halaman)';
+
+        const mainEl = document.getElementById('main-content') || document.body;
+        const heading = mainEl?.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim() || document.title;
+        const lead = mainEl?.querySelector('h1 + p, p')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+        const summary = [heading, lead].filter(Boolean).join('. ').slice(0, 500);
+
+        if (!summary) {
+            window.ulinToast?.('Tidak ada teks utama yang dapat dibacakan pada halaman ini.');
             return;
         }
-        const mainEl = document.getElementById('main-content');
-        const heading = mainEl?.querySelector('h1')?.textContent?.trim() || document.title;
-        const utterance = new SpeechSynthesisUtterance(heading);
-        utterance.lang = 'id-ID';
-        utterance.onend = () => {
-            a11ySpeak.querySelector('span').textContent = 'Pembaca Layar (Bacakan Halaman)';
-        };
-        a11ySpeak.querySelector('span').textContent = 'Hentikan Bacaan';
-        window.speechSynthesis.speak(utterance);
-        if (captionText && a11yPrefs.live_caption) {
-            captionText.textContent = heading;
-        }
+
+        speakText(summary, null, { force: true, pageReading: true });
     });
 
     // 7. Universal Search + Pagination (> 4 records) across all Panel lists/tables
