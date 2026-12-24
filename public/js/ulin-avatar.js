@@ -27,19 +27,19 @@
   };
 
   const ASSETS = {
-    rigJson:   'images/mascot/rig/sari-mesh-rig.json?v=8',
-    texLight:  'images/mascot/rig/sari-atlas-light.png?v=8',
-    texDark:   'images/mascot/rig/sari-atlas-dark.png?v=8',
-    hairBangs: 'images/mascot/rig/hair-bangs.png?v=8',
-    handLRel:  'images/mascot/rig/hand-L-relaxed.png?v=8',
-    handRRel:  'images/mascot/rig/hand-R-relaxed.png?v=8',
-    handFist:  'images/mascot/rig/hand-fist.png?v=10',
-    handSpeak: 'images/mascot/rig/hand-speaking.png?v=9',
-    handThink: 'images/mascot/rig/hand-think.png?v=9',
-    handShy:   'images/mascot/rig/hand-shy.png?v=10',
-    handHt:    'images/mascot/rig/hand-ht.png?v=10',
-    miniLight: 'images/mascot/sari-mini-light.png?v=8',
-    miniDark:  'images/mascot/sari-mini-dark.png?v=8',
+    rigJson:   '/images/mascot/rig/sari-mesh-rig.json?v=8',
+    texLight:  '/images/mascot/rig/sari-atlas-light.png?v=8',
+    texDark:   '/images/mascot/rig/sari-atlas-dark.png?v=8',
+    hairBangs: '/images/mascot/rig/hair-bangs.png?v=8',
+    handLRel:  '/images/mascot/rig/hand-L-relaxed.png?v=8',
+    handRRel:  '/images/mascot/rig/hand-R-relaxed.png?v=8',
+    handFist:  '/images/mascot/rig/hand-fist.png?v=10',
+    handSpeak: '/images/mascot/rig/hand-speaking.png?v=9',
+    handThink: '/images/mascot/rig/hand-think.png?v=9',
+    handShy:   '/images/mascot/rig/hand-shy.png?v=10',
+    handHt:    '/images/mascot/rig/hand-ht.png?v=10',
+    miniLight: '/images/mascot/sari-mini-light.png?v=8',
+    miniDark:  '/images/mascot/sari-mini-dark.png?v=8',
   };
 
   const STATE_LABELS = {
