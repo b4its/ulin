@@ -1,6 +1,10 @@
 @php
     $isPanelView = (bool) ($inPanel ?? false);
-    $isAuth = \App\Support\UlinAuthService::activeUser() !== null;
+    $isCompactGuide = (bool) ($compact ?? false);
+    $activeUser = \App\Support\UlinAuthService::activeUser();
+    $isAuth = $activeUser !== null;
+    $activeRoleKey = (string) ($activeUser['role_key'] ?? '');
+    $canOpenModule = static fn (string $module): bool => $isAuth && \App\Support\UlinAuthService::canAccess($activeRoleKey, $module);
     $guideSections = [
         [
             'id' => 'tamu',
@@ -44,7 +48,7 @@
             'icon' => 'fa-solid fa-file-circle-plus',
             'summary' => 'Ajukan permohonan bantuan resmi, pantau hasil pemeriksaan otomatis dokumen oleh AI Sari, perbaiki revisi bila diminta, dan konfirmasi penyelesaian di akhir.',
             'target_label' => 'Buka Modul Pengajuan',
-            'target_url' => $isAuth ? route('panel.pengajuan') : route('panel.login'),
+            'target_url' => $isAuth ? ($canOpenModule('pengajuan') ? route('panel.pengajuan') : null) : route('panel.login'),
             'open_laporkan' => false,
             'steps' => [
                 [
@@ -78,7 +82,7 @@
             'icon' => 'fa-solid fa-clipboard-question',
             'summary' => 'Operator Posko menyaring laporan kejadian masuk, mencegah insiden ganda, meninjau hasil cek AI Sari (Perlu Dipertimbangkan), serta meneruskan tiket ke unit teknis yang tepat.',
             'target_label' => 'Buka Verifikasi & Triase',
-            'target_url' => $isAuth ? route('panel.verifikasi-triase') : route('panel.login'),
+            'target_url' => $isAuth ? ($canOpenModule('verifikasi_triase') ? route('panel.verifikasi-triase') : null) : route('panel.login'),
             'open_laporkan' => false,
             'steps' => [
                 [
@@ -108,7 +112,7 @@
             'icon' => 'fa-solid fa-check-double',
             'summary' => 'Tinjau kelayakan teknis dan persetujuan berjenjang melalui laci inspeksi kanan serta pantau sebaran insiden bergetar sesuai tingkat bahaya pada Peta Respons Kota Samarinda.',
             'target_label' => 'Buka Persetujuan & Peta',
-            'target_url' => $isAuth ? route('panel.persetujuan') : route('panel.login'),
+            'target_url' => $isAuth ? ($canOpenModule('persetujuan') ? route('panel.persetujuan') : null) : route('panel.login'),
             'open_laporkan' => false,
             'steps' => [
                 [
@@ -138,7 +142,7 @@
             'icon' => 'fa-solid fa-helmet-safety',
             'summary' => 'Kelola papan tugas Kanban unit kerja, laporkan kendala di lapangan, unggah foto/PDF hasil pekerjaan nyata, dan bantu audit laporan kejadian baru dari pemohon.',
             'target_label' => 'Buka Tindak Lanjut',
-            'target_url' => $isAuth ? route('panel.tindak-lanjut') : route('panel.login'),
+            'target_url' => $isAuth ? ($canOpenModule('tindak_lanjut') ? route('panel.tindak-lanjut') : null) : route('panel.login'),
             'open_laporkan' => false,
             'steps' => [
                 [
@@ -167,7 +171,8 @@
             'role' => 'Admin Sistem & Semua Pengguna',
             'icon' => 'fa-solid fa-sliders',
             'summary' => 'Kelola kebijakan penolakan massal Perlu Dipertimbangkan, unit & kategori layanan, Audit Trail, manfaatkan Asisten Chat Sari untuk tugas harian, dan aktifkan suara TTS.',
-            'target_label' => $isAuth ? route('panel.pengaturan') : route('panel.login'),
+            'target_label' => 'Buka Pengaturan Sistem',
+            'target_url' => $isAuth ? ($canOpenModule('pengaturan') ? route('panel.pengaturan') : null) : route('panel.login'),
             'open_laporkan' => false,
             'steps' => [
                 [
@@ -192,42 +197,60 @@
     ];
 @endphp
 
-<div class="space-y-6" data-panduan-root>
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div class="max-w-2xl space-y-2">
-            <p class="text-xs uppercase tracking-widest text-ulin-amber font-semibold">
-                <i class="fa-solid fa-book-open mr-1.5"></i>Panduan &amp; Tutorial Penggunaan Sistem
-            </p>
-            <h2 class="font-editorial text-3xl sm:text-4xl text-ulin-espresso">
-                Langkah demi langkah menggunakan ULin dengan benar.
-            </h2>
-            <p class="text-sm text-ulin-muted leading-relaxed">
-                Pilih peran atau bagian di bawah ini untuk melihat urutan langkah kerja yang jelas, mulai dari pelaporan darurat warga hingga audit dan pengaturan sistem.
-            </p>
-        </div>
+<div class="{{ $isCompactGuide ? 'space-y-4' : 'space-y-6' }}" data-panduan-root>
+    @if (! $isCompactGuide)
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div class="max-w-2xl space-y-2">
+                <p class="text-xs uppercase tracking-widest text-ulin-amber font-semibold">
+                    <i class="fa-solid fa-book-open mr-1.5"></i>Panduan &amp; Tutorial Penggunaan Sistem
+                </p>
+                <h2 class="font-editorial text-3xl sm:text-4xl text-ulin-espresso">
+                    Langkah demi langkah menggunakan ULin dengan benar.
+                </h2>
+                <p class="text-sm text-ulin-muted leading-relaxed">
+                    Pilih peran atau bagian di bawah ini untuk melihat urutan langkah kerja yang jelas, mulai dari pelaporan darurat warga hingga audit dan pengaturan sistem.
+                </p>
+            </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" data-panduan-show-all
-                    class="inline-flex items-center gap-1.5 rounded-full border border-ulin-border bg-ulin-card px-4 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
-                <i class="fa-solid fa-layer-group text-ulin-amber"></i>
-                <span>Tampilkan Semua Bagian</span>
-            </button>
-            <button type="button" data-panduan-speak-active
-                    class="inline-flex items-center gap-1.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-4 py-2 text-xs font-semibold text-[#FAF6F0] cursor-pointer">
-                <i class="fa-solid fa-volume-high"></i>
-                <span>Bacakan Bagian Ini</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" data-panduan-show-all
+                        class="inline-flex items-center gap-1.5 rounded-full border border-ulin-border bg-ulin-card px-4 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                    <i class="fa-solid fa-layer-group text-ulin-amber"></i>
+                    <span>Tampilkan Semua Bagian</span>
+                </button>
+                <button type="button" data-panduan-speak-active
+                        class="inline-flex items-center gap-1.5 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-4 py-2 text-xs font-semibold text-[#FAF6F0] cursor-pointer">
+                    <i class="fa-solid fa-volume-high"></i>
+                    <span>Bacakan Bagian Ini</span>
+                </button>
+            </div>
         </div>
-    </div>
+    @else
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[11px] text-ulin-muted leading-snug">Pilih bagian untuk melihat langkah penggunaan sistem step by step.</p>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-panduan-show-all
+                        class="inline-flex items-center gap-1 rounded-full border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                    <i class="fa-solid fa-layer-group text-ulin-amber text-[10px]"></i>
+                    <span>Semua Bagian</span>
+                </button>
+                <button type="button" data-panduan-speak-active
+                        class="inline-flex items-center gap-1 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer">
+                    <i class="fa-solid fa-volume-high text-[10px]"></i>
+                    <span>Suara</span>
+                </button>
+            </div>
+        </div>
+    @endif
 
     {{-- Section Selector Navigation --}}
-    <div role="tablist" aria-label="Pilih bagian panduan ULin" class="flex flex-wrap items-center gap-2 pb-1">
+    <div role="tablist" aria-label="Pilih bagian panduan ULin" class="flex flex-wrap items-center gap-1.5 pb-1">
         @foreach ($guideSections as $gIdx => $sec)
             <button type="button"
                     role="tab"
                     data-panduan-tab="{{ $sec['id'] }}"
                     aria-selected="{{ $gIdx === 0 ? 'true' : 'false' }}"
-                    class="inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer {{ $gIdx === 0 ? 'bg-ulin-amber text-[#FAF6F0] shadow-xs' : 'border border-ulin-border bg-ulin-card text-ulin-espresso hover:border-ulin-amber' }}">
+                    class="inline-flex items-center gap-1.5 rounded-xl {{ $isCompactGuide ? 'px-2.5 py-1.5 text-[11px]' : 'px-3.5 py-2.5 text-xs whitespace-nowrap' }} font-semibold transition cursor-pointer {{ $gIdx === 0 ? 'bg-ulin-amber text-[#FAF6F0] shadow-xs' : 'border border-ulin-border bg-ulin-card text-ulin-espresso hover:border-ulin-amber' }}">
                 <i class="{{ $sec['icon'] }}"></i>
                 <span>{{ $sec['badge'] }}</span>
             </button>
@@ -235,56 +258,56 @@
     </div>
 
     {{-- Tutorial Cards per Section --}}
-    <div class="space-y-5">
+    <div class="{{ $isCompactGuide ? 'space-y-3' : 'space-y-5' }}">
         @foreach ($guideSections as $gIdx => $sec)
             <article data-panduan-panel="{{ $sec['id'] }}"
-                     class="{{ $gIdx === 0 ? '' : 'hidden' }} rounded-3xl border border-ulin-border bg-ulin-card p-5 sm:p-8 shadow-2xs space-y-6">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-ulin-border pb-5">
-                    <div class="space-y-1.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-ulin-amber/15 px-3 py-1 text-[11px] font-bold text-ulin-amber">
+                     class="{{ $gIdx === 0 ? '' : 'hidden' }} {{ $isCompactGuide ? 'rounded-2xl border border-ulin-border bg-ulin-cream/40 p-3.5 space-y-3.5' : 'rounded-3xl border border-ulin-border bg-ulin-card p-5 sm:p-8 shadow-2xs space-y-6' }}">
+                <div class="flex flex-col {{ $isCompactGuide ? 'gap-2.5 pb-3' : 'md:flex-row md:items-center justify-between gap-4 pb-5' }} border-b border-ulin-border">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-ulin-amber/15 px-2.5 py-0.5 text-[10px] font-bold text-ulin-amber">
                                 <i class="{{ $sec['icon'] }}"></i> {{ $sec['badge'] }}
                             </span>
-                            <span class="rounded-full border border-ulin-border bg-ulin-cream px-3 py-1 text-[11px] font-semibold text-ulin-espresso">
+                            <span class="rounded-full border border-ulin-border bg-ulin-cream px-2.5 py-0.5 text-[10px] font-semibold text-ulin-espresso">
                                 Peran: {{ $sec['role'] }}
                             </span>
                         </div>
-                        <h3 class="font-editorial text-2xl sm:text-3xl text-ulin-espresso">{{ $sec['title'] }}</h3>
-                        <p class="text-xs sm:text-sm text-ulin-muted leading-relaxed max-w-3xl">{{ $sec['summary'] }}</p>
+                        <h3 class="font-editorial {{ $isCompactGuide ? 'text-lg' : 'text-2xl sm:text-3xl' }} text-ulin-espresso">{{ $sec['title'] }}</h3>
+                        <p class="{{ $isCompactGuide ? 'text-[11px]' : 'text-xs sm:text-sm' }} text-ulin-muted leading-relaxed max-w-3xl">{{ $sec['summary'] }}</p>
                     </div>
 
                     @if (! empty($sec['open_laporkan']))
                         <button type="button" data-open-laporkan-modal
-                                class="shrink-0 inline-flex items-center gap-2 rounded-full border border-orange-500 bg-orange-500/10 hover:bg-orange-500 px-5 py-2.5 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                                class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full border border-orange-500 bg-orange-500/10 hover:bg-orange-500 {{ $isCompactGuide ? 'px-3.5 py-1.5 text-[11px]' : 'px-5 py-2.5 text-xs' }} font-semibold text-orange-600 dark:text-orange-400 hover:text-[#FAF6F0] transition-colors cursor-pointer">
                             <i class="fa-solid fa-bullhorn"></i>
                             <span>{{ $sec['target_label'] }}</span>
                         </button>
                     @elseif (! empty($sec['target_url']))
                         <a href="{{ $sec['target_url'] }}"
-                           class="shrink-0 inline-flex items-center gap-2 rounded-full bg-[#2E1E16] dark:bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-[#FAF6F0] hover:opacity-90 transition-opacity">
+                           class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-[#2E1E16] dark:bg-ulin-amber {{ $isCompactGuide ? 'px-3.5 py-1.5 text-[11px]' : 'px-5 py-2.5 text-xs' }} font-semibold text-[#FAF6F0] hover:opacity-90 transition-opacity">
                             <span>{{ $sec['target_label'] }}</span>
-                            <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
                         </a>
                     @endif
                 </div>
 
                 {{-- Step by Step Ordered List --}}
-                <ol class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ol class="grid grid-cols-1 {{ $isCompactGuide ? 'gap-2.5' : 'md:grid-cols-2 gap-4' }}">
                     @foreach ($sec['steps'] as $sIdx => $step)
-                        <li class="rounded-2xl border border-ulin-border bg-ulin-cream/70 p-4 sm:p-5 flex items-start gap-3.5 {{ $loop->last && count($sec['steps']) % 2 === 1 ? 'md:col-span-2' : '' }}">
-                            <span class="w-8 h-8 rounded-full bg-ulin-amber text-[#FAF6F0] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                        <li class="rounded-2xl border border-ulin-border {{ $isCompactGuide ? 'bg-ulin-card p-3 gap-2.5' : 'bg-ulin-cream/70 p-4 sm:p-5 gap-3.5' }} flex items-start {{ ! $isCompactGuide && $loop->last && count($sec['steps']) % 2 === 1 ? 'md:col-span-2' : '' }}">
+                            <span class="{{ $isCompactGuide ? 'w-6 h-6 text-[11px]' : 'w-8 h-8 text-xs' }} rounded-full bg-ulin-amber text-[#FAF6F0] font-bold flex items-center justify-center shrink-0 tabular-nums">
                                 {{ $sIdx + 1 }}
                             </span>
-                            <div class="space-y-1 min-w-0">
-                                <h4 class="text-sm font-bold text-ulin-espresso">Langkah {{ $sIdx + 1 }}: {{ $step['title'] }}</h4>
-                                <p class="text-xs text-ulin-muted leading-relaxed">{{ $step['detail'] }}</p>
+                            <div class="space-y-0.5 min-w-0">
+                                <h4 class="{{ $isCompactGuide ? 'text-xs' : 'text-sm' }} font-bold text-ulin-espresso">Langkah {{ $sIdx + 1 }}: {{ $step['title'] }}</h4>
+                                <p class="{{ $isCompactGuide ? 'text-[11px]' : 'text-xs' }} text-ulin-muted leading-relaxed">{{ $step['detail'] }}</p>
                             </div>
                         </li>
                     @endforeach
                 </ol>
 
-                <div class="rounded-2xl border border-amber-300/70 bg-amber-50/70 dark:border-amber-500/35 dark:bg-amber-500/10 p-4 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200">
-                    <i class="fa-solid fa-lightbulb text-ulin-amber mt-0.5 text-sm shrink-0"></i>
+                <div class="rounded-2xl border border-amber-300/70 bg-amber-50/70 dark:border-amber-500/35 dark:bg-amber-500/10 {{ $isCompactGuide ? 'p-3 text-[11px]' : 'p-4 text-xs' }} flex items-start gap-2.5 text-amber-950 dark:text-amber-200">
+                    <i class="fa-solid fa-lightbulb text-ulin-amber mt-0.5 shrink-0"></i>
                     <p><strong>Catatan Penting:</strong> {{ $sec['tips'] }}</p>
                 </div>
             </article>
