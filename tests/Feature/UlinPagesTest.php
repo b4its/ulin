@@ -62,7 +62,7 @@ test('login page renders with password eye toggle and demo cards in demo mode', 
         ->assertSee('data-password-toggle="password"', false)
         ->assertSee('data-password-icon', false)
         ->assertDontSee('data-eye-closed', false)
-        ->assertSee('Mode Simulasi / Demo Lokal')
+        ->assertSee('Akun Peran ULin')
         ->assertSee('dina@ulin.b4its.cloud')
         ->assertSee('ratna@ulin.b4its.cloud');
 });

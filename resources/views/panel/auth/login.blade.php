@@ -124,10 +124,10 @@
                 </button>
             </form>
 
-            @if ($demoMode && ! empty($accounts))
+            @if (! empty($accounts))
                 <div class="space-y-4 pt-3 border-t border-ulin-border">
-                    <div class="flex items-center justify-between">
-                        <p class="text-xs font-semibold text-ulin-espresso">Mode Simulasi / Demo Lokal</p>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-ulin-espresso">Akun Peran ULin</p>
                         <span class="text-[11px] text-ulin-muted">Klik peran untuk isi otomatis</span>
                     </div>
 
@@ -156,7 +156,7 @@
 </div>
 @endsection
 
-@if ($demoMode && ! empty($accounts))
+@if (! empty($accounts))
 @push('scripts')
 <script>
     document.querySelectorAll('[data-fill-account]').forEach((btn) => {
