@@ -49,13 +49,30 @@
                 scrollWheelZoom: false,
             });
 
-            const tileLayer = window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors',
+            const primaryTiles = window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                subdomains: 'abcd',
+                attribution: '&copy; OpenStreetMap &copy; CARTO',
                 maxZoom: 19,
                 updateWhenIdle: true,
                 updateWhenZooming: false,
                 keepBuffer: 2,
             }).addTo(map);
+
+            let fallbackApplied = false;
+            primaryTiles.on('tileerror', () => {
+                if (fallbackApplied) return;
+                fallbackApplied = true;
+                const osmFallback = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    subdomains: 'abc',
+                    attribution: '&copy; OpenStreetMap contributors',
+                    maxZoom: 19,
+                    updateWhenIdle: true,
+                    updateWhenZooming: false,
+                }).addTo(map);
+                osmFallback.on('tileerror', () => {
+                    document.getElementById('ulin-map-fallback')?.classList.remove('hidden');
+                });
+            });
 
             const loaderEl = document.getElementById(`${el.id}-loader`);
             const hideLoader = () => {
@@ -63,11 +80,8 @@
                 loaderEl.classList.add('opacity-0');
                 setTimeout(() => loaderEl.classList.add('hidden'), 280);
             };
-            tileLayer.once('load', hideLoader);
-            tileLayer.on('tileerror', () => {
-                document.getElementById('ulin-map-fallback')?.classList.remove('hidden');
-            });
-            setTimeout(hideLoader, 2500);
+            primaryTiles.once('load', hideLoader);
+            setTimeout(hideLoader, 1800);
 
             const bounds = [];
             const markersByCode = {};
@@ -120,13 +134,22 @@
                 if (index === 0) marker.openPopup();
             });
 
-            if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
-            else if (bounds.length === 1) map.setView(bounds[0], 15);
-            else map.setView([-2.5, 118.0], 5);
+            const syncMapViewport = () => {
+                if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
+                map.invalidateSize({ animate: false });
+                if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
+                else if (bounds.length === 1) map.setView(bounds[0], 15);
+                else map.setView([-2.5, 118.0], 5);
+            };
+
+            syncMapViewport();
+            window.addEventListener('ulin:page-ready', () => requestAnimationFrame(syncMapViewport));
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => syncMapViewport()).observe(el);
+            }
 
             window.ulinMapRegistry[el.id] = { map, markersByCode };
             ulinMaps.push(map);
-            setTimeout(() => map.invalidateSize(), 150);
         });
 
         window.addEventListener('resize', () => {

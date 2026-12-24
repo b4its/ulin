@@ -666,10 +666,32 @@ document.addEventListener('DOMContentLoaded', () => {
             maxBounds: INDONESIA_BOUNDS,
             maxBoundsViscosity: 1.0,
         });
-        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const pengajuanTiles = window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            subdomains: 'abcd',
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap',
+            attribution: '&copy; OpenStreetMap &copy; CARTO',
         }).addTo(pengajuanMap);
+
+        let pengajuanFallback = false;
+        pengajuanTiles.on('tileerror', () => {
+            if (pengajuanFallback) return;
+            pengajuanFallback = true;
+            window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                subdomains: 'abc',
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap',
+            }).addTo(pengajuanMap);
+        });
+
+        const refreshPengajuanMap = () => {
+            if (mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) {
+                pengajuanMap.invalidateSize({ animate: false });
+            }
+        };
+        window.addEventListener('ulin:page-ready', () => requestAnimationFrame(refreshPengajuanMap));
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => refreshPengajuanMap()).observe(mapEl);
+        }
 
         const marker = window.L.marker([viewLat, viewLng], { draggable: true }).addTo(pengajuanMap);
 

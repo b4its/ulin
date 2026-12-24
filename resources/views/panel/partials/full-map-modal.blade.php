@@ -214,13 +214,27 @@
                     scrollWheelZoom: true,
                 });
 
-                window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors',
+                const modalTiles = window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                    subdomains: 'abcd',
+                    attribution: '&copy; OpenStreetMap &copy; CARTO',
                     maxZoom: 19,
                     updateWhenIdle: true,
                     updateWhenZooming: false,
                     keepBuffer: 2,
                 }).addTo(fullMap);
+
+                let modalFallback = false;
+                modalTiles.on('tileerror', () => {
+                    if (modalFallback) return;
+                    modalFallback = true;
+                    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        subdomains: 'abc',
+                        attribution: '&copy; OpenStreetMap contributors',
+                        maxZoom: 19,
+                        updateWhenIdle: true,
+                        updateWhenZooming: false,
+                    }).addTo(fullMap);
+                });
 
                 markerLayer = window.L.layerGroup().addTo(fullMap);
                 renderMarkers('semua');

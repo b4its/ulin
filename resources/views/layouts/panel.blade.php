@@ -18,6 +18,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
     <link rel="dns-prefetch" href="https://tile.openstreetmap.org">
+    <link rel="preconnect" href="https://a.basemaps.cartocdn.com" crossorigin>
+    <link rel="dns-prefetch" href="https://a.basemaps.cartocdn.com">
     <link href="{{ \App\Support\UlinDesignSettings::googleFontsHref() }}" rel="stylesheet" id="ulin-google-font-link">
     <script>
         (function () {
@@ -387,6 +389,8 @@
                 var rd = document.getElementById('ulin-page-ready');
                 if (sk) sk.classList.add('hidden');
                 if (rd) rd.classList.remove('hidden');
+                window.dispatchEvent(new Event('ulin:page-ready'));
+                window.dispatchEvent(new Event('resize'));
             }
             if (document.readyState === 'complete') {
                 revealPage();
