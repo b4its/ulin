@@ -437,6 +437,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const stepNum = pengajuanPane.getAttribute('data-pengajuan-pane');
             document.querySelector(`[data-pengajuan-step="${stepNum}"]`)?.click();
         }
+        const detailPane = el.closest('[data-detail-pane]');
+        if (detailPane?.classList.contains('hidden')) {
+            const tabKey = detailPane.getAttribute('data-detail-pane');
+            document.querySelector(`[data-detail-tab="${tabKey}"]`)?.click();
+        }
     };
 
     const resolvePracticeElement = (step) => {
@@ -637,6 +642,42 @@ document.addEventListener('DOMContentLoaded', () => {
             return { redirected: false, waitMs: 80 };
         }
 
+        if (step.trigger === 'open_audit_drawer') {
+            if (ensureRouteMatch(step.url)) {
+                return { redirected: true, waitMs: 0 };
+            }
+            const auditDrawer = document.getElementById('audit-detail-modal');
+            const firstAuditBtn = document.querySelector('[data-audit-detail]');
+            if (auditDrawer && auditDrawer.classList.contains('translate-x-full') && firstAuditBtn instanceof HTMLElement) {
+                firstAuditBtn.click();
+                return { redirected: false, waitMs: 280 };
+            }
+            return { redirected: false, waitMs: 80 };
+        }
+
+        if (step.trigger === 'open_first_pelacakan') {
+            if (!/^\/panel\/pelacakan\/[^/]+/.test(window.location.pathname)) {
+                if (window.location.pathname !== '/panel/pelacakan' && step.url) {
+                    isNavigatingPracticePage = true;
+                    sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+                    window.location.href = step.url;
+                    return { redirected: true, waitMs: 0 };
+                }
+                const firstDetailLink = document.querySelector('[data-ulin-list="pelacakan-grid"] a[href*="/pelacakan/"], a[href*="/pelacakan/"]');
+                if (firstDetailLink instanceof HTMLAnchorElement && firstDetailLink.href) {
+                    isNavigatingPracticePage = true;
+                    sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+                    window.location.href = firstDetailLink.href;
+                    return { redirected: true, waitMs: 0 };
+                }
+            }
+            if (step.detailTab) {
+                document.querySelector(`[data-detail-tab="${step.detailTab}"]`)?.click();
+                return { redirected: false, waitMs: 120 };
+            }
+            return { redirected: false, waitMs: 80 };
+        }
+
         if (step.trigger === 'open_asisten') {
             const wasClosed = chatPanel?.classList.contains('hidden');
             setChatOpen(true);
@@ -656,6 +697,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const inspDrawer = document.getElementById('ulin-inspection-drawer');
             if (inspDrawer && !inspDrawer.classList.contains('translate-x-full')) {
                 document.getElementById('drawer-close-btn')?.click();
+                return { redirected: false, waitMs: 220 };
+            }
+            const auditDrawer = document.getElementById('audit-detail-modal');
+            if (auditDrawer && !auditDrawer.classList.contains('translate-x-full')) {
+                document.getElementById('audit-modal-close')?.click();
                 return { redirected: false, waitMs: 220 };
             }
         }
