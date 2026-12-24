@@ -7,23 +7,31 @@
     $canonicalRole = $isAuth ? \App\Support\UlinAuthService::canonicalRole($activeRoleKey) : 'guest';
     $canOpenModule = static fn (string $module): bool => $isAuth && \App\Support\UlinAuthService::canAccess($activeRoleKey, $module);
 
-    // Reusable step definitions across sidebar groups (ensures zero missing features & zero drift)
+    // Reusable granular step & section builders (every module & sub-feature covered without duplication)
     $stepsPeta = [
         [
-            'title' => 'Pantau Sebaran Darurat & Tingkat Bahaya di Kota Samarinda',
-            'detail' => 'Buka menu Operasional -> Peta Respons untuk melihat sebaran marker darurat di wilayah Kota Samarinda. Marker dengan tingkat bahaya lebih tinggi menampilkan animasi getaran dan warna prioritas lebih mencolok.',
+            'title' => 'Amati Marker Getar Prioritas Bahaya di Kota Samarinda',
+            'detail' => 'Buka Operasional -> Peta Respons untuk memantau seluruh titik permohonan darurat se-Kota Samarinda. Marker dengan tingkat bahaya lebih tinggi menampilkan getaran dan warna urgensi lebih cepat.',
             'trigger' => 'navigate',
             'url' => $canOpenModule('peta') ? route('panel.peta') : null,
             'selector' => '#ulin-response-map, main',
-            'hint' => 'Anda telah diarahkan ke Peta Respons Kota Samarinda. Klik titik marker untuk melihat detail permohonan & lokasi.',
+            'hint' => 'Anda berada di Peta Respons Samarinda. Klik penanda pada peta untuk melihat detail tiket dan tingkat bahayanya.',
         ],
         [
-            'title' => 'Saring Lokasi, Cek Daftar & Buka Mode Layar Penuh',
-            'detail' => 'Gunakan pencarian pada daftar kartu lokasi di bawah peta untuk menyaring permohonan, klik Fokus di Peta untuk menyorot titiknya, atau tekan tombol Layar Penuh untuk memantau peta secara luas.',
+            'title' => 'Saring Peta berdasarkan Urgensi, Insiden & Status',
+            'detail' => 'Gunakan dropdown Urgensi, Insiden, dan Status di atas peta untuk memfokuskan tampilan marker hanya pada insiden atau status tertentu.',
             'trigger' => 'navigate',
             'url' => $canOpenModule('peta') ? route('panel.peta') : null,
-            'selector' => '[data-ulin-search="peta-cards"], #ulin-response-map',
-            'hint' => 'Contoh kata kunci "Samarinda" diisikan otomatis di pencarian lokasi peta.',
+            'selector' => 'select[name="prioritas"], select[name="incident_id"]',
+            'hint' => 'Gunakan dropdown filter Urgensi dan Insiden yang disorot untuk menyaring sebaran marker peta.',
+        ],
+        [
+            'title' => 'Gunakan Mode Layar Penuh & Cari Kartu Lokasi Peta',
+            'detail' => 'Klik tombol Layar Penuh di pojok kanan atas peta untuk pengamatan luas, atau cari alamat/kode di daftar kartu lokasi bawah dan klik Fokus di Peta.',
+            'trigger' => 'navigate',
+            'url' => $canOpenModule('peta') ? route('panel.peta') : null,
+            'selector' => '[data-open-full-map], [data-ulin-search="peta-cards"]',
+            'hint' => 'Contoh kata kunci "Samarinda" terisi di pencarian kartu lokasi. Klik tombol Layar Penuh untuk memperbesar peta.',
             'sample' => [
                 'fields' => [
                     ['sel' => '[data-ulin-search="peta-cards"]', 'val' => 'Samarinda', 'onlyIfEmpty' => true],
@@ -32,27 +40,13 @@
         ],
     ];
 
-    $stepDashboard = [
-        'title' => 'Pantau Ringkasan KPI, Insiden Aktif & Ekspor Data CSV',
-        'detail' => 'Di menu Ringkasan -> Dashboard, tinjau kartu indikator aktif, filter insiden yang sedang berlangsung, cari antrean prioritas, serta unduh rekapan data CSV jika diperlukan.',
-        'trigger' => 'navigate',
-        'url' => route('panel.dashboard'),
-        'selector' => '[data-ulin-search="dashboard-pq"], a[href*="dashboard/export"], main',
-        'hint' => 'Anda berada di Dashboard. Contoh pencarian "ULIN-2026" diisikan pada kotak cari antrean cepat.',
-        'sample' => [
-            'fields' => [
-                ['sel' => '[data-ulin-search="dashboard-pq"]', 'val' => 'ULIN-2026', 'onlyIfEmpty' => true],
-            ],
-        ],
-    ];
-
     $stepPengajuanIncident = [
         'title' => 'Pilih Konteks Insiden (Mode A atau Kejadian Baru Mode B)',
-        'detail' => 'Di menu Layanan -> Pengajuan, pilih A. Insiden yang Sedang Terjadi bila bencana resmi sudah aktif, atau pilih B. Laporkan Kejadian Baru untuk melaporkan peristiwa darurat baru agar diaudit Posko.',
+        'detail' => 'Di Layanan -> Pengajuan, pilih A. Insiden yang Sedang Terjadi untuk mengajukan bantuan pada insiden aktif resmi, atau B. Laporkan Kejadian Baru untuk melaporkan peristiwa darurat baru agar diaudit Posko.',
         'trigger' => 'navigate',
         'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
         'selector' => '#pengajuan-incident-id',
-        'hint' => 'Insiden aktif Samarinda otomatis dipilih sebagai contoh. Ubah dropdown atau pilih Mode B untuk kejadian baru.',
+        'hint' => 'Mode A otomatis dipilih dengan insiden aktif Samarinda. Ubah dropdown atau klik Mode B untuk melapor kejadian baru.',
         'sample' => [
             'checks' => [
                 ['sel' => 'input[name="incident_mode"][value="existing"]', 'checked' => true],
@@ -61,12 +55,12 @@
     ];
 
     $stepPengajuanForm = [
-        'title' => 'Isi Kategori Layanan, Urgensi, Lokasi Peta & Rincian',
-        'detail' => 'Pada Langkah 2 Pengajuan, pilih kategori layanan & tingkat urgensi, isi judul serta jumlah kebutuhan, lalu klik peta Kota Samarinda atau gunakan GPS agar alamat terisi otomatis.',
+        'title' => 'Isi Kategori, Urgensi, Field Dinamis & Rincian Kebutuhan',
+        'detail' => 'Pada Langkah 2 Pengajuan, pilih Kategori Layanan (field dinamis menyesuaikan kategori terpilih), Urgensi, Judul, Jumlah & Satuan, Waktu Dibutuhkan, serta Alasan & Rincian.',
         'trigger' => 'navigate',
         'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
         'selector' => '#pengajuan-title, #service-category-select',
-        'hint' => 'Contoh judul, jumlah, rincian, dan lokasi Jl. Wahid Hasyim I Sempaja Selatan sudah diisikan secara otomatis.',
+        'hint' => 'Contoh judul, jumlah, satuan, alasan, rincian, dan lokasi Samarinda telah diisikan pada Langkah 2.',
         'sample' => [
             'fields' => [
                 ['sel' => '#pengajuan-title', 'val' => 'Permohonan Bantuan Pompa & Logistik Dapur Umum Sempaja', 'onlyIfEmpty' => true],
@@ -84,13 +78,33 @@
         ],
     ];
 
+    $stepPengajuanMap = [
+        'title' => 'Tandai Titik Peta Kota Samarinda atau Gunakan GPS',
+        'detail' => 'Cari nama jalan/kelurahan di kotak pencarian peta, klik langsung titik lokasi pada peta Samarinda, atau tekan Gunakan Lokasi Saya (GPS). Nama tempat terisi otomatis secara readonly tanpa menampilkan angka koordinat mentah.',
+        'trigger' => 'navigate',
+        'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
+        'selector' => '#pengajuan-location-input, #pengajuan-gps-btn',
+        'hint' => 'Kolom Nama Tempat terisi otomatis dari titik peta. Klik kolom atau peta untuk memindahkan lokasi.',
+        'sample' => [
+            'fields' => [
+                ['sel' => '#pengajuan-map-search', 'val' => 'Sempaja Selatan, Samarinda', 'onlyIfEmpty' => true],
+                ['sel' => '#pengajuan-lat', 'val' => '-0.4618', 'onlyIfEmpty' => true],
+                ['sel' => '#pengajuan-lng', 'val' => '117.1572', 'onlyIfEmpty' => true],
+                ['sel' => '#pengajuan-location-input', 'val' => 'Jl. Wahid Hasyim I, Sempaja Selatan, Kec. Samarinda Utara, Samarinda', 'onlyIfEmpty' => true],
+            ],
+            'textUpdates' => [
+                ['sel' => '#pengajuan-summary-place', 'text' => 'Jl. Wahid Hasyim I, Sempaja Selatan, Kec. Samarinda Utara, Samarinda (Contoh Praktek)'],
+            ],
+        ],
+    ];
+
     $stepPengajuanPreview = [
-        'title' => 'Unggah/Pratinjau Dokumen, Simpan Draf & Cek AI Sari',
-        'detail' => 'Unggah foto/PDF bukti pendukung (tersedia tombol Pratinjau, Ganti, dan Hapus), simpan draf sewaktu-waktu, lalu tekan Kirim Permohonan Sekarang. AI Sari memeriksa dokumen dan menampilkan modal pratinjau sebelum terkirim.',
+        'title' => 'Unggah/Ganti/Hapus Lampiran, Simpan Draf & Cek AI Sari',
+        'detail' => 'Pada Langkah 3, unggah bukti pendukung (tersedia tombol Pratinjau, Ganti, dan Hapus), klik Simpan Draf kapan saja bila belum selesai, lalu tekan Kirim Permohonan Sekarang untuk meninjau pratinjau lengkap sebelum pemeriksaan otomatis AI Sari.',
         'trigger' => 'navigate',
         'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
         'selector' => '#pengajuan-file-preview, #pengajuan-file-input, #pengajuan-submit-btn',
-        'hint' => 'Contoh lampiran foto praktek ("contoh-bukti-pengajuan-samarinda.png") dan Ringkasan Pengajuan sudah terisi. Klik Pratinjau untuk melihat dokumen.',
+        'hint' => 'Contoh foto bukti praktek ("contoh-bukti-pengajuan-samarinda.png") terpasang siap di-Pratinjau, Ganti, atau Hapus.',
         'sample' => [
             'fields' => [
                 ['sel' => '#pengajuan-title', 'val' => 'Permohonan Bantuan Pompa & Logistik Dapur Umum Sempaja', 'onlyIfEmpty' => true],
@@ -107,64 +121,179 @@
         ],
     ];
 
-    $stepPelacakanList = [
-        'title' => 'Pantau Progres 7 Tahap, Revisi & Hasil Cek AI Sari',
-        'detail' => 'Buka Layanan -> Pelacakan Permohonan. Gunakan kotak pencarian untuk memfilter kode tiket, lalu klik kartu tiket untuk melihat linimasa 7 tahap, komentar, lencana Lolos Cek AI Sari / Perlu Dipertimbangkan, serta aksi Konfirmasi Selesai atau Perbaikan.',
+    $stepPengajuanRevisi = [
+        'title' => 'Perbaiki Tiket pada Panel Kanan "Perlu Revisi / Kelengkapan"',
+        'detail' => 'Jika Kepala Unit/Pimpinan meminta revisi, cari tiket di panel kanan Perlu Revisi / Kelengkapan lalu klik kartunya untuk langsung memperbaiki data pada tiket yang sama tanpa membuat pengajuan duplikat.',
         'trigger' => 'navigate',
-        'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
-        'selector' => '[data-ulin-search="pelacakan-grid"], a[href*="/pelacakan/"]',
-        'hint' => 'Contoh kata kunci "ULIN-2026" diisikan pada pencarian pelacakan. Klik salah satu kartu tiket untuk membuka detail 7 tahap.',
-        'sample' => [
-            'fields' => [
-                ['sel' => '[data-ulin-search="pelacakan-grid"]', 'val' => 'ULIN-2026', 'onlyIfEmpty' => true],
+        'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
+        'selector' => '[data-ulin-list="pengajuan-revisions"], [data-ulin-search="pengajuan-revisions"]',
+        'hint' => 'Gunakan panel Perlu Revisi / Kelengkapan di sisi kanan untuk langsung memperbaiki tiket yang dikembalikan.',
+    ];
+
+    $stepPengajuanRiwayatLaporan = [
+        'title' => 'Pantau Status Audit pada "Riwayat Laporan Insiden Anda"',
+        'detail' => 'Setiap kejadian baru (Mode B) yang pernah Anda laporkan tampil pada panel kanan Riwayat Laporan Insiden Anda lengkap dengan status audit (Menunggu, Perlu Info Tambahan, Disahkan, atau Tidak Valid), catatan Posko, dan hasil cek AI Sari.',
+        'trigger' => 'navigate',
+        'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
+        'selector' => '#pengajuan-my-reports-section, [data-ulin-search="pengajuan-my-reports"]',
+        'hint' => 'Periksa status audit dan catatan Verifikator Posko pada daftar Riwayat Laporan Insiden Anda.',
+    ];
+
+    $stepsPelacakanFull = [
+        [
+            'title' => 'Cari Kode Tiket, Saring & Gunakan Paginasi Pelacakan',
+            'detail' => 'Buka Layanan -> Pelacakan Permohonan. Ketik kode tiket ULIN atau judul pada kolom pencarian (daftar > 4 tiket otomatis memiliki paginasi).',
+            'trigger' => 'navigate',
+            'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
+            'selector' => '[data-ulin-search="pelacakan-grid"], a[href*="/pelacakan/"]',
+            'hint' => 'Contoh pencarian "ULIN-2026" diisikan pada kolom cari Pelacakan Permohonan.',
+            'sample' => [
+                'fields' => [
+                    ['sel' => '[data-ulin-search="pelacakan-grid"]', 'val' => 'ULIN-2026', 'onlyIfEmpty' => true],
+                ],
+            ],
+        ],
+        [
+            'title' => 'Periksa Progres 7 Tahap, Tab Ringkasan, Riwayat & Persetujuan',
+            'detail' => 'Di halaman detail tiket, pantau indikator 7 tahap serta berpindah antar tab Ringkasan, Riwayat, dan Persetujuan untuk melihat SLA, sumber insiden, dan status persetujuan L1/L2.',
+            'trigger' => 'open_first_pelacakan',
+            'detailTab' => 'ringkasan',
+            'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
+            'selector' => '[data-detail-tab="riwayat"], [data-detail-pane="ringkasan"]',
+            'hint' => 'Anda diarahkan ke halaman detail tiket! Klik tab Ringkasan, Riwayat, atau Persetujuan untuk memeriksa jejak lengkapnya.',
+        ],
+        [
+            'title' => 'Lihat Pratinjau Lampiran & Foto Realisasi di Tab "Bukti & Lampiran"',
+            'detail' => 'Buka tab Bukti & Lampiran di detail tiket lalu tekan Lihat Dokumen untuk menampilkan lampiran awal Pemohon maupun foto/PDF bukti penyelesaian dari Petugas Lapangan.',
+            'trigger' => 'open_first_pelacakan',
+            'detailTab' => 'bukti',
+            'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
+            'selector' => '[data-detail-pane="bukti"] button[onclick*="openUlinDocPreview"], [data-detail-tab="bukti"]',
+            'hint' => 'Tab Bukti & Lampiran telah dibuka. Klik tombol Lihat/Pratinjau untuk memeriksa dokumen pendukung.',
+        ],
+        [
+            'title' => 'Kirim Pesan Komunikasi & Lakukan Konfirmasi Selesai / Perbaikan',
+            'detail' => 'Gunakan tab Komunikasi untuk mengirim komentar antar Pemohon & Petugas. Saat status tiket Menunggu Konfirmasi Hasil, Pemohon dapat menekan Konfirmasi Selesai atau Ajukan Perbaikan (Reopen).',
+            'trigger' => 'open_first_pelacakan',
+            'detailTab' => 'komunikasi',
+            'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
+            'selector' => '[data-detail-pane="komunikasi"] textarea, [data-detail-tab="komunikasi"]',
+            'hint' => 'Tab Komunikasi telah dibuka dan contoh pesan diisikan pada kolom komentar.',
+            'sample' => [
+                'fields' => [
+                    ['sel' => '[data-detail-pane="komunikasi"] textarea[name="message"]', 'val' => 'Mohon informasi perkembangan penanganan di lokasi (Contoh Praktek).', 'onlyIfEmpty' => true],
+                ],
             ],
         ],
     ];
 
-    $stepLaporanExport = [
-        'title' => 'Filter Laporan Operasional & Unduh Ekspor CSV',
-        'detail' => 'Di menu Pemantauan -> Laporan, atur rentang tanggal, unit, atau status lalu klik Terapkan untuk melihat ringkasan kinerja SLA, serta klik Ekspor CSV untuk mengunduh laporan resmi.',
-        'trigger' => 'navigate',
-        'url' => $canOpenModule('laporan') ? route('panel.laporan') : null,
-        'selector' => 'a[href*="laporan/export"], main',
-        'hint' => 'Anda telah diarahkan ke halaman Laporan. Gunakan filter tanggal/unit atau tekan Ekspor CSV.',
+    $stepsAuditFull = [
+        [
+            'title' => 'Filter Aktivitas Audit ("Semua" vs "Keputusan & Bukti")',
+            'detail' => 'Di Pemantauan -> Audit Trail, gunakan tombol filter Keputusan & Bukti apabila hanya ingin meninjau penetapan persetujuan dan pengunggahan bukti realisasi, atau Semua untuk seluruh kejadian.',
+            'trigger' => 'navigate',
+            'url' => $canOpenModule('audit') ? route('panel.audit-trail') : null,
+            'selector' => 'a[href*="keputusan_bukti"], main',
+            'hint' => 'Klik chip filter Keputusan & Bukti untuk menyaring log audit khusus keputusan & bukti.',
+        ],
+        [
+            'title' => 'Cari Log Aktivitas, Kode Tiket atau Nama Pelaku',
+            'detail' => 'Ketik kode ULIN, judul aktivitas, atau nama petugas pada kolom pencarian Audit Trail lalu klik Cari. Data yang melebihi 4 baris otomatis menggunakan paginasi.',
+            'trigger' => 'navigate',
+            'url' => $canOpenModule('audit') ? route('panel.audit-trail') : null,
+            'selector' => 'form input[name="q"], table, main',
+            'hint' => 'Contoh kata kunci "ULIN" disiapkan pada kotak pencarian Audit Trail.',
+            'sample' => [
+                'fields' => [
+                    ['sel' => 'form[action*="audit-trail"] input[name="q"]', 'val' => 'ULIN', 'onlyIfEmpty' => true],
+                ],
+            ],
+        ],
+        [
+            'title' => 'Buka Laci Slide Detail Audit ("Dari -> Ke" & Insiden Terkait)',
+            'detail' => 'Klik tombol Detail pada baris Audit Trail mana saja untuk membuka laci slide sebelah kanan yang memaparkan transisi status (Dari -> Ke), sumber modul, pelaku, insiden terkait, dan catatan lengkap.',
+            'trigger' => 'open_audit_drawer',
+            'url' => $canOpenModule('audit') ? route('panel.audit-trail') : null,
+            'selector' => '#audit-modal-transition-wrap, #audit-detail-modal, [data-audit-detail]',
+            'hint' => 'Laci slide detail Audit Trail sudah dibuka! Periksa sumber, transisi status, dan tautan insiden terkait di dalamnya.',
+        ],
     ];
 
-    $stepAuditTrail = [
-        'title' => 'Tinjau Riwayat Perubahan Lengkap di Audit Trail',
-        'detail' => 'Buka Pemantauan -> Audit Trail untuk memeriksa seluruh riwayat aktivitas secara kronologis: waktu perubahan status, siapa pelakunya, catatan verifikasi/revisi, dan insiden terkait.',
-        'trigger' => 'navigate',
-        'url' => $canOpenModule('audit') ? route('panel.audit-trail') : null,
-        'selector' => 'table, main',
-        'hint' => 'Seluruh catatan aktivitas tercatat transparan pada halaman Audit Trail. Klik baris log untuk membuka detailnya.',
+    $stepsLaporanExport = [
+        [
+            'title' => 'Filter Laporan Operasional berdasarkan Tanggal, Unit & Status',
+            'detail' => 'Di Pemantauan -> Laporan, atur rentang tanggal Mulai & Sampai serta saringan Unit Kerja atau Status untuk meninjau statistik kinerja penanganan SLA.',
+            'trigger' => 'navigate',
+            'url' => $canOpenModule('laporan') ? route('panel.laporan') : null,
+            'selector' => 'input[name="from"], input[name="to"], main',
+            'hint' => 'Gunakan filter rentang tanggal di bagian atas halaman Laporan lalu tekan Terapkan.',
+        ],
+        [
+            'title' => 'Unduh Rekap Resmi ke Format CSV Spreadsheet',
+            'detail' => 'Setelah filter diterapkan, tekan tombol Ekspor CSV untuk mengunduh laporan terstruktur berisi kode tiket, status, kategori, unit, lokasi, dan kepatuhan SLA.',
+            'trigger' => 'navigate',
+            'url' => $canOpenModule('laporan') ? route('panel.laporan') : null,
+            'selector' => 'a[href*="laporan/export"], main',
+            'hint' => 'Klik tombol Ekspor CSV yang disorot untuk mengunduh rekap laporan resmi.',
+        ],
     ];
 
-    $stepNotifikasiPribadi = [
-        'title' => 'Periksa Riwayat Notifikasi Masuk & Tandai Dibaca',
-        'detail' => 'Buka Pemantauan -> Notifikasi (atau ikon lonceng di header) untuk membaca peringatan status tiket, eskalasi, revisi, dan siaran insiden aktif. Tekan Tandai Semua Dibaca untuk merapikan kotak masuk Anda.',
-        'trigger' => 'navigate',
-        'url' => route('panel.notifikasi.riwayat'),
-        'selector' => 'form[action*="read-all"], [data-ulin-list], main',
-        'hint' => 'Anda berada di halaman Notifikasi. Anda dapat membaca rincian pemberitahuan dan menandainya telah dibaca.',
-    ];
-
-    $stepProfilAkun = [
-        'title' => 'Kelola Profil Akun & Kata Sandi Pribadi',
-        'detail' => 'Klik kartu nama Anda di kiri bawah sidebar atau kanan atas header untuk membuka halaman Profil. Anda dapat memperbarui nama tampilan, unit kerja, maupun mengganti kata sandi.',
-        'trigger' => 'navigate',
-        'url' => route('panel.profil'),
-        'selector' => '#profil-name, main',
-        'hint' => 'Anda telah diarahkan ke halaman Profil Akun.',
+    $stepsNotifDashboardProfil = [
+        [
+            'title' => 'Filter Riwayat Notifikasi (Kategori, Status Baca & Cari)',
+            'detail' => 'Di Pemantauan -> Notifikasi, saring pemberitahuan berdasarkan Kategori (Personal, Unit, Siaran) maupun Status Baca (Belum Dibaca / Sudah Dibaca), atau cari teks notifikasi.',
+            'trigger' => 'navigate',
+            'url' => route('panel.notifikasi.riwayat'),
+            'selector' => 'select[name="category"], select[name="read"], main',
+            'hint' => 'Gunakan filter Kategori & Status Baca untuk menemukan pemberitahuan penting dengan cepat.',
+        ],
+        [
+            'title' => 'Gunakan "Buka Objek", "Tandai Dibaca" & "Tandai Semua Dibaca"',
+            'detail' => 'Pada tiap kartu notifikasi tersedia tombol Buka Objek untuk langsung menuju tiket/laporan terkait, Tandai Dibaca per item, serta Tandai Semua Dibaca di pojok kanan atas.',
+            'trigger' => 'navigate',
+            'url' => route('panel.notifikasi.riwayat'),
+            'selector' => 'form[action*="read-all"], main',
+            'hint' => 'Klik Tandai Semua Dibaca atau buka langsung objek tiket dari masing-masing baris notifikasi.',
+        ],
+        [
+            'title' => 'Pantau Dashboard KPI, Filter Insiden, Laci Cepat & Export CSV',
+            'detail' => 'Di Ringkasan -> Dashboard, pantau angka KPI, saring insiden aktif, cari antrean prioritas (klik baris untuk membuka Laci Inspeksi cepat), serta ekspor CSV Dashboard.',
+            'trigger' => 'navigate',
+            'url' => route('panel.dashboard'),
+            'selector' => '[data-ulin-search="dashboard-pq"], a[href*="dashboard/export"], main',
+            'hint' => 'Anda berada di Dashboard dengan contoh pencarian "ULIN-2026" pada antrean prioritas.',
+            'sample' => [
+                'fields' => [
+                    ['sel' => '[data-ulin-search="dashboard-pq"]', 'val' => 'ULIN-2026', 'onlyIfEmpty' => true],
+                ],
+            ],
+        ],
+        [
+            'title' => 'Perbarui Profil Akun, Unit Kerja & Kata Sandi Pribadi',
+            'detail' => 'Klik nama Anda di sidebar/header untuk membuka Profil Akun. Anda dapat memperbarui nama lengkap, email, unit kerja, maupun mengganti kata sandi.',
+            'trigger' => 'navigate',
+            'url' => route('panel.profil'),
+            'selector' => '#profil-name, main',
+            'hint' => 'Anda berada di halaman Profil Akun. Isi kata sandi baru hanya bila ingin mengubahnya.',
+        ],
+        [
+            'title' => 'Gunakan Lonceng Notifikasi Cepat & Tema Gelap/Terang Header',
+            'detail' => 'Di bilah atas setiap halaman panel tersedia ikon Lonceng Notifikasi untuk mengintip notifikasi terbaru beserta tombol Tema (Bulan/Matahari) untuk beralih mode Gelap atau Terang.',
+            'trigger' => 'navigate',
+            'url' => route('panel.dashboard'),
+            'selector' => 'header [data-theme-toggle], header, main',
+            'hint' => 'Tombol di kanan atas header memungkinkan Anda berganti tema Gelap/Terang dan membuka notifikasi cepat kapan saja.',
+        ],
     ];
 
     $sectionPeta = [
         'id' => 'operasional_peta',
         'module' => 'peta',
         'badge' => 'Operasional · Peta Respons',
-        'title' => 'Pemantauan Sebaran Peta Respons Kota Samarinda',
+        'title' => 'Peta Respons Samarinda, Filter Bahaya & Layar Penuh',
         'role' => 'Akses Peta Respons',
         'icon' => 'fa-solid fa-map-location-dot',
-        'summary' => 'Pantau seluruh titik permohonan darurat se-Kota Samarinda pada peta interaktif dengan getaran marker sesuai tingkat bahaya serta dukungan mode layar penuh.',
+        'summary' => 'Pelajari seluruh fitur Peta Respons Kota Samarinda: getaran marker sesuai urgensi bahaya, filter multi-kriteria (Urgensi, Insiden, Status), Layar Penuh, serta pencarian & fokus kartu lokasi.',
         'target_label' => 'Buka Peta Respons',
         'target_url' => $canOpenModule('peta') ? route('panel.peta') : null,
         'open_laporkan' => false,
@@ -178,27 +307,75 @@
             'feedback_ok' => 'Benar! Semakin tinggi tingkat bahaya, semakin cepat getaran penandanya pada Peta Respons.',
             'feedback_err' => 'Kurang tepat. Getaran cepat menunjukkan tingkat bahaya/urgensi tinggi sebagai sinyal prioritas.',
         ],
-        'tips' => 'Seluruh marker dan pencarian peta dibatasi khusus di wilayah Kota Samarinda, Kalimantan Timur agar koordinasi selalu fokus.',
+        'tips' => 'Pencarian dan marker peta otomatis dibatasi khusus wilayah Kota Samarinda, Kalimantan Timur agar seluruh koordinasi selalu akurat.',
+    ];
+
+    $sectionPelacakan = [
+        'id' => 'pemohon_pelacakan',
+        'module' => 'pelacakan',
+        'badge' => 'Layanan · Pelacakan 7 Tahap & 5 Tab',
+        'title' => 'Pelacakan Tiket, Detail 5 Tab, Bukti & Konfirmasi Akhir',
+        'role' => 'Pemohon & Pemantau Tiket',
+        'icon' => 'fa-solid fa-magnifying-glass-chart',
+        'summary' => 'Kuasai seluruh fitur Pelacakan Permohonan hingga bagian terkecil: pencarian & paginasi, 7 tahap proses, 5 tab detail (Ringkasan, Riwayat, Persetujuan, Bukti & Lampiran, Komunikasi), pratinjau dokumen, dan konfirmasi hasil.',
+        'target_label' => 'Buka Pelacakan Permohonan',
+        'target_url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
+        'open_laporkan' => false,
+        'steps' => $stepsPelacakanFull,
+        'sim' => [
+            'question' => 'Simulasi Praktik: Jika pekerjaan Petugas Lapangan sudah selesai namun Pemohon menemukan hasil di lapangan masih kurang, aksi mana yang dipilih pada detail tiket?',
+            'options' => [
+                ['label' => 'Pilih tombol "Ajukan Perbaikan" (Reopen) disertai alasan agar tiket kembali dikerjakan petugas.', 'correct' => true],
+                ['label' => 'Buat akun Pemohon baru di halaman beranda.', 'correct' => false],
+            ],
+            'feedback_ok' => 'Tepat! Pemohon dapat mengajukan Pembukaan Kembali / Perbaikan langsung pada tiket tersebut.',
+            'feedback_err' => 'Kurang tepat. Gunakan tombol Ajukan Perbaikan pada halaman detail tiket.',
+        ],
+        'tips' => 'Setiap file bukti realisasi dan lampiran awal dapat langsung dipratinjau pada tab Bukti & Lampiran tanpa mengunduh file keluar sistem.',
+    ];
+
+    $sectionAuditTrail = [
+        'id' => 'pemantauan_audit',
+        'module' => 'audit',
+        'badge' => 'Pemantauan · Audit Trail & Detail',
+        'title' => 'Audit Trail, Filter Keputusan & Laci Transisi Status',
+        'role' => 'Pemantau Aktivitas Sistem',
+        'icon' => 'fa-solid fa-list-check',
+        'summary' => 'Pelajari cara menyaring catatan Audit Trail (Semua vs Keputusan & Bukti), mencari aktivitas/kode tiket, dan membuka laci slide detail transisi status Dari -> Ke.',
+        'target_label' => 'Buka Audit Trail',
+        'target_url' => $canOpenModule('audit') ? route('panel.audit-trail') : null,
+        'open_laporkan' => false,
+        'steps' => $stepsAuditFull,
+        'sim' => [
+            'question' => 'Simulasi Praktik: Bagaimana cara melihat perubahan status lengkap (Dari Status -> Ke Status) beserta catatan pelaku dari satu baris log Audit Trail?',
+            'options' => [
+                ['label' => 'Klik tombol "Detail" di baris log Audit Trail untuk membuka laci slide Audit di kanan.', 'correct' => true],
+                ['label' => 'Lihat di footer halaman Beranda.', 'correct' => false],
+            ],
+            'feedback_ok' => 'Benar! Tombol Detail di setiap baris Audit Trail membuka laci kanan berisi transisi status dan tautan insiden terkait.',
+            'feedback_err' => 'Kurang tepat. Gunakan tombol Detail pada tabel/kartu Audit Trail.',
+        ],
+        'tips' => 'Filter "Keputusan & Bukti" sangat membantu bila Anda ingin meninjau khusus momen persetujuan, penolakan, dan unggahan bukti lapangan.',
     ];
 
     $sectionAsisten = [
         'id' => 'asisten',
-        'badge' => 'Peralatan ULin · AI & Suara',
-        'title' => 'Asisten Chat Sari, Suara TTS & Aksesibilitas',
+        'badge' => 'Peralatan ULin · AI Sari, TTS & Aksesibilitas',
+        'title' => 'Asisten Chat Sari, Pemandu Chat, Suara TTS & Aksesibilitas',
         'role' => 'Seluruh Pengguna',
         'icon' => 'fa-solid fa-wand-magic-sparkles',
-        'summary' => 'Manfaatkan Asisten Chat Sari (dengan pertanyaan cepat & navigasi halaman otomatis), pembaca layar suara TTS, dan personalisasi tampilan aksesibilitas per akun.',
+        'summary' => 'Pahami seluruh kapabilitas Peralatan ULin hingga ke detail terkecil: Chat AI Sari, dropdown Pertanyaan Cepat di samping kiri, klik item tugas untuk navigasi, unggah berkas & peta langsung di chat, copy Markdown, dan personalisasi TTS & Aksesibilitas per akun.',
         'target_label' => null,
         'target_url' => null,
         'open_laporkan' => false,
         'steps' => [
             [
-                'title' => 'Gunakan Asisten Chat Sari (Pertanyaan Cepat & Navigasi)',
-                'detail' => 'Klik Peralatan ULin -> Asisten Chat ULin. Gunakan Pertanyaan Cepat di sisi kiri panel atau ketik pertanyaan terkait tugas, insiden aktif, maupun perintah berpindah halaman ("Buka peta respons"). Klik item tugas untuk langsung menuju halamannya.',
+                'title' => 'Gunakan Asisten Chat Sari, Pertanyaan Cepat & Salin Markdown',
+                'detail' => 'Buka Peralatan ULin -> Asisten Chat ULin. Klik tombol Pertanyaan Cepat untuk membuka dropdown pertanyaan di sebelah kiri, ketik pertanyaan (placeholder "Tanyakan Sari.."), klik item tugas untuk berpindah halaman dengan konfirmasi, atau tekan ikon Salin pada balasan berformat Markdown.',
                 'trigger' => 'open_asisten',
                 'url' => null,
                 'selector' => '#asisten-ulin-input, #asisten-quick-toggle',
-                'hint' => 'Panel Asisten Sari sudah dibuka beserta contoh pertanyaan ("Info insiden aktif di Samarinda hari ini") pada kolom ketik.',
+                'hint' => 'Panel Asisten Sari sudah dibuka dan contoh pertanyaan ("Info insiden aktif di Samarinda hari ini") disiapkan di kolom ketik.',
                 'sample' => [
                     'fields' => [
                         ['sel' => '#asisten-ulin-input', 'val' => 'Info insiden aktif di Samarinda hari ini', 'onlyIfEmpty' => true],
@@ -206,12 +383,25 @@
                 ],
             ],
             [
-                'title' => 'Aktifkan Suara TTS & Aksesibilitas Khusus Akun Anda',
-                'detail' => 'Di Peralatan ULin -> Aksesibilitas, nyalakan Text-to-Speech, Pembaca Layar (Bacakan Halaman), Select to Speak, atau atur ukuran huruf & kontras. Seluruh setelan ini tersimpan pribadi per akun.',
+                'title' => 'Praktekkan Pemandu Pengajuan (Peta & Unggah Dokumen di Chat)',
+                'detail' => 'Saat menanyakan cara pengajuan kepada Sari ("Saya ingin mengajukan bantuan"), asisten memandu langkah demi langkah sambil memunculkan pemilih peta Samarinda serta fitur unggah/pratinjau/ganti/hapus dokumen khusus mode pengajuan.',
+                'trigger' => 'open_asisten',
+                'url' => null,
+                'selector' => '#asisten-quick-toggle, #asisten-ulin-input',
+                'hint' => 'Klik Pertanyaan Cepat dan pilih topik Pengajuan, atau tanyakan langsung ke Sari di kolom bawah.',
+                'sample' => [
+                    'fields' => [
+                        ['sel' => '#asisten-ulin-input', 'val' => 'Pandu saya mengajukan permohonan bantuan', 'onlyIfEmpty' => false],
+                    ],
+                ],
+            ],
+            [
+                'title' => 'Atur Suara TTS, Pembaca Layar, Disleksia & AssistiveTouch',
+                'detail' => 'Di Peralatan ULin -> Aksesibilitas, coba tombol Pembaca Layar (Bacakan Halaman), Select to Speak, ukuran font, kontras tinggi, mode Disleksia, Cursor Guide, dan AssistiveTouch. Pengaturan hanya memengaruhi akun Anda sendiri.',
                 'trigger' => 'open_a11y',
                 'url' => null,
                 'selector' => '#ulin-a11y-speak',
-                'hint' => 'Panel Aksesibilitas sudah dibuka! Coba klik tombol Bacakan Halaman yang disorot untuk mendengarkan pembaca layar TTS.',
+                'hint' => 'Panel Aksesibilitas telah dibuka! Klik Bacakan Halaman untuk mendengarkan suara TTS secara langsung.',
             ],
         ],
         'sim' => [
@@ -223,10 +413,9 @@
             'feedback_ok' => 'Benar! Setiap perubahan aksesibilitas tersimpan khusus per akun masing-masing.',
             'feedback_err' => 'Kurang tepat. Aksesibilitas dipersonalisasi per akun sehingga tidak mengganggu akun lain.',
         ],
-        'tips' => 'Peralatan ULin tersedia konsisten di pojok kanan bawah baik di halaman Beranda maupun di seluruh halaman Panel.',
+        'tips' => 'Peralatan ULin selalu tersedia di pojok kanan bawah dan tombol perluasan di sudut atas panel memungkinkan peralihan antara mode modal kecil & slide penuh.',
     ];
 
-    // Assemble complete role-specific sections leaving ZERO sidebar modules or features out
     $guideSections = [];
 
     if ($canonicalRole === 'guest') {
@@ -354,25 +543,25 @@
             $sectionAsisten,
         ];
     } elseif ($canonicalRole === 'requester') {
-        $layananSteps = [];
         if ($canOpenModule('pengajuan')) {
-            $layananSteps = array_merge($layananSteps, [$stepPengajuanIncident, $stepPengajuanForm, $stepPengajuanPreview]);
-        }
-        if ($canOpenModule('pelacakan')) {
-            $layananSteps[] = $stepPelacakanList;
-        }
-        if ($layananSteps !== []) {
             $guideSections[] = [
                 'id' => 'pemohon',
-                'badge' => 'Layanan · Pengajuan & Pelacakan',
-                'title' => 'Pengajuan Layanan, Cek AI Sari, Revisi & Pelacakan 7 Tahap',
+                'badge' => 'Layanan · Pengajuan, Revisi & Laporan',
+                'title' => 'Pengajuan Layanan, Peta, Revisi & Riwayat Insiden',
                 'role' => 'Pemohon',
                 'icon' => 'fa-solid fa-file-circle-plus',
-                'summary' => 'Kelola pengajuan darurat Mode A & Mode B, unggah & pratinjau berkas dengan verifikasi otomatis AI Sari, tanggapi Perlu Revisi, pantau Riwayat Laporan Insiden, dan konfirmasi penyelesaian 7 tahap.',
+                'summary' => 'Pelajari seluruh bagian di halaman Pengajuan: Mode A/B, field dinamis, peta Samarinda & GPS, lampiran (Pratinjau/Ganti/Hapus), Simpan Draf, panel Perlu Revisi, serta Riwayat Laporan Insiden.',
                 'target_label' => 'Buka Modul Pengajuan',
-                'target_url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : route('panel.pelacakan'),
+                'target_url' => route('panel.pengajuan'),
                 'open_laporkan' => false,
-                'steps' => $layananSteps,
+                'steps' => [
+                    $stepPengajuanIncident,
+                    $stepPengajuanForm,
+                    $stepPengajuanMap,
+                    $stepPengajuanPreview,
+                    $stepPengajuanRevisi,
+                    $stepPengajuanRiwayatLaporan,
+                ],
                 'sim' => [
                     'question' => 'Simulasi Praktik: Jika Anda mengunggah foto acak atau tidak relevan saat mengajukan bantuan banjir, apa yang dilakukan AI Sari?',
                     'options' => [
@@ -382,110 +571,106 @@
                     'feedback_ok' => 'Tepat! AI Sari menjaga kualitas berkas dengan menandai dokumen tidak sesuai sebagai Perlu Dipertimbangkan.',
                     'feedback_err' => 'Belum tepat. Dokumen yang tidak sesuai akan ditandai Perlu Dipertimbangkan oleh AI Sari.',
                 ],
-                'tips' => 'Pada kartu kanan halaman Pengajuan terdapat bagian Perlu Revisi untuk memperbaiki tiket tanpa membuat tiket baru, serta Riwayat Laporan Insiden Anda.',
+                'tips' => 'Pada kartu kanan halaman Pengajuan terdapat bagian Perlu Revisi untuk memperbaiki tiket tanpa membuat tiket duplikat.',
             ];
+        }
+        if ($canOpenModule('pelacakan')) {
+            $guideSections[] = $sectionPelacakan;
         }
         if ($canOpenModule('peta')) {
             $guideSections[] = $sectionPeta;
         }
-        $monitoringSteps = [];
         if ($canOpenModule('audit')) {
-            $monitoringSteps[] = $stepAuditTrail;
+            $guideSections[] = $sectionAuditTrail;
         }
-        $monitoringSteps[] = $stepNotifikasiPribadi;
-        $monitoringSteps[] = $stepDashboard;
-        $monitoringSteps[] = $stepProfilAkun;
         $guideSections[] = [
-            'id' => 'pemantauan_pemohon',
-            'badge' => 'Pemantauan, Ringkasan & Profil',
-            'title' => 'Dashboard, Audit Trail, Notifikasi & Profil Pemohon',
+            'id' => 'pemantauan_notif',
+            'badge' => 'Pemantauan · Notifikasi, Dashboard & Profil',
+            'title' => 'Notifikasi Masuk, Dashboard Pemohon & Pengaturan Profil',
             'role' => 'Pemohon',
             'icon' => 'fa-solid fa-bell',
-            'summary' => 'Lengkapi pemantauan permohonan Anda lewat Ringkasan Dashboard, rekam jejak transparan pada Audit Trail, daftar Notifikasi masuk, serta pengaturan Profil & kata sandi.',
-            'target_label' => 'Buka Audit Trail',
-            'target_url' => $canOpenModule('audit') ? route('panel.audit-trail') : route('panel.notifikasi.riwayat'),
+            'summary' => 'Kelola daftar Notifikasi (filter kategori/baca, Buka Objek, Tandai Dibaca), pantau ringkasan KPI & ekspor CSV di Dashboard, atur Profil & kata sandi, dan gunakan switcher Tema/Lonceng Header.',
+            'target_label' => 'Buka Notifikasi',
+            'target_url' => route('panel.notifikasi.riwayat'),
             'open_laporkan' => false,
-            'steps' => $monitoringSteps,
+            'steps' => $stepsNotifDashboardProfil,
             'sim' => [
-                'question' => 'Simulasi Praktik: Di mana Pemohon dapat melihat catatan kronologis perubahan status beserta petugas yang memproses tiketnya?',
+                'question' => 'Simulasi Praktik: Di mana Pemohon dapat memfilter notifikasi yang belum dibaca sekaligus langsung membuka tiket terkaitnya?',
                 'options' => [
-                    ['label' => 'Di menu Pemantauan -> Audit Trail maupun tab Linimasa pada detail tiket.', 'correct' => true],
-                    ['label' => 'Hanya bisa dilihat oleh Admin Sistem di Pengaturan.', 'correct' => false],
+                    ['label' => 'Di Pemantauan -> Notifikasi dengan memilih filter Status Baca lalu mengklik "Buka Objek" pada kartu.', 'correct' => true],
+                    ['label' => 'Di menu Manajemen Akses Admin.', 'correct' => false],
                 ],
-                'feedback_ok' => 'Benar! Pemohon dapat memantau jejak status permohonannya secara transparan pada menu Audit Trail.',
-                'feedback_err' => 'Kurang tepat. Menu Audit Trail di kelompok Pemantauan terbuka untuk memantau riwayat status permohonan Anda.',
+                'feedback_ok' => 'Benar! Halaman Notifikasi menyediakan filter status baca sekaligus tombol Buka Objek.',
+                'feedback_err' => 'Kurang tepat. Buka Pemantauan -> Notifikasi lalu gunakan filter dan tombol Buka Objek.',
             ],
-            'tips' => 'Gunakan tombol Tandai Semua Dibaca di halaman Notifikasi untuk menjaga daftar peringatan terbaru Anda tetap ringkas.',
+            'tips' => 'Gunakan tombol Tandai Semua Dibaca di halaman Notifikasi agar angka lencana lonceng di header selalu bersih.',
         ];
         $guideSections[] = $sectionAsisten;
     } elseif ($canonicalRole === 'dispatcher') {
         if ($canOpenModule('verifikasi_triase')) {
-            $poskoSteps = [
-                [
-                    'title' => 'Tinjau Antrean Laporan Baru & Status AI Sari',
-                    'detail' => 'Buka Operasional -> Verifikasi & Triase. Periksa laporan warga masuk, lencana Perlu Dipertimbangkan / Lolos Cek AI Sari, peta lokasi, serta klik Pratinjau Bukti untuk memeriksa dokumen.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
-                    'selector' => '[data-ulin-list="verif-reports"]',
-                    'hint' => 'Pilih laporan dari daftar ini untuk melihat bukti foto, peta kejadian, dan hasil pemeriksaan AI Sari.',
-                ],
-                [
-                    'title' => 'Cegah Duplikasi & Tetapkan Keputusan Verifikasi',
-                    'detail' => 'Periksa Kemungkinan Insiden Terkait lalu pilih keputusan: Validasi & Buat Insiden Baru, Hubungkan ke Insiden Aktif, Minta Kelengkapan Informasi, atau Nyatakan Tidak Valid.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
-                    'selector' => '#verif-decision-select, [data-ulin-list="verif-reports"]',
-                    'hint' => 'Contoh catatan verifikasi Posko telah diisikan. Ubah dropdown Keputusan untuk memilih tindakan verifikasi.',
-                    'sample' => [
-                        'fields' => [
-                            ['sel' => '#verif-decision-select', 'val' => 'VALIDATE_NEW_INCIDENT'],
-                            ['sel' => 'textarea[name="verification_notes"]', 'val' => 'Foto lapangan dan titik koordinat Samarinda terverifikasi sesuai laporan warga (Contoh Praktek).', 'onlyIfEmpty' => true],
-                        ],
-                    ],
-                ],
-                [
-                    'title' => 'Aktifkan Siaran Insiden Resmi',
-                    'detail' => 'Centang opsi siaran notifikasi saat memvalidasi kejadian baru agar seluruh pemohon di Samarinda dapat mengajukan bantuan di bawah insiden resmi tersebut.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
-                    'selector' => 'input[name="broadcast_incident"], [data-ulin-list="verif-reports"]',
-                    'hint' => 'Opsi siaran insiden aktif sudah dicentang sebagai contoh sebelum menyimpan keputusan verifikasi.',
-                    'sample' => [
-                        'checks' => [
-                            ['sel' => 'input[name="broadcast_incident"]', 'checked' => true],
-                        ],
-                    ],
-                ],
-                [
-                    'title' => 'Triase Tiket, Routing Unit & Putuskan Pengalihan Unit',
-                    'detail' => 'Pindah ke tab Triase Tiket untuk meninjau permohonan yang tertahan (termasuk tiket bertanda Perlu Dipertimbangkan), sesuaikan urgensi & unit pelaksana, serta tindak lanjuti pengajuan pengalihan unit.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.verifikasi-triase', ['tab' => 'triase']),
-                    'selector' => '[data-ulin-list="verif-open-tickets"]',
-                    'hint' => 'Tentukan urgensi final & unit tujuan lalu klik Teruskan ke Persetujuan.',
-                ],
-            ];
-            if ($canOpenModule('persetujuan')) {
-                $poskoSteps[] = [
-                    'title' => 'Tindak Lanjuti Antrean Terbuka di Menu Persetujuan',
-                    'detail' => 'Pada menu Operasional -> Persetujuan, Operator Posko juga dapat membuka laci inspeksi tiket terbuka yang belum diteruskan ke persetujuan unit.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.persetujuan'),
-                    'selector' => '[data-ticket-row], table',
-                    'hint' => 'Anda diarahkan ke halaman Persetujuan. Klik baris tiket untuk meninjau statusnya di laci inspeksi.',
-                ];
-            }
             $guideSections[] = [
                 'id' => 'posko',
-                'badge' => 'Operasional · Verifikasi & Triase',
-                'title' => 'Audit Kejadian Baru, Triase Tiket & Routing Unit',
+                'badge' => 'Operasional · Verifikasi Laporan',
+                'title' => 'Verifikasi Kejadian Baru, Anti-Duplikasi & Siaran Resmi',
                 'role' => 'Operator Posko / Verifikator',
                 'icon' => 'fa-solid fa-clipboard-question',
-                'summary' => 'Kelola verifikasi laporan warga masuk, cegah duplikasi insiden, siarkan insiden resmi, lakukan triase urgensi/unit, dan awasi antrean terbuka Posko.',
-                'target_label' => 'Buka Verifikasi & Triase',
+                'summary' => 'Kuasai seluruh detail halaman Verifikasi & Triase bagian verifikasi: 4 tab filter antrean, lencana AI Sari & Pratinjau Bukti, deteksi Kemungkinan Insiden Terkait, 4 keputusan Posko, dan Siaran Insiden Resmi.',
+                'target_label' => 'Buka Verifikasi Laporan',
                 'target_url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
                 'open_laporkan' => false,
-                'steps' => $poskoSteps,
+                'steps' => [
+                    [
+                        'title' => 'Saring 4 Tab Status & Cari Laporan Masuk',
+                        'detail' => 'Buka Operasional -> Verifikasi & Triase. Gunakan tab Semua Antrean, Laporan Baru, Butuh Informasi, atau Triase Tiket beserta kotak pencarian laporan dan paginasi.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
+                        'selector' => '[data-ulin-search="verif-reports"], [data-ulin-list="verif-reports"]',
+                        'hint' => 'Gunakan tab filter di atas dan pencarian daftar laporan untuk memilih kejadian masuk.',
+                    ],
+                    [
+                        'title' => 'Periksa Lencana AI Sari, Bukti Foto & Peta Laporan',
+                        'detail' => 'Pada kartu laporan terpilih, perhatikan lencana Lolos Cek AI Sari / Perlu Dipertimbangkan, klik tombol Pratinjau Dokumen untuk membaca foto/PDF warga, dan tinjau lokasi peta Samarinda.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
+                        'selector' => '[data-ulin-list="verif-reports"]',
+                        'hint' => 'Pilih item laporan untuk membuka panel bukti pendukung, peta kejadian, dan status pemeriksaan AI Sari.',
+                    ],
+                    [
+                        'title' => 'Cegah Duplikasi lewat "Kemungkinan Insiden Terkait"',
+                        'detail' => 'Sebelum membuat insiden baru, periksa kotak peringatan Kemungkinan Insiden / Laporan Terkait agar kejadian banjir/asap di lokasi sama tidak dibuat ganda.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
+                        'selector' => '#verif-decision-select, [data-ulin-list="verif-reports"]',
+                        'hint' => 'Jika sudah ada insiden aktif yang sama, ubah dropdown Keputusan ke "Hubungkan ke Insiden Aktif".',
+                    ],
+                    [
+                        'title' => 'Tetapkan 4 Keputusan Verifikasi, Catatan & Bukti Posko',
+                        'detail' => 'Pilih metode pemeriksaan, tentukan keputusan (Validasi Baru, Hubungkan Aktif, Minta Kelengkapan Info, atau Tidak Valid), sertakan catatan wajib/alasan dan unggah bukti Posko jika perlu.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
+                        'selector' => '#verif-decision-select, [data-ulin-list="verif-reports"]',
+                        'hint' => 'Contoh catatan pemeriksaan Posko telah diisikan secara otomatis pada kolom catatan.',
+                        'sample' => [
+                            'fields' => [
+                                ['sel' => '#verif-decision-select', 'val' => 'VALIDATE_NEW_INCIDENT'],
+                                ['sel' => 'textarea[name="verification_notes"]', 'val' => 'Foto lapangan dan titik koordinat Samarinda terverifikasi sesuai laporan warga (Contoh Praktek).', 'onlyIfEmpty' => true],
+                            ],
+                        ],
+                    ],
+                    [
+                        'title' => 'Aktifkan Siaran Insiden Resmi ke Seluruh Pengguna',
+                        'detail' => 'Centang opsi Kirim Siaran Notifikasi Insiden Aktif agar warga dan unit terkait langsung melihat insiden baru di formulir Pengajuan.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
+                        'selector' => 'input[name="broadcast_incident"], [data-ulin-list="verif-reports"]',
+                        'hint' => 'Kotak centang siaran insiden aktif sudah dicentang sebagai contoh.',
+                        'sample' => [
+                            'checks' => [
+                                ['sel' => 'input[name="broadcast_incident"]', 'checked' => true],
+                            ],
+                        ],
+                    ],
+                ],
                 'sim' => [
                     'question' => 'Simulasi Praktik: Dua warga berbeda melaporkan banjir di lokasi & waktu yang sama. Keputusan Posko terbaik untuk laporan kedua adalah?',
                     'options' => [
@@ -495,57 +680,129 @@
                     'feedback_ok' => 'Tepat! Menghubungkan ke insiden aktif menjaga koordinasi terpusat dan bebas duplikat.',
                     'feedback_err' => 'Kurang tepat. Gunakan Hubungkan ke Insiden Aktif agar laporan terkait masuk ke insiden yang sama.',
                 ],
-                'tips' => 'Keputusan Request Info akan mengembalikan laporan ke pemohon agar melengkapi bukti tanpa menghapus riwayat atau membuat tiket ganda.',
+                'tips' => 'Keputusan Request Info akan mengembalikan laporan ke pemohon agar melengkapi bukti tanpa menghapus riwayat tiket.',
+            ];
+            $triaseSteps = [
+                [
+                    'title' => 'Tinjau Antrean Tab "Triase Tiket" & Item Perlu Dipertimbangkan',
+                    'detail' => 'Buka tab Triase Tiket di Verifikasi & Triase. Periksa tiket masuk termasuk permohonan yang ditandai Perlu Dipertimbangkan oleh AI Sari, sesuaikan tingkat urgensi final serta unit pelaksana, lalu klik Teruskan ke Persetujuan.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.verifikasi-triase', ['tab' => 'triase']),
+                    'selector' => '[data-ulin-list="verif-open-tickets"], [data-ulin-search="verif-open-tickets"]',
+                    'hint' => 'Cari tiket di kolom pencarian triase, atur urgensi & unit, lalu teruskan ke persetujuan.',
+                ],
+                [
+                    'title' => 'Putuskan Permintaan Pengalihan Unit dari Petugas',
+                    'detail' => 'Jika Petugas Lapangan mengajukan pengalihan bidang unit kerja, Operator Posko memutuskan persetujuan/penolakan pengalihan unit dari halaman Verifikasi & Triase.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.verifikasi-triase', ['tab' => 'triase']),
+                    'selector' => '[data-ulin-list="verif-open-tickets"], main',
+                    'hint' => 'Panel antrean pengalihan unit & triase tiket tampil di tab Triase Tiket.',
+                ],
+            ];
+            if ($canOpenModule('persetujuan')) {
+                $triaseSteps[] = [
+                    'title' => 'Tindak Lanjuti Antrean Terbuka melalui Menu Persetujuan',
+                    'detail' => 'Operator Posko juga dapat membuka Operasional -> Persetujuan untuk memeriksa tiket berstatus OPEN maupun membuka Laci Inspeksi kanan lengkap dengan riwayat & bukti.',
+                    'trigger' => 'open_persetujuan_drawer',
+                    'url' => route('panel.persetujuan'),
+                    'selector' => '#drawer-actions-box, #ulin-inspection-drawer, [data-ticket-row]',
+                    'hint' => 'Laci inspeksi terbuka untuk mengecek detail dan catatan tiket terbuka Posko.',
+                ];
+            }
+            $guideSections[] = [
+                'id' => 'posko_triase',
+                'badge' => 'Operasional · Triase & Routing',
+                'title' => 'Triase Tiket, Pengalihan Unit & Persetujuan Posko',
+                'role' => 'Operator Posko / Verifikator',
+                'icon' => 'fa-solid fa-route',
+                'summary' => 'Kelola routing tiket masuk berdasarkan urgensi dan unit teknis, putuskan pengalihan unit dari lapangan, serta pantau antrean terbuka.',
+                'target_label' => 'Buka Triase Tiket',
+                'target_url' => route('panel.verifikasi-triase', ['tab' => 'triase']),
+                'open_laporkan' => false,
+                'steps' => $triaseSteps,
+                'sim' => [
+                    'question' => 'Simulasi Praktik: Apa fungsi utama tab Triase Tiket setelah Pemohon mengirim permohonan bantuan?',
+                    'options' => [
+                        ['label' => 'Meninjau kesesuaian urgensi/unit pelaksana (serta tiket Perlu Dipertimbangkan) sebelum meneruskan ke Persetujuan.', 'correct' => true],
+                        ['label' => 'Menutup langsung tiket tanpa penanganan petugas.', 'correct' => false],
+                    ],
+                    'feedback_ok' => 'Benar! Tab Triase Tiket memastikan urgensi dan unit pelaksana tepat sasaran.',
+                    'feedback_err' => 'Kurang tepat. Gunakan tab Triase Tiket untuk validasi urgensi, routing unit, & pengalihan.',
+                ],
+                'tips' => 'Pada Dashboard, Operator Posko juga memiliki fitur Safe-Close Insiden dengan konfirmasi eksplisit bila masih ada tiket aktif.',
             ];
         }
         if ($canOpenModule('peta')) {
             $guideSections[] = $sectionPeta;
         }
-        $poskoMonitorSteps = [$stepDashboard];
         if ($canOpenModule('pelacakan')) {
-            $poskoMonitorSteps[] = $stepPelacakanList;
+            $guideSections[] = $sectionPelacakan;
         }
+        $poskoLapAuditSteps = [];
         if ($canOpenModule('laporan')) {
-            $poskoMonitorSteps[] = $stepLaporanExport;
+            $poskoLapAuditSteps = array_merge($poskoLapAuditSteps, $stepsLaporanExport);
         }
         if ($canOpenModule('audit')) {
-            $poskoMonitorSteps[] = $stepAuditTrail;
+            $poskoLapAuditSteps = array_merge($poskoLapAuditSteps, $stepsAuditFull);
         }
-        $poskoMonitorSteps[] = $stepNotifikasiPribadi;
-        $poskoMonitorSteps[] = $stepProfilAkun;
-        $guideSections[] = [
-            'id' => 'pemantauan_posko',
-            'badge' => 'Ringkasan, Pelacakan & Pemantauan',
-            'title' => 'Dashboard, Pelacakan, Laporan CSV, Audit & Notifikasi',
-            'role' => 'Operator Posko / Verifikator',
-            'icon' => 'fa-solid fa-chart-column',
-            'summary' => 'Akses seluruh modul pendukung Posko: Dashboard komando & tutup insiden, Pelacakan 7 tahap tiket, Laporan analitik + CSV, Audit Trail, Notifikasi, dan Profil.',
-            'target_label' => 'Buka Laporan Posko',
-            'target_url' => $canOpenModule('laporan') ? route('panel.laporan') : route('panel.dashboard'),
-            'open_laporkan' => false,
-            'steps' => $poskoMonitorSteps,
-            'sim' => [
-                'question' => 'Simulasi Praktik: Sebelum menutup insiden resmi di Dashboard yang masih memiliki tiket aktif, apa yang harus ditetapkan Posko?',
-                'options' => [
-                    ['label' => 'Menetapkan keputusan eksplisit penanganan tiket aktif terlebih dahulu agar tidak ada permohonan terbengkalai.', 'correct' => true],
-                    ['label' => 'Menghapus database SQLite di server.', 'correct' => false],
+        if ($poskoLapAuditSteps !== []) {
+            $guideSections[] = [
+                'id' => 'pemantauan_posko',
+                'badge' => 'Pemantauan · Laporan CSV & Audit',
+                'title' => 'Laporan Operasional, Ekspor CSV & Audit Trail Posko',
+                'role' => 'Operator Posko / Verifikator',
+                'icon' => 'fa-solid fa-chart-column',
+                'summary' => 'Akses Laporan rekap tanggal/unit + ekspor CSV resmi, saring Audit Trail Keputusan & Bukti, dan buka Laci Detail Transisi Status.',
+                'target_label' => 'Buka Laporan Posko',
+                'target_url' => $canOpenModule('laporan') ? route('panel.laporan') : route('panel.audit-trail'),
+                'open_laporkan' => false,
+                'steps' => $poskoLapAuditSteps,
+                'sim' => [
+                    'question' => 'Simulasi Praktik: Sebelum menutup insiden resmi di Dashboard yang masih memiliki tiket aktif, apa yang harus ditetapkan Posko?',
+                    'options' => [
+                        ['label' => 'Menetapkan keputusan eksplisit penanganan tiket aktif terlebih dahulu agar tidak ada permohonan terbengkalai.', 'correct' => true],
+                        ['label' => 'Menghapus file CSS di folder public.', 'correct' => false],
+                    ],
+                    'feedback_ok' => 'Benar! Safe-close insiden memastikan tidak ada tiket darurat aktif yang terputus.',
+                    'feedback_err' => 'Kurang tepat. Penutupan insiden memerlukan keputusan eksplisit bila masih ada tiket aktif.',
                 ],
-                'feedback_ok' => 'Benar! Safe-close insiden memastikan tidak ada tiket darurat aktif yang terputus tanpa keputusan.',
-                'feedback_err' => 'Kurang tepat. Penutupan insiden memerlukan keputusan eksplisit bila masih ada tiket aktif.',
+                'tips' => 'Pada menu Laporan, gunakan filter rentang tanggal sebelum menekan Ekspor CSV.',
+            ];
+        }
+        $guideSections[] = [
+            'id' => 'pemantauan_notif',
+            'badge' => 'Pemantauan · Notifikasi, Dashboard & Profil',
+            'title' => 'Notifikasi Posko, Dashboard Komando & Profil',
+            'role' => 'Operator Posko / Verifikator',
+            'icon' => 'fa-solid fa-bell',
+            'summary' => 'Kelola Notifikasi Posko (filter kategori/baca, Tandai Semua Dibaca), Dashboard komando (filter insiden aktif & Safe-Close), Profil Akun, dan switcher tema header.',
+            'target_label' => 'Buka Notifikasi',
+            'target_url' => route('panel.notifikasi.riwayat'),
+            'open_laporkan' => false,
+            'steps' => $stepsNotifDashboardProfil,
+            'sim' => [
+                'question' => 'Simulasi Praktik: Bagaimana cara cepat mengintip notifikasi masuk terbaru saat sedang berada di halaman Dashboard atau Verifikasi?',
+                'options' => [
+                    ['label' => 'Klik ikon Lonceng di bilah atas (header) atau buka menu Pemantauan -> Notifikasi.', 'correct' => true],
+                    ['label' => 'Logout lalu login ulang setiap menit.', 'correct' => false],
+                ],
+                'feedback_ok' => 'Tepat! Ikon Lonceng di header menampilkan notifikasi real-time tanpa meninggalkan halaman aktif.',
+                'feedback_err' => 'Kurang tepat. Klik ikon Lonceng di header untuk melihat notifikasi cepat.',
             ],
-            'tips' => 'Pada menu Laporan, Operator Posko dapat mengekspor rekap CSV sesuai rentang tanggal dan unit kerja untuk laporan pimpinan.',
+            'tips' => 'Seluruh halaman CRUD dan antrean lebih dari 4 item dilengkapi paginasi otomatis.',
         ];
         $guideSections[] = $sectionAsisten;
     } elseif (in_array($canonicalRole, ['approver_l1', 'approver_l2'], true)) {
         if ($canOpenModule('persetujuan')) {
             $pimpinanSteps = [
                 [
-                    'title' => 'Filter Antrean Prioritas & Eskalasi Darurat',
-                    'detail' => 'Buka Operasional -> Persetujuan dan gunakan chip filter (Butuh Aksi Saya, Kritis, Mendekati Batas Waktu, Perlu Revisi, Eskalasi Darurat) atau kolom pencarian kode tiket.',
+                    'title' => 'Gunakan 6 Chip Filter Prioritas & Pencarian Instan',
+                    'detail' => 'Buka Operasional -> Persetujuan. Pilih chip Semua, Butuh Aksi Saya, Kritis, Mendekati Batas Waktu, Perlu Revisi, atau Eskalasi Darurat, serta cari kode tiket atau unit di kotak pencarian.',
                     'trigger' => 'navigate',
                     'url' => route('panel.persetujuan'),
                     'selector' => '#priority-instant-search, [data-filter-chip="needs_me"]',
-                    'hint' => 'Contoh pencarian "ULIN-2026" diisikan pada kotak cari; gunakan chip Butuh Aksi Saya untuk menyaring antrean tahap Anda.',
+                    'hint' => 'Contoh pencarian "ULIN-2026" terisi di kotak pencarian. Tekan chip "Butuh Aksi Saya" untuk menyaring tugas aktif Anda.',
                     'sample' => [
                         'fields' => [
                             ['sel' => '#priority-instant-search', 'val' => 'ULIN-2026', 'onlyIfEmpty' => true],
@@ -553,20 +810,20 @@
                     ],
                 ],
                 [
-                    'title' => 'Buka Laci Inspeksi & Periksa Audit Insiden / AI Sari',
-                    'detail' => 'Klik baris tiket untuk membuka laci inspeksi kanan. Periksa tab Ringkasan & Aksi, peringatan AI Sari, tab Bukti & Lampiran, serta Linimasa Riwayat.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.persetujuan'),
-                    'selector' => '[data-ticket-row], table',
-                    'hint' => 'Klik baris tabel untuk meninjau berkas serta sumber insiden dalam laci inspeksi kanan.',
-                ],
-                [
-                    'title' => 'Tetapkan Keputusan Persetujuan L1/L2 & Penugasan Petugas',
-                    'detail' => 'Di laci inspeksi, isi catatan alasan (wajib untuk Revisi/Tolak) lalu tekan Setujui, Minta Revisi, atau Tolak. Pada tiket berstatus Siap Ditugaskan, Kepala Unit dapat langsung menugaskan Petugas Lapangan.',
+                    'title' => 'Periksa 3 Tab Laci Inspeksi (Ringkasan, Bukti & Linimasa)',
+                    'detail' => 'Klik baris tiket untuk membuka laci kanan lalu tinjau tab Ringkasan & Aksi (termasuk status AI Sari), tab Bukti & Lampiran (pratinjau dokumen), dan tab Linimasa Riwayat.',
                     'trigger' => 'open_persetujuan_drawer',
                     'url' => route('panel.persetujuan'),
-                    'selector' => '#drawer-actions-box, #ulin-inspection-drawer, [data-ticket-row]',
-                    'hint' => 'Laci inspeksi terbuka beserta contoh catatan keputusan. Anda bisa langsung melihat tombol keputusan tahap Anda.',
+                    'selector' => '[data-drawer-tab="evidences"], #ulin-inspection-drawer, [data-ticket-row]',
+                    'hint' => 'Laci inspeksi telah dibuka! Coba klik tab Bukti & Lampiran atau Linimasa Riwayat di atas panel kanan.',
+                ],
+                [
+                    'title' => 'Tetapkan Keputusan L1/L2 & Penugasan Petugas ("QUEUED")',
+                    'detail' => 'Isi catatan pada kotak tindakan (wajib untuk Revisi, Tolak, Sanggah, & Eskalasi Override) lalu klik Setujui / Revisi / Tolak. Untuk tiket Siap Ditugaskan, Kepala Unit menugaskan Petugas Lapangan di bawah tabel antrean.',
+                    'trigger' => 'open_persetujuan_drawer',
+                    'url' => route('panel.persetujuan'),
+                    'selector' => '#drawer-actions-box, form[action*="persetujuan/assign"], [data-ticket-row]',
+                    'hint' => 'Contoh catatan keputusan sudah diisikan di laci inspeksi.',
                     'sample' => [
                         'fields' => [
                             ['sel' => '#drawer-action-note', 'val' => 'Disetujui sesuai prioritas keselamatan warga Kota Samarinda (Contoh Praktek).', 'onlyIfEmpty' => true],
@@ -576,21 +833,21 @@
             ];
             if ($canOpenModule('tindak_lanjut')) {
                 $pimpinanSteps[] = [
-                    'title' => 'Awasi Papan Kanban Tindak Lanjut & Audit Insiden Baru',
-                    'detail' => 'Pimpinan dapat membuka menu Operasional -> Tindak Lanjut untuk memantau pelaksanaan tim lapangan dan meninjau tab Audit Insiden Baru Pemohon.',
+                    'title' => 'Awasi Papan Kanban Tindak Lanjut & Audit Insiden Baru Pemohon',
+                    'detail' => 'Pimpinan berhak membuka Operasional -> Tindak Lanjut untuk memantau papan kerja petugas serta tab Audit Insiden Baru Pemohon.',
                     'trigger' => 'navigate',
                     'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
                     'selector' => '#progress-ticket-code, main',
-                    'hint' => 'Anda diarahkan ke ruang kerja Tindak Lanjut untuk memantau eksekusi lapangan.',
+                    'hint' => 'Anda diarahkan ke ruang kerja Tindak Lanjut untuk pengawasan pelaksanaan unit.',
                 ];
             }
             $guideSections[] = [
                 'id' => 'pimpinan',
-                'badge' => 'Operasional · Persetujuan & Pengawasan',
-                'title' => 'Persetujuan Berjenjang, Penugasan & Supervisi Lapangan',
+                'badge' => 'Operasional · Persetujuan & Penugasan',
+                'title' => 'Filter Antrean, Laci Inspeksi 3 Tab, Keputusan & Penugasan',
                 'role' => $canonicalRole === 'approver_l1' ? 'Kepala Unit (Tahap 1)' : 'Pimpinan (Tahap 2)',
                 'icon' => 'fa-solid fa-check-double',
-                'summary' => 'Tinjau kelayakan teknis dan kebijakan melalui laci inspeksi kanan, tugaskan petugas unit, serta awasi eskalasi dan tindak lanjut sesuai wewenang Anda.',
+                'summary' => 'Pelajari seluruh fitur Persetujuan hingga bagian terkecilnya: 6 chip filter, Laci Inspeksi 3 tab (Ringkasan, Bukti, Linimasa), keputusan wajib catatan, penugasan Petugas, & eskalasi darurat.',
                 'target_label' => 'Buka Antrean Persetujuan',
                 'target_url' => route('panel.persetujuan'),
                 'open_laporkan' => false,
@@ -610,95 +867,116 @@
         if ($canOpenModule('peta')) {
             $guideSections[] = $sectionPeta;
         }
-        $layananPimpinanSteps = [$stepDashboard];
+        $layananPimpinanSteps = [];
         if ($canOpenModule('pengajuan')) {
             $layananPimpinanSteps[] = $stepPengajuanIncident;
+            $layananPimpinanSteps[] = $stepPengajuanForm;
         }
-        if ($canOpenModule('pelacakan')) {
-            $layananPimpinanSteps[] = $stepPelacakanList;
-        }
+        $layananPimpinanSteps = array_merge($layananPimpinanSteps, $stepsPelacakanFull);
         $guideSections[] = [
             'id' => 'layanan_pimpinan',
-            'badge' => 'Ringkasan & Layanan',
-            'title' => 'Dashboard, Pengajuan Unit & Pelacakan 7 Tahap',
+            'badge' => 'Layanan · Pengajuan & Pelacakan',
+            'title' => 'Pengajuan Lintas Unit & Pelacakan 7 Tahap Lengkap',
             'role' => $canonicalRole === 'approver_l1' ? 'Kepala Unit (Tahap 1)' : 'Pimpinan (Tahap 2)',
             'icon' => 'fa-solid fa-layer-group',
-            'summary' => 'Pantau KPI eksekutif & ekspor data di Dashboard, ajukan permohonan darurat lintas unit bila berhak, dan lacak status 7 tahap seluruh permohonan.',
+            'summary' => 'Gunakan modul Layanan sesuai hak peran Anda: Pengajuan darurat lintas unit, Pelacakan 7 tahap, 5 tab detail, pratinjau dokumen, komunikasi komentar, & edit metadata Pimpinan.',
             'target_label' => 'Buka Pelacakan',
             'target_url' => route('panel.pelacakan'),
             'open_laporkan' => false,
             'steps' => $layananPimpinanSteps,
             'sim' => [
-                'question' => 'Simulasi Praktik: Bagaimana cara cepat mencari satu tiket tertentu sekaligus memantau 7 tahapnya?',
+                'question' => 'Simulasi Praktik: Bagaimana cara meninjau kembali dokumen lampiran & bukti realisasi dari satu tiket di halaman Pelacakan?',
                 'options' => [
-                    ['label' => 'Buka menu Pelacakan Permohonan lalu ketik kode ULIN pada kolom pencarian.', 'correct' => true],
+                    ['label' => 'Buka detail tiket lalu pilih tab "Bukti & Lampiran" dan tekan tombol Lihat Dokumen.', 'correct' => true],
                     ['label' => 'Ubah password seluruh pemohon di Manajemen User.', 'correct' => false],
                 ],
-                'feedback_ok' => 'Tepat! Pelacakan Permohonan menyediakan pencarian instan serta rincian 7 tahap.',
-                'feedback_err' => 'Kurang tepat. Gunakan kolom pencarian di Pelacakan Permohonan.',
+                'feedback_ok' => 'Tepat! Tab Bukti & Lampiran menyediakan pratinjau lengkap gambar dan PDF.',
+                'feedback_err' => 'Kurang tepat. Buka detail tiket -> tab Bukti & Lampiran.',
             ],
-            'tips' => 'Pada Pelacakan Permohonan, Pimpinan juga memiliki tombol edit metadata judul/lokasi tiket apabila diperlukan penyesuaian.',
+            'tips' => 'Pada Pelacakan Permohonan, Pimpinan dapat mengedit judul/lokasi tiket strategis melalui laci edit kanan.',
         ];
-        $monitoringPimpinan = [];
+        $pemantauanPimpinanSteps = [];
         if ($canOpenModule('laporan')) {
-            $monitoringPimpinan[] = $stepLaporanExport;
+            $pemantauanPimpinanSteps = array_merge($pemantauanPimpinanSteps, $stepsLaporanExport);
         }
         if ($canOpenModule('audit')) {
-            $monitoringPimpinan[] = $stepAuditTrail;
+            $pemantauanPimpinanSteps = array_merge($pemantauanPimpinanSteps, $stepsAuditFull);
         }
-        $monitoringPimpinan[] = $stepNotifikasiPribadi;
-        $monitoringPimpinan[] = $stepProfilAkun;
-        $guideSections[] = [
-            'id' => 'pemantauan_pimpinan',
-            'badge' => 'Pemantauan & Profil',
-            'title' => 'Laporan CSV, Audit Trail, Notifikasi & Profil',
-            'role' => $canonicalRole === 'approver_l1' ? 'Kepala Unit (Tahap 1)' : 'Pimpinan (Tahap 2)',
-            'icon' => 'fa-solid fa-chart-column',
-            'summary' => 'Akses seluruh laporan operasional & ekspor CSV, periksa jejak Audit Trail lintas tahapan, baca notifikasi keputusan & eskalasi, serta atur profil akun.',
-            'target_label' => 'Buka Laporan',
-            'target_url' => $canOpenModule('laporan') ? route('panel.laporan') : route('panel.notifikasi.riwayat'),
-            'open_laporkan' => false,
-            'steps' => $monitoringPimpinan,
-            'sim' => [
-                'question' => 'Simulasi Praktik: Fitur apa yang digunakan untuk mengunduh rekapitulasi tiket sesuai periode tanggal tertentu dalam format spreadsheet?',
-                'options' => [
-                    ['label' => 'Menu Pemantauan -> Laporan -> filter tanggal lalu klik Ekspor CSV.', 'correct' => true],
-                    ['label' => 'Klik tombol Laporkan di halaman login.', 'correct' => false],
+        if ($pemantauanPimpinanSteps !== []) {
+            $guideSections[] = [
+                'id' => 'pemantauan_laporan',
+                'badge' => 'Pemantauan · Laporan CSV & Audit',
+                'title' => 'Laporan Periode, Ekspor CSV & Audit Trail Detail',
+                'role' => $canonicalRole === 'approver_l1' ? 'Kepala Unit (Tahap 1)' : 'Pimpinan (Tahap 2)',
+                'icon' => 'fa-solid fa-chart-column',
+                'summary' => 'Saring Laporan kinerja unit & SLA berdasarkan tanggal/status, ekspor CSV resmi, serta periksa Audit Trail beserta laci slide transisi statusnya.',
+                'target_label' => 'Buka Laporan',
+                'target_url' => $canOpenModule('laporan') ? route('panel.laporan') : route('panel.audit-trail'),
+                'open_laporkan' => false,
+                'steps' => $pemantauanPimpinanSteps,
+                'sim' => [
+                    'question' => 'Simulasi Praktik: Fitur apa yang digunakan untuk mengunduh rekapitulasi tiket sesuai periode tanggal tertentu dalam format spreadsheet?',
+                    'options' => [
+                        ['label' => 'Menu Pemantauan -> Laporan -> filter tanggal lalu klik Ekspor CSV.', 'correct' => true],
+                        ['label' => 'Klik tombol Laporkan di halaman login.', 'correct' => false],
+                    ],
+                    'feedback_ok' => 'Benar! Halaman Laporan mendukung penyaringan rentang tanggal dan ekspor file CSV.',
+                    'feedback_err' => 'Kurang tepat. Buka menu Pemantauan -> Laporan lalu tekan Ekspor CSV.',
                 ],
-                'feedback_ok' => 'Benar! Halaman Laporan mendukung penyaringan rentang tanggal dan ekspor file CSV.',
-                'feedback_err' => 'Kurang tepat. Buka menu Pemantauan -> Laporan lalu tekan Ekspor CSV.',
+                'tips' => 'Filter "Keputusan & Bukti" pada Audit Trail memudahkan audit khusus aksi L1/L2 dan bukti lapangan.',
+            ];
+        }
+        $guideSections[] = [
+            'id' => 'pemantauan_notif',
+            'badge' => 'Pemantauan · Notifikasi, Dashboard & Profil',
+            'title' => 'Notifikasi Masuk, Dashboard Eksekutif & Profil',
+            'role' => $canonicalRole === 'approver_l1' ? 'Kepala Unit (Tahap 1)' : 'Pimpinan (Tahap 2)',
+            'icon' => 'fa-solid fa-bell',
+            'summary' => 'Kelola Notifikasi keputusan & eskalasi (filter, Buka Objek, Tandai Semua Dibaca), pantau Dashboard eksekutif & export CSV, atur Profil, dan gunakan kontrol Header.',
+            'target_label' => 'Buka Notifikasi',
+            'target_url' => route('panel.notifikasi.riwayat'),
+            'open_laporkan' => false,
+            'steps' => $stepsNotifDashboardProfil,
+            'sim' => [
+                'question' => 'Simulasi Praktik: Bagaimana cara menandai seluruh notifikasi yang sudah dibaca dalam satu klik?',
+                'options' => [
+                    ['label' => 'Klik tombol "Tandai Semua Dibaca" di kanan atas halaman Pemantauan -> Notifikasi.', 'correct' => true],
+                    ['label' => 'Hapus data unit kerja di Pengaturan Sistem.', 'correct' => false],
+                ],
+                'feedback_ok' => 'Tepat! Satu klik "Tandai Semua Dibaca" mereset seluruh notifikasi belum terbaca akun Anda.',
+                'feedback_err' => 'Kurang tepat. Gunakan tombol Tandai Semua Dibaca pada halaman Notifikasi.',
             ],
-            'tips' => 'Aktifkan notifikasi lonceng di header untuk segera mengetahui tiket kritis yang mengalami eskalasi ke tahap Anda.',
+            'tips' => 'Dari Dashboard, klik baris antrean prioritas mana saja untuk membuka laci inspeksi cepat tanpa berpindah halaman.',
         ];
         $guideSections[] = $sectionAsisten;
     } elseif ($canonicalRole === 'executor') {
         if ($canOpenModule('tindak_lanjut')) {
             $guideSections[] = [
                 'id' => 'petugas',
-                'badge' => 'Operasional · Tindak Lanjut & Audit',
-                'title' => 'Kanban Tugas, Bukti Realisasi & Audit Insiden Pemohon',
+                'badge' => 'Operasional · Kanban, Progres & Alih Unit',
+                'title' => 'Papan Kanban Tugas, Progres/Kendala & Pengalihan Unit',
                 'role' => 'Petugas Lapangan',
                 'icon' => 'fa-solid fa-helmet-safety',
-                'summary' => 'Kelola papan tugas Kanban unit kerja, laporkan progres/kendala atau ajukan pengalihan unit, unggah bukti realisasi wajib (Proof Guardrail), serta bantu audit laporan kejadian baru pemohon.',
-                'target_label' => 'Buka Tindak Lanjut',
+                'summary' => 'Pelajari detail ruang kerja Tindak Lanjut bagian eksekusi tugas: klaim tugas Kanban (Ambil & Mulai), form Pembaruan Progres vs Kendala, dan form Ajukan Pengalihan Unit ke Posko.',
+                'target_label' => 'Buka Papan Tugas',
                 'target_url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
                 'open_laporkan' => false,
                 'steps' => [
                     [
-                        'title' => 'Ambil & Mulai Tugas pada Papan Kanban',
-                        'detail' => 'Di menu Operasional -> Tindak Lanjut, buka kolom Siap Dikerjakan (atau Menunggu Penugasan) lalu klik Ambil & Mulai pada tiket unit Anda agar berpindah ke Sedang Dikerjakan.',
+                        'title' => 'Klaim & Mulai Tugas pada Papan Kanban 5 Kolom',
+                        'detail' => 'Di Operasional -> Tindak Lanjut -> Papan Tugas Lapangan, lihat tiket pada kolom Siap Dikerjakan lalu klik Ambil & Mulai agar berpindah status menjadi Sedang Dikerjakan.',
                         'trigger' => 'navigate',
                         'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
                         'selector' => 'button[onclick*="claimKanbanTicket"], #progress-ticket-code',
-                        'hint' => 'Klik tombol Ambil & Mulai pada kartu tiket unit Anda di papan Kanban.',
+                        'hint' => 'Klik tombol Ambil & Mulai pada kartu tugas di kolom Siap Dikerjakan.',
                     ],
                     [
-                        'title' => 'Catat Progres, Kendala, atau Ajukan Pengalihan Unit',
-                        'detail' => 'Gunakan panel Pembaruan Progres & Kendala untuk mencatat kondisi lapangan berkala, atau ajukan Pengalihan Unit ke Posko apabila penanganan membutuhkan bidang kerja lain.',
+                        'title' => 'Catat Pembaruan Progres atau Laporkan Kendala Lapangan',
+                        'detail' => 'Di panel Pembaruan Progres & Kendala, pilih Jenis Catatan (Pembaruan Progres atau Laporkan Kendala/Hambatan), tuliskan situasi terbaru di lapangan, lalu klik Simpan Pembaruan.',
                         'trigger' => 'navigate',
                         'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
-                        'selector' => '#progress-ticket-code',
-                        'hint' => 'Contoh catatan progres tim lapangan sudah diisikan secara otomatis pada panel ini.',
+                        'selector' => '#progress-ticket-code, form[action*="tindak-lanjut/progress"]',
+                        'hint' => 'Contoh catatan progres tim lapangan sudah diisikan otomatis pada kolom catatan.',
                         'sample' => [
                             'fields' => [
                                 ['sel' => 'form[action*="tindak-lanjut/progress"] textarea[name="note"]', 'val' => 'Tim lapangan tiba di lokasi Samarinda, pemasangan pompa dan pengamanan perimeter berjalan lancar (Contoh Praktek).', 'onlyIfEmpty' => true],
@@ -706,12 +984,48 @@
                         ],
                     ],
                     [
-                        'title' => 'Unggah Bukti Penyelesaian (Syarat Wajib Proof Guardrail)',
-                        'detail' => 'Klik Unggah Hasil pada kartu tiket, lampirkan maksimal 5 file foto/PDF bukti realisasi, isi waktu pelaksanaan serta catatan lapangan, lalu klik Kirim Bukti & Ajukan Konfirmasi Pemohon.',
+                        'title' => 'Ajukan Pengalihan Unit Jika Butuh Bidang Kerja Lain',
+                        'detail' => 'Pada form Minta Pengalihan Unit tepat di bawah form progres, pilih Unit Kerja Tujuan dan isi alasan wajib pengalihan, lalu kirim agar Operator Posko mengalihkan tiket.',
                         'trigger' => 'navigate',
                         'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
-                        'selector' => '#proof-gate-section',
-                        'hint' => 'Contoh file foto realisasi dan catatan lapangan sudah disiapkan pada panel bukti agar tombol kirim aktif.',
+                        'selector' => 'form[action*="tindak-lanjut/reassign"], #reassign-ticket-code',
+                        'hint' => 'Contoh alasan pengalihan unit sudah disiapkan pada form Minta Pengalihan Unit.',
+                        'sample' => [
+                            'fields' => [
+                                ['sel' => 'form[action*="tindak-lanjut/reassign"] input[name="reason"]', 'val' => 'Membutuhkan bantuan peralatan listrik dari Unit Sarana & Prasarana (Contoh Praktek).', 'onlyIfEmpty' => true],
+                            ],
+                        ],
+                    ],
+                ],
+                'sim' => [
+                    'question' => 'Simulasi Praktik: Jika di lokasi ternyata dibutuhkan tim kelistrikan dari unit lain di luar bidang Anda, langkah apa yang tepat di Tindak Lanjut?',
+                    'options' => [
+                        ['label' => 'Gunakan form "Minta Pengalihan Unit" dan isi alasan agar Posko meneruskan ke unit yang tepat.', 'correct' => true],
+                        ['label' => 'Tutup tiket tanpa laporan kendala atau bukti.', 'correct' => false],
+                    ],
+                    'feedback_ok' => 'Benar! Form Minta Pengalihan Unit meneruskan permintaan secara resmi ke Operator Posko.',
+                    'feedback_err' => 'Kurang tepat. Gunakan form Minta Pengalihan Unit pada panel kiri bawah Tindak Lanjut.',
+                ],
+                'tips' => 'Klik Unggah Hasil pada kartu Kanban untuk langsung mengisi Kode Tiket ke panel Progres maupun panel Bukti Penyelesaian di bawahnya.',
+            ];
+            $guideSections[] = [
+                'id' => 'petugas_bukti_audit',
+                'badge' => 'Operasional · Bukti Realisasi & Audit',
+                'title' => 'Unggah Bukti Wajib (Proof Gate) & Audit Insiden Baru Pemohon',
+                'role' => 'Petugas Lapangan',
+                'icon' => 'fa-solid fa-shield-check',
+                'summary' => 'Pelajari aturan ketat unggah bukti realisasi lapangan (multi-file maks. 5 foto/PDF, Pratinjau Dokumen, waktu realisasi) serta penggunaan tab Audit Insiden Baru Pemohon.',
+                'target_label' => 'Buka Bukti & Audit',
+                'target_url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
+                'open_laporkan' => false,
+                'steps' => [
+                    [
+                        'title' => 'Unggah Bukti Multi-File (Maks. 5 Foto/PDF) & Pratinjau Dokumen',
+                        'detail' => 'Pada Panel Unggah Bukti Penyelesaian, unggah foto JPG/PNG/WEBP atau PDF hasil pekerjaan nyata lalu cek Pratinjau Dokumen. Sistem menolak file di luar format atau ukuran > 5MB.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
+                        'selector' => '#proof-dropzone, #proof-gate-section',
+                        'hint' => 'Contoh foto bukti realisasi lapangan ("contoh-bukti-realisasi-samarinda.png") telah dilampirkan siap pratinjau.',
                         'sample' => [
                             'fields' => [
                                 ['sel' => '#proof-notes-input', 'val' => 'Penanganan selesai, genangan air surut dan fasilitas kembali berfungsi normal (Contoh Praktek).', 'onlyIfEmpty' => true],
@@ -724,12 +1038,25 @@
                         ],
                     ],
                     [
-                        'title' => 'Bantu Audit Tab "Audit Insiden Baru Pemohon"',
-                        'detail' => 'Buka tab Audit Insiden Baru Pemohon untuk meninjau laporan warga lengkap dengan lampiran bukti serta peta lokasi sebelum disahkan menjadi insiden resmi.',
+                        'title' => 'Isi Waktu Realisasi & Catatan Lapangan (Wajib Proof Guardrail)',
+                        'detail' => 'Lengkapi Waktu Pelaksanaan Realisasi dan Catatan Realisasi Lapangan sehingga tombol Kirim Bukti & Ajukan Konfirmasi Pemohon aktif (tanpa file & catatan tombol terkunci).',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
+                        'selector' => '#proof-notes-input, #proof-submit-btn',
+                        'hint' => 'Contoh catatan realisasi sudah diisikan untuk mengaktifkan tombol kirim bukti penyelesaian.',
+                        'sample' => [
+                            'fields' => [
+                                ['sel' => '#proof-notes-input', 'val' => 'Penanganan selesai, genangan air surut dan fasilitas kembali berfungsi normal (Contoh Praktek).', 'onlyIfEmpty' => true],
+                            ],
+                        ],
+                    ],
+                    [
+                        'title' => 'Tinjau Tab "Audit Insiden Baru Pemohon" (Bukti & Peta)',
+                        'detail' => 'Buka tab Audit Insiden Baru Pemohon, cari kode laporan, buka detail slide audit untuk memeriksa lampiran file bukti serta lokasi peta Samarinda, lalu tetapkan hasil audit.',
                         'trigger' => 'navigate',
                         'url' => route('panel.tindak-lanjut', ['tab' => 'audit_insiden']),
                         'selector' => '[data-tindak-audit-open], [data-ulin-list="tindak-audit-reports"]',
-                        'hint' => 'Klik detail laporan pemohon untuk memeriksa bukti pendukung dan lokasi peta Samarinda.',
+                        'hint' => 'Klik tombol detail pada laporan kejadian pemohon untuk memeriksa bukti foto dan lokasi petanya.',
                     ],
                 ],
                 'sim' => [
@@ -741,26 +1068,27 @@
                     'feedback_ok' => 'Tepat! Proof Guardrail ULin memastikan setiap penyelesaian memiliki bukti dokumentasi nyata.',
                     'feedback_err' => 'Kurang tepat. Tanpa file bukti realisasi dan catatan, tombol kirim bukti tetap terkunci.',
                 ],
-                'tips' => 'Pastikan foto/PDF bukti terlihat jelas agar Pemohon mudah memverifikasi hasil dan tidak mengajukan sanggah/perbaikan ulang.',
+                'tips' => 'Pada tab Audit Insiden Baru Pemohon, Petugas juga membantu memverifikasi laporan kejadian baru agar pemohon lain bisa memakainya sebagai referensi bantuan.',
             ];
         }
         if ($canOpenModule('peta')) {
             $guideSections[] = $sectionPeta;
         }
-        $layananPetugasSteps = [$stepDashboard];
+        $layananPetugasSteps = [];
         if ($canOpenModule('pengajuan')) {
             $layananPetugasSteps[] = $stepPengajuanIncident;
+            $layananPetugasSteps[] = $stepPengajuanMap;
         }
         if ($canOpenModule('pelacakan')) {
-            $layananPetugasSteps[] = $stepPelacakanList;
+            $layananPetugasSteps = array_merge($layananPetugasSteps, $stepsPelacakanFull);
         }
         $guideSections[] = [
             'id' => 'layanan_petugas',
-            'badge' => 'Ringkasan & Layanan',
-            'title' => 'Dashboard, Pengajuan Lapangan & Pelacakan Komentar',
+            'badge' => 'Layanan · Pengajuan & Pelacakan',
+            'title' => 'Pengajuan Lapangan, Detail 5 Tab & Komunikasi Tiket',
             'role' => 'Petugas Lapangan',
             'icon' => 'fa-solid fa-magnifying-glass-chart',
-            'summary' => 'Pantau daftar tugas di Dashboard, ajukan permohonan darurat langsung saat bertugas di lapangan, serta jawab komentar Pemohon pada halaman Pelacakan 7 tahap.',
+            'summary' => 'Ajukan kebutuhan logistik/kejadian langsung dari lapangan (Pengajuan), cari tiket unit di Pelacakan, periksa tab Bukti & Lampiran, serta balas pesan Pemohon.',
             'target_label' => 'Buka Pelacakan',
             'target_url' => route('panel.pelacakan'),
             'open_laporkan' => false,
@@ -774,27 +1102,24 @@
                 'feedback_ok' => 'Benar! Petugas Lapangan memiliki akses ke menu Pengajuan bila perlu melaporkan kejadian atau kebutuhan dari lapangan.',
                 'feedback_err' => 'Kurang tepat. Gunakan menu Layanan -> Pengajuan.',
             ],
-            'tips' => 'Gunakan kolom komentar di detail tiket Pelacakan bila butuh menanyakan patokan lokasi tambahan kepada Pemohon.',
+            'tips' => 'Gunakan tab Komunikasi pada detail tiket Pelacakan untuk berkoordinasi langsung dengan Pemohon di lokasi.',
         ];
-        $monitoringPetugas = [];
         if ($canOpenModule('audit')) {
-            $monitoringPetugas[] = $stepAuditTrail;
+            $guideSections[] = $sectionAuditTrail;
         }
-        $monitoringPetugas[] = $stepNotifikasiPribadi;
-        $monitoringPetugas[] = $stepProfilAkun;
         $guideSections[] = [
-            'id' => 'pemantauan_petugas',
-            'badge' => 'Pemantauan & Profil',
-            'title' => 'Audit Trail, Notifikasi Tugas & Profil Akun',
+            'id' => 'pemantauan_notif',
+            'badge' => 'Pemantauan · Notifikasi, Dashboard & Profil',
+            'title' => 'Notifikasi Penugasan, Dashboard Unit & Profil',
             'role' => 'Petugas Lapangan',
-            'icon' => 'fa-solid fa-list-check',
-            'summary' => 'Periksa riwayat Audit Trail, baca notifikasi penugasan baru maupun permintaan perbaikan di Notifikasi, serta kelola profil Anda.',
+            'icon' => 'fa-solid fa-bell',
+            'summary' => 'Pantau seluruh notifikasi penugasan baru atau sanggah revisi di Notifikasi, tinjau ringkasan tugas & ekspor CSV di Dashboard, serta kelola Profil & Tema Header.',
             'target_label' => 'Buka Notifikasi',
             'target_url' => route('panel.notifikasi.riwayat'),
             'open_laporkan' => false,
-            'steps' => $monitoringPetugas,
+            'steps' => $stepsNotifDashboardProfil,
             'sim' => [
-                'question' => 'Simulasi Praktik: Pemberitahuan penugasan baru atau sanggah revisi dari Pemohon muncul di halaman mana?',
+                'question' => 'Simulasi Praktik: Pemberitahuan penugasan baru atau permintaan perbaikan (Reopen) dari Pemohon muncul di halaman mana?',
                 'options' => [
                     ['label' => 'Di ikon lonceng header dan halaman Pemantauan -> Notifikasi.', 'correct' => true],
                     ['label' => 'Di halaman lupa kata sandi.', 'correct' => false],
@@ -802,63 +1127,65 @@
                 'feedback_ok' => 'Benar! Seluruh notifikasi penugasan dan revisi tercatat pada halaman Notifikasi.',
                 'feedback_err' => 'Kurang tepat. Cek ikon lonceng atau menu Pemantauan -> Notifikasi.',
             ],
-            'tips' => 'Selalu cek tab Notifikasi secara berkala agar tiket perbaikan/reopen langsung ditindaklanjuti sebelum melewati batas waktu.',
+            'tips' => 'Cek Notifikasi secara berkala agar tiket perbaikan/reopen dapat segera ditindaklanjuti sebelum melewati batas waktu.',
         ];
         $guideSections[] = $sectionAsisten;
     } elseif ($canonicalRole === 'super_admin') {
-        $adminCoreSteps = [
-            [
-                'title' => 'Kelola Kebijakan "Perlu Dipertimbangkan" (AI Sari)',
-                'detail' => 'Buka Administrasi -> Pengaturan Sistem -> tab AI Sari & Pertimbangan. Atur status default pemeriksaan dokumen dan gunakan tombol Tolak Semua yang Perlu Pertimbangan bila perlu membersihkan antrean serentak.',
-                'trigger' => 'navigate',
-                'url' => route('panel.pengaturan', ['tab' => 'pertimbangan']),
-                'selector' => '#ai_review_default_status, #pengaturan-reject-all-consideration-btn',
-                'hint' => 'Anda telah diarahkan ke tab AI Sari & Pertimbangan untuk mengatur kebijakan pemeriksaan dokumen.',
-            ],
-            [
-                'title' => 'Kelola Unit, Kategori Layanan, Kebijakan SLA & Suara TTS',
-                'detail' => 'Gunakan tab Unit Organisasi & Kategori Layanan (CRUD slide kanan, pencarian, paginasi > 4 baris), Kebijakan & Penjadwal SLA, serta tab Tampilan & Suara untuk menguji & menyimpan suara TTS global.',
-                'trigger' => 'navigate',
-                'url' => route('panel.pengaturan', ['tab' => 'unit']),
-                'selector' => '#pengaturan-section-tabs',
-                'hint' => 'Beralih antar tab Pengaturan Sistem di atas untuk mengelola Unit, Kategori, Kebijakan, atau Suara TTS.',
-            ],
-            [
-                'title' => 'Kelola Akun User (CRUD Slide Kanan, Pencarian & Status)',
-                'detail' => 'Buka Administrasi -> Manajemen User untuk menambah akun baru, mengedit peran/unit melalui laci kanan, menonaktifkan/mengaktifkan kembali user, atau mereset data simulasi.',
-                'trigger' => 'navigate',
-                'url' => route('panel.users'),
-                'selector' => '#open-create-user-drawer, #user-search-input',
-                'hint' => 'Anda berada di Manajemen User dengan contoh kata kunci "Dina" di pencarian user.',
-                'sample' => [
-                    'fields' => [
-                        ['sel' => '#user-search-input', 'val' => 'Dina', 'onlyIfEmpty' => true],
-                    ],
-                ],
-            ],
-            [
-                'title' => 'Atur Matriks Hak Akses Modul per Role',
-                'detail' => 'Buka Administrasi -> Manajemen Akses untuk mengaktifkan/menonaktifkan akses modul per peran (Pemohon, Operator Posko, Kepala Unit, Pimpinan, Petugas Lapangan) atau mereset matriks default.',
-                'trigger' => 'navigate',
-                'url' => route('panel.manajemen-akses'),
-                'selector' => 'form button[type="submit"], main',
-                'hint' => 'Anda telah diarahkan ke Manajemen Akses RBAC. Centang modul lalu klik Simpan Matriks Akses.',
-            ],
-        ];
         $guideSections[] = [
             'id' => 'admin',
             'module' => 'pengaturan',
-            'badge' => 'Administrasi Sistem',
-            'title' => 'Pengaturan AI Sari, Unit, Kategori, User & Hak Akses',
+            'badge' => 'Administrasi · Pengaturan (5 Tab)',
+            'title' => 'Pengaturan AI Sari, Unit, Kategori, SLA & Suara TTS',
             'role' => 'Admin Sistem',
             'icon' => 'fa-solid fa-sliders',
-            'summary' => 'Kendali penuh administrasi sistem ULin: kebijakan penolakan AI Sari, unit organisasi & kategori layanan, SLA & suara TTS, Manajemen User, serta Manajemen Akses RBAC.',
+            'summary' => 'Pelajari seluruh 5 tab di Pengaturan Sistem hingga bagian terkecil: AI Sari & Pertimbangan (+ Tolak Semua), Unit Organisasi & Kategori Layanan (CRUD slide/hapus tengah/paginasi), Kebijakan SLA, serta Tampilan & Suara TTS.',
             'target_label' => 'Buka Pengaturan Sistem',
             'target_url' => route('panel.pengaturan', ['tab' => 'pertimbangan']),
             'open_laporkan' => false,
-            'steps' => $adminCoreSteps,
+            'steps' => [
+                [
+                    'title' => 'Tab "AI Sari & Pertimbangan" (+ Tolak Semua Perlu Pertimbangan)',
+                    'detail' => 'Atur kebijakan default pemeriksaan dokumen ("Perlu Dipertimbangkan" vs "Lolos Jika Tanpa Masalah"), pantau daftar tiket/laporan bertanda Perlu Dipertimbangkan, lalu gunakan tombol Tolak Semua yang Perlu Pertimbangan bila perlu penolakan massal.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.pengaturan', ['tab' => 'pertimbangan']),
+                    'selector' => '#ai_review_default_status, #pengaturan-reject-all-consideration-btn',
+                    'hint' => 'Anda berada di tab AI Sari & Pertimbangan. Coba tinjau kebijakan default dan daftar antrean tertahan.',
+                ],
+                [
+                    'title' => 'Tab "Unit Organisasi" (Tambah/Edit Slide, Hapus Modal Tengah, Search & Paginasi)',
+                    'detail' => 'Kelola unit kerja pelaksana ULin lengkap dengan kolom pencarian, tombol Tambah Unit / Edit melalui slide kanan, konfirmasi Hapus melalui modal tengah, serta paginasi > 4 item.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.pengaturan', ['tab' => 'unit']),
+                    'selector' => '[data-ulin-search="pengaturan-units"], [data-pengaturan-unit-create], #pengaturan-section-tabs',
+                    'hint' => 'Anda diarahkan ke tab Unit Organisasi. Contoh pencarian atau tombol Tambah Unit siap dicoba.',
+                ],
+                [
+                    'title' => 'Tab "Kategori Layanan" (Hubungkan Kategori ke Unit Pelaksana Default)',
+                    'detail' => 'Kelola jenis kategori layanan (mis. Sarana & Prasarana, Logistik, Dispensasi) beserta Unit Default tujuannya dengan pencarian, slide CRUD kanan, konfirmasi hapus tengah, & paginasi.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.pengaturan', ['tab' => 'kategori']),
+                    'selector' => '[data-ulin-search="pengaturan-categories"], #pengaturan-section-tabs',
+                    'hint' => 'Anda diarahkan ke tab Kategori Layanan untuk mengatur pemetaan kategori ke unit pelaksana.',
+                ],
+                [
+                    'title' => 'Tab "Kebijakan & Penjadwal SLA" (Jam Target & Ambang Eskalasi)',
+                    'detail' => 'Tetapkan batas jam SLA untuk level Kritis, Tinggi, Sedang, dan Rendah serta kebijakan penjadwal otomatis pengingat batas waktu dan eskalasi darurat.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.pengaturan', ['tab' => 'operasional']),
+                    'selector' => '#pengaturan-section-tabs, main',
+                    'hint' => 'Anda diarahkan ke tab Kebijakan & Penjadwal SLA.',
+                ],
+                [
+                    'title' => 'Tab "Tampilan & Suara TTS" (Tema Default, Aksen & Uji Dengarkan TTS)',
+                    'detail' => 'Sesuaikan tema default global, densitas tata letak, warna aksen, serta pilih pengisi suara & kecepatan TTS lalu tekan tombol Dengarkan sebelum menyimpan.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.pengaturan', ['tab' => 'tampilan']),
+                    'selector' => '#pengaturan-section-tabs, main',
+                    'hint' => 'Anda berada di tab Tampilan & Suara TTS.',
+                ],
+            ],
             'sim' => [
-                'question' => 'Simulasi Praktik: Jika ingin menolak sekaligus semua pengajuan/laporan yang bertanda "Perlu Dipertimbangkan" oleh AI Sari, menu mana yang digunakan Admin?',
+                'question' => 'Simulasi Praktik: Jika ingin menolak sekaligus semua pengajuan/laporan yang bertanda "Perlu Dipertimbangkan" oleh AI Sari, tab mana yang digunakan Admin?',
                 'options' => [
                     ['label' => 'Pengaturan Sistem -> tab AI Sari & Pertimbangan -> tombol "Tolak Semua yang Perlu Pertimbangan".', 'correct' => true],
                     ['label' => 'Hapus akun Pemohon secara manual di Manajemen User.', 'correct' => false],
@@ -866,31 +1193,94 @@
                 'feedback_ok' => 'Tepat! Admin cukup memakai aksi massal pada tab AI Sari & Pertimbangan di Pengaturan Sistem.',
                 'feedback_err' => 'Kurang tepat. Buka Pengaturan Sistem -> tab AI Sari & Pertimbangan.',
             ],
-            'tips' => 'Pada tab Tampilan & Suara di Pengaturan Sistem, Admin dapat menguji pengisi suara TTS menggunakan tombol Dengarkan sebelum menyimpannya.',
+            'tips' => 'Pada seluruh dialog CRUD Admin, form Tambah/Edit muncul sebagai modal slide di sebelah kanan sedangkan konfirmasi Hapus muncul sebagai modal dialog di tengah.',
         ];
         $guideSections[] = [
-            'id' => 'pemantauan_admin',
-            'badge' => 'Pemantauan & Siaran Notifikasi',
-            'title' => 'Notifikasi Multi-Role, Laporan CSV, Audit Trail & Profil',
+            'id' => 'admin_users',
+            'module' => 'users',
+            'badge' => 'Administrasi · User & Hak Akses',
+            'title' => 'Manajemen User CRUD & Matriks Hak Akses (RBAC)',
             'role' => 'Admin Sistem',
-            'icon' => 'fa-solid fa-bell',
-            'summary' => 'Kelola siaran notifikasi per role (tombol Buat Notifikasi slide kanan), pantau analitik Laporan & ekspor CSV, periksa seluruh Audit Trail sistem, serta kelola Profil.',
-            'target_label' => 'Buka Notifikasi & Siaran',
-            'target_url' => route('panel.notifikasi.riwayat'),
+            'icon' => 'fa-solid fa-users-gear',
+            'summary' => 'Kelola akun pengguna sistem (pencarian, paginasi, Tambah/Edit slide kanan, Nonaktifkan/Aktifkan kembali, Reset Simulasi) serta atur Matriks Hak Akses Modul per Role.',
+            'target_label' => 'Buka Manajemen User',
+            'target_url' => route('panel.users'),
             'open_laporkan' => false,
             'steps' => [
                 [
-                    'title' => 'Kelola & Buat Siaran Notifikasi Per Role (Slide Kanan)',
-                    'detail' => 'Buka Pemantauan -> Notifikasi. Admin dapat menyaring notifikasi berdasarkan role maupun menekan tombol Buat Notifikasi untuk membuka panel slide kanan dan menyiarkan informasi penting ke target role tertentu.',
+                    'title' => 'Cari User, Paginasi & Tambah User Baru (Slide Kanan)',
+                    'detail' => 'Buka Administrasi -> Manajemen User. Ketik nama/email di pencarian (paginasi otomatis > 4 akun), atau klik Tambah User Baru untuk membuka drawer form pembuatan akun di sisi kanan.',
                     'trigger' => 'navigate',
-                    'url' => route('panel.notifikasi.riwayat'),
-                    'selector' => '#open-create-notif-drawer, [data-ulin-search="admin-notif-list"], main',
-                    'hint' => 'Anda berada di halaman Notifikasi. Klik Buat Notifikasi Baru untuk membuka slide siaran multi-role di kanan.',
+                    'url' => route('panel.users'),
+                    'selector' => '#open-create-user-drawer, #user-search-input',
+                    'hint' => 'Contoh kata kunci "Dina" terisi di pencarian user. Klik Tambah User Baru untuk membuka drawer slide kanan.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#user-search-input', 'val' => 'Dina', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
-                $stepLaporanExport,
-                $stepAuditTrail,
-                $stepProfilAkun,
+                [
+                    'title' => 'Edit Role/Unit User, Nonaktifkan/Aktifkan & Reset Data Simulasi',
+                    'detail' => 'Pada daftar user, gunakan tombol Edit Data untuk mengubah peran/unit di slide kanan, Nonaktifkan/Aktifkan kembali akun, atau Reset Akun Bawaan bila diperlukan saat simulasi.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.users'),
+                    'selector' => '#user-list-container, main',
+                    'hint' => 'Gunakan tombol aksi Edit atau Nonaktifkan di kanan masing-masing kartu pengguna.',
+                ],
+                [
+                    'title' => 'Atur Matriks Hak Akses Modul per Role & Reset Matriks',
+                    'detail' => 'Buka Administrasi -> Manajemen Akses. Centang/hapus centang izin akses modul per role (Pemohon, Operator Posko, Kepala Unit, Pimpinan, Petugas Lapangan), lalu Simpan atau Reset Matriks.',
+                    'trigger' => 'navigate',
+                    'url' => route('panel.manajemen-akses'),
+                    'selector' => 'form button[type="submit"], main',
+                    'hint' => 'Anda diarahkan ke halaman Manajemen Akses RBAC. Centang modul yang diizinkan lalu tekan Simpan.',
+                ],
             ],
+            'sim' => [
+                'question' => 'Simulasi Praktik: Jika akun staf lapangan sementara dinonaktifkan lewat Manajemen User, apa dampaknya?',
+                'options' => [
+                    ['label' => 'Akun tersebut tidak dapat login kembali dan sesi aktifnya dihentikan sampai diaktifkan ulang.', 'correct' => true],
+                    ['label' => 'Seluruh pengguna lain ikut ter-logout.', 'correct' => false],
+                ],
+                'feedback_ok' => 'Benar! Menonaktifkan user langsung memblokir akses login akun tersebut dan dapat dipulihkan kapan saja dengan tombol Aktifkan.',
+                'feedback_err' => 'Kurang tepat. Menonaktifkan hanya menghentikan akses akun bersangkutan.',
+            ],
+            'tips' => 'Perubahan di Manajemen Akses langsung memperbarui menu sidebar maupun daftar panduan tiap peran secara otomatis.',
+        ];
+        $guideSections[] = [
+            'id' => 'pemantauan_admin',
+            'badge' => 'Pemantauan · Siaran, Laporan & Audit',
+            'title' => 'Notifikasi Per Role, Buat Siaran, Laporan CSV, Audit & Profil',
+            'role' => 'Admin Sistem',
+            'icon' => 'fa-solid fa-bell',
+            'summary' => 'Kelola Notifikasi Admin dengan pembagian filter per role, Buat Siaran/Edit Slide Kanan & Hapus Modal Tengah, rekap Laporan CSV, Laci Detail Audit Trail, serta Profil.',
+            'target_label' => 'Buka Notifikasi Admin',
+            'target_url' => route('panel.notifikasi.riwayat'),
+            'open_laporkan' => false,
+            'steps' => array_merge(
+                [
+                    [
+                        'title' => 'Filter Notifikasi per Role & Buat Siaran (Slide Kanan)',
+                        'detail' => 'Buka Pemantauan -> Notifikasi. Admin memiliki filter role penerima serta tombol Buat Notifikasi yang membuka drawer slide kanan lengkap dengan pilihan role target.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.notifikasi.riwayat'),
+                        'selector' => '#open-create-notif-drawer, [data-ulin-search="admin-notif-list"]',
+                        'hint' => 'Klik Buat Notifikasi untuk membuka panel slide kanan pengiriman pengumuman multi-role.',
+                    ],
+                    [
+                        'title' => 'Edit/Hapus Siaran Notifikasi & Tandai Semua Dibaca',
+                        'detail' => 'Admin dapat mengedit judul/isi siaran di drawer kanan, menghapus siaran lewat modal konfirmasi tengah, maupun memakai tombol Tandai Semua Dibaca.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.notifikasi.riwayat'),
+                        'selector' => 'form[action*="read-all"], [data-ulin-search="admin-notif-list"]',
+                        'hint' => 'Kelola siaran notifikasi atau klik Tandai Semua Dibaca pada bagian atas halaman.',
+                    ],
+                ],
+                $stepsLaporanExport,
+                $stepsAuditFull,
+                [$stepsNotifDashboardProfil[3]]
+            ),
             'sim' => [
                 'question' => 'Simulasi Praktik: Bagaimana cara Admin mengirim pengumuman darurat hanya kepada Operator Posko & Kepala Unit tanpa membuka halaman terpisah?',
                 'options' => [
@@ -898,9 +1288,9 @@
                     ['label' => 'Kirim melalui form edit profil pengguna.', 'correct' => false],
                 ],
                 'feedback_ok' => 'Benar! Halaman Notifikasi terintegrasi dengan modal slide kanan Buat Notifikasi multi-role.',
-                'feedback_err' => 'Kurang tepat. Gunakan tombol Buat Notifikasi di pojok kanan halaman Notifikasi.',
+                'feedback_err' => 'Kurang tepat. Gunakan tombol Buat Notifikasi di halaman Notifikasi.',
             ],
-            'tips' => 'Seluruh aksi CRUD Admin pada halaman Notifikasi, User, Unit, dan Kategori menggunakan slide kanan untuk Buat/Edit dan modal konfirmasi tengah untuk Hapus.',
+            'tips' => 'Log Audit Trail Admin juga mencatat aksi perubahan kebijakan AI Sari, reset user simulasi, maupun penyiaran insiden.',
         ];
         $guideSections[] = [
             'id' => 'operasional_admin',
@@ -908,37 +1298,39 @@
             'title' => 'Supervisi Verifikasi, Persetujuan, Tindak Lanjut & Peta',
             'role' => 'Admin Sistem',
             'icon' => 'fa-solid fa-sitemap',
-            'summary' => 'Sebagai pengendali penuh sistem, Admin dapat masuk ke seluruh ruang kerja operasional: Verifikasi & Triase, Persetujuan, Tindak Lanjut Kanban/Audit, dan Peta Respons.',
+            'summary' => 'Supervisi menyeluruh pada semua ruang kerja Operasional: Verifikasi Laporan & Triase, Persetujuan & Laci Inspeksi, Tindak Lanjut Kanban & Audit Insiden Baru, serta Peta Respons.',
             'target_label' => 'Buka Verifikasi & Triase',
             'target_url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
             'open_laporkan' => false,
-            'steps' => [
+            'steps' => array_merge(
                 [
-                    'title' => 'Supervisi Verifikasi Laporan & Triase Posko',
-                    'detail' => 'Buka Operasional -> Verifikasi & Triase untuk memantau antrean laporan warga, duplikasi insiden, dan triase ke unit teknis.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
-                    'selector' => '[data-ulin-list="verif-reports"], main',
-                    'hint' => 'Anda berada di ruang Verifikasi & Triase Posko.',
+                    [
+                        'title' => 'Supervisi Verifikasi Laporan & Tab Triase Posko',
+                        'detail' => 'Buka Operasional -> Verifikasi & Triase untuk memeriksa antrean laporan warga masuk, pencegahan duplikasi insiden, dan tab Triase Tiket ke unit.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.verifikasi-triase', ['tab' => 'semua']),
+                        'selector' => '[data-ulin-list="verif-reports"], main',
+                        'hint' => 'Anda diarahkan ke Verifikasi & Triase Posko.',
+                    ],
+                    [
+                        'title' => 'Supervisi Antrean Persetujuan, 6 Chip Filter & Laci Inspeksi',
+                        'detail' => 'Buka Operasional -> Persetujuan untuk meninjau tiket kritikal, membuka laci inspeksi kanan 3 tab, dan mengawasi tiket yang mengalami eskalasi darurat.',
+                        'trigger' => 'open_persetujuan_drawer',
+                        'url' => route('panel.persetujuan'),
+                        'selector' => '#drawer-actions-box, #ulin-inspection-drawer, [data-ticket-row]',
+                        'hint' => 'Laci inspeksi terbuka agar Anda dapat memantau dokumen dan linimasa tiket.',
+                    ],
+                    [
+                        'title' => 'Supervisi Papan Kanban Tindak Lanjut & Audit Insiden Baru',
+                        'detail' => 'Buka Operasional -> Tindak Lanjut untuk mengecek progres petugas, lampiran bukti Proof Gate, dan tab Audit Insiden Baru Pemohon.',
+                        'trigger' => 'navigate',
+                        'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
+                        'selector' => '#progress-ticket-code, #proof-gate-section, main',
+                        'hint' => 'Anda berada di ruang kerja Tindak Lanjut.',
+                    ],
                 ],
-                [
-                    'title' => 'Supervisi Persetujuan L1/L2 & Eskalasi Darurat',
-                    'detail' => 'Buka Operasional -> Persetujuan untuk memeriksa antrean prioritas, membuka laci inspeksi tiket, dan mengawasi tiket eskalasi.',
-                    'trigger' => 'open_persetujuan_drawer',
-                    'url' => route('panel.persetujuan'),
-                    'selector' => '#drawer-actions-box, #ulin-inspection-drawer, [data-ticket-row]',
-                    'hint' => 'Laci inspeksi terbuka untuk membantu supervisi keputusan persetujuan dan batas waktu SLA.',
-                ],
-                [
-                    'title' => 'Supervisi Tindak Lanjut Kanban & Audit Insiden Baru',
-                    'detail' => 'Buka Operasional -> Tindak Lanjut untuk mengecek progres pekerjaan lapangan, bukti realisasi, dan audit insiden baru dari pemohon.',
-                    'trigger' => 'navigate',
-                    'url' => route('panel.tindak-lanjut', ['tab' => 'tugas']),
-                    'selector' => '#progress-ticket-code, main',
-                    'hint' => 'Anda berada di papan kerja Tindak Lanjut.',
-                ],
-                $stepsPeta[0],
-            ],
+                $stepsPeta
+            ),
             'sim' => [
                 'question' => 'Simulasi Praktik: Jika ada tiket eskalasi darurat yang melewati 50% batas waktu respons dan butuh intervensi cepat, modul mana yang diperiksa Admin?',
                 'options' => [
@@ -948,23 +1340,22 @@
                 'feedback_ok' => 'Tepat! Filter Eskalasi Darurat di Persetujuan dan penanda bergetar cepat di Peta Respons langsung menampilkan prioritas kritis.',
                 'feedback_err' => 'Kurang tepat. Pantau melalui menu Persetujuan dan Peta Respons.',
             ],
-            'tips' => 'Perubahan pada Manajemen Akses langsung memengaruhi menu Operasional dan Pengawasan yang muncul untuk setiap peran.',
+            'tips' => 'Admin dapat memanfaatkan tombol Layar Penuh di Peta Respons saat rapat komando situasi genting di Kota Samarinda.',
         ];
         $guideSections[] = [
             'id' => 'layanan_admin',
             'badge' => 'Ringkasan & Layanan',
-            'title' => 'Dashboard Eksekutif, Pengajuan & Pelacakan 7 Tahap',
+            'title' => 'Dashboard Eksekutif, Pengajuan Lengkap & Pelacakan 5 Tab',
             'role' => 'Admin Sistem',
             'icon' => 'fa-solid fa-house',
-            'summary' => 'Akses seluruh modul Ringkasan & Layanan: Dashboard eksekutif beserta ekspor CSV, simulasi atau pengajuan resmi di menu Pengajuan, dan pelacakan 7 tahap.',
+            'summary' => 'Akses seluruh fitur Ringkasan & Layanan: Dashboard komando + export CSV, modul Pengajuan lengkap (Mode A/B, peta, lampiran, revisi, riwayat laporan), dan Pelacakan 7 tahap + edit/hapus pengawasan.',
             'target_label' => 'Buka Dashboard',
             'target_url' => route('panel.dashboard'),
             'open_laporkan' => false,
-            'steps' => [
-                $stepDashboard,
-                $stepPengajuanIncident,
-                $stepPelacakanList,
-            ],
+            'steps' => array_merge(
+                [$stepsNotifDashboardProfil[2], $stepPengajuanIncident, $stepPengajuanForm, $stepPengajuanPreview],
+                $stepsPelacakanFull
+            ),
             'sim' => [
                 'question' => 'Simulasi Praktik: Di mana ringkasan KPI eksekutif beserta tombol ekspor cepat CSV utama sistem ULin berada?',
                 'options' => [
@@ -974,7 +1365,7 @@
                 'feedback_ok' => 'Benar! Dashboard menampilkan KPI komando, daftar antrean prioritas, insiden aktif, dan ekspor CSV.',
                 'feedback_err' => 'Kurang tepat. Buka menu Ringkasan -> Dashboard.',
             ],
-            'tips' => 'Dari Dashboard, klik baris antrean prioritas mana saja untuk membuka laci inspeksi cepat tanpa berpindah halaman.',
+            'tips' => 'Dari Dashboard maupun Pelacakan, Admin dapat mengklik tiket untuk meninjau, mengedit metadata, atau mengaudit riwayat secara lengkap.',
         ];
         $guideSections[] = $sectionAsisten;
     } else {
@@ -1069,6 +1460,7 @@
                     'title' => $st['title'],
                     'hint' => $st['hint'],
                     'trigger' => $st['trigger'],
+                    'detailTab' => $st['detailTab'] ?? null,
                     'url' => $st['url'],
                     'selector' => $st['selector'],
                     'sample' => $st['sample'] ?? null,
