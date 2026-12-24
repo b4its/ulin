@@ -266,7 +266,7 @@ test('peralatan ulin unified launcher with asisten ulin and accessibility render
     ['/panel/pelacakan', 'pimpinan'],
     ['/panel/pelacakan/UL-0151', 'pimpinan'],
     ['/panel/audit-trail', 'pimpinan'],
-    ['/panel/pengaturan', 'pimpinan'],
+    ['/panel/pengaturan', 'super_admin'],
 ]);
 
 test('role-based sidebar and access boundaries restrict unauthorized modules', function () {
@@ -406,14 +406,19 @@ test('pimpinan can manage role access permissions and non-pimpinan cannot access
         ->post('/panel/manajemen-akses', [])
         ->assertStatus(403);
 
-    // Pimpinan can view and update Manajemen Akses (role-only matrix, no personal names)
+    // Pimpinan is focused on Tahap 2 approvals and cannot access Admin Manajemen Akses
     $this->withSession(['ulin_role' => 'pimpinan'])
+        ->get('/panel/manajemen-akses')
+        ->assertRedirect('/panel/dashboard');
+
+    // Admin Sistem can view and update Manajemen Akses (role-only matrix, no personal names)
+    $this->withSession(['ulin_role' => 'super_admin'])
         ->get('/panel/manajemen-akses')
         ->assertStatus(200)
         ->assertSee('Matriks Hak Akses Role')
         ->assertDontSee('Dina Pratiwi');
 
-    $this->withSession(['ulin_role' => 'pimpinan'])
+    $this->withSession(['ulin_role' => 'super_admin'])
         ->post('/panel/manajemen-akses', [
             'permissions' => [
                 'pemohon' => ['pengajuan', 'pelacakan'],
@@ -435,16 +440,16 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         ->get('/panel/notifikasi')
         ->assertRedirect('/panel/dashboard');
 
-    // Pimpinan adds a new user (and does NOT see themselves in Manajemen User list)
-    $this->withSession(['ulin_role' => 'pimpinan'])
+    // Admin adds a new user (and does NOT see themselves in Manajemen User list)
+    $this->withSession(['ulin_role' => 'super_admin'])
         ->get('/panel/users')
         ->assertStatus(200)
         ->assertSee('Daftar User Sistem')
         ->assertSee('user-search-input')
-        ->assertDontSee('ratna@ulin.b4its.cloud');
+        ->assertDontSee('admin@ulin.b4its.cloud');
 
     // Search user by name
-    $this->withSession(['ulin_role' => 'pimpinan'])
+    $this->withSession(['ulin_role' => 'super_admin'])
         ->get('/panel/users?q=Dina')
         ->assertStatus(200)
         ->assertSee('Dina Pratiwi')
@@ -471,7 +476,7 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         ])
         ->assertRedirect('/panel/profil');
 
-    $this->withSession(['ulin_role' => 'pimpinan'])
+    $this->withSession(['ulin_role' => 'super_admin'])
         ->post('/panel/users', [
             'name' => 'Budi Santoso',
             'email' => 'budi@ulin.b4its.cloud',
@@ -487,10 +492,10 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         'password' => 'BudiPetugas2026!',
     ])->assertRedirect('/panel/dashboard');
 
-    // Pimpinan edits user's name, email, and password, then deletes the user
+    // Admin edits user's name, email, and password, then deletes the user
     $budi = User::query()->where('email', 'budi@ulin.b4its.cloud')->firstOrFail();
 
-    $this->withSession(['ulin_role' => 'pimpinan', 'ulin_user_id' => null])
+    $this->withSession(['ulin_role' => 'super_admin', 'ulin_user_id' => null])
         ->put("/panel/users/{$budi->id}", [
             'name' => 'Budi Edited',
             'email' => 'budi.edited@ulin.b4its.cloud',
@@ -505,16 +510,16 @@ test('pimpinan can manage users and broadcast filtered notifications to selected
         'password' => 'BudiBaru2026!',
     ])->assertRedirect('/panel/dashboard');
 
-    $this->withSession(['ulin_role' => 'pimpinan', 'ulin_user_id' => null])
+    $this->withSession(['ulin_role' => 'super_admin', 'ulin_user_id' => null])
         ->delete("/panel/users/{$budi->id}")
         ->assertRedirect('/panel/users');
 
     expect(User::query()->find($budi->id))->toBeNull();
 
-    // Pimpinan broadcasts a role-filtered notification
+    // Admin broadcasts a role-filtered notification
     $this->post('/panel/login', [
-        'email' => 'ratna@ulin.b4its.cloud',
-        'password' => 'UlinPimpinan2026!',
+        'email' => 'admin@ulin.b4its.cloud',
+        'password' => 'UlinAdmin2026!',
     ])->assertRedirect('/panel/dashboard');
 
     $this->post('/panel/notifikasi', [
@@ -710,10 +715,18 @@ test('prd dispatcher can create incident with broadcast and master data can be m
 
     $this->assertDatabaseHas('incidents', ['title' => 'Banjir Bandang Kampus Selatan', 'status' => 'ACTIVE']);
 
-    // Pimpinan can access Master Data & SLA Matrix
+    // Pimpinan is focused on Tahap 2 and redirected away from Admin Master Data
     $this->post('/panel/login', [
         'email' => 'ratna@ulin.b4its.cloud',
         'password' => 'UlinPimpinan2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/master-data')->assertRedirect('/panel/dashboard');
+
+    // Admin Sistem can access Master Data & SLA Matrix
+    $this->post('/panel/login', [
+        'email' => 'admin@ulin.b4its.cloud',
+        'password' => 'UlinAdmin2026!',
     ])->assertRedirect('/panel/dashboard');
 
     $this->get('/panel/master-data')->assertStatus(200)->assertSee('Matriks Persetujuan Berjenjang');
@@ -974,21 +987,33 @@ test('pimpinan-only crud enforces 403 for non-pimpinan and allows search with pa
 
     $this->delete('/panel/pelacakan/ULIN-2026-0001')->assertStatus(403);
 
-    // Pimpinan can update ticket via Pelacakan CRUD
+    // Pimpinan (focused on Tahap 2) also gets 403 on Admin-only CRUD
     $this->post('/panel/login', [
         'email' => 'ratna@ulin.b4its.cloud',
         'password' => 'UlinPimpinan2026!',
     ])->assertRedirect('/panel/dashboard');
 
     $this->put('/panel/pelacakan/ULIN-2026-0001', [
-        'title' => 'Ruang aman berfilter udara (Diperbarui Pimpinan)',
+        'title' => 'Coba Edit Pimpinan',
+        'location' => 'Lokasi',
+        'urgency_level' => 'HIGH',
+    ])->assertStatus(403);
+
+    // Admin Sistem can update ticket via Pelacakan CRUD
+    $this->post('/panel/login', [
+        'email' => 'admin@ulin.b4its.cloud',
+        'password' => 'UlinAdmin2026!',
+    ])->assertRedirect('/panel/dashboard');
+
+    $this->put('/panel/pelacakan/ULIN-2026-0001', [
+        'title' => 'Ruang aman berfilter udara (Diperbarui Admin)',
         'location' => 'Gedung Kuliah A, Lantai 2',
         'urgency_level' => 'CRITICAL',
     ])->assertRedirect('/panel/pelacakan');
 
     $this->assertDatabaseHas('tickets', [
         'ticket_code' => 'ULIN-2026-0001',
-        'title' => 'Ruang aman berfilter udara (Diperbarui Pimpinan)',
+        'title' => 'Ruang aman berfilter udara (Diperbarui Admin)',
     ]);
 
     $this->get('/panel/dashboard')->assertStatus(200)->assertSee('data-ulin-search="dashboard-pq"', false)->assertSee('data-per-page="4"', false);
