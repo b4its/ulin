@@ -142,7 +142,7 @@
                                             </button>
                                         </div>
                                         <div class="flex gap-2">
-                                            <input type="text" id="pengajuan-new-map-search" placeholder="Cari lokasi kejadian di peta..."
+                                            <input type="text" id="pengajuan-new-map-search" placeholder="Cari lokasi di Kota Samarinda, Kalimantan Timur..."
                                                    class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                                             <button type="button" id="pengajuan-new-map-search-btn"
                                                     class="rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
@@ -339,7 +339,7 @@
                             </div>
 
                             <div class="flex flex-col gap-2 sm:flex-row">
-                                <input type="text" id="pengajuan-map-search" placeholder="Cari nama gedung, jalan, atau lokasi di peta..."
+                                <input type="text" id="pengajuan-map-search" placeholder="Cari lokasi di Kota Samarinda, Kalimantan Timur..."
                                        class="flex-1 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                                 <button type="button" id="pengajuan-map-search-btn"
                                         class="rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
@@ -778,7 +778,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!window.__ulinPreviewMap) {
                 window.__ulinPreviewMap = window.L.map(previewMapEl, {
                     center: [pLat, pLng],
-                    zoom: 16,
+                    zoom: 15,
+                    minZoom: 11,
+                    maxBounds: window.L.latLngBounds([-0.6800, 117.0100], [-0.3100, 117.3100]),
+                    maxBoundsViscosity: 1.0,
                     zoomControl: false,
                     dragging: false,
                     scrollWheelZoom: false,
@@ -1061,17 +1064,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const sInput = document.getElementById(searchInputId);
         const sBtn = document.getElementById(searchBtnId);
 
-        const INDONESIA_BOUNDS = window.L.latLngBounds([-11.2, 94.8], [6.2, 141.1]);
-        const isInIndonesia = (lat, lng) => lat >= -11.2 && lat <= 6.2 && lng >= 94.8 && lng <= 141.1;
-        const hasInitCoords = Boolean(latIn?.value && lngIn?.value);
-        const viewLat = hasInitCoords ? parseFloat(latIn.value) : -2.5;
-        const viewLng = hasInitCoords ? parseFloat(lngIn.value) : 118.0;
+        const SAMARINDA_BOUNDS = window.L.latLngBounds([-0.6800, 117.0100], [-0.3100, 117.3100]);
+        const isInSamarinda = (lat, lng) => Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) && Number(lat) >= -0.6800 && Number(lat) <= -0.3100 && Number(lng) >= 117.0100 && Number(lng) <= 117.3100;
+        const hasInitCoords = Boolean(latIn?.value && lngIn?.value && isInSamarinda(latIn.value, lngIn.value));
+        const viewLat = hasInitCoords ? parseFloat(latIn.value) : -0.5022;
+        const viewLng = hasInitCoords ? parseFloat(lngIn.value) : 117.1536;
 
         const mapInstance = window.L.map(el, {
             center: [viewLat, viewLng],
-            zoom: hasInitCoords ? 15 : 5,
-            minZoom: 5,
-            maxBounds: INDONESIA_BOUNDS,
+            zoom: hasInitCoords ? 15 : 12,
+            minZoom: 11,
+            maxBounds: SAMARINDA_BOUNDS,
             maxBoundsViscosity: 1.0,
         });
         const tiles = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1122,8 +1125,8 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const setPoint = (latVal, lngVal, doReverse = true) => {
-            if (!isInIndonesia(latVal, lngVal)) {
-                window.ulinToast?.('Lokasi di luar wilayah Indonesia tidak didukung pada peta ini.');
+            if (!isInSamarinda(latVal, lngVal)) {
+                window.ulinToast?.('Lokasi di luar wilayah Kota Samarinda, Kalimantan Timur tidak didukung pada peta ini.');
                 return;
             }
             const latFixed = Number(latVal.toFixed(6));
@@ -1157,19 +1160,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const searchPlace = async () => {
             const q = sInput?.value?.trim();
             if (!q) return;
+            const queryWithCity = /samarinda/i.test(q) ? q : `${q}, Samarinda, Kalimantan Timur`;
             try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q=${encodeURIComponent(q)}&accept-language=id`);
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=id&bounded=1&viewbox=117.0100,-0.3100,117.3100,-0.6800&q=${encodeURIComponent(queryWithCity)}&accept-language=id`);
                 if (res.ok) {
                     const list = await res.json();
-                    if (list.length > 0) {
-                        const hit = list[0];
+                    const hit = list.find((item) => isInSamarinda(parseFloat(item.lat), parseFloat(item.lon)));
+                    if (hit) {
                         const lt = parseFloat(hit.lat);
                         const lg = parseFloat(hit.lon);
                         if (locIn) locIn.value = hit.display_name || q;
-                        mapInstance.setView([lt, lg], 17);
+                        mapInstance.setView([lt, lg], 16);
                         setPoint(lt, lg, false);
                     } else {
-                        window.ulinToast?.('Lokasi tidak ditemukan di peta.');
+                        window.ulinToast?.('Lokasi tidak ditemukan di wilayah Kota Samarinda, Kalimantan Timur.');
                     }
                 }
             } catch {

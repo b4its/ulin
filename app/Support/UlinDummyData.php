@@ -72,8 +72,8 @@ class UlinDummyData
                     'Menyiapkan ruang B-201 dan B-203 dengan filter HEPA',
                     'Mendistribusikan 200 masker N95 di Posko Rektorat',
                 ],
-                'lat' => -6.8915,
-                'lng' => 107.6107,
+                'lat' => -0.5015,
+                'lng' => 117.1507,
                 'last_note' => 'Belum ada catatan keputusan akhir.',
                 'progress' => [
                     ['title' => 'Diajukan', 'subtitle' => 'Permohonan diterima', 'done' => true, 'active' => false],
@@ -109,8 +109,8 @@ class UlinDummyData
                     'Memeriksa tekanan dan regulator 10 tabung oksigen',
                     'Menyiapkan posko triase di lobi Asrama Timur',
                 ],
-                'lat' => -6.8938,
-                'lng' => 107.6069,
+                'lat' => -0.5038,
+                'lng' => 117.1469,
                 'last_note' => 'Disetujui pimpinan. Petugas lapangan sedang menyiapkan distribusi.',
                 'progress' => [
                     ['title' => 'Diajukan', 'subtitle' => 'Permohonan diterima', 'done' => true, 'active' => false],
@@ -145,8 +145,8 @@ class UlinDummyData
                     'Pemasangan 6 filter HVAC selesai',
                     'Uji kualitas udara dalam ruangan normal (AQI 32)',
                 ],
-                'lat' => -6.8904,
-                'lng' => 107.6145,
+                'lat' => -0.5004,
+                'lng' => 117.1545,
                 'last_note' => 'Bukti pemenuhan telah diverifikasi dan permohonan ditutup.',
                 'progress' => [
                     ['title' => 'Diajukan', 'subtitle' => 'Permohonan diterima', 'done' => true, 'active' => false],

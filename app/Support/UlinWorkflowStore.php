@@ -283,8 +283,8 @@ class UlinWorkflowStore
                 'Koordinasi lokasi di '.$data['location'],
                 'Pemenuhan kebutuhan sesuai rincian permohonan',
             ],
-            'lat' => -6.8922,
-            'lng' => 107.6115,
+            'lat' => -0.5022,
+            'lng' => 117.1515,
             'last_note' => 'Permohonan baru diajukan oleh '.$actor['name'].'. Menunggu verifikasi kelengkapan.',
         ]);
 

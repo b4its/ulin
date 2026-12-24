@@ -110,9 +110,11 @@
         const countEl = document.getElementById('ulin-fullmap-count');
         if (!modal || !mapEl || typeof window.L === 'undefined') return;
 
-        const INDONESIA_BOUNDS = window.L.latLngBounds([-11.2, 94.8], [6.2, 141.1]);
+        const SAMARINDA_CENTER = [-0.5022, 117.1536];
+        const SAMARINDA_BOUNDS = window.L.latLngBounds([-0.6800, 117.0100], [-0.3100, 117.3100]);
         const isValidCoord = (lat, lng) => lat !== null && lng !== null && lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-        const allItems = JSON.parse(mapEl.dataset.requests || '[]').filter((i) => isValidCoord(i.lat, i.lng));
+        const isInSamarinda = (lat, lng) => isValidCoord(lat, lng) && Number(lat) >= -0.6800 && Number(lat) <= -0.3100 && Number(lng) >= 117.0100 && Number(lng) <= 117.3100;
+        const allItems = JSON.parse(mapEl.dataset.requests || '[]').filter((i) => isInSamarinda(i.lat, i.lng));
         let fullMap = null;
         let markerLayer = null;
 
@@ -193,9 +195,9 @@
             if (bounds.length > 1) {
                 fullMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
             } else if (bounds.length === 1) {
-                fullMap.setView(bounds[0], 15);
+                fullMap.setView(bounds[0], 14);
             } else {
-                fullMap.setView([-2.5, 118.0], 5);
+                fullMap.setView(SAMARINDA_CENTER, 12);
             }
 
             if (countEl) {
@@ -208,12 +210,12 @@
             document.body.classList.add('overflow-hidden');
 
             if (!fullMap) {
-                const center = allItems.length ? [Number(allItems[0].lat), Number(allItems[0].lng)] : [-2.5, 118.0];
+                const center = allItems.length ? [Number(allItems[0].lat), Number(allItems[0].lng)] : SAMARINDA_CENTER;
                 fullMap = window.L.map('ulin-full-leaflet-map', {
                     center,
-                    zoom: allItems.length ? 15 : 5,
-                    minZoom: 5,
-                    maxBounds: INDONESIA_BOUNDS,
+                    zoom: allItems.length ? 14 : 12,
+                    minZoom: 11,
+                    maxBounds: SAMARINDA_BOUNDS,
                     maxBoundsViscosity: 1.0,
                     zoomControl: true,
                     scrollWheelZoom: true,

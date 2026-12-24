@@ -28,22 +28,24 @@
             return d.innerHTML;
         };
 
-        const INDONESIA_BOUNDS = window.L.latLngBounds([-11.2, 94.8], [6.2, 141.1]);
+        const SAMARINDA_CENTER = [-0.5022, 117.1536];
+        const SAMARINDA_BOUNDS = window.L.latLngBounds([-0.6800, 117.0100], [-0.3100, 117.3100]);
         const isValidCoord = (lat, lng) => lat !== null && lng !== null && lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+        const isInSamarinda = (lat, lng) => isValidCoord(lat, lng) && Number(lat) >= -0.6800 && Number(lat) <= -0.3100 && Number(lng) >= 117.0100 && Number(lng) <= 117.3100;
 
         const ulinMaps = [];
         window.ulinMapRegistry = window.ulinMapRegistry || {};
 
         document.querySelectorAll('.ulin-leaflet-map').forEach((el) => {
             const rawItems = JSON.parse(el.dataset.requests || '[]');
-            const items = rawItems.filter((item) => isValidCoord(item.lat, item.lng));
-            const center = items.length ? [Number(items[0].lat), Number(items[0].lng)] : [-2.5, 118.0];
+            const items = rawItems.filter((item) => isInSamarinda(item.lat, item.lng));
+            const center = items.length ? [Number(items[0].lat), Number(items[0].lng)] : SAMARINDA_CENTER;
 
             const map = window.L.map(el.id, {
                 center,
-                zoom: items.length ? 15 : 5,
-                minZoom: 5,
-                maxBounds: INDONESIA_BOUNDS,
+                zoom: items.length ? 14 : 12,
+                minZoom: 11,
+                maxBounds: SAMARINDA_BOUNDS,
                 maxBoundsViscosity: 1.0,
                 zoomControl: true,
                 scrollWheelZoom: false,
@@ -142,8 +144,8 @@
                 if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
                 map.invalidateSize({ animate: false });
                 if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
-                else if (bounds.length === 1) map.setView(bounds[0], 15);
-                else map.setView([-2.5, 118.0], 5);
+                else if (bounds.length === 1) map.setView(bounds[0], 14);
+                else map.setView(SAMARINDA_CENTER, 12);
             };
 
             syncMapViewport();
