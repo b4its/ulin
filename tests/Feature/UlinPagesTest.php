@@ -204,12 +204,11 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->assertSee('accent-wheel-modal')
         ->assertSee('accent-prev-btn')
         ->assertSee('tts_voice_profile')
+        ->assertSee('tts_voice_speaker')
         ->assertSee('tts_rate')
         ->assertSee('tts-preview-play-btn')
         ->assertDontSee('Simpan Desain Global')
         ->assertDontSee('Ganti peran demo aktif');
-
-    $this->post('/panel/pengajuan', []); // no-op check skipped
 
     $this->post('/panel/pengaturan', [
         'font_family' => 'editorial_serif',
@@ -218,7 +217,8 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         'border_radius' => '24',
         'default_theme' => 'dark',
         'layout_density' => 'spacious',
-        'tts_voice_profile' => 'id_male',
+        'tts_voice_profile' => 'tegas_resmi',
+        'tts_voice_speaker' => 'bima_komandan_id',
         'tts_rate' => '1.15',
     ])->assertRedirect('/panel/pengaturan');
 
@@ -228,7 +228,8 @@ test('pengaturan page removes demo role switcher, provides live preview, and sav
         ->assertSee('font-size: 110%', false)
         ->assertSee('#2563EB', false)
         ->assertSee('ULIN_TTS_CONFIG')
-        ->assertSee('id_male');
+        ->assertSee('tegas_resmi')
+        ->assertSee('bima_komandan_id');
 });
 
 test('peralatan ulin unified launcher with asisten ulin and accessibility renders on all pages', function (string $uri, string $role) {
