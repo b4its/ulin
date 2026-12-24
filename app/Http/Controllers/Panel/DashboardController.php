@@ -124,23 +124,31 @@ class DashboardController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $priority = strtoupper(trim((string) $request->query('prioritas', 'SEMUA')));
-        $allTickets = Ticket::query()->with(['assignedUnit', 'incident'])->orderByDesc('id')->get();
+        $allTickets = Ticket::query()->with(['assignedUnit', 'incident', 'assignedExecutor', 'requester'])->orderByDesc('id')->get();
 
         $filtered = $priority === 'SEMUA'
             ? $allTickets
             : $allTickets->where('urgency_level', $priority)->values();
 
-        $mapPoints = $filtered->map(fn (Ticket $t): array => [
-            'code' => $t->ticket_code,
-            'title' => $t->title,
-            'location' => $t->location,
-            'priority' => UlinPrdService::URGENCY_LABELS[$t->urgency_level] ?? $t->urgency_level,
-            'urgency_level' => $t->urgency_level,
-            'status' => UlinPrdService::statusLabel($t->status),
-            'unit' => $t->assignedUnit?->name ?? '-',
-            'lat' => $t->lat,
-            'lng' => $t->lng,
-        ])->all();
+        $mapPoints = $filtered->map(function (Ticket $t): array {
+            $sla = UlinPrdService::slaMeta($t);
+
+            return [
+                'code' => $t->ticket_code,
+                'title' => $t->title,
+                'location' => $t->location,
+                'incident' => $t->incident?->title ?? '-',
+                'priority' => UlinPrdService::URGENCY_LABELS[$t->urgency_level] ?? $t->urgency_level,
+                'urgency_level' => $t->urgency_level,
+                'status' => UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision),
+                'remaining' => $sla['label'],
+                'unit' => $t->assignedUnit?->name ?? '-',
+                'current_handler' => $t->assignedExecutor?->name ?? ($t->assignedUnit?->name ?? '-'),
+                'lat' => (float) ($t->lat ?? -6.8915),
+                'lng' => (float) ($t->lng ?? 107.6107),
+                'detail_url' => route('panel.pelacakan.detail', $t->ticket_code),
+            ];
+        })->all();
 
         return view('panel.peta-respons', [
             'tickets' => $filtered,
