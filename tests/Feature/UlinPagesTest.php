@@ -1194,9 +1194,18 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('data-panduan-tab="petugas"', false)
         ->assertSee('data-panduan-tab="admin_asisten"', false)
         ->assertSee('Langkah 1:')
-        ->assertSee('Bacakan Bagian Ini');
+        ->assertSee('Bacakan Bagian Ini')
+        ->assertSee('peralatan-open-panduan')
+        ->assertSee('panduan-ulin-panel')
+        ->assertSee('Panduan Sistem ULin');
 
     loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
+
+    $this->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('peralatan-open-panduan')
+        ->assertSee('panduan-ulin-panel')
+        ->assertSee('Tutorial step-by-step');
 
     $this->get('/panel/panduan')
         ->assertStatus(200)
