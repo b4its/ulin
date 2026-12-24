@@ -1201,6 +1201,7 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('data-panduan-start-section')
         ->assertSee('data-panduan-sim')
         ->assertSee('data-panduan-progress-text')
+        ->assertSee('Budi Santoso (Contoh Praktek)')
         ->assertSee('Panduan Sistem ULin');
 
     loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
