@@ -1188,11 +1188,9 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('id="panduan"', false)
         ->assertSee('Panduan &amp; Tutorial Penggunaan Sistem', false)
         ->assertSee('data-panduan-tab="tamu"', false)
-        ->assertSee('data-panduan-tab="pemohon"', false)
-        ->assertSee('data-panduan-tab="posko"', false)
-        ->assertSee('data-panduan-tab="pimpinan"', false)
-        ->assertSee('data-panduan-tab="petugas"', false)
-        ->assertSee('data-panduan-tab="admin_asisten"', false)
+        ->assertSee('data-panduan-tab="asisten"', false)
+        ->assertDontSee('data-panduan-tab="posko"', false)
+        ->assertDontSee('data-panduan-tab="admin"', false)
         ->assertSee('Langkah 1:')
         ->assertSee('Bacakan Bagian Ini')
         ->assertSee('peralatan-open-panduan')
@@ -1210,12 +1208,44 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertStatus(200)
         ->assertSee('peralatan-open-panduan')
         ->assertSee('panduan-ulin-panel')
-        ->assertSee('Tutorial step-by-step');
+        ->assertSee('data-panduan-tab="pemohon"', false)
+        ->assertDontSee('data-panduan-tab="posko"', false);
 
     $this->get('/panel/panduan')
         ->assertStatus(200)
         ->assertSee('Panduan Penggunaan Sistem ULin')
-        ->assertSee('Panduan Sistem')
         ->assertSee('Pengajuan Layanan, Cek AI Sari &amp; Pelacakan', false)
-        ->assertSee('Tolak Semua yang Perlu Pertimbangan');
+        ->assertSee('data-panduan-tab="asisten"', false)
+        ->assertDontSee('data-panduan-tab="tamu"', false)
+        ->assertDontSee('data-panduan-tab="admin"', false);
+
+    loginAsEmail($this, 'rina@ulin.b4its.cloud', 'UlinVerifikator2026!');
+    $this->get('/panel/panduan')
+        ->assertStatus(200)
+        ->assertSee('data-panduan-tab="posko"', false)
+        ->assertSee('data-panduan-tab="asisten"', false)
+        ->assertDontSee('data-panduan-tab="pemohon"', false)
+        ->assertDontSee('data-panduan-tab="admin"', false);
+
+    loginAsEmail($this, 'satria@ulin.b4its.cloud', 'UlinKepala2026!');
+    $this->get('/panel/panduan')
+        ->assertStatus(200)
+        ->assertSee('data-panduan-tab="pimpinan"', false)
+        ->assertSee('data-panduan-tab="asisten"', false)
+        ->assertDontSee('data-panduan-tab="petugas"', false);
+
+    loginAsEmail($this, 'arif@ulin.b4its.cloud', 'UlinPetugas2026!');
+    $this->get('/panel/panduan')
+        ->assertStatus(200)
+        ->assertSee('data-panduan-tab="petugas"', false)
+        ->assertSee('data-panduan-tab="asisten"', false)
+        ->assertDontSee('data-panduan-tab="posko"', false);
+
+    loginAsEmail($this, 'admin@ulin.b4its.cloud', 'UlinAdmin2026!');
+    $this->get('/panel/panduan')
+        ->assertStatus(200)
+        ->assertSee('data-panduan-tab="admin"', false)
+        ->assertSee('data-panduan-tab="asisten"', false)
+        ->assertSee('Tolak Semua yang Perlu Pertimbangan')
+        ->assertDontSee('data-panduan-tab="tamu"', false);
 });
