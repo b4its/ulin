@@ -1100,6 +1100,19 @@ document.addEventListener('DOMContentLoaded', () => {
             await advanceWizardStep('confirm');
             return;
         }
+        if (act.id === 'navigate_tool' && act.url) {
+            try {
+                sessionStorage.setItem('ulin_asisten_resume', JSON.stringify({
+                    mode: chatPanel?.getAttribute('data-chat-mode') || 'slide',
+                    history: chatHistory.slice(-8),
+                    intro: act.intro || `Anda sekarang berada di halaman **${act.page_title || 'ULin'}**.`,
+                }));
+            } catch {
+                // ignore storage errors
+            }
+            window.location.href = act.url;
+            return;
+        }
         if (act.id === 'submit_wizard') {
             await submitWizard();
         }

@@ -302,6 +302,8 @@ test('peralatan ulin unified launcher with asisten ulin and accessibility render
         ->assertSee('peralatan-ulin-menu')
         ->assertSee('Asisten Ulin')
         ->assertSee('asisten-ulin-panel')
+        ->assertSee('Halo! Saya Sari yang akan memandu anda, tanyakan tentang pengajuan, insiden aktif, dan apa yang bisa anda lakukan')
+        ->assertSee('Apa yang bisa saya lakukan?')
         ->assertSee('Tugas yang menunggu saya')
         ->assertSee('asisten-chat-map-clear')
         ->assertSee('asisten-chat-file-preview')

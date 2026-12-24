@@ -67,7 +67,7 @@
         <div id="asisten-ulin-messages" class="p-3.5 sm:p-4 space-y-3 flex-1 min-h-[120px] max-h-[40dvh] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
             <div class="flex items-start gap-2.5">
                 <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs">
-                    <p class="leading-relaxed">Halo! Saya <strong>Asisten ULin</strong>. Ketik kode tiket Anda (mis. <strong>ULIN-2026-XXXX</strong>) atau tanyakan tentang pengajuan, insiden aktif, dan tugas Anda.</p>
+                    <p class="leading-relaxed">Halo! Saya Sari yang akan memandu anda, tanyakan tentang pengajuan, insiden aktif, dan apa yang bisa anda lakukan</p>
                 </div>
             </div>
         </div>
@@ -77,6 +77,7 @@
                 'Cara buat pengajuan?',
                 'Info insiden aktif',
                 'Tugas yang menunggu saya',
+                'Apa yang bisa saya lakukan?',
                 'Buka peta respons',
             ] as $prompt)
                 <button type="button"

@@ -458,6 +458,19 @@ test('asisten ulin triggers navigation tool for authorized pages and explains ta
         ->assertStatus(200)
         ->json();
     expect($resDenied['tool'] ?? null)->toBeNull();
+
+    // Asking "Apa yang bisa saya lakukan?" returns tool action buttons for authorized modules
+    $this->postJson('/panel/api/assistant', ['message' => 'Apa yang bisa saya lakukan?'])
+        ->assertStatus(200)
+        ->assertJsonFragment(['id' => 'navigate_tool'])
+        ->assertJsonFragment(['label' => 'Buka Ajukan Layanan Darurat']);
+
+    // Admin Sistem can trigger navigation tool for Administrasi modules
+    $this->post('/panel/login', ['email' => 'admin@ulin.b4its.cloud', 'password' => 'UlinAdmin2026!']);
+    $this->postJson('/panel/api/assistant', ['message' => 'Buka manajemen user'])
+        ->assertStatus(200)
+        ->assertJsonPath('tool.type', 'navigate')
+        ->assertJsonPath('tool.url', route('panel.users'));
 });
 
 test('incident safe close requires explicit decision when active tickets exist', function () {
