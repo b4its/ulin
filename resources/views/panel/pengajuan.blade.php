@@ -178,11 +178,19 @@
                                 <div>
                                     <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Bukti Pendukung Kejadian (Opsional, JPG/PNG/PDF)</label>
                                     <input type="file" name="report_attachment" id="pengajuan-report-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
-                                    <div id="pengajuan-report-file-preview" style="display: none;" class="mt-2 items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
-                                        <span id="pengajuan-report-file-name" class="truncate font-semibold text-ulin-espresso"></span>
-                                        <button type="button" id="pengajuan-report-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
-                                            <i class="fa-solid fa-eye mr-1"></i> Lihat Pratinjau
-                                        </button>
+                                    <div id="pengajuan-report-file-preview" style="display: none;" class="mt-2 flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
+                                        <span id="pengajuan-report-file-name" class="truncate font-semibold text-ulin-espresso min-w-0 flex-1"></span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button type="button" id="pengajuan-report-file-preview-btn" class="rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                                <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                                            </button>
+                                            <button type="button" id="pengajuan-report-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                                <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti
+                                            </button>
+                                            <button type="button" id="pengajuan-report-file-remove-btn" class="rounded-lg border border-rose-300 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                                <i class="fa-solid fa-trash-can mr-1"></i> Hapus
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -398,11 +406,19 @@
                             <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Lampiran Pendukung (Gambar JPG/PNG/WEBP atau PDF, maks 5MB)</label>
                             <input type="file" name="supporting_attachment" id="pengajuan-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf"
                                    class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                            <div id="pengajuan-file-preview" class="hidden mt-2 flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs">
-                                <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso"></span>
-                                <button type="button" id="pengajuan-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
-                                    <i class="fa-solid fa-eye mr-1"></i> Pratinjau
-                                </button>
+                            <div id="pengajuan-file-preview" style="display: none;" class="mt-2 flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs">
+                                <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso min-w-0 flex-1"></span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" id="pengajuan-file-preview-btn" class="rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                        <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                                    </button>
+                                    <button type="button" id="pengajuan-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti
+                                    </button>
+                                    <button type="button" id="pengajuan-file-remove-btn" class="rounded-lg border border-rose-300 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                        <i class="fa-solid fa-trash-can mr-1"></i> Hapus
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -804,37 +820,71 @@ document.addEventListener('DOMContentLoaded', () => {
     catSelect?.addEventListener('change', syncDynamicCategory);
     syncDynamicCategory();
 
-    // Shared File Preview helper (for both supporting_attachment & report_attachment)
-    const bindUlinFilePreview = (inputId, boxId, nameId, btnId) => {
+    // Shared File Preview, Replace & Remove helper (for both supporting_attachment & report_attachment)
+    const bindUlinFilePreview = (inputId, boxId, nameId, previewBtnId, changeBtnId, removeBtnId) => {
         const fileInput = document.getElementById(inputId);
         const fileBox = document.getElementById(boxId);
         const fileName = document.getElementById(nameId);
-        const fileBtn = document.getElementById(btnId);
+        const previewBtn = document.getElementById(previewBtnId);
+        const changeBtn = document.getElementById(changeBtnId);
+        const removeBtn = document.getElementById(removeBtnId);
         let fileObjUrl = null;
+
+        const clearFile = () => {
+            if (fileObjUrl) {
+                URL.revokeObjectURL(fileObjUrl);
+                fileObjUrl = null;
+            }
+            if (fileInput) fileInput.value = '';
+            if (fileName) fileName.textContent = '';
+            if (fileBox) {
+                fileBox.style.display = 'none';
+                fileBox.classList.add('hidden');
+            }
+        };
 
         fileInput?.addEventListener('change', () => {
             const file = fileInput.files?.[0];
             if (!file) {
-                if (fileBox) fileBox.style.display = 'none';
-                fileBox?.classList.add('hidden');
+                clearFile();
+                return;
+            }
+            const allowedExt = /\.(jpe?g|png|webp|pdf)$/i;
+            if (!allowedExt.test(file.name)) {
+                clearFile();
+                window.ulinToast?.('Format file harus Gambar (JPG, PNG, WEBP) atau PDF.');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                clearFile();
+                window.ulinToast?.('Ukuran file maksimal 5 MB.');
                 return;
             }
             if (fileObjUrl) URL.revokeObjectURL(fileObjUrl);
             fileObjUrl = URL.createObjectURL(file);
-            if (fileName) fileName.textContent = file.name;
+            if (fileName) fileName.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
             if (fileBox) {
                 fileBox.style.display = 'flex';
                 fileBox.classList.remove('hidden');
             }
         });
 
-        fileBtn?.addEventListener('click', () => {
+        previewBtn?.addEventListener('click', () => {
             if (fileObjUrl) window.openUlinDocPreview?.(fileObjUrl, fileName?.textContent || '');
+        });
+
+        changeBtn?.addEventListener('click', () => {
+            fileInput?.click();
+        });
+
+        removeBtn?.addEventListener('click', () => {
+            clearFile();
+            window.ulinToast?.('Lampiran file dihapus.');
         });
     };
 
-    bindUlinFilePreview('pengajuan-file-input', 'pengajuan-file-preview', 'pengajuan-file-name', 'pengajuan-file-preview-btn');
-    bindUlinFilePreview('pengajuan-report-file-input', 'pengajuan-report-file-preview', 'pengajuan-report-file-name', 'pengajuan-report-file-preview-btn');
+    bindUlinFilePreview('pengajuan-file-input', 'pengajuan-file-preview', 'pengajuan-file-name', 'pengajuan-file-preview-btn', 'pengajuan-file-change-btn', 'pengajuan-file-remove-btn');
+    bindUlinFilePreview('pengajuan-report-file-input', 'pengajuan-report-file-preview', 'pengajuan-report-file-name', 'pengajuan-report-file-preview-btn', 'pengajuan-report-file-change-btn', 'pengajuan-report-file-remove-btn');
 
     // Multi-step navigation & summary population
     const stepBtns = document.querySelectorAll('.pengajuan-step-btn');
