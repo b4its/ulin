@@ -13,7 +13,7 @@ class EdgeTtsService
     /**
      * Synthesize text to MP3 bytes via Microsoft Edge Neural TTS (id-ID-GadisNeural / id-ID-ArdiNeural / etc.).
      */
-    public static function synthesize(string $text, string $voice = 'id-ID-GadisNeural', string $rate = '+0%', string $pitch = '+0Hz'): ?string
+    public static function synthesize(string $text, string $voice = 'id-ID-GadisNeural', string $rate = '+0%', string $pitch = '+0Hz', ?string $fallbackVoice = null): ?string
     {
         $cleanText = trim(preg_replace('/\s+/', ' ', $text) ?? '');
         if ($cleanText === '') {
@@ -22,14 +22,33 @@ class EdgeTtsService
         $cleanText = mb_substr($cleanText, 0, 600);
 
         $cacheKey = 'ulin_edge_tts_'.md5("{$voice}|{$rate}|{$pitch}|{$cleanText}");
+        $cached = Cache::get($cacheKey);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
 
-        return Cache::remember($cacheKey, now()->addHours(12), function () use ($cleanText, $voice, $rate, $pitch): ?string {
+        $mp3 = null;
+        try {
+            $mp3 = self::fetchMp3FromEdge($cleanText, $voice, $rate, $pitch);
+        } catch (\Throwable) {
+            $mp3 = null;
+        }
+
+        if (($mp3 === null || $mp3 === '') && $fallbackVoice && $fallbackVoice !== $voice) {
             try {
-                return self::fetchMp3FromEdge($cleanText, $voice, $rate, $pitch);
+                $mp3 = self::fetchMp3FromEdge($cleanText, $fallbackVoice, $rate, $pitch);
             } catch (\Throwable) {
-                return null;
+                $mp3 = null;
             }
-        });
+        }
+
+        if (is_string($mp3) && $mp3 !== '') {
+            Cache::put($cacheKey, $mp3, now()->addHours(12));
+
+            return $mp3;
+        }
+
+        return null;
     }
 
     /**
@@ -74,6 +93,11 @@ class EdgeTtsService
 
     private static function generateSecMsGec(): ?string
     {
+        $cached = Cache::get('ulin_edge_tts_gec_token');
+        if (is_string($cached) && preg_match('/^[0-9A-F]{16}-[0-9A-F]{64}$/i', $cached)) {
+            return $cached;
+        }
+
         $script = base_path('app/Support/edge_tts_token.py');
         if (! is_file($script)) {
             return null;
@@ -82,7 +106,13 @@ class EdgeTtsService
         $out = @shell_exec('python3 '.escapeshellarg($script).' 2>/dev/null');
         $token = trim((string) $out);
 
-        return preg_match('/^[0-9A-F]{16}-[0-9A-F]{64}$/i', $token) ? $token : null;
+        if (preg_match('/^[0-9A-F]{16}-[0-9A-F]{64}$/i', $token)) {
+            Cache::put('ulin_edge_tts_gec_token', $token, now()->addMinutes(4));
+
+            return $token;
+        }
+
+        return null;
     }
 
     private static function fetchMp3FromEdge(string $text, string $voice, string $rate, string $pitch): ?string
@@ -141,8 +171,9 @@ class EdgeTtsService
 
         self::sendWsTextFrame($fp, $configMsg);
 
+        $voiceLang = preg_match('/^([a-z]{2,3}-[A-Z]{2})-/', $voice, $m) ? $m[1] : 'id-ID';
         $escapedText = htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-        $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>"
+        $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='{$voiceLang}'>"
             ."<voice name='{$voice}'>"
             ."<prosody pitch='{$pitch}' rate='{$rate}' volume='+0%'>{$escapedText}</prosody>"
             .'</voice></speak>';

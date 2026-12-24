@@ -541,13 +541,32 @@
 
         const ttsProfiles = @json(\App\Support\UlinDesignSettings::ttsProfiles());
         const ttsSpeakers = @json(\App\Support\UlinDesignSettings::ttsSpeakers());
+        const savedSpeaker = @json($design['tts_voice_speaker'] ?? 'sari_wanita_id');
         const ttsProfileEl = document.getElementById('tts_voice_profile');
         const ttsSpeakerEl = document.getElementById('tts_voice_speaker');
+        const ttsDeviceGroup = document.getElementById('tts-device-voices-group');
         const ttsRateEl = document.getElementById('tts_rate');
         const ttsTextEl = document.getElementById('tts-preview-text');
         const ttsPlayBtn = document.getElementById('tts-preview-play-btn');
         const ttsStopBtn = document.getElementById('tts-preview-stop-btn');
         const ttsStatusEl = document.getElementById('tts-preview-status');
+
+        const populateDeviceVoices = () => {
+            if (!ttsDeviceGroup || !('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices?.() || [];
+            ttsDeviceGroup.innerHTML = '';
+            voices.forEach((v) => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.textContent = `${v.name} (${v.lang || 'device'})`;
+                if (savedSpeaker === v.name) opt.selected = true;
+                ttsDeviceGroup.appendChild(opt);
+            });
+        };
+        populateDeviceVoices();
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.addEventListener?.('voiceschanged', populateDeviceVoices);
+        }
 
         const buildTtsCfg = () => {
             const pKey = ttsProfileEl?.value || 'ramah_jelas';
@@ -566,13 +585,28 @@
             };
         };
 
+        [ttsProfileEl, ttsSpeakerEl, ttsRateEl].forEach((el) => {
+            el?.addEventListener('change', () => {
+                window.ULIN_TTS_CONFIG = buildTtsCfg();
+            });
+        });
+
         ttsPlayBtn?.addEventListener('click', () => {
             const text = (ttsTextEl?.value || '').trim();
             if (!text) return;
             const cfg = buildTtsCfg();
             window.ULIN_TTS_CONFIG = cfg;
-            window.ulinSpeakText?.(text, cfg);
-            if (ttsStatusEl) ttsStatusEl.textContent = `Memutar pratinjau (${cfg.rate}x)`;
+            if (ttsStatusEl) {
+                const vLabel = ttsProfiles[cfg.profile]?.label || cfg.profile;
+                const sLabel = ttsSpeakers[cfg.speaker]?.label || cfg.speaker;
+                ttsStatusEl.textContent = `Memutar: ${vLabel} · ${sLabel} (${cfg.rate}x)`;
+            }
+            window.ulinSpeakText?.(text, cfg, {
+                force: true,
+                onEnd: () => {
+                    if (ttsStatusEl) ttsStatusEl.textContent = 'Pratinjau suara selesai diputar.';
+                },
+            });
         });
         ttsStopBtn?.addEventListener('click', () => {
             window.ulinStopTts?.();

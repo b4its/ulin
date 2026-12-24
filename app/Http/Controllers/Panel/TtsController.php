@@ -40,11 +40,18 @@ class TtsController extends Controller
             'rate' => max(0.55, min(1.75, $effectiveRate)),
         ]);
 
+        $gender = $sMeta['gender'] ?? ($vMeta['gender'] ?? 'female');
+        $lang = $sMeta['lang'] ?? $vMeta['lang'];
+        $fallbackVoice = str_starts_with(strtolower((string) $lang), 'en')
+            ? ($gender === 'male' ? 'en-US-GuyNeural' : 'en-US-AriaNeural')
+            : ($gender === 'male' ? 'id-ID-ArdiNeural' : 'id-ID-GadisNeural');
+
         $mp3 = EdgeTtsService::synthesize(
             $validated['text'],
             $resolved['voice'],
             $resolved['rate'],
-            $resolved['pitch']
+            $resolved['pitch'],
+            $fallbackVoice
         );
 
         if (! $mp3) {

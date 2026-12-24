@@ -579,6 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const onDone = () => {
             if (readingPage) syncSpeakButton(false);
+            if (typeof options.onEnd === 'function') options.onEnd();
         };
 
         if (captionText && a11yPrefs.live_caption) {
