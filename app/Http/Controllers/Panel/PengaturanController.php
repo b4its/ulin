@@ -28,6 +28,7 @@ class PengaturanController extends Controller
             'default_theme' => ['required', 'in:system,light,dark'],
             'layout_density' => ['required', 'in:compact,comfortable,spacious'],
             'tts_voice_profile' => ['nullable', Rule::in(array_keys(UlinDesignSettings::ttsProfiles()))],
+            'tts_voice_speaker' => ['nullable', 'string', 'max:120'],
             'tts_rate' => ['nullable', 'in:0.75,0.9,1.0,1.15,1.3'],
         ]);
 

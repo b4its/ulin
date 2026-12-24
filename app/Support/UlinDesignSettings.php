@@ -18,42 +18,107 @@ class UlinDesignSettings
             'border_radius' => '16',
             'default_theme' => 'system',
             'layout_density' => 'comfortable',
-            'tts_voice_profile' => 'id_female',
+            'tts_voice_profile' => 'ramah_jelas',
+            'tts_voice_speaker' => 'sari_wanita_id',
             'tts_rate' => '1.0',
         ];
     }
 
     /**
-     * @return array<string, array{label: string, lang: string, pitch: float, rate: float, gender: string}>
+     * Varian gaya & intonasi suara (10 varian).
+     *
+     * @return array<string, array{label: string, lang: string, pitch: float, rate: float}>
      */
-    public static function ttsProfiles(): array
+    public static function ttsVariants(): array
     {
         return [
-            'id_female' => ['label' => 'Suara Wanita Indonesia (Ramah & Jelas)', 'lang' => 'id-ID', 'pitch' => 1.12, 'rate' => 1.0, 'gender' => 'female'],
-            'id_male' => ['label' => 'Suara Pria Indonesia (Tegas & Resmi)', 'lang' => 'id-ID', 'pitch' => 0.85, 'rate' => 0.96, 'gender' => 'male'],
-            'id_slow' => ['label' => 'Suara Pelan & Artikulasi Jelas', 'lang' => 'id-ID', 'pitch' => 1.0, 'rate' => 0.82, 'gender' => 'female'],
-            'id_fast' => ['label' => 'Suara Cepat & Ringkas', 'lang' => 'id-ID', 'pitch' => 1.05, 'rate' => 1.22, 'gender' => 'female'],
-            'en_neutral' => ['label' => 'English Neutral (Internasional)', 'lang' => 'en-US', 'pitch' => 1.0, 'rate' => 1.0, 'gender' => 'female'],
+            'ramah_jelas' => ['label' => 'Ramah & Jelas (Standar Layanan)', 'lang' => 'id-ID', 'pitch' => 1.06, 'rate' => 1.00],
+            'tegas_resmi' => ['label' => 'Tegas & Resmi (Komando Pimpinan)', 'lang' => 'id-ID', 'pitch' => 0.90, 'rate' => 0.96],
+            'darurat_siaga' => ['label' => 'Siaga Darurat (Peringatan Cepat)', 'lang' => 'id-ID', 'pitch' => 1.08, 'rate' => 1.12],
+            'tenang_empatik' => ['label' => 'Tenang & Empatik (Pendampingan)', 'lang' => 'id-ID', 'pitch' => 0.96, 'rate' => 0.90],
+            'artikulasi_pelan' => ['label' => 'Artikulasi Pelan (Disabilitas Netra)', 'lang' => 'id-ID', 'pitch' => 1.00, 'rate' => 0.78],
+            'narator_berita' => ['label' => 'Narator Berita (Informatif)', 'lang' => 'id-ID', 'pitch' => 1.00, 'rate' => 1.02],
+            'ringkas_cepat' => ['label' => 'Ringkas & Cepat (Navigasi Efisien)', 'lang' => 'id-ID', 'pitch' => 1.04, 'rate' => 1.24],
+            'asisten_hangat' => ['label' => 'Asisten Hangat (Interaktif)', 'lang' => 'id-ID', 'pitch' => 1.12, 'rate' => 1.00],
+            'edukasi_panduan' => ['label' => 'Panduan Edukasi (Langkah demi Langkah)', 'lang' => 'id-ID', 'pitch' => 1.02, 'rate' => 0.92],
+            'internasional_en' => ['label' => 'Internasional (English Support)', 'lang' => 'en-US', 'pitch' => 1.00, 'rate' => 1.00],
         ];
     }
 
     /**
-     * @return array{profile: string, lang: string, pitch: float, rate: float, gender: string}
+     * Daftar pengisi suara (10 persona + dukungan suara perangkat).
+     *
+     * @return array<string, array{label: string, gender: string, pitchOffset: float, lang: string}>
+     */
+    public static function ttsSpeakers(): array
+    {
+        return [
+            'sari_wanita_id' => ['label' => 'Sari · Pengisi Suara Wanita (Indonesia)', 'gender' => 'female', 'pitchOffset' => 0.08, 'lang' => 'id-ID'],
+            'ardi_pria_id' => ['label' => 'Ardi · Pengisi Suara Pria (Indonesia)', 'gender' => 'male', 'pitchOffset' => -0.14, 'lang' => 'id-ID'],
+            'gadis_lembut_id' => ['label' => 'Gadis · Suara Wanita Lembut (Indonesia)', 'gender' => 'female', 'pitchOffset' => 0.14, 'lang' => 'id-ID'],
+            'bima_komandan_id' => ['label' => 'Bima · Suara Pria Berat (Komando)', 'gender' => 'male', 'pitchOffset' => -0.20, 'lang' => 'id-ID'],
+            'nadia_narator_id' => ['label' => 'Nadia · Pembaca Berita Wanita (Indonesia)', 'gender' => 'female', 'pitchOffset' => 0.04, 'lang' => 'id-ID'],
+            'dimas_petugas_id' => ['label' => 'Dimas · Petugas Lapangan Pria (Indonesia)', 'gender' => 'male', 'pitchOffset' => -0.08, 'lang' => 'id-ID'],
+            'maya_edukator_id' => ['label' => 'Maya · Pemandu Aksesibilitas Wanita', 'gender' => 'female', 'pitchOffset' => 0.10, 'lang' => 'id-ID'],
+            'putra_cepat_id' => ['label' => 'Putra · Operator Posko Pria', 'gender' => 'male', 'pitchOffset' => -0.05, 'lang' => 'id-ID'],
+            'aria_en_female' => ['label' => 'Aria · English Female Speaker', 'gender' => 'female', 'pitchOffset' => 0.06, 'lang' => 'en-US'],
+            'guy_en_male' => ['label' => 'Guy · English Male Speaker', 'gender' => 'male', 'pitchOffset' => -0.12, 'lang' => 'en-US'],
+        ];
+    }
+
+    /**
+     * Backward-compatible alias including legacy keys.
+     *
+     * @return array<string, array{label: string, lang: string, pitch: float, rate: float, gender: string}>
+     */
+    public static function ttsProfiles(): array
+    {
+        $out = [];
+        foreach (self::ttsVariants() as $k => $v) {
+            $out[$k] = [
+                'label' => $v['label'],
+                'lang' => $v['lang'],
+                'pitch' => $v['pitch'],
+                'rate' => $v['rate'],
+                'gender' => 'female',
+            ];
+        }
+        $out['id_female'] = ['label' => 'Suara Wanita Indonesia (Ramah & Jelas)', 'lang' => 'id-ID', 'pitch' => 1.12, 'rate' => 1.0, 'gender' => 'female'];
+        $out['id_male'] = ['label' => 'Suara Pria Indonesia (Tegas & Resmi)', 'lang' => 'id-ID', 'pitch' => 0.85, 'rate' => 0.96, 'gender' => 'male'];
+        $out['id_slow'] = ['label' => 'Suara Pelan & Artikulasi Jelas', 'lang' => 'id-ID', 'pitch' => 1.0, 'rate' => 0.82, 'gender' => 'female'];
+        $out['id_fast'] = ['label' => 'Suara Cepat & Ringkas', 'lang' => 'id-ID', 'pitch' => 1.05, 'rate' => 1.22, 'gender' => 'female'];
+        $out['en_neutral'] = ['label' => 'English Neutral (Internasional)', 'lang' => 'en-US', 'pitch' => 1.0, 'rate' => 1.0, 'gender' => 'female'];
+
+        return $out;
+    }
+
+    /**
+     * @return array{profile: string, speaker: string, speakerName: ?string, lang: string, pitch: float, rate: float, gender: string}
      */
     public static function ttsConfig(): array
     {
         $s = self::current();
-        $profiles = self::ttsProfiles();
-        $key = $s['tts_voice_profile'] ?? 'id_female';
-        $meta = $profiles[$key] ?? $profiles['id_female'];
+        $variants = self::ttsProfiles();
+        $speakers = self::ttsSpeakers();
+
+        $key = $s['tts_voice_profile'] ?? 'ramah_jelas';
+        $meta = $variants[$key] ?? $variants['ramah_jelas'];
+
+        $speakerKey = $s['tts_voice_speaker'] ?? 'sari_wanita_id';
+        $speakerMeta = $speakers[$speakerKey] ?? null;
+        $speakerName = $speakerMeta ? null : $speakerKey;
+
+        $basePitch = $meta['pitch'] + ($speakerMeta['pitchOffset'] ?? 0.0);
         $rate = is_numeric($s['tts_rate'] ?? null) ? (float) $s['tts_rate'] : $meta['rate'];
 
         return [
             'profile' => $key,
-            'lang' => $meta['lang'],
-            'pitch' => $meta['pitch'],
+            'speaker' => $speakerKey,
+            'speakerName' => $speakerName,
+            'lang' => $speakerMeta['lang'] ?? $meta['lang'],
+            'pitch' => max(0.6, min(1.5, $basePitch)),
             'rate' => max(0.6, min(1.6, $rate)),
-            'gender' => $meta['gender'],
+            'gender' => $speakerMeta['gender'] ?? ($meta['gender'] ?? 'female'),
         ];
     }
 
