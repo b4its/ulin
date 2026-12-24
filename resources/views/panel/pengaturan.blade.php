@@ -35,7 +35,7 @@
                 {{-- Font Family (Google Fonts: All Categories) --}}
                 <div class="space-y-2">
                     <label for="font_family" class="block text-xs font-semibold text-ulin-espresso">Jenis Font Utama (Google Fonts)</label>
-                    <select id="font_family" name="font_family"
+                    <select id="font_family" name="font_family" data-searchable-select="Cari nama font (mis. Josefin, Serif, Mono)..."
                             class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-4 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
                         @foreach (\App\Support\UlinDesignSettings::groupedFonts() as $category => $items)
                             <optgroup label="{{ $category }}">
@@ -161,7 +161,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="space-y-1">
                             <label for="tts_voice_profile" class="block text-xs font-semibold text-ulin-espresso">Varian Suara</label>
-                            <select id="tts_voice_profile" name="tts_voice_profile"
+                            <select id="tts_voice_profile" name="tts_voice_profile" data-searchable-select="Cari varian suara..."
                                     class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
                                 @foreach (\App\Support\UlinDesignSettings::ttsVariants() as $vKey => $vMeta)
                                     <option value="{{ $vKey }}" @selected(($design['tts_voice_profile'] ?? 'ramah_jelas') === $vKey)>{{ $vMeta['label'] }}</option>
@@ -171,11 +171,20 @@
 
                         <div class="space-y-1">
                             <label for="tts_voice_speaker" class="block text-xs font-semibold text-ulin-espresso">Pengisi Suara</label>
-                            <select id="tts_voice_speaker" name="tts_voice_speaker"
+                            <select id="tts_voice_speaker" name="tts_voice_speaker" data-searchable-select="Cari pengisi suara (Gadis, Ardi, Aria, Multilingual)..."
                                     class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
                                 <optgroup label="Persona Pengisi Suara ULin">
                                     @foreach (\App\Support\UlinDesignSettings::ttsSpeakers() as $sKey => $sMeta)
-                                        <option value="{{ $sKey }}" @selected(($design['tts_voice_speaker'] ?? 'sari_wanita_id') === $sKey)>{{ $sMeta['label'] }}</option>
+                                        @if (empty($sMeta['neural']) || ! str_starts_with($sKey, $sMeta['neural']))
+                                            <option value="{{ $sKey }}" @selected(($design['tts_voice_speaker'] ?? 'sari_wanita_id') === $sKey)>{{ $sMeta['label'] }}</option>
+                                        @endif
+                                    @endforeach
+                                </optgroup>
+                                <optgroup label="AI Voices Neural (json2video / Edge TTS)">
+                                    @foreach (\App\Support\UlinDesignSettings::ttsSpeakers() as $sKey => $sMeta)
+                                        @if (! empty($sMeta['neural']) && str_starts_with($sKey, $sMeta['neural']))
+                                            <option value="{{ $sKey }}" @selected(($design['tts_voice_speaker'] ?? 'sari_wanita_id') === $sKey)>{{ $sMeta['label'] }}</option>
+                                        @endif
                                     @endforeach
                                 </optgroup>
                                 <optgroup id="tts-device-voices-group" label="Suara Perangkat / Browser"></optgroup>

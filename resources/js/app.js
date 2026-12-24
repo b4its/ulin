@@ -784,4 +784,59 @@ document.addEventListener('DOMContentLoaded', () => {
 
         render();
     });
+
+    // 8. Universal Searchable <select> Enhancer ([data-searchable-select])
+    document.querySelectorAll('select[data-searchable-select]').forEach((select) => {
+        const placeholder = select.getAttribute('data-searchable-select') || 'Cari pilihan...';
+        const wrap = document.createElement('div');
+        wrap.className = 'mb-1.5 relative';
+
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-ulin-muted pointer-events-none';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = placeholder;
+        input.autocomplete = 'off';
+        input.className = 'w-full rounded-lg border border-ulin-border bg-ulin-card pl-7 pr-14 py-1.5 text-xs text-ulin-espresso placeholder:text-ulin-muted/70 focus:outline-none focus:ring-2 focus:ring-ulin-amber';
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-ulin-muted tabular-nums pointer-events-none';
+
+        wrap.appendChild(icon);
+        wrap.appendChild(input);
+        wrap.appendChild(countBadge);
+        select.parentNode?.insertBefore(wrap, select);
+
+        const filterOptions = () => {
+            const q = input.value.trim().toLowerCase();
+            let visibleCount = 0;
+            let firstVisible = null;
+
+            Array.from(select.options).forEach((opt) => {
+                const text = (opt.textContent || '').toLowerCase();
+                const val = (opt.value || '').toLowerCase();
+                const match = !q || text.includes(q) || val.includes(q);
+                opt.hidden = !match;
+                if (match) {
+                    visibleCount++;
+                    if (!firstVisible) firstVisible = opt;
+                }
+            });
+
+            select.querySelectorAll('optgroup').forEach((grp) => {
+                const hasVisible = Array.from(grp.querySelectorAll('option')).some((o) => !o.hidden);
+                grp.hidden = !hasVisible;
+            });
+
+            countBadge.textContent = q ? `${visibleCount} cocok` : '';
+
+            if (q && select.selectedOptions[0]?.hidden && firstVisible) {
+                select.value = firstVisible.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        };
+
+        input.addEventListener('input', filterOptions);
+    });
 });
