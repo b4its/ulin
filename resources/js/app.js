@@ -601,6 +601,42 @@ document.addEventListener('DOMContentLoaded', () => {
             return { redirected: false, waitMs: 60 };
         }
 
+        const ensureRouteMatch = (targetUrlString) => {
+            if (!targetUrlString) return false;
+            try {
+                const targetUrl = new URL(targetUrlString, window.location.origin);
+                const defaultTabForPath = {
+                    '/panel/verifikasi-triase': 'semua',
+                    '/panel/tindak-lanjut': 'tugas',
+                    '/panel/pengaturan': 'tampilan',
+                };
+                const targetTab = targetUrl.searchParams.get('tab') || defaultTabForPath[targetUrl.pathname] || '';
+                const currentTab = new URLSearchParams(window.location.search).get('tab') || defaultTabForPath[window.location.pathname] || '';
+                const samePath = targetUrl.pathname === window.location.pathname;
+                const sameTab = targetTab === currentTab;
+                if (!samePath || !sameTab) {
+                    isNavigatingPracticePage = true;
+                    sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
+                    window.location.href = targetUrl.toString();
+                    return true;
+                }
+            } catch { /* stay on current page */ }
+            return false;
+        };
+
+        if (step.trigger === 'open_persetujuan_drawer') {
+            if (ensureRouteMatch(step.url)) {
+                return { redirected: true, waitMs: 0 };
+            }
+            const inspDrawer = document.getElementById('ulin-inspection-drawer');
+            const firstRow = document.querySelector('[data-ticket-row]:not(.ulin-pg-hidden)');
+            if (inspDrawer && inspDrawer.classList.contains('translate-x-full') && firstRow instanceof HTMLElement) {
+                firstRow.click();
+                return { redirected: false, waitMs: 420 };
+            }
+            return { redirected: false, waitMs: 80 };
+        }
+
         if (step.trigger === 'open_asisten') {
             const wasClosed = chatPanel?.classList.contains('hidden');
             setChatOpen(true);
@@ -614,19 +650,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (step.trigger === 'navigate' && step.url) {
-            try {
-                const targetUrl = new URL(step.url, window.location.origin);
-                const samePath = targetUrl.pathname === window.location.pathname;
-                const sameTab =
-                    !targetUrl.searchParams.get('tab') ||
-                    targetUrl.searchParams.get('tab') === new URLSearchParams(window.location.search).get('tab');
-                if (!samePath || !sameTab) {
-                    isNavigatingPracticePage = true;
-                    sessionStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceTourState));
-                    window.location.href = targetUrl.toString();
-                    return { redirected: true, waitMs: 0 };
-                }
-            } catch { /* stay on current page */ }
+            if (ensureRouteMatch(step.url)) {
+                return { redirected: true, waitMs: 0 };
+            }
+            const inspDrawer = document.getElementById('ulin-inspection-drawer');
+            if (inspDrawer && !inspDrawer.classList.contains('translate-x-full')) {
+                document.getElementById('drawer-close-btn')?.click();
+                return { redirected: false, waitMs: 220 };
+            }
         }
 
         return { redirected: false, waitMs: 60 };
