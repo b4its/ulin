@@ -21,7 +21,7 @@
                 [
                     'title' => 'Klik Tombol Oranye "Laporkan"',
                     'detail' => 'Pada halaman Beranda di pojok kanan atas atau hero utama, klik tombol Laporkan untuk membuka panel pengisian di sisi kanan layar.',
-                    'trigger' => 'open_laporkan',
+                    'trigger' => 'focus_laporkan_btn',
                     'url' => route('home'),
                     'selector' => '[data-open-laporkan-modal]',
                     'hint' => 'Tombol oranye Laporkan membuka slide formulir cepat. Klik tombol yang disorot ini untuk mencobanya langsung.',
@@ -32,7 +32,12 @@
                     'trigger' => 'open_laporkan',
                     'url' => route('home'),
                     'selector' => '#darurat-guest-name',
-                    'hint' => 'Ketik nama Anda pada kolom Nama Lengkap yang disorot; akun Pemohon akan dibuat otomatis saat pengiriman.',
+                    'hint' => 'Contoh nama pelapor otomatis diisikan ("Budi Santoso (Contoh Praktek)"). Anda dapat langsung menggantinya atau lanjut ke langkah berikutnya.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#darurat-guest-name', 'val' => 'Budi Santoso (Contoh Praktek)', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Pilih Jenis Pelaporan (Mode A atau Mode B)',
@@ -40,7 +45,17 @@
                     'trigger' => 'open_laporkan',
                     'url' => route('home'),
                     'selector' => 'input[name="incident_mode"]',
-                    'hint' => 'Pilih Mode A bila bencana sudah terdaftar, atau Mode B untuk melaporkan kejadian darurat baru di Samarinda.',
+                    'hint' => 'Mode A dipilih otomatis sebagai contoh beserta isian kebutuhan bantuan di Langkah 2. Anda juga dapat memilih Mode B untuk kejadian baru.',
+                    'sample' => [
+                        'checks' => [
+                            ['sel' => 'input[name="incident_mode"][value="existing"]', 'checked' => true],
+                        ],
+                        'fields' => [
+                            ['sel' => '#darurat-guest-name', 'val' => 'Budi Santoso (Contoh Praktek)', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-title', 'val' => 'Butuh Pompa Air & Evakuasi Genangan Jl. P. Antasari', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-desc', 'val' => 'Genangan air hujan setinggi 60 cm menutup akses warga RT 12 Samarinda Ulu, memerlukan pompa penyedot dan logistik darurat.', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Tandai Titik Peta Samarinda & Unggah Bukti',
@@ -48,15 +63,49 @@
                     'trigger' => 'open_laporkan',
                     'url' => route('home'),
                     'selector' => '#darurat-location, #darurat-new-location',
-                    'hint' => 'Klik titik di peta atau gunakan tombol Cari/GPS agar kolom lokasi terisi otomatis sesuai wilayah Kota Samarinda.',
+                    'hint' => 'Contoh lokasi Kota Samarinda ("Jl. P. Antasari, Kec. Samarinda Ulu") dan contoh foto bukti praktek sudah diisikan agar bisa langsung Anda uji.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#darurat-guest-name', 'val' => 'Budi Santoso (Contoh Praktek)', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-title', 'val' => 'Butuh Pompa Air & Evakuasi Genangan Jl. P. Antasari', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-desc', 'val' => 'Genangan air hujan setinggi 60 cm menutup akses warga RT 12 Samarinda Ulu, memerlukan pompa penyedot dan logistik darurat.', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-map-search', 'val' => 'Jl. P. Antasari, Samarinda Ulu', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-lat', 'val' => '-0.4948', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-lng', 'val' => '117.1436', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-location', 'val' => 'Jl. P. Antasari, Kec. Samarinda Ulu, Kota Samarinda', 'onlyIfEmpty' => true],
+                        ],
+                        'textUpdates' => [
+                            ['sel' => '#darurat-summary-place', 'text' => 'Jl. P. Antasari, Kec. Samarinda Ulu, Kota Samarinda (Contoh Titik Praktek)'],
+                        ],
+                        'sampleFile' => [
+                            'sel' => '#darurat-file',
+                            'filename' => 'contoh-bukti-banjir-samarinda.png',
+                            'caption' => 'Contoh Bukti Lapangan · Jl. P. Antasari Samarinda',
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Pratinjau Data & Lampiran Sebelum Mengirim',
                     'detail' => 'Klik Kirim Laporan, lalu periksa ringkasan pada jendela Pratinjau Data Laporan Anda. Klik Lihat Dokumen di baris Lampiran Bukti untuk memastikan file terbaca di bawahnya, lalu tekan Konfirmasi & Kirim.',
                     'trigger' => 'open_laporkan',
                     'url' => route('home'),
-                    'selector' => '#laporkan-public-form button[type="submit"]',
-                    'hint' => 'Sebelum laporan masuk ke server, tombol kirim akan menampilkan modal Pratinjau beserta tombol Lihat Dokumen.',
+                    'selector' => '#laporkan-public-form [data-laporkan-step-panel="3"] button[type="submit"], #laporkan-public-form #darurat-new-wrap button[type="submit"]',
+                    'hint' => 'Seluruh kolom contoh sudah terisi. Klik tombol yang disorot ini untuk membuka modal Pratinjau Data & Lihat Dokumen tanpa harus mengirimnya bila hanya berlatih.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#darurat-guest-name', 'val' => 'Budi Santoso (Contoh Praktek)', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-title', 'val' => 'Butuh Pompa Air & Evakuasi Genangan Jl. P. Antasari', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-desc', 'val' => 'Genangan air hujan setinggi 60 cm menutup akses warga RT 12 Samarinda Ulu, memerlukan pompa penyedot dan logistik darurat.', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-lat', 'val' => '-0.4948', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-lng', 'val' => '117.1436', 'onlyIfEmpty' => true],
+                            ['sel' => '#darurat-location', 'val' => 'Jl. P. Antasari, Kec. Samarinda Ulu, Kota Samarinda', 'onlyIfEmpty' => true],
+                        ],
+                        'sampleFile' => [
+                            'sel' => '#darurat-file',
+                            'filename' => 'contoh-bukti-banjir-samarinda.png',
+                            'caption' => 'Contoh Bukti Lapangan · Jl. P. Antasari Samarinda',
+                        ],
+                    ],
                 ],
             ],
             'sim' => [
@@ -87,23 +136,57 @@
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
                     'selector' => '#pengajuan-incident-id',
-                    'hint' => 'Pilih insiden aktif Samarinda yang sedang terjadi atau ubah radio ke B. Laporkan Kejadian Baru.',
+                    'hint' => 'Insiden aktif Samarinda otomatis dipilih sebagai contoh. Ubah dropdown di atas atau klik radio B untuk melaporkan kejadian baru.',
+                    'sample' => [
+                        'checks' => [
+                            ['sel' => 'input[name="incident_mode"][value="existing"]', 'checked' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Tentukan Kategori, Urgensi & Lokasi',
                     'detail' => 'Pilih kategori layanan (mis. Sarana & Prasarana, Kesehatan & Logistik, atau Dispensasi), tentukan tingkat urgensi (Kritis, Tinggi, Sedang, Rendah), isi rincian kebutuhan, lalu tandai titik lokasi di peta.',
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
-                    'selector' => '#service-category-select, #pengajuan-title',
-                    'hint' => 'Pilih kategori layanan & urgensi di Langkah 2, isi judul kebutuhan, dan pastikan lokasi Samarinda sudah dipilih.',
+                    'selector' => '#pengajuan-title, #service-category-select',
+                    'hint' => 'Contoh judul, jumlah, rincian, serta lokasi Jl. Wahid Hasyim I Sempaja Selatan sudah diisikan agar mudah dipelajari.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#pengajuan-title', 'val' => 'Permohonan Bantuan Pompa & Logistik Dapur Umum Sempaja', 'onlyIfEmpty' => true],
+                            ['sel' => 'input[name="quantity"]', 'val' => '50', 'onlyIfEmpty' => true],
+                            ['sel' => 'input[name="unit_measure"]', 'val' => 'Paket / Unit', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-lat', 'val' => '-0.4618', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-lng', 'val' => '117.1572', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-location-input', 'val' => 'Jl. Wahid Hasyim I, Sempaja Selatan, Kec. Samarinda Utara, Samarinda', 'onlyIfEmpty' => true],
+                            ['sel' => 'textarea[name="reason"]', 'val' => 'Ketinggian genangan meningkat di sekitar posko warga dan membutuhkan pasokan cepat.', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-description', 'val' => 'Membutuhkan 50 paket makanan siap saji, air mineral, dan perlengkapan sanitasi posko darurat.', 'onlyIfEmpty' => true],
+                        ],
+                        'textUpdates' => [
+                            ['sel' => '#pengajuan-summary-place', 'text' => 'Jl. Wahid Hasyim I, Sempaja Selatan, Kec. Samarinda Utara, Samarinda (Contoh Praktek)'],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Unggah Dokumen & Cek Pratinjau',
                     'detail' => 'Unggah berkas bukti pendukung (JPG/PNG/WEBP/PDF maks. 5MB), simpan draf sewaktu-waktu bila belum selesai, lalu tekan Kirim Permohonan Sekarang untuk meninjau ringkasan serta pratinjau file dan peta.',
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('pengajuan') ? route('panel.pengajuan') : null,
-                    'selector' => '#pengajuan-file-input, #pengajuan-submit-btn',
-                    'hint' => 'Unggah foto kondisi lapangan atau surat PDF di Langkah 3 lalu klik Kirim untuk memunculkan pratinjau.',
+                    'selector' => '#pengajuan-file-preview, #pengajuan-file-input, #pengajuan-submit-btn',
+                    'hint' => 'Contoh lampiran foto praktek ("contoh-bukti-pengajuan-samarinda.png") dan Ringkasan Pengajuan sudah terisi. Klik Pratinjau untuk melihat hasil dokumen.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#pengajuan-title', 'val' => 'Permohonan Bantuan Pompa & Logistik Dapur Umum Sempaja', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-lat', 'val' => '-0.4618', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-lng', 'val' => '117.1572', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-location-input', 'val' => 'Jl. Wahid Hasyim I, Sempaja Selatan, Kec. Samarinda Utara, Samarinda', 'onlyIfEmpty' => true],
+                            ['sel' => '#pengajuan-description', 'val' => 'Membutuhkan 50 paket makanan siap saji, air mineral, dan perlengkapan sanitasi posko darurat.', 'onlyIfEmpty' => true],
+                        ],
+                        'sampleFile' => [
+                            'sel' => '#pengajuan-file-input',
+                            'filename' => 'contoh-bukti-pengajuan-samarinda.png',
+                            'caption' => 'Contoh Lampiran Pengajuan · Sempaja Samarinda',
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Pemeriksaan Otomatis Dokumen oleh AI Sari',
@@ -111,7 +194,7 @@
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
                     'selector' => 'a[href*="/pelacakan/"], [data-ulin-list]',
-                    'hint' => 'Buka detail tiket untuk melihat lencana Lolos Cek AI Sari atau Perlu Dipertimbangkan beserta catatan pemeriksaan.',
+                    'hint' => 'Buka kartu tiket yang disorot untuk melihat detail progres 7 tahap serta hasil lencana AI Sari.',
                 ],
                 [
                     'title' => 'Lacak 7 Tahap & Konfirmasi Selesai',
@@ -119,7 +202,12 @@
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
                     'selector' => '[data-ulin-search]',
-                    'hint' => 'Cari kode tiket ULIN Anda untuk memantau progres 7 tahap hingga konfirmasi penyelesaian.',
+                    'hint' => 'Contoh kata kunci pencarian "ULIN-2026" diisikan otomatis pada kolom cari untuk memfilter permohonan aktif.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '[data-ulin-search]', 'val' => 'ULIN-2026', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
             ],
             'sim' => [
@@ -158,7 +246,13 @@
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('verifikasi_triase') ? route('panel.verifikasi-triase') : null,
                     'selector' => '#verif-decision-select',
-                    'hint' => 'Gunakan pilihan Hubungkan ke Insiden Aktif jika laporan warga ternyata membahas insiden Samarinda yang sama.',
+                    'hint' => 'Contoh catatan verifikasi Posko telah diisikan. Ubah dropdown Keputusan untuk melihat perbedaan Validasi Insiden Baru vs Hubungkan Insiden Aktif.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#verif-decision-select', 'val' => 'VALIDATE_NEW_INCIDENT'],
+                            ['sel' => 'textarea[name="verification_notes"]', 'val' => 'Foto lapangan dan titik koordinat Samarinda terverifikasi sesuai laporan warga (Contoh Praktek).', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Aktifkan Siaran Insiden Resmi',
@@ -166,7 +260,12 @@
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('verifikasi_triase') ? route('panel.verifikasi-triase') : null,
                     'selector' => 'input[name="broadcast_incident"]',
-                    'hint' => 'Centang kotak siaran insiden aktif sebelum menekan tombol simpan keputusan verifikasi.',
+                    'hint' => 'Opsi siaran insiden aktif sudah dicentang sebagai contoh sebelum menekan tombol simpan keputusan verifikasi.',
+                    'sample' => [
+                        'checks' => [
+                            ['sel' => 'input[name="broadcast_incident"]', 'checked' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Lakukan Triase & Routing Tiket ke Unit',
@@ -204,8 +303,13 @@
                     'detail' => 'Buka menu Persetujuan dan gunakan chip filter (Butuh Aksi Saya, Kritis, Mendekati Batas Waktu, Eskalasi Darurat) atau kolom pencarian kode tiket.',
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('persetujuan') ? route('panel.persetujuan') : null,
-                    'selector' => '[data-filter-chip="needs_me"], #priority-instant-search',
-                    'hint' => 'Klik filter Butuh Aksi Saya untuk menyaring permohonan yang menunggu keputusan tahap Anda.',
+                    'selector' => '#priority-instant-search, [data-filter-chip="needs_me"]',
+                    'hint' => 'Contoh pencarian "ULIN-2026" diisi di kotak pencarian ini; Anda juga dapat menekan chip Butuh Aksi Saya di sebelah kiri.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#priority-instant-search', 'val' => 'ULIN-2026', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Buka Laci Inspeksi & Periksa Audit Insiden',
@@ -228,7 +332,7 @@
                     'detail' => 'Buka menu Peta Respons untuk memantau titik lokasi permohonan aktif se-Kota Samarinda. Titik dengan tingkat bahaya lebih tinggi menampilkan getaran dan penanda status lebih cepat.',
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('peta') ? route('panel.peta') : null,
-                    'selector' => '#peta-respons-canvas, [data-map-canvas], main',
+                    'selector' => '#ulin-response-map, main',
                     'hint' => 'Amati sebaran marker darurat di wilayah Kota Samarinda; titik kritis bergetar lebih cepat sebagai prioritas.',
                 ],
             ],
@@ -268,7 +372,12 @@
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('tindak_lanjut') ? route('panel.tindak-lanjut') : null,
                     'selector' => '#progress-ticket-code',
-                    'hint' => 'Pilih kode tiket aktif untuk melaporkan progres pengerjaan atau hambatan di lapangan.',
+                    'hint' => 'Contoh catatan progres tim lapangan sudah diisikan secara otomatis pada panel ini.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => 'form[action*="tindak-lanjut/progress"] textarea[name="note"]', 'val' => 'Tim lapangan tiba di lokasi Samarinda, pemasangan pompa dan pengamanan perimeter berjalan lancar (Contoh Praktek).', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Unggah Bukti Penyelesaian (Syarat Wajib)',
@@ -276,7 +385,17 @@
                     'trigger' => 'navigate',
                     'url' => $canOpenModule('tindak_lanjut') ? route('panel.tindak-lanjut') : null,
                     'selector' => '#proof-gate-section',
-                    'hint' => 'Lampirkan minimal 1 foto/PDF realisasi dan isi catatan lapangan pada Panel Unggah Bukti Penyelesaian.',
+                    'hint' => 'Contoh file foto realisasi dan catatan lapangan sudah disiapkan pada panel bukti agar tombol kirim aktif (bisa di-Pratinjau Dokumen).',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#proof-notes-input', 'val' => 'Penanganan selesai, genangan air surut dan fasilitas kembali berfungsi normal (Contoh Praktek).', 'onlyIfEmpty' => true],
+                        ],
+                        'sampleFile' => [
+                            'sel' => '#proof-file-input',
+                            'filename' => 'contoh-bukti-realisasi-samarinda.png',
+                            'caption' => 'Contoh Bukti Realisasi Lapangan · Samarinda',
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Bantu Audit Tab Insiden Baru Pemohon',
@@ -330,16 +449,21 @@
                     'detail' => 'Klik Peralatan ULin di pojok kanan bawah -> Asisten Chat ULin. Klik Pertanyaan Cepat di sisi kiri untuk menanyakan Tugas yang menunggu saya, Info insiden aktif, atau memerintahkan Buka peta respons; klik daftar tugas untuk berpindah halaman dengan asisten tetap terbuka.',
                     'trigger' => 'open_asisten',
                     'url' => null,
-                    'selector' => '#asisten-quick-toggle',
-                    'hint' => 'Panel Asisten Sari sudah dibuka! Klik tombol Pertanyaan Cepat atau ketik pertanyaan Anda pada kolom bawah.',
+                    'selector' => '#asisten-ulin-input, #asisten-quick-toggle',
+                    'hint' => 'Panel Asisten Sari sudah dibuka beserta contoh pertanyaan ("Info insiden aktif di Samarinda hari ini") pada kolom ketik.',
+                    'sample' => [
+                        'fields' => [
+                            ['sel' => '#asisten-ulin-input', 'val' => 'Info insiden aktif di Samarinda hari ini', 'onlyIfEmpty' => true],
+                        ],
+                    ],
                 ],
                 [
                     'title' => 'Aktifkan Suara TTS & Mode Aksesibilitas per Akun',
                     'detail' => 'Di menu Peralatan ULin -> Aksesibilitas, nyalakan Text-to-Speech, Pembaca Layar (Bacakan Halaman), Select to Speak, atau atur ukuran teks/kontras. Pengaturan ini tersimpan khusus per akun pengguna.',
                     'trigger' => 'open_a11y',
                     'url' => null,
-                    'selector' => '#ulin-a11y-speak-page',
-                    'hint' => 'Panel Aksesibilitas sudah dibuka! Coba klik Pembaca Layar atau pilih menu Audio untuk mencoba suara TTS.',
+                    'selector' => '#ulin-a11y-speak',
+                    'hint' => 'Panel Aksesibilitas sudah dibuka! Coba klik tombol Bacakan Halaman yang disorot untuk mencoba suara TTS secara langsung.',
                 ],
             ],
             'sim' => [
@@ -445,6 +569,7 @@
                     'trigger' => $st['trigger'],
                     'url' => $st['url'],
                     'selector' => $st['selector'],
+                    'sample' => $st['sample'] ?? null,
                 ])->all();
             @endphp
             <article data-panduan-panel="{{ $sec['id'] }}"
