@@ -6,11 +6,13 @@ use App\Enums\IncidentReportStatus;
 use App\Enums\TicketStatus;
 use App\Enums\TicketSubStatus;
 use App\Models\ApprovalMatrix;
+use App\Models\AuditLog;
 use App\Models\Incident;
 use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\TicketApproval;
+use App\Models\TicketDraft;
 use App\Models\TicketEvidence;
 use App\Models\TicketLog;
 use App\Models\UlinNotification;
@@ -23,12 +25,16 @@ use Illuminate\Console\Command;
 
 class SeedHighTrafficCommand extends Command
 {
-    protected $signature = 'ulin:seed-traffic';
+    protected $signature = 'ulin:seed-traffic {--fresh : Bersihkan seluruh data operasional & notifikasi (kecuali akun pengguna) sebelum seeding ulang}';
 
-    protected $description = 'Seed realistic high-traffic ULin emergency workflow data matching exact business logic and state machine.';
+    protected $description = 'Seed realistic high-traffic ULin emergency workflow data for Kota Samarinda matching exact business logic and state machine.';
 
     public function handle(): int
     {
+        if ($this->option('fresh')) {
+            $this->purgeOperationalDataKeepingAccounts();
+        }
+
         UlinPrdService::ensureSeeded(force: true);
 
         $this->seedExtraUnitsAndCategories();
@@ -41,12 +47,25 @@ class SeedHighTrafficCommand extends Command
         return self::SUCCESS;
     }
 
+    private function purgeOperationalDataKeepingAccounts(): void
+    {
+        AuditLog::query()->delete();
+        TicketEvidence::query()->delete();
+        TicketLog::query()->delete();
+        TicketApproval::query()->delete();
+        TicketDraft::query()->delete();
+        UlinNotification::query()->delete();
+        Ticket::query()->delete();
+        IncidentReport::query()->delete();
+        Incident::query()->delete();
+    }
+
     private function seedExtraUnitsAndCategories(): void
     {
         $extraUnits = [
-            ['code' => 'TIK', 'name' => 'Unit Teknologi Informasi & Jaringan', 'description' => 'Pemulihan jaringan darurat, server akademik, dan komunikasi posko.'],
-            ['code' => 'K3L', 'name' => 'Unit K3L & Keamanan Kampus', 'description' => 'Keselamatan gedung, jalur evakuasi, dan pengamanan area terdampak.'],
-            ['code' => 'KEU', 'name' => 'Unit Logistik Konsumsi & Anggaran Darurat', 'description' => 'Pengadaan konsumsi posko, air bersih, dan bantuan darurat cepat.'],
+            ['code' => 'TIK', 'name' => 'Unit Teknologi Informasi & Jaringan', 'description' => 'Pemulihan jaringan darurat, server layanan, dan komunikasi posko Samarinda.'],
+            ['code' => 'K3L', 'name' => 'Unit K3L & Keamanan Wilayah', 'description' => 'Keselamatan fasilitas publik, jalur evakuasi, dan pengamanan area terdampak di Samarinda.'],
+            ['code' => 'KEU', 'name' => 'Unit Logistik Konsumsi & Anggaran Darurat', 'description' => 'Pengadaan konsumsi posko, air bersih, dan bantuan darurat cepat warga Samarinda.'],
         ];
 
         foreach ($extraUnits as $u) {
@@ -113,32 +132,32 @@ class SeedHighTrafficCommand extends Command
         $incidents = [
             [
                 'code' => 'INC-2026-0003',
-                'title' => 'Gangguan Listrik & Jaringan Gedung Kuliah B',
+                'title' => 'Gangguan Listrik & Jaringan Posko Sempaja Selatan',
                 'type' => 'Gangguan Infrastruktur',
                 'severity_level' => 'HIGH',
                 'status' => 'ACTIVE',
-                'description' => 'Trafo sektor barat mengalami gangguan akibat hujan deras; posko genset dan jaringan darurat diaktifkan.',
-                'affected_area' => 'Gedung Kuliah B & Sektor Barat',
+                'description' => 'Trafo distribusi wilayah Sempaja Selatan mengalami gangguan akibat hujan deras; posko genset dan jaringan darurat diaktifkan.',
+                'affected_area' => 'Sempaja Selatan, Kec. Samarinda Utara',
                 'started_at' => now()->subHours(10),
             ],
             [
                 'code' => 'INC-2026-0004',
-                'title' => 'Getaran Gempa Ringan & Pemeriksaan Struktur',
-                'type' => 'Gempa Bumi',
+                'title' => 'Pemantauan Tanah Longsor Ringan Jl. P. Suryanata',
+                'type' => 'Longsor / Infrastruktur',
                 'severity_level' => 'MEDIUM',
                 'status' => 'MONITORING',
-                'description' => 'Pemeriksaan berkala retakan non-struktural dan jalur evakuasi pasca-getaran.',
-                'affected_area' => 'Asrama & Gedung Riset',
+                'description' => 'Pemeriksaan berkala tebing jalan dan jalur evakuasi warga pasca-hujan lebat di Samarinda Ulu.',
+                'affected_area' => 'Air Putih, Kec. Samarinda Ulu',
                 'started_at' => now()->subDays(3),
             ],
             [
                 'code' => 'INC-2026-0005',
-                'title' => 'Simulasi Tanggap Darurat Kebakaran Semester Genap',
+                'title' => 'Simulasi Tanggap Darurat Kebakaran Kota Samarinda',
                 'type' => 'Kebakaran',
                 'severity_level' => 'LOW',
                 'status' => 'CLOSED',
-                'description' => 'Penanganan insiden uji coba selesai seluruhnya dengan audit hydrant lengkap.',
-                'affected_area' => 'Gedung Rektorat',
+                'description' => 'Penanganan insiden uji coba selesai seluruhnya dengan audit hydrant lengkap di Kecamatan Samarinda Kota.',
+                'affected_area' => 'Bugis, Kec. Samarinda Kota',
                 'started_at' => now()->subDays(10),
                 'ended_at' => now()->subDays(9),
             ],
@@ -159,68 +178,68 @@ class SeedHighTrafficCommand extends Command
                 'report_code' => 'REP-2026-0001',
                 'reporter_id' => $pemohon?->id,
                 'incident_id' => $activeInc?->id,
-                'title' => 'Asap tebal masuk ke ruang baca perpustakaan pusat',
+                'title' => 'Asap tebal masuk ke ruang layanan publik Gunung Kelua',
                 'incident_type' => 'Kabut Asap',
                 'occurred_at' => now()->subHours(8),
-                'affected_location' => 'Perpustakaan Pusat, Gunung Kelua, Samarinda Ulu',
-                'impact_scope' => 'Satu gedung',
+                'affected_location' => 'Jl. Pramuka, Gunung Kelua, Kec. Samarinda Ulu, Samarinda',
+                'impact_scope' => 'Kawasan Gunung Kelua',
                 'estimated_affected_count' => 85,
                 'lat' => -0.4648,
                 'lng' => 117.1524,
-                'description' => 'Indeks PM2.5 meningkat drastis di ruang baca utama, mahasiswa membutuhkan evakuasi ke ruang berfilter.',
+                'description' => 'Indeks PM2.5 meningkat drastis di kawasan Gunung Kelua, warga dan mahasiswa membutuhkan evakuasi ke ruang berfilter.',
                 'status' => IncidentReportStatus::Linked->value,
                 'verified_by' => $dispatcher?->id,
                 'verified_at' => now()->subHours(7),
-                'verification_method' => 'Pantauan sensor kualitas udara & laporan pustakawan',
+                'verification_method' => 'Pantauan sensor kualitas udara & laporan petugas posko',
                 'verification_result' => 'Terkonfirmasi terdampak kabut asap',
-                'verification_notes' => 'Digabungkan ke insiden aktif Kabut Asap Lintas Wilayah Kampus.',
+                'verification_notes' => 'Digabungkan ke insiden aktif Kabut Asap Lintas Wilayah Kota Samarinda.',
             ],
             [
                 'report_code' => 'REP-2026-0002',
                 'reporter_id' => $pemohon?->id,
-                'title' => 'Genangan air setinggi 45cm di depan Lab Kimia Dasar',
+                'title' => 'Genangan air setinggi 45cm di Jl. Jakarta Loa Bakung',
                 'incident_type' => 'Banjir',
                 'occurred_at' => now()->subMinutes(40),
-                'affected_location' => 'Loa Bakung, Kec. Sungai Kunjang, Samarinda',
-                'impact_scope' => 'Area laboratorium',
-                'estimated_affected_count' => 30,
+                'affected_location' => 'Jl. Jakarta, Loa Bakung, Kec. Sungai Kunjang, Samarinda',
+                'impact_scope' => 'Permukiman & jalan utama',
+                'estimated_affected_count' => 45,
                 'lat' => -0.5218,
                 'lng' => 117.0885,
-                'description' => 'Saluran drainase tersumbat sehingga air mulai memasuki koridor lantai dasar.',
+                'description' => 'Saluran drainase tersumbat sehingga air mulai menggenangi akses jalan dan rumah warga.',
                 'status' => IncidentReportStatus::PendingVerification->value,
             ],
             [
                 'report_code' => 'REP-2026-0003',
                 'reporter_id' => $pemohon?->id,
                 'incident_id' => $infraInc?->id,
-                'title' => 'Panel listrik cadangan Gedung B mengeluarkan bau hangus',
+                'title' => 'Panel listrik cadangan Posko Sempaja Selatan mengeluarkan bau hangus',
                 'incident_type' => 'Gangguan Infrastruktur',
                 'occurred_at' => now()->subHours(6),
-                'affected_location' => 'Sempaja Selatan, Kec. Samarinda Utara, Samarinda',
-                'impact_scope' => 'Satu gedung',
+                'affected_location' => 'Jl. Wahid Hasyim, Sempaja Selatan, Kec. Samarinda Utara, Samarinda',
+                'impact_scope' => 'Posko & jaringan sekitar',
                 'estimated_affected_count' => 120,
                 'lat' => -0.4435,
                 'lng' => 117.1568,
-                'description' => 'Tercium bau kabel panas setelah pemindahan beban ke genset.',
+                'description' => 'Tercium bau kabel panas setelah pemindahan beban ke genset darurat.',
                 'status' => IncidentReportStatus::Verified->value,
                 'verified_by' => $dispatcher?->id,
                 'verified_at' => now()->subHours(5),
                 'verification_method' => 'Pemeriksaan fisik teknisi jaga',
                 'verification_result' => 'Valid dan perlu pemindahan beban',
-                'verification_notes' => 'Diverifikasi dan ditautkan ke insiden infrastruktur Gedung B.',
+                'verification_notes' => 'Diverifikasi dan ditautkan ke insiden infrastruktur Sempaja Selatan.',
             ],
             [
                 'report_code' => 'REP-2026-0004',
                 'reporter_id' => $pemohon?->id,
-                'title' => 'Asap di area kantin barat',
+                'title' => 'Asap tebal di kawasan Handil Bakti Palaran',
                 'incident_type' => 'Kabut Asap',
                 'occurred_at' => now()->subHours(3),
                 'affected_location' => 'Handil Bakti, Kec. Palaran, Samarinda',
-                'impact_scope' => 'Area kantin',
-                'estimated_affected_count' => 18,
+                'impact_scope' => 'Kawasan Handil Bakti',
+                'estimated_affected_count' => 28,
                 'lat' => -0.5785,
                 'lng' => 117.1795,
-                'description' => 'Mohon klarifikasi apakah asap berasal dari kabut luar atau dapur kantin.',
+                'description' => 'Mohon klarifikasi titik sumber asap di sekitar jalur utama Handil Bakti.',
                 'status' => IncidentReportStatus::NeedsInformation->value,
                 'verified_by' => $dispatcher?->id,
                 'verified_at' => now()->subHours(2),
@@ -229,15 +248,15 @@ class SeedHighTrafficCommand extends Command
             [
                 'report_code' => 'REP-2026-0005',
                 'reporter_id' => $pemohon?->id,
-                'title' => 'Laporan uji coba duplikat sensor parkir',
+                'title' => 'Laporan uji coba duplikat sensor posko Sambutan',
                 'incident_type' => 'Lainnya',
                 'occurred_at' => now()->subDays(1),
                 'affected_location' => 'Sambutan, Kec. Sambutan, Samarinda',
-                'impact_scope' => 'Gerbang parkir',
+                'impact_scope' => 'Pos pantau Sambutan',
                 'estimated_affected_count' => 0,
                 'lat' => -0.5315,
                 'lng' => 117.2185,
-                'description' => 'Uji coba rutin alarm gerbang.',
+                'description' => 'Uji coba rutin alarm pos pantau.',
                 'status' => IncidentReportStatus::Invalid->value,
                 'verified_by' => $dispatcher?->id,
                 'verified_at' => now()->subDays(1),
@@ -311,7 +330,7 @@ class SeedHighTrafficCommand extends Command
                 'code' => 'ULIN-2026-0006',
                 'incident' => $incInfra,
                 'cat' => $catTik,
-                'title' => 'Genset cadangan dan router darurat untuk ujian CBT Gedung B',
+                'title' => 'Genset cadangan dan router darurat untuk Posko Sempaja Selatan',
                 'desc' => 'Menjaga server ujian tetap aktif selama pemulihan trafo sektor barat.',
                 'location' => 'Sempaja Selatan, Kec. Samarinda Utara, Samarinda',
                 'urgency' => 'CRITICAL',
@@ -380,7 +399,7 @@ class SeedHighTrafficCommand extends Command
                 'lat' => -0.5218,
                 'lng' => 117.0885,
                 'executor' => $petugas->id,
-                'evidence' => '200 dus air minum dan vitamin C sudah diterima koordinator posko Aula Barat.',
+                'evidence' => '200 dus air minum dan vitamin C sudah diterima koordinator posko Karang Asam Ilir.',
             ],
             [
                 'code' => 'ULIN-2026-0010',
@@ -407,7 +426,7 @@ class SeedHighTrafficCommand extends Command
                 'code' => 'ULIN-2026-0011',
                 'incident' => $incFlood,
                 'cat' => $catSar,
-                'title' => 'Perbaikan atap bocor di Koridor Asrama Putra Blok C',
+                'title' => 'Perbaikan atap bocor di Posko Pengungsian Mugirejo',
                 'desc' => 'Memerlukan konfirmasi jumlah kamar terdampak sebelum persetujuan material.',
                 'location' => 'Mugirejo, Kec. Sungai Pinang, Samarinda',
                 'urgency' => 'MEDIUM',
@@ -456,7 +475,7 @@ class SeedHighTrafficCommand extends Command
                 'sla_due' => now()->subHours(2),
                 'lat' => -0.5315,
                 'lng' => 117.2185,
-                'rejection' => 'Obat resep hanya dapat diajukan melalui Unit Kesehatan Kampus.',
+                'rejection' => 'Obat resep hanya dapat diajukan melalui Unit Kesehatan & Logistik Samarinda.',
             ],
             [
                 'code' => 'ULIN-2026-0014',
@@ -482,7 +501,7 @@ class SeedHighTrafficCommand extends Command
                 'code' => 'ULIN-2026-0015',
                 'incident' => $incInfra,
                 'cat' => $catSar,
-                'title' => 'Penerangan darurat tangga darurat Gedung Kuliah B lantai 1–4',
+                'title' => 'Penerangan darurat jalur evakuasi Rapak Dalam Samarinda',
                 'desc' => 'Lampu darurat diperlukan saat perpindahan jalur listrik utama ke genset.',
                 'location' => 'Rapak Dalam, Kec. Loa Janan Ilir & Palaran, Samarinda',
                 'urgency' => 'HIGH',
@@ -620,7 +639,7 @@ class SeedHighTrafficCommand extends Command
                 'scope' => 'ROLE',
                 'priority' => 'CRITICAL',
                 'title' => 'Eskalasi Darurat: ULIN-2026-0004',
-                'message' => 'Permohonan masker & nebulizer Klinik Kampus melewati 50% batas waktu respon dan dieskalasikan ke Pimpinan.',
+                'message' => 'Permohonan masker & nebulizer Posko Air Putih Samarinda Ulu melewati 50% batas waktu respon dan dieskalasikan ke Pimpinan.',
                 'action_url' => '/panel/persetujuan',
             ],
             [
@@ -629,8 +648,8 @@ class SeedHighTrafficCommand extends Command
                 'type' => 'TRIAGE_REQUIRED',
                 'scope' => 'ROLE',
                 'priority' => 'HIGH',
-                'title' => 'Antrean Triase & Laporan Banjir Baru',
-                'message' => 'Laporan genangan Lab Kimia Dasar (REP-2026-0002) dan tiket ULIN-2026-0005 menunggu verifikasi Posko.',
+                'title' => 'Antrean Triase & Laporan Banjir Loa Bakung',
+                'message' => 'Laporan genangan Jl. Jakarta Loa Bakung (REP-2026-0002) dan tiket ULIN-2026-0005 menunggu verifikasi Posko.',
                 'action_url' => '/panel/verifikasi-triase',
             ],
             [
@@ -639,8 +658,8 @@ class SeedHighTrafficCommand extends Command
                 'type' => 'QUEUED_TASK',
                 'scope' => 'ROLE',
                 'priority' => 'CRITICAL',
-                'title' => 'Tugas Lapangan Siap Dikerjakan',
-                'message' => 'ULIN-2026-0006 (Genset CBT Gedung B) dan ULIN-2026-0012 menunggu eksekusi unit pelaksana.',
+                'title' => 'Tugas Lapangan Samarinda Siap Dikerjakan',
+                'message' => 'ULIN-2026-0006 (Genset Posko Sempaja Selatan) dan ULIN-2026-0012 (Mugirejo Sungai Pinang) menunggu eksekusi unit pelaksana.',
                 'action_url' => '/panel/tindak-lanjut',
             ],
             [
@@ -650,7 +669,7 @@ class SeedHighTrafficCommand extends Command
                 'scope' => 'ROLE',
                 'priority' => 'MEDIUM',
                 'title' => 'Bukti Penyelesaian Siap Dikonfirmasi',
-                'message' => 'Petugas telah mengunggah bukti realisasi untuk ULIN-2026-0009 & ULIN-2026-0014. Mohon periksa dan konfirmasi.',
+                'message' => 'Petugas telah mengunggah bukti realisasi untuk ULIN-2026-0009 (Karang Asam Ilir) & ULIN-2026-0014. Mohon periksa dan konfirmasi.',
                 'action_url' => '/panel/pelacakan/ULIN-2026-0009',
             ],
         ];
