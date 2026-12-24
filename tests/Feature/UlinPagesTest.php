@@ -111,7 +111,7 @@ test('peta respons page renders leaflet map and priority filter', function () {
 
     $this->get('/panel/peta-respons')
         ->assertStatus(200)
-        ->assertSee('Peta Respons Kampus')
+        ->assertSee('Peta Respons Darurat')
         ->assertSee('ulin-response-map')
         ->assertSee('ulin-full-map-modal')
         ->assertSee('Legenda Peta');

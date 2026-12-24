@@ -8,7 +8,7 @@
 <div class="relative isolate z-0 rounded-2xl overflow-hidden border border-ulin-border bg-ulin-sand {{ $heightClass }}">
     @if ($showBadge)
         <div class="pointer-events-none absolute top-3.5 left-3.5 z-[400] px-3.5 py-1.5 rounded-full border border-white/25 bg-[#2E1E16]/90 backdrop-blur-sm text-xs font-medium text-[#FAF6F0] shadow-sm">
-            Peta respons kampus
+            Peta respons · Indonesia
         </div>
     @endif
     <div id="{{ $mapId }}-loader" class="pointer-events-none absolute inset-0 z-[350] flex items-center justify-center bg-ulin-sand/85 text-xs font-semibold text-ulin-muted transition-opacity duration-300">
@@ -34,16 +34,23 @@
             return d.innerHTML;
         };
 
+        const INDONESIA_BOUNDS = window.L.latLngBounds([-11.2, 94.8], [6.2, 141.1]);
+        const isValidCoord = (lat, lng) => lat !== null && lng !== null && lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+
         const ulinMaps = [];
         window.ulinMapRegistry = window.ulinMapRegistry || {};
 
         document.querySelectorAll('.ulin-leaflet-map').forEach((el) => {
-            const items = JSON.parse(el.dataset.requests || '[]');
-            const center = items.length ? [items[0].lat, items[0].lng] : [-6.8915, 107.6107];
+            const rawItems = JSON.parse(el.dataset.requests || '[]');
+            const items = rawItems.filter((item) => isValidCoord(item.lat, item.lng));
+            const center = items.length ? [Number(items[0].lat), Number(items[0].lng)] : [-2.5, 118.0];
 
             const map = window.L.map(el.id, {
                 center,
-                zoom: 16,
+                zoom: items.length ? 15 : 5,
+                minZoom: 5,
+                maxBounds: INDONESIA_BOUNDS,
+                maxBoundsViscosity: 1.0,
                 zoomControl: true,
                 scrollWheelZoom: false,
             });
@@ -120,10 +127,12 @@
             });
 
             if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
-            else if (bounds.length === 1) map.setView(bounds[0], 16);
+            else if (bounds.length === 1) map.setView(bounds[0], 15);
+            else map.setView([-2.5, 118.0], 5);
 
             window.ulinMapRegistry[el.id] = { map, markersByCode };
             ulinMaps.push(map);
+            setTimeout(() => map.invalidateSize(), 150);
         });
 
         window.addEventListener('resize', () => {

@@ -1,9 +1,9 @@
 @extends('layouts.panel')
 
 @section('title', 'Peta Respons Darurat · ULin')
-@section('header_kicker', 'VISUALISASI GEOSPASIAL')
-@section('header_title', 'Peta Respons Kampus')
-@section('header_subtitle', 'Sebaran titik permohonan layanan dan lokasi sesuai kewenangan akses Anda.')
+@section('header_kicker', 'VISUALISASI GEOSPASIAL INDONESIA')
+@section('header_title', 'Peta Respons Darurat')
+@section('header_subtitle', 'Sebaran titik permohonan layanan dan kondisi darurat di wilayah Indonesia sesuai kewenangan akses Anda.')
 
 @section('content')
 <div class="space-y-5">

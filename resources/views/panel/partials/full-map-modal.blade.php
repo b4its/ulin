@@ -110,19 +110,23 @@
         const countEl = document.getElementById('ulin-fullmap-count');
         if (!modal || !mapEl || typeof window.L === 'undefined') return;
 
-        const allItems = JSON.parse(mapEl.dataset.requests || '[]');
+        const INDONESIA_BOUNDS = window.L.latLngBounds([-11.2, 94.8], [6.2, 141.1]);
+        const isValidCoord = (lat, lng) => lat !== null && lng !== null && lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+        const allItems = JSON.parse(mapEl.dataset.requests || '[]').filter((i) => isValidCoord(i.lat, i.lng));
         let fullMap = null;
         let markerLayer = null;
 
         const getColor = (priority) => {
             if (priority === 'Kritis') return '#DC2626';
             if (priority === 'Tinggi') return '#EA580C';
+            if (priority === 'Rendah') return '#0284C7';
             return '#EAB308';
         };
 
         const getRingColor = (priority) => {
             if (priority === 'Kritis') return 'rgba(220,38,38,0.32)';
             if (priority === 'Tinggi') return 'rgba(234,88,12,0.30)';
+            if (priority === 'Rendah') return 'rgba(2,132,199,0.28)';
             return 'rgba(234,179,8,0.30)';
         };
 
@@ -156,7 +160,8 @@
 
                 const latNum = Number(item.lat);
                 const lngNum = Number(item.lng);
-                const coordsText = (!Number.isNaN(latNum) && !Number.isNaN(lngNum)) ? `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}` : '-';
+                if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
+                const coordsText = `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`;
                 const marker = window.L.marker([latNum, lngNum], { icon }).addTo(markerLayer);
                 marker.bindPopup(`
                     <div style="width:max-content;max-width:min(260px,68vw);overflow-wrap:anywhere;font-family:'Plus Jakarta Sans',sans-serif;line-height:1.45;">
@@ -183,7 +188,9 @@
             if (bounds.length > 1) {
                 fullMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
             } else if (bounds.length === 1) {
-                fullMap.setView(bounds[0], 16);
+                fullMap.setView(bounds[0], 15);
+            } else {
+                fullMap.setView([-2.5, 118.0], 5);
             }
 
             if (countEl) {
@@ -196,10 +203,13 @@
             document.body.classList.add('overflow-hidden');
 
             if (!fullMap) {
-                const center = allItems.length ? [allItems[0].lat, allItems[0].lng] : [-6.8915, 107.6107];
+                const center = allItems.length ? [Number(allItems[0].lat), Number(allItems[0].lng)] : [-2.5, 118.0];
                 fullMap = window.L.map('ulin-full-leaflet-map', {
                     center,
-                    zoom: 16,
+                    zoom: allItems.length ? 15 : 5,
+                    minZoom: 5,
+                    maxBounds: INDONESIA_BOUNDS,
+                    maxBoundsViscosity: 1.0,
                     zoomControl: true,
                     scrollWheelZoom: true,
                 });

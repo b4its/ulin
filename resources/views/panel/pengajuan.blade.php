@@ -301,7 +301,7 @@
                                 </button>
                             </div>
 
-                            <div id="pengajuan-map" class="ulin-leaflet-map h-[220px] sm:h-[250px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
+                            <div id="pengajuan-map" class="h-[220px] sm:h-[250px] w-full rounded-xl border border-ulin-border overflow-hidden"></div>
 
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
                                 <div class="sm:col-span-6">
@@ -653,11 +653,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchBtn = document.getElementById('pengajuan-map-search-btn');
 
     if (mapEl && typeof window.L !== 'undefined') {
+        const INDONESIA_BOUNDS = window.L.latLngBounds([-11.2, 94.8], [6.2, 141.1]);
+        const isInIndonesia = (lat, lng) => lat >= -11.2 && lat <= 6.2 && lng >= 94.8 && lng <= 141.1;
         const hasInitCoords = latInput?.value && lngInput?.value;
-        const viewLat = hasInitCoords ? parseFloat(latInput.value) : -6.8915;
-        const viewLng = hasInitCoords ? parseFloat(lngInput.value) : 107.6107;
+        const viewLat = hasInitCoords ? parseFloat(latInput.value) : -2.5;
+        const viewLng = hasInitCoords ? parseFloat(lngInput.value) : 118.0;
 
-        pengajuanMap = window.L.map(mapEl).setView([viewLat, viewLng], 16);
+        pengajuanMap = window.L.map(mapEl, {
+            center: [viewLat, viewLng],
+            zoom: hasInitCoords ? 15 : 5,
+            minZoom: 5,
+            maxBounds: INDONESIA_BOUNDS,
+            maxBoundsViscosity: 1.0,
+        });
         window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap',
@@ -686,6 +694,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const setPoint = (latVal, lngVal, doReverse = true) => {
+            if (!isInIndonesia(latVal, lngVal)) {
+                window.ulinToast?.('Koordinat di luar wilayah Indonesia tidak didukung pada peta ini.');
+                return;
+            }
             const latFixed = Number(latVal.toFixed(6));
             const lngFixed = Number(lngVal.toFixed(6));
             if (latInput) latInput.value = latFixed.toFixed(6);
@@ -718,7 +730,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const q = searchInput?.value?.trim();
             if (!q) return;
             try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}&accept-language=id`);
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q=${encodeURIComponent(q)}&accept-language=id`);
                 if (res.ok) {
                     const list = await res.json();
                     if (list.length > 0) {

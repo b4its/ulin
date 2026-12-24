@@ -134,7 +134,7 @@
                                 <div class="grid sm:grid-cols-12 gap-3">
                                     <div class="sm:col-span-7 rounded-xl bg-[#2E1E16] p-3.5 text-[#F6EFE6] relative overflow-hidden min-h-[160px] flex flex-col justify-between">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-[10px] px-2 py-0.5 rounded-full border border-white/20">Peta Respons Kampus</span>
+                                            <span class="text-[10px] px-2 py-0.5 rounded-full border border-white/20">Peta Respons Indonesia</span>
                                             <span class="w-2.5 h-2.5 rounded-full bg-[#9E5A28] ring-4 ring-[#9E5A28]/35"></span>
                                         </div>
                                         <div class="rounded-lg bg-[#1E140E]/90 border border-white/10 p-2.5 mt-4">
