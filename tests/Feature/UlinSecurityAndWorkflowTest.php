@@ -8,6 +8,7 @@ use App\Models\UlinNotification;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\IncidentService;
+use App\Support\EdgeTtsService;
 use App\Support\UlinAuthService;
 use App\Support\UlinDesignSettings;
 use App\Support\UlinPrdService;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -839,4 +841,56 @@ test('pengaturan default flags submissions as perlu dipertimbangkan and admin ca
         'ai_review_default_status' => 'LOLOS_JIKA_TANPA_MASALAH',
     ])->assertRedirect('/panel/pengaturan?tab=pertimbangan');
     expect(UlinDesignSettings::aiReviewDefaultStatus())->toBe('LOLOS_JIKA_TANPA_MASALAH');
+});
+
+test('tts endpoint and edge tts service support long chunked synthesis without mid-stream truncation', function () {
+    $longText = 'Pusat kendali darurat Kota Samarinda memantau kondisi banjir pada wilayah Jalan Antasari dan Sempaja Selatan. '
+        .'Unit Sarana dan Prasarana segera menyalurkan pompa penyedot air berkapasitas tinggi untuk membantu evakuasi warga terdampak. '
+        .'Pastikan seluruh petugas lapangan melampirkan foto realisasi penanganan yang jelas beserta catatan koordinasi resmi di posko utama. '
+        .'Dengan pemeriksaan otomatis dari Asisten AI Sari, permohonan yang memenuhi syarat langsung diteruskan ke persetujuan tahap berikutnya secara tepat waktu.';
+
+    $chunks = EdgeTtsService::splitTextChunks($longText, 180);
+    expect(count($chunks))->toBeGreaterThanOrEqual(3);
+    foreach ($chunks as $chunk) {
+        expect(mb_strlen($chunk))->toBeLessThanOrEqual(180);
+    }
+    expect(implode(' ', $chunks))->toBe(preg_replace('/\s+/', ' ', trim($longText)));
+
+    // Resolve exact prosody + pre-seed cache key for synthesized long MP3 so endpoint verification is fast and deterministic
+    $variants = UlinDesignSettings::ttsProfiles();
+    $speakers = UlinDesignSettings::ttsSpeakers();
+    $vMeta = $variants['ramah_jelas'];
+    $sMeta = $speakers['sari_wanita_id'];
+    $resolved = EdgeTtsService::resolveVoiceAndProsody([
+        'neural' => $sMeta['neural'] ?? '',
+        'lang' => $sMeta['lang'] ?? $vMeta['lang'],
+        'gender' => $sMeta['gender'] ?? 'female',
+        'pitch' => max(0.5, min(1.6, ($sMeta['basePitch'] ?? $vMeta['pitch']) + ($vMeta['pitchOffset'] ?? 0.0))),
+        'rate' => max(0.55, min(1.75, $vMeta['rate'] * 1.0)),
+    ]);
+
+    $clean = mb_substr(trim(preg_replace('/\s+/', ' ', $longText) ?? ''), 0, 2500);
+    $fakeMp3 = "ID3\x03\x00\x00\x00\x00\x00\x00".str_repeat("\xFF\xFB\x90\x00", 64);
+    Cache::put('ulin_edge_tts_v2_'.md5("{$resolved['voice']}|{$resolved['rate']}|{$resolved['pitch']}|{$clean}"), $fakeMp3, now()->addMinutes(5));
+
+    $getResp = $this->get('/panel/api/tts?'.http_build_query([
+        'text' => $longText,
+        'profile' => 'ramah_jelas',
+        'speaker' => 'sari_wanita_id',
+        'rate' => '1.0',
+    ]));
+    $getResp->assertStatus(200)
+        ->assertHeader('Content-Type', 'audio/mpeg')
+        ->assertHeader('Accept-Ranges', 'bytes')
+        ->assertHeader('Content-Length', (string) strlen($fakeMp3));
+
+    $postResp = $this->postJson('/panel/api/tts', [
+        'text' => $longText,
+        'profile' => 'ramah_jelas',
+        'speaker' => 'sari_wanita_id',
+        'rate' => '1.0',
+    ]);
+    $postResp->assertStatus(200)
+        ->assertHeader('Content-Type', 'audio/mpeg')
+        ->assertHeader('Content-Length', (string) strlen($fakeMp3));
 });
