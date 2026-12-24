@@ -36,7 +36,7 @@
                     <span class="rounded bg-ulin-card px-2 py-0.5 text-[11px] font-bold tabular-nums text-ulin-espresso border border-ulin-border">{{ $col['items']->count() }}</span>
                 </div>
 
-                <div class="space-y-2.5" @if ($col['list_id'] === 'kanban-queued') data-ulin-list="kanban-queued" data-per-page="4" @endif>
+                <div class="space-y-2.5" data-ulin-list="{{ $col['list_id'] }}" data-per-page="4">
                     @forelse ($col['items'] as $t)
                         @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
                         <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-card p-3 shadow-2xs space-y-2">

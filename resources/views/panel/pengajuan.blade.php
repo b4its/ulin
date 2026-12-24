@@ -492,9 +492,10 @@
                 </h2>
                 <p class="text-xs text-ulin-muted">Perbaiki permohonan langsung pada tiket yang sama tanpa membuat pengajuan duplikat.</p>
 
-                <div class="space-y-2.5">
+                <div class="space-y-2.5" data-ulin-list="pengajuan-revisions" data-per-page="4">
                     @forelse ($revisions as $d)
                         <a href="{{ route('panel.pengajuan', ['edit' => $d->ticket_code]) }}"
+                           data-ulin-item
                            class="block rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 transition hover:border-ulin-amber">
                             <div class="flex items-center justify-between">
                                 <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $d->ticket_code }}</span>

@@ -43,9 +43,9 @@
         </div>
 
         {{-- Mobile Cards (320px - 639px) --}}
-        <div class="sm:hidden space-y-3">
+        <div class="sm:hidden space-y-3" data-ulin-list="audit-mobile" data-per-page="4">
             @forelse ($logs as $row)
-                <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-4 space-y-2">
+                <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-4 space-y-2">
                     <div class="flex items-center justify-between gap-2 text-xs">
                         <a href="{{ route('panel.pelacakan.detail', $row['reference']) }}" class="font-mono font-bold tabular-nums text-ulin-amber hover:underline">
                             {{ $row['reference'] }}

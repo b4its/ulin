@@ -50,7 +50,7 @@
                     <h2 class="text-xs font-bold uppercase tracking-wider text-ulin-espresso">Daftar Laporan Kejadian</h2>
                     <input type="text" data-ulin-search="verif-reports" placeholder="Cari laporan..." class="w-40 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-xs">
                 </div>
-                <div class="space-y-2.5" data-ulin-list="verif-reports" data-per-page="5">
+                <div class="space-y-2.5" data-ulin-list="verif-reports" data-per-page="4">
                     @forelse ($reports as $rep)
                         @php
                             $stEnum = \App\Enums\IncidentReportStatus::tryFrom($rep->status);
@@ -244,9 +244,9 @@
                         <th class="px-3 py-2.5">Aksi Triase</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-ulin-border/70">
+                <tbody class="divide-y divide-ulin-border/70" data-ulin-list="verif-open-tickets" data-per-page="4">
                     @forelse ($openTickets as $ot)
-                        <tr>
+                        <tr data-ulin-item>
                             <td class="px-3 py-3 font-mono font-bold text-ulin-amber whitespace-nowrap">
                                 <button type="button" onclick="window.openUlinDrawer('{{ $ot->ticket_code }}')" class="hover:underline cursor-pointer">{{ $ot->ticket_code }}</button>
                             </td>

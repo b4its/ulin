@@ -155,9 +155,9 @@
                     <th class="px-3 py-2.5">Sanggahan</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-ulin-border/70">
+            <tbody class="divide-y divide-ulin-border/70" data-ulin-list="laporan-tickets" data-per-page="4">
                 @forelse ($tickets as $t)
-                    <tr class="hover:bg-ulin-sand/40">
+                    <tr data-ulin-item class="hover:bg-ulin-sand/40">
                         <td class="px-3 py-3 font-mono font-bold text-ulin-amber whitespace-nowrap">
                             <a href="{{ route('panel.pelacakan.detail', $t->ticket_code) }}" class="hover:underline">{{ $t->ticket_code }}</a>
                         </td>

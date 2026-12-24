@@ -86,8 +86,9 @@
             <h2 class="text-xs font-bold uppercase tracking-wider text-ulin-espresso flex items-center gap-2">
                 <i class="fa-solid fa-bullhorn text-ulin-amber"></i> Pengumuman Insiden Aktif
             </h2>
-            @forelse ($activeIncidents as $inc)
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-ulin-border bg-ulin-cream/70 p-4">
+            <div class="space-y-3" data-ulin-list="dashboard-active-incidents" data-per-page="4">
+                @forelse ($activeIncidents as $inc)
+                    <div data-ulin-item class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-ulin-border bg-ulin-cream/70 p-4">
                     <div class="space-y-1">
                         <div class="flex items-center gap-2">
                             <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($inc->severity_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($inc->severity_level) }}</span>
@@ -103,6 +104,7 @@
             @empty
                 <p class="text-xs text-ulin-muted">Belum ada insiden darurat aktif saat ini.</p>
             @endforelse
+            </div>
         </div>
 
         {{-- Linimasa Permohonan Terbaru Saya --}}
@@ -111,8 +113,9 @@
                 <h2 class="text-xs font-bold uppercase tracking-wider text-ulin-espresso">Permohonan Terbaru Saya</h2>
                 <a href="{{ route('panel.pelacakan') }}" class="text-xs font-semibold text-ulin-amber hover:underline">Lihat Semua →</a>
             </div>
+            <div class="space-y-3" data-ulin-list="dashboard-recent-tickets" data-per-page="4">
             @forelse ($roleData['recent_tickets'] as $t)
-                <div class="rounded-xl border border-ulin-border bg-ulin-cream/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="font-mono text-xs font-bold text-ulin-amber">{{ $t->ticket_code }}</span>
@@ -130,6 +133,7 @@
             @empty
                 <p class="text-xs text-ulin-muted py-4 text-center">Belum ada data permohonan Anda.</p>
             @endforelse
+            </div>
         </div>
     @else
         {{-- ============================================================

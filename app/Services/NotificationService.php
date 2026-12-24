@@ -205,7 +205,7 @@ class NotificationService
             $query->whereNotNull('read_at');
         }
 
-        return $query->paginate(12)->withQueryString();
+        return $query->paginate(4)->withQueryString();
     }
 
     public static function markRead(int $notificationId, int $userId): bool
