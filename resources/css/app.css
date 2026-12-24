@@ -54,6 +54,11 @@
         -webkit-font-smoothing: antialiased;
         transition: background-color 0.25s ease, color 0.25s ease;
     }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        accent-color: var(--color-ulin-amber);
+    }
 }
 
 .font-editorial {
