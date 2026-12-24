@@ -199,6 +199,7 @@
                 'Cara buat pengajuan?',
                 'Info insiden aktif',
                 'Tugas yang menunggu saya',
+                'Preview dokumen & status terbaru',
                 'Apa yang bisa saya lakukan?',
                 'Buka peta respons',
             ] as $prompt)

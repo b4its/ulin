@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[84dvh]', 'rounded-3xl', 'border'];
     const PANDUAN_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[440px]', 'max-h-[80dvh]', 'rounded-3xl', 'border'];
     const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[380px]', 'max-h-[78dvh]', 'rounded-3xl', 'border'];
-    const SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[440px]', 'max-w-full', 'h-dvh', 'max-h-dvh', 'rounded-none', 'border-l'];
+    const CHAT_SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[490px]', 'max-w-full', 'h-dvh', 'max-h-dvh', 'rounded-none', 'border-l'];
 
     const setPanelSlideMode = (panel, modeAttr, bodyEl, expandBtn, mode, modalClasses, modalBodyClasses = []) => {
         if (!panel) return;
@@ -183,14 +183,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (mode === 'slide') {
             panel.classList.remove(...modalClasses);
-            panel.classList.add(...SLIDE_PANEL_CLASSES, 'translate-x-full');
+            panel.classList.add(...CHAT_SLIDE_PANEL_CLASSES, 'translate-x-full');
             requestAnimationFrame(() => panel.classList.remove('translate-x-full'));
             if (modalBodyClasses.length) bodyEl?.classList.remove(...modalBodyClasses);
             bodyEl?.classList.add('flex-1');
             expandBtn?.setAttribute('title', 'Perkecil ke tampilan ringkas');
             if (icon) icon.className = 'fa-solid fa-down-left-and-up-right-to-center text-xs';
         } else {
-            panel.classList.remove(...SLIDE_PANEL_CLASSES, 'translate-x-full');
+            panel.classList.remove(...CHAT_SLIDE_PANEL_CLASSES, 'translate-x-full');
             panel.classList.add(...modalClasses);
             bodyEl?.classList.remove('flex-1');
             if (modalBodyClasses.length) bodyEl?.classList.add(...modalBodyClasses);
@@ -884,6 +884,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const isUser = turn.role === 'user';
             const handle = appendChatMessage(turn.content, isUser);
             if (!isUser && handle) {
+                handle.setPreviews?.(turn.previews || []);
                 handle.setItems?.(turn.items || []);
                 handle.setLinks?.(turn.links || []);
                 handle.setActions?.(turn.actions || []);
@@ -895,6 +896,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 items: turn.items || [],
                 links: turn.links || [],
                 actions: turn.actions || [],
+                previews: turn.previews || [],
             });
         });
         if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
@@ -909,24 +911,179 @@ document.addEventListener('DOMContentLoaded', () => {
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
 
+    const isSafeChatUrl = (url) => {
+        const clean = String(url ?? '').trim();
+        if (!clean || /^javascript:/i.test(clean) || /^data:/i.test(clean) || /^vbscript:/i.test(clean)) {
+            return false;
+        }
+        return /^(\/|https?:\/\/|#|blob:)/i.test(clean);
+    };
+
+    const ensureUniversalDocPreview = () => {
+        if (typeof window.openUlinDocPreview === 'function') return window.openUlinDocPreview;
+
+        window.openUlinDocPreview = (url, nameOrType, explicitKind = '') => {
+            let backdrop = document.getElementById('ulin-chat-doc-backdrop');
+            let modal = document.getElementById('ulin-chat-doc-modal');
+            if (!modal) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'ulin-chat-doc-backdrop';
+                backdrop.className = 'hidden fixed inset-0 z-[10010] bg-slate-900/55 backdrop-blur-[1px]';
+
+                modal = document.createElement('aside');
+                modal.id = 'ulin-chat-doc-modal';
+                modal.className = 'hidden fixed inset-y-0 right-0 z-[10015] w-full sm:w-[540px] max-w-full bg-ulin-card border-l border-ulin-border shadow-2xl flex flex-col';
+                modal.innerHTML = `
+                    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-ulin-border bg-ulin-cream/80">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Pratinjau Dokumen</p>
+                            <h3 id="ulin-chat-doc-title" class="truncate text-sm font-bold text-ulin-espresso">Pratinjau</h3>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a id="ulin-chat-doc-dl" href="#" target="_blank" class="rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/70">
+                                <i class="fa-solid fa-download mr-1"></i> Unduh
+                            </a>
+                            <button type="button" id="ulin-chat-doc-close" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ulin-border bg-ulin-card text-ulin-muted hover:bg-ulin-sand/70 cursor-pointer" aria-label="Tutup pratinjau">
+                                <i class="fa-solid fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="ulin-chat-doc-body" class="flex-1 overflow-y-auto flex flex-col items-center justify-center bg-ulin-cream/80 p-4"></div>
+                `;
+                document.body.appendChild(backdrop);
+                document.body.appendChild(modal);
+
+                const closeSelf = () => {
+                    modal.classList.add('hidden');
+                    backdrop.classList.add('hidden');
+                };
+                modal.querySelector('#ulin-chat-doc-close')?.addEventListener('click', closeSelf);
+                backdrop.addEventListener('click', closeSelf);
+            }
+
+            const titleEl = modal.querySelector('#ulin-chat-doc-title');
+            const dlEl = modal.querySelector('#ulin-chat-doc-dl');
+            const bodyEl = modal.querySelector('#ulin-chat-doc-body');
+            const label = nameOrType || 'Pratinjau Dokumen';
+            if (titleEl) titleEl.textContent = label;
+            if (dlEl) dlEl.href = url;
+            if (bodyEl) {
+                bodyEl.innerHTML = '';
+                const lower = `${label} ${url} ${explicitKind}`.toLowerCase();
+                if (/\.(jpg|jpeg|png|webp|gif|svg)(\?|$)/.test(lower) || explicitKind === 'image') {
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = label;
+                    img.className = 'max-h-[82vh] max-w-full rounded-lg object-contain';
+                    bodyEl.appendChild(img);
+                } else {
+                    const frame = document.createElement('iframe');
+                    frame.src = url;
+                    frame.title = label;
+                    frame.className = 'h-full min-h-[75vh] w-full rounded-lg border border-ulin-border bg-ulin-card';
+                    bodyEl.appendChild(frame);
+                }
+            }
+            backdrop?.classList.remove('hidden');
+            modal?.classList.remove('hidden');
+        };
+        return window.openUlinDocPreview;
+    };
+
     const renderChatMarkdown = (md) => {
-        const raw = String(md ?? '');
-        const codeBlocks = [];
-        const withPlaceholders = raw.replace(/```([\s\S]*?)```/g, (_, code) => {
-            const idx = codeBlocks.length;
-            codeBlocks.push(
-                `<pre class="my-1.5 overflow-x-auto rounded-lg bg-ulin-cream border border-ulin-border p-2 font-mono text-[11px] text-ulin-espresso"><code>${escapeChatHtml(code.trim())}</code></pre>`
+        const raw = String(md ?? '')
+            // Strip complete or in-flight interactive UI directive blocks so raw JSON never flickers during SSE streaming
+            .replace(/```ulin-ui[\s\S]*?(?:```|$)/gi, '');
+
+        const blocks = [];
+        const stashBlock = (htmlStr) => {
+            const idx = blocks.length;
+            blocks.push(htmlStr);
+            return `@@ULIN_BLOCK_${idx}@@`;
+        };
+
+        const withCodePlaceholders = raw.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+            const trimmedCode = code.trim();
+            const langLabel = (lang || 'teks').toUpperCase();
+            return stashBlock(
+                `<div class="my-1.5 rounded-xl border border-ulin-border bg-ulin-cream/85 overflow-hidden">`
+                + `<div class="flex items-center justify-between px-2.5 py-1 border-b border-ulin-border/70 bg-ulin-sand/70 text-[10px] font-bold text-ulin-muted">`
+                + `<span>${escapeChatHtml(langLabel)}</span>`
+                + `<button type="button" data-code-copy="1" data-copy-payload="${escapeChatHtml(trimmedCode)}" class="inline-flex items-center gap-1 hover:text-ulin-amber cursor-pointer"><i class="fa-regular fa-copy"></i> Salin</button>`
+                + `</div>`
+                + `<pre class="overflow-x-auto p-2.5 font-mono text-[11px] text-ulin-espresso leading-snug"><code>${escapeChatHtml(trimmedCode)}</code></pre>`
+                + `</div>`
             );
-            return `@@ULIN_CODE_${idx}@@`;
         });
 
-        const inlineFormat = (line) =>
-            escapeChatHtml(line)
-                .replace(/`([^`]+)`/g, '<code class="rounded bg-ulin-sand px-1 py-0.5 font-mono text-[11px] text-ulin-espresso">$1</code>')
+        const inlineFormat = (line) => {
+            const inlineTokens = [];
+            const stashInline = (htmlStr) => {
+                const idx = inlineTokens.length;
+                inlineTokens.push(htmlStr);
+                return `@@ULIN_INL_${idx}@@`;
+            };
+
+            // Markdown images ![alt](url)
+            let work = String(line ?? '').replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, rawUrl) => {
+                if (!isSafeChatUrl(rawUrl)) return escapeChatHtml(alt || 'Gambar');
+                const safeUrl = escapeChatHtml(rawUrl);
+                const safeAlt = escapeChatHtml(alt || 'Pratinjau Gambar');
+                return stashInline(
+                    `<button type="button" data-chat-inline-preview="1" data-preview-url="${safeUrl}" data-preview-title="${safeAlt}" data-preview-kind="image" class="my-1 inline-flex flex-col items-start gap-1 rounded-xl border border-ulin-border bg-ulin-cream/60 p-1.5 hover:border-ulin-amber transition cursor-pointer">`
+                    + `<img src="${safeUrl}" alt="${safeAlt}" class="max-h-32 max-w-full rounded-lg object-contain bg-ulin-card">`
+                    + `<span class="text-[10px] font-semibold text-ulin-amber"><i class="fa-solid fa-magnifying-glass-plus mr-1"></i>${safeAlt}</span>`
+                    + `</button>`
+                );
+            });
+
+            // Markdown links [label](url)
+            work = work.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, rawUrl) => {
+                if (!isSafeChatUrl(rawUrl)) return escapeChatHtml(label);
+                const safeUrl = escapeChatHtml(rawUrl);
+                const safeLabel = escapeChatHtml(label);
+                if (rawUrl.includes('/panel/files/')) {
+                    return stashInline(
+                        `<button type="button" data-chat-inline-preview="1" data-preview-url="${safeUrl}" data-preview-title="${safeLabel}" class="inline-flex items-center gap-1 rounded-md border border-ulin-amber/40 bg-ulin-amber/10 px-2 py-0.5 text-[11px] font-semibold text-ulin-amber hover:bg-ulin-amber hover:text-[#FAF6F0] transition cursor-pointer"><i class="fa-solid fa-file-lines"></i>${safeLabel}</button>`
+                    );
+                }
+                return stashInline(
+                    `<a href="${safeUrl}" data-chat-inline-link="1" data-link-label="${safeLabel}" class="inline-flex items-center gap-1 font-semibold text-ulin-amber underline underline-offset-2 hover:text-ulin-amber-hover">${safeLabel}<i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>`
+                );
+            });
+
+            let formatted = escapeChatHtml(work)
+                .replace(/`([^`]+)`/g, '<code class="rounded bg-ulin-sand px-1.5 py-0.5 font-mono text-[11px] text-ulin-espresso">$1</code>')
                 .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-ulin-espresso">$1</strong>')
+                .replace(/__([^_]+)__/g, '<span class="underline underline-offset-2">$1</span>')
+                .replace(/~~([^~]+)~~/g, '<del class="opacity-70">$1</del>')
                 .replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
-        const lines = withPlaceholders.split(/\r?\n/);
+            return formatted.replace(/@@ULIN_INL_(\d+)@@/g, (_, idx) => inlineTokens[Number(idx)] || '');
+        };
+
+        const parseTableRow = (rowLine) => {
+            let trimmed = rowLine.trim();
+            if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+            if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+            return trimmed.split('|').map((c) => c.trim());
+        };
+
+        const isTableSeparator = (rowLine) => {
+            const trimmed = rowLine.trim();
+            if (!trimmed.includes('-')) return false;
+            const cells = parseTableRow(trimmed);
+            return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+        };
+
+        const parseAlignments = (sepLine) =>
+            parseTableRow(sepLine).map((c) => {
+                if (c.startsWith(':') && c.endsWith(':')) return 'text-center';
+                if (c.endsWith(':')) return 'text-right';
+                return 'text-left';
+            });
+
+        const lines = withCodePlaceholders.split(/\r?\n/);
         const html = [];
         let listMode = null;
 
@@ -936,24 +1093,124 @@ document.addEventListener('DOMContentLoaded', () => {
             listMode = null;
         };
 
-        for (const line of lines) {
+        for (let i = 0; i < lines.length; i += 1) {
+            const line = lines[i];
             const trimmed = line.trim();
-            if (/^@@ULIN_CODE_(\d+)@@$/.test(trimmed)) {
+
+            if (/^@@ULIN_BLOCK_(\d+)@@$/.test(trimmed)) {
                 closeList();
                 const idx = Number(trimmed.match(/\d+/)[0]);
-                html.push(codeBlocks[idx] || '');
+                html.push(blocks[idx] || '');
                 continue;
             }
             if (trimmed === '') {
                 closeList();
                 continue;
             }
-            const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
-            if (headingMatch) {
+
+            // GFM Markdown Table detection
+            if (trimmed.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
                 closeList();
-                html.push(`<p class="font-bold text-ulin-espresso pt-1">${inlineFormat(headingMatch[2])}</p>`);
+                const headers = parseTableRow(trimmed);
+                const aligns = parseAlignments(lines[i + 1]);
+                const rows = [];
+                let j = i + 2;
+                while (j < lines.length && lines[j].trim().includes('|') && lines[j].trim() !== '') {
+                    rows.push(parseTableRow(lines[j]));
+                    j += 1;
+                }
+                i = j - 1;
+
+                const theadHtml = headers
+                    .map((h, colIdx) => `<th class="px-2.5 py-1.5 font-bold text-ulin-espresso whitespace-nowrap border-b border-ulin-border ${aligns[colIdx] || 'text-left'}">${inlineFormat(h)}</th>`)
+                    .join('');
+                const tbodyHtml = rows
+                    .map((r, rIdx) => {
+                        const rowBg = rIdx % 2 === 1 ? 'bg-ulin-sand/30' : 'bg-transparent';
+                        const cellsHtml = headers
+                            .map((_, colIdx) => `<td class="px-2.5 py-1.5 text-ulin-espresso/90 align-top ${aligns[colIdx] || 'text-left'}">${inlineFormat(r[colIdx] ?? '-')}</td>`)
+                            .join('');
+                        return `<tr class="${rowBg} border-b border-ulin-border/50 last:border-b-0">${cellsHtml}</tr>`;
+                    })
+                    .join('');
+
+                html.push(
+                    `<div class="my-1.5 overflow-x-auto rounded-xl border border-ulin-border bg-ulin-cream/55">`
+                    + `<table class="w-full text-[11px] border-collapse">`
+                    + `<thead class="bg-ulin-sand/85"><tr>${theadHtml}</tr></thead>`
+                    + `<tbody>${tbodyHtml}</tbody>`
+                    + `</table>`
+                    + `</div>`
+                );
                 continue;
             }
+
+            // Blockquote / Callout Alerts (> [!INFO], > [!TIP], > [!WARNING], > [!DANGER])
+            if (trimmed.startsWith('>')) {
+                closeList();
+                const quoteLines = [];
+                let j = i;
+                while (j < lines.length && lines[j].trim().startsWith('>')) {
+                    quoteLines.push(lines[j].trim().replace(/^>\s?/, ''));
+                    j += 1;
+                }
+                i = j - 1;
+
+                const first = quoteLines[0] || '';
+                const calloutMatch = first.match(/^\[!(INFO|TIP|NOTE|WARNING|DANGER|CAUTION)\]\s*(.*)$/i);
+                if (calloutMatch) {
+                    const kind = calloutMatch[1].toUpperCase();
+                    const rest = [calloutMatch[2], ...quoteLines.slice(1)].filter(Boolean);
+                    const palette = {
+                        INFO: { wrap: 'border-sky-400/50 bg-sky-500/10 text-ulin-espresso', badge: 'text-sky-700 dark:text-sky-300', icon: 'fa-circle-info', label: 'Informasi' },
+                        NOTE: { wrap: 'border-ulin-amber/40 bg-ulin-sand/70 text-ulin-espresso', badge: 'text-ulin-amber', icon: 'fa-bookmark', label: 'Catatan' },
+                        TIP: { wrap: 'border-emerald-500/45 bg-emerald-500/10 text-ulin-espresso', badge: 'text-emerald-700 dark:text-emerald-300', icon: 'fa-lightbulb', label: 'Tips Interaktif' },
+                        WARNING: { wrap: 'border-amber-500/50 bg-amber-500/10 text-ulin-espresso', badge: 'text-amber-700 dark:text-amber-300', icon: 'fa-triangle-exclamation', label: 'Perhatian' },
+                        CAUTION: { wrap: 'border-amber-500/50 bg-amber-500/10 text-ulin-espresso', badge: 'text-amber-700 dark:text-amber-300', icon: 'fa-triangle-exclamation', label: 'Perhatian' },
+                        DANGER: { wrap: 'border-red-500/50 bg-red-500/10 text-ulin-espresso', badge: 'text-red-700 dark:text-red-300', icon: 'fa-circle-exclamation', label: 'Penting / Darurat' },
+                    }[kind] || { wrap: 'border-ulin-border bg-ulin-sand/60 text-ulin-espresso', badge: 'text-ulin-amber', icon: 'fa-circle-info', label: kind };
+
+                    html.push(
+                        `<div class="my-1.5 rounded-xl border ${palette.wrap} px-3 py-2 text-[11px] space-y-1">`
+                        + `<p class="font-bold flex items-center gap-1.5 ${palette.badge}"><i class="fa-solid ${palette.icon}"></i><span>${palette.label}</span></p>`
+                        + `<div class="space-y-0.5 leading-relaxed">${rest.map((r) => `<p>${inlineFormat(r)}</p>`).join('')}</div>`
+                        + `</div>`
+                    );
+                } else {
+                    html.push(
+                        `<blockquote class="my-1.5 border-l-2 border-ulin-amber pl-3 text-[11px] text-ulin-muted italic space-y-0.5">${quoteLines.map((q) => `<p>${inlineFormat(q)}</p>`).join('')}</blockquote>`
+                    );
+                }
+                continue;
+            }
+
+            if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
+                closeList();
+                html.push('<hr class="my-2 border-ulin-border/70">');
+                continue;
+            }
+
+            const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+            if (headingMatch) {
+                closeList();
+                const level = headingMatch[1].length;
+                const sizeClass = level <= 2 ? 'text-xs sm:text-sm' : 'text-xs';
+                html.push(`<p class="font-bold text-ulin-espresso ${sizeClass} pt-1">${inlineFormat(headingMatch[2])}</p>`);
+                continue;
+            }
+
+            // Task list item - [x] or - [ ]
+            const checkMatch = trimmed.match(/^[-*]\s+\[([ xX])\]\s+(.+)$/);
+            if (checkMatch) {
+                closeList();
+                const done = checkMatch[1].toLowerCase() === 'x';
+                const boxHtml = done
+                    ? '<i class="fa-solid fa-square-check text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"></i>'
+                    : '<i class="fa-regular fa-square text-ulin-muted shrink-0 mt-0.5"></i>';
+                html.push(`<div class="flex items-start gap-1.5 py-0.5 text-xs">${boxHtml}<span>${inlineFormat(checkMatch[2])}</span></div>`);
+                continue;
+            }
+
             const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
             if (ulMatch) {
                 if (listMode !== 'ul') {
@@ -964,6 +1221,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 html.push(`<li>${inlineFormat(ulMatch[1])}</li>`);
                 continue;
             }
+
             const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
             if (olMatch) {
                 if (listMode !== 'ol') {
@@ -974,6 +1232,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 html.push(`<li>${inlineFormat(olMatch[1])}</li>`);
                 continue;
             }
+
             closeList();
             html.push(`<p>${inlineFormat(trimmed)}</p>`);
         }
@@ -984,12 +1243,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const stripMarkdownForSpeech = (md) =>
         String(md ?? '')
+            .replace(/```ulin-ui[\s\S]*?(?:```|$)/gi, ' ')
             .replace(/```[\s\S]*?```/g, ' ')
+            .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+            .replace(/^\|?[\s:-]+\|[\s|:-]*$/gm, ' ')
+            .replace(/\|/g, ' ')
+            .replace(/^>\s*\[![A-Z]+\]\s*/gm, '')
+            .replace(/^>\s*/gm, '')
             .replace(/`([^`]+)`/g, '$1')
             .replace(/\*\*([^*]+)\*\*/g, '$1')
             .replace(/\*([^*]+)\*/g, '$1')
-            .replace(/^#{1,3}\s+/gm, '')
-            .replace(/^\s*[-*]\s+/gm, '');
+            .replace(/~~([^~]+)~~/g, '$1')
+            .replace(/^#{1,4}\s+/gm, '')
+            .replace(/^\s*[-*]\s+(\[[ xX]\]\s+)?/gm, '');
 
     const copyTextToClipboard = async (value) => {
         if (navigator.clipboard?.writeText) {
@@ -1035,6 +1302,39 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             contentEl.className = 'space-y-1.5 leading-relaxed';
             contentEl.innerHTML = renderChatMarkdown(rawText);
+            contentEl.addEventListener('click', async (ev) => {
+                const copyTarget = ev.target.closest('[data-code-copy]');
+                if (copyTarget) {
+                    const payload = copyTarget.getAttribute('data-copy-payload') || '';
+                    const ok = await copyTextToClipboard(payload);
+                    if (ok) {
+                        copyTarget.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> Tersalin';
+                        setTimeout(() => {
+                            copyTarget.innerHTML = '<i class="fa-regular fa-copy"></i> Salin';
+                        }, 1500);
+                    }
+                    return;
+                }
+                const previewTarget = ev.target.closest('[data-chat-inline-preview]');
+                if (previewTarget) {
+                    const url = previewTarget.getAttribute('data-preview-url');
+                    const title = previewTarget.getAttribute('data-preview-title') || 'Pratinjau Dokumen';
+                    const kind = previewTarget.getAttribute('data-preview-kind') || '';
+                    if (url && isSafeChatUrl(url)) {
+                        ensureUniversalDocPreview()(url, title, kind);
+                    }
+                    return;
+                }
+                const linkTarget = ev.target.closest('[data-chat-inline-link]');
+                if (linkTarget) {
+                    const href = linkTarget.getAttribute('href') || '';
+                    const lbl = linkTarget.getAttribute('data-link-label') || linkTarget.textContent || 'Halaman Tujuan';
+                    if (href.startsWith('/')) {
+                        ev.preventDefault();
+                        showNavConfirmDropdown(href, lbl, null);
+                    }
+                }
+            });
         }
         bubble.appendChild(contentEl);
 
@@ -1086,9 +1386,9 @@ document.addEventListener('DOMContentLoaded', () => {
             goBtn.textContent = 'Ya, Pindah';
             goBtn.addEventListener('click', () => {
                 try {
-                    sessionStorage.setItem('ulin_asisten_resume', JSON.stringify({
+                    sessionStorage.setItem(CHAT_RESUME_KEY, JSON.stringify({
                         mode: chatPanel?.getAttribute('data-chat-mode') || 'slide',
-                        history: chatHistory.slice(-8),
+                        history: chatSessionTurns.slice(-12),
                         intro: introText || `Anda sekarang berada di **${targetLabel}**.`,
                     }));
                 } catch {
@@ -1164,6 +1464,201 @@ document.addEventListener('DOMContentLoaded', () => {
             bubble.appendChild(linksWrap);
         };
 
+        const renderPreviews = (previewsList) => {
+            bubble.querySelector('[data-chat-previews]')?.remove();
+            if (!Array.isArray(previewsList) || previewsList.length === 0) return;
+
+            const wrap = document.createElement('div');
+            wrap.setAttribute('data-chat-previews', '1');
+            wrap.className = 'space-y-2 pt-1';
+
+            previewsList.forEach((pv) => {
+                if (!pv?.type) return;
+
+                if (pv.type === 'document' || pv.type === 'image') {
+                    const card = document.createElement('div');
+                    card.setAttribute('data-chat-preview-card', pv.type);
+                    card.className = 'rounded-xl border border-ulin-border bg-ulin-cream/75 p-2.5 space-y-2';
+
+                    const headRow = document.createElement('div');
+                    headRow.className = 'flex items-start justify-between gap-2';
+
+                    const leftInfo = document.createElement('div');
+                    leftInfo.className = 'min-w-0 flex-1 flex items-start gap-2';
+                    const isImage = pv.kind === 'image' || pv.type === 'image';
+                    const isPdf = pv.kind === 'pdf' || String(pv.ext || '').toLowerCase() === 'pdf';
+                    const iconWrap = document.createElement('span');
+                    iconWrap.className = 'w-8 h-8 rounded-lg bg-ulin-amber/15 text-ulin-amber flex items-center justify-center shrink-0 mt-0.5';
+                    iconWrap.innerHTML = isImage
+                        ? '<i class="fa-regular fa-image text-sm"></i>'
+                        : isPdf
+                            ? '<i class="fa-solid fa-file-pdf text-sm text-red-600 dark:text-red-400"></i>'
+                            : '<i class="fa-solid fa-file-lines text-sm"></i>';
+
+                    const textMeta = document.createElement('div');
+                    textMeta.className = 'min-w-0';
+                    const titleP = document.createElement('p');
+                    titleP.className = 'text-[11px] font-bold text-ulin-espresso truncate';
+                    titleP.textContent = pv.title || 'Dokumen Lampiran';
+                    const subP = document.createElement('p');
+                    subP.className = 'text-[10px] text-ulin-muted truncate';
+                    subP.textContent = [pv.badge, pv.ext, pv.subtitle].filter(Boolean).join(' · ');
+                    textMeta.appendChild(titleP);
+                    textMeta.appendChild(subP);
+                    leftInfo.appendChild(iconWrap);
+                    leftInfo.appendChild(textMeta);
+                    headRow.appendChild(leftInfo);
+                    card.appendChild(headRow);
+
+                    const inlineHolder = document.createElement('div');
+                    inlineHolder.className = 'hidden rounded-lg border border-ulin-border bg-ulin-card p-1.5 overflow-hidden';
+
+                    if (isImage && pv.url && isSafeChatUrl(pv.url)) {
+                        const imgThumb = document.createElement('img');
+                        imgThumb.src = pv.url;
+                        imgThumb.alt = pv.title || 'Pratinjau gambar';
+                        imgThumb.loading = 'lazy';
+                        imgThumb.className = 'w-full max-h-36 object-contain rounded-lg border border-ulin-border bg-ulin-card cursor-pointer';
+                        imgThumb.addEventListener('click', () => {
+                            ensureUniversalDocPreview()(pv.url, pv.title || 'Pratinjau Gambar', 'image');
+                        });
+                        card.appendChild(imgThumb);
+                    } else {
+                        card.appendChild(inlineHolder);
+                    }
+
+                    const btnRow = document.createElement('div');
+                    btnRow.className = 'flex flex-wrap items-center gap-1.5';
+
+                    if (pv.url && isSafeChatUrl(pv.url)) {
+                        if (!isImage) {
+                            const toggleInlineBtn = document.createElement('button');
+                            toggleInlineBtn.type = 'button';
+                            toggleInlineBtn.className = 'inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card hover:border-ulin-amber px-2 py-1 text-[10px] font-semibold text-ulin-espresso cursor-pointer';
+                            toggleInlineBtn.innerHTML = '<i class="fa-regular fa-window-maximize text-ulin-amber"></i><span>Pratinjau Inline</span>';
+                            toggleInlineBtn.addEventListener('click', () => {
+                                const opening = inlineHolder.classList.contains('hidden');
+                                if (opening && !inlineHolder.dataset.loaded) {
+                                    inlineHolder.dataset.loaded = '1';
+                                    const frame = document.createElement('iframe');
+                                    frame.src = pv.url;
+                                    frame.title = pv.title || 'Pratinjau';
+                                    frame.className = 'w-full h-44 rounded bg-ulin-card';
+                                    inlineHolder.appendChild(frame);
+                                }
+                                inlineHolder.classList.toggle('hidden', !opening);
+                                toggleInlineBtn.innerHTML = opening
+                                    ? '<i class="fa-regular fa-eye-slash text-ulin-amber"></i><span>Sembunyikan</span>'
+                                    : '<i class="fa-regular fa-window-maximize text-ulin-amber"></i><span>Pratinjau Inline</span>';
+                            });
+                            btnRow.appendChild(toggleInlineBtn);
+                        }
+
+                        const fullBtn = document.createElement('button');
+                        fullBtn.type = 'button';
+                        fullBtn.setAttribute('data-chat-open-preview', '1');
+                        fullBtn.className = 'inline-flex items-center gap-1 rounded-lg bg-ulin-amber hover:bg-ulin-amber-hover px-2.5 py-1 text-[10px] font-semibold text-[#FAF6F0] cursor-pointer';
+                        fullBtn.innerHTML = '<i class="fa-solid fa-eye"></i><span>Pratinjau Penuh</span>';
+                        fullBtn.addEventListener('click', () => {
+                            ensureUniversalDocPreview()(pv.url, pv.title || 'Pratinjau Dokumen', pv.kind || '');
+                        });
+                        btnRow.appendChild(fullBtn);
+                    }
+
+                    const dlUrl = pv.download_url || pv.url;
+                    if (dlUrl && isSafeChatUrl(dlUrl)) {
+                        const dlLink = document.createElement('a');
+                        dlLink.href = dlUrl;
+                        dlLink.target = '_blank';
+                        dlLink.className = 'inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-card hover:border-ulin-amber px-2 py-1 text-[10px] font-semibold text-ulin-espresso';
+                        dlLink.innerHTML = '<i class="fa-solid fa-download text-ulin-muted"></i><span>Unduh</span>';
+                        btnRow.appendChild(dlLink);
+                    }
+
+                    card.appendChild(btnRow);
+                    wrap.appendChild(card);
+                    return;
+                }
+
+                if (pv.type === 'map' && pv.lat && pv.lng && window.UlinMaps) {
+                    const mapBox = document.createElement('div');
+                    mapBox.setAttribute('data-chat-preview-card', 'map');
+                    mapBox.className = 'rounded-xl border border-ulin-border overflow-hidden bg-ulin-cream';
+                    const mapHeader = document.createElement('div');
+                    mapHeader.className = 'px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-ulin-border/60 bg-ulin-sand/50';
+                    const titleSpan = document.createElement('p');
+                    titleSpan.className = 'text-[10px] font-bold text-ulin-espresso truncate';
+                    titleSpan.textContent = pv.location || pv.title || 'Titik Lokasi Samarinda';
+                    const badgeSpan = document.createElement('span');
+                    badgeSpan.className = 'rounded-full bg-ulin-amber/15 px-2 py-0.5 text-[9px] font-bold text-ulin-amber shrink-0';
+                    badgeSpan.textContent = pv.severity || 'Samarinda';
+                    mapHeader.appendChild(titleSpan);
+                    mapHeader.appendChild(badgeSpan);
+
+                    const mapDiv = document.createElement('div');
+                    mapDiv.className = 'h-[135px] w-full';
+                    mapBox.appendChild(mapHeader);
+                    mapBox.appendChild(mapDiv);
+                    wrap.appendChild(mapBox);
+                    setTimeout(() => {
+                        window.UlinMaps.renderStaticPinMap(mapDiv, parseFloat(pv.lat), parseFloat(pv.lng), null, 15);
+                    }, 80);
+                    return;
+                }
+
+                if (pv.type === 'entity') {
+                    const entityCard = document.createElement('div');
+                    entityCard.setAttribute('data-chat-preview-card', 'entity');
+                    entityCard.className = 'rounded-xl border border-ulin-border bg-ulin-cream/65 p-2.5 space-y-2';
+
+                    const top = document.createElement('div');
+                    top.className = 'flex items-start justify-between gap-2';
+                    const titleBox = document.createElement('div');
+                    titleBox.className = 'min-w-0';
+                    const codeLine = document.createElement('p');
+                    codeLine.className = 'text-[10px] font-bold text-ulin-amber uppercase tracking-wide';
+                    codeLine.textContent = [pv.code, pv.urgency].filter(Boolean).join(' · ');
+                    const titleLine = document.createElement('p');
+                    titleLine.className = 'text-xs font-bold text-ulin-espresso leading-snug';
+                    titleLine.textContent = pv.title || '-';
+                    titleBox.appendChild(codeLine);
+                    titleBox.appendChild(titleLine);
+
+                    const badgePill = document.createElement('span');
+                    badgePill.className = 'rounded-full bg-ulin-sand border border-ulin-border px-2 py-0.5 text-[10px] font-bold text-ulin-espresso shrink-0';
+                    badgePill.textContent = pv.badge || 'Aktif';
+                    top.appendChild(titleBox);
+                    top.appendChild(badgePill);
+                    entityCard.appendChild(top);
+
+                    if (Array.isArray(pv.fields) && pv.fields.length > 0) {
+                        const grid = document.createElement('div');
+                        grid.className = 'grid grid-cols-2 gap-1.5 pt-1 border-t border-ulin-border/50 text-[10px]';
+                        pv.fields.forEach((f) => {
+                            const cell = document.createElement('div');
+                            cell.className = 'min-w-0';
+                            const lbl = document.createElement('span');
+                            lbl.className = 'block text-ulin-muted';
+                            lbl.textContent = f.label || '-';
+                            const val = document.createElement('span');
+                            val.className = 'block font-semibold text-ulin-espresso truncate';
+                            val.textContent = f.value || '-';
+                            cell.appendChild(lbl);
+                            cell.appendChild(val);
+                            grid.appendChild(cell);
+                        });
+                        entityCard.appendChild(grid);
+                    }
+
+                    wrap.appendChild(entityCard);
+                }
+            });
+
+            const actionsNode = bubble.querySelector('[data-chat-actions]');
+            if (actionsNode) bubble.insertBefore(wrap, actionsNode);
+            else bubble.appendChild(wrap);
+        };
+
         const renderActions = (items) => {
             bubble.querySelector('[data-chat-actions]')?.remove();
             if (!Array.isArray(items) || items.length === 0) return;
@@ -1174,9 +1669,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!act?.label) return;
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'inline-flex items-center gap-1 rounded-full border border-ulin-amber/40 bg-ulin-amber/10 hover:bg-ulin-amber hover:text-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso transition cursor-pointer';
-                btn.textContent = act.label;
-                btn.addEventListener('click', () => {
+                const isPreviewBtn = act.id === 'open_preview';
+                btn.setAttribute('data-chat-action-id', String(act.id || 'button'));
+                btn.className = isPreviewBtn
+                    ? 'inline-flex items-center gap-1 rounded-full bg-ulin-amber/15 border border-ulin-amber/50 hover:bg-ulin-amber hover:text-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-ulin-amber transition cursor-pointer'
+                    : 'inline-flex items-center gap-1 rounded-full border border-ulin-amber/40 bg-ulin-amber/10 hover:bg-ulin-amber hover:text-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso transition cursor-pointer';
+
+                const iconCls = isPreviewBtn ? 'fa-solid fa-eye text-[10px]' : (act.id === 'navigate_tool' ? 'fa-solid fa-arrow-up-right-from-square text-[10px]' : '');
+                if (iconCls) {
+                    const ic = document.createElement('i');
+                    ic.className = iconCls;
+                    btn.appendChild(ic);
+                }
+                const span = document.createElement('span');
+                span.textContent = act.label;
+                btn.appendChild(span);
+
+                btn.addEventListener('click', async () => {
+                    if (act.id === 'open_preview' && act.preview_url && isSafeChatUrl(act.preview_url)) {
+                        ensureUniversalDocPreview()(act.preview_url, act.preview_title || act.label, act.preview_kind || '');
+                        return;
+                    }
+                    if (act.id === 'prompt') {
+                        const promptVal = act.prompt || act.value || act.label;
+                        if (promptVal) {
+                            handleChatSend(String(promptVal));
+                        }
+                        return;
+                    }
+                    if (act.id === 'copy_text' && act.text) {
+                        const ok = await copyTextToClipboard(String(act.text));
+                        if (ok) window.ulinToast?.('Teks disalin ke papan klip.');
+                        return;
+                    }
                     if (act.id === 'navigate_tool' && act.url) {
                         showNavConfirmDropdown(act.url, act.page_title || act.label, act.intro);
                         return;
@@ -1214,6 +1739,10 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             setItems(itemsList) {
                 renderItems(itemsList);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            },
+            setPreviews(previewsList) {
+                renderPreviews(previewsList);
                 chatMessages.scrollTop = chatMessages.scrollHeight;
             },
             setMediaPreview({ lat, lng, file }) {
@@ -1816,9 +2345,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const decoder = new TextDecoder();
                 let sseBuffer = '';
                 let fullReply = '';
+                let cleanedReply = null;
                 let finalLinks = [];
                 let finalActions = [];
                 let finalItems = [];
+                let finalPreviews = [];
                 let finalTool = null;
 
                 while (true) {
@@ -1839,9 +2370,13 @@ document.addEventListener('DOMContentLoaded', () => {
                                 botBubble?.setText(fullReply);
                             }
                             if (evt.done) {
+                                if (typeof evt.cleaned_reply === 'string' && evt.cleaned_reply.trim() !== '') {
+                                    cleanedReply = evt.cleaned_reply;
+                                }
                                 if (Array.isArray(evt.links)) finalLinks = evt.links;
                                 if (Array.isArray(evt.actions)) finalActions = evt.actions;
                                 if (Array.isArray(evt.items)) finalItems = evt.items;
+                                if (Array.isArray(evt.previews)) finalPreviews = evt.previews;
                                 if (evt.tool) finalTool = evt.tool;
                             }
                         } catch {
@@ -1849,8 +2384,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     }
                 }
-                if (fullReply.trim() !== '') {
-                    return { reply: fullReply, links: finalLinks, actions: finalActions, items: finalItems, tool: finalTool };
+                const resolvedReply = (cleanedReply || fullReply).trim();
+                if (resolvedReply !== '') {
+                    return {
+                        reply: resolvedReply,
+                        links: finalLinks,
+                        actions: finalActions,
+                        items: finalItems,
+                        previews: finalPreviews,
+                        tool: finalTool,
+                    };
                 }
             }
         } catch {
@@ -1923,6 +2466,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await replyAsistenUlin(trimmed, botBubble);
         const replyText = data?.reply || '-';
         botBubble?.setText(replyText);
+        botBubble?.setPreviews?.(data?.previews || []);
         botBubble?.setItems(data?.items || []);
         botBubble?.setLinks(data?.links || []);
         botBubble?.setActions(data?.actions || []);
@@ -1935,6 +2479,7 @@ document.addEventListener('DOMContentLoaded', () => {
             items: data?.items || [],
             links: data?.links || [],
             actions: data?.actions || [],
+            previews: data?.previews || [],
         });
         persistLocalChatSession();
         window.UlinAvatar?.speak(stripMarkdownForSpeech(replyText));

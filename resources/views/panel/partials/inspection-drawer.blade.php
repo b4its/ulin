@@ -118,10 +118,10 @@
 </aside>
 
 {{-- Universal Right Slide-Over Document Preview Drawer (Image & PDF) --}}
-<div id="ulin-doc-preview-backdrop" class="hidden fixed inset-0 z-[9990] bg-slate-900/50 backdrop-blur-[1px] transition-opacity"></div>
+<div id="ulin-doc-preview-backdrop" class="hidden fixed inset-0 z-[10010] bg-slate-900/50 backdrop-blur-[1px] transition-opacity"></div>
 <aside id="ulin-doc-preview-modal"
        aria-hidden="true"
-       class="fixed inset-y-0 right-0 z-[9995] w-full sm:w-[560px] max-w-full translate-x-full bg-ulin-card  border-l border-ulin-border  shadow-2xl transition-transform duration-200 flex flex-col">
+       class="fixed inset-y-0 right-0 z-[10015] w-full sm:w-[560px] max-w-full translate-x-full bg-ulin-card  border-l border-ulin-border  shadow-2xl transition-transform duration-200 flex flex-col">
     <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-ulin-border  bg-ulin-cream/80 ">
         <div class="min-w-0">
             <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Pratinjau Dokumen</p>
@@ -140,7 +140,7 @@
 </aside>
 
 <script>
-window.openUlinDocPreview = function (url, nameOrType) {
+window.openUlinDocPreview = function (url, nameOrType, explicitKind = '') {
     const modal = document.getElementById('ulin-doc-preview-modal');
     const backdrop = document.getElementById('ulin-doc-preview-backdrop');
     const titleEl = document.getElementById('ulin-doc-preview-title');
@@ -149,11 +149,15 @@ window.openUlinDocPreview = function (url, nameOrType) {
     if (!modal || !bodyEl) return;
 
     const label = nameOrType || url.split('/').pop() || 'Pratinjau Dokumen';
-    const lower = (label + ' ' + url).toLowerCase();
-    const isPdf = lower.includes('.pdf') || lower === 'pdf';
+    const lower = (label + ' ' + url + ' ' + explicitKind).toLowerCase();
+    const isText = /\.(txt|csv|json|log|md)(\?|$)/.test(lower) || explicitKind === 'text';
+    const isImage = /\.(jpg|jpeg|png|webp|gif|bmp|svg)(\?|$)/.test(lower) || explicitKind === 'image';
 
     if (titleEl) titleEl.textContent = label;
-    if (dlEl) dlEl.href = url;
+    if (dlEl) {
+        const sep = url.includes('?') ? '&' : '?';
+        dlEl.href = url.startsWith('blob:') ? url : `${url}${sep}download=1`;
+    }
 
     bodyEl.innerHTML = `
         <div id="ulin-doc-skeleton" class="w-full space-y-3 animate-pulse p-2">
@@ -161,19 +165,52 @@ window.openUlinDocPreview = function (url, nameOrType) {
         </div>
     `;
 
-    const el = isPdf ? document.createElement('iframe') : document.createElement('img');
-    el.src = url;
-    if (isPdf) {
-        el.className = 'hidden h-full min-h-[75vh] w-full rounded-lg border border-ulin-border bg-ulin-card';
+    if (isText && !url.startsWith('blob:')) {
+        fetch(url, { headers: { 'Accept': 'text/plain, application/json, text/csv, */*' } })
+            .then((r) => r.text())
+            .then((txt) => {
+                document.getElementById('ulin-doc-skeleton')?.remove();
+                const pre = document.createElement('pre');
+                pre.className = 'w-full max-h-[82vh] overflow-auto rounded-lg border border-ulin-border bg-ulin-card p-3 font-mono text-xs text-ulin-espresso whitespace-pre-wrap';
+                pre.textContent = txt.slice(0, 20000);
+                bodyEl.appendChild(pre);
+            })
+            .catch(() => {
+                document.getElementById('ulin-doc-skeleton')?.remove();
+            });
+    } else if (isImage) {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = label;
+        img.className = 'hidden max-h-[82vh] max-w-full rounded-lg object-contain';
+        img.addEventListener('load', () => {
+            document.getElementById('ulin-doc-skeleton')?.remove();
+            img.classList.remove('hidden');
+        });
+        img.addEventListener('error', () => {
+            document.getElementById('ulin-doc-skeleton')?.remove();
+            img.remove();
+            const frame = document.createElement('iframe');
+            frame.src = url;
+            frame.className = 'h-full min-h-[75vh] w-full rounded-lg border border-ulin-border bg-ulin-card';
+            bodyEl.appendChild(frame);
+        });
+        bodyEl.appendChild(img);
     } else {
-        el.alt = label;
-        el.className = 'hidden max-h-[82vh] max-w-full rounded-lg object-contain';
+        const frame = document.createElement('iframe');
+        frame.src = url;
+        frame.title = label;
+        frame.className = 'hidden h-full min-h-[75vh] w-full rounded-lg border border-ulin-border bg-ulin-card';
+        frame.addEventListener('load', () => {
+            document.getElementById('ulin-doc-skeleton')?.remove();
+            frame.classList.remove('hidden');
+        });
+        setTimeout(() => {
+            document.getElementById('ulin-doc-skeleton')?.remove();
+            frame.classList.remove('hidden');
+        }, 1200);
+        bodyEl.appendChild(frame);
     }
-    el.addEventListener('load', () => {
-        document.getElementById('ulin-doc-skeleton')?.remove();
-        el.classList.remove('hidden');
-    });
-    bodyEl.appendChild(el);
 
     modal.classList.remove('translate-x-full');
     modal.setAttribute('aria-hidden', 'false');
