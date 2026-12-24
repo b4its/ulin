@@ -136,6 +136,7 @@ test('pengajuan page renders multi-step form, draft saving, and handles submissi
         ->assertSee('pengajuan-new-map')
         ->assertSee('Daerah yang Terdampak')
         ->assertSee('id="new-incident-location-input" readonly', false)
+        ->assertSee('pengajuan-report-file-preview-btn')
         ->assertDontSee('Latitude (Opsional)')
         ->assertDontSee('Longitude (Opsional)')
         ->assertSee('pengajuan-preview-modal')

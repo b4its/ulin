@@ -177,7 +177,13 @@
                                 </div>
                                 <div>
                                     <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Bukti Pendukung Kejadian (Opsional, JPG/PNG/PDF)</label>
-                                    <input type="file" name="report_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+                                    <input type="file" name="report_attachment" id="pengajuan-report-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+                                    <div id="pengajuan-report-file-preview" style="display: none;" class="mt-2 items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs">
+                                        <span id="pengajuan-report-file-name" class="truncate font-semibold text-ulin-espresso"></span>
+                                        <button type="button" id="pengajuan-report-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                            <i class="fa-solid fa-eye mr-1"></i> Lihat Pratinjau
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         @else
@@ -555,7 +561,13 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
                     <span class="sm:col-span-4 font-semibold text-ulin-muted">Lampiran Bukti</span>
-                    <span id="preview-val-file" class="sm:col-span-8 text-ulin-espresso break-all">-</span>
+                    <div class="sm:col-span-8 flex flex-wrap items-center justify-between gap-2">
+                        <span id="preview-val-file" class="text-ulin-espresso break-all">-</span>
+                        <button type="button" id="preview-val-file-btn" style="display: none;"
+                                class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                            <i class="fa-solid fa-eye mr-1"></i> Lihat Dokumen
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -618,6 +630,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const descLabelEl = document.getElementById('preview-val-desc-label');
 
         let incText = '-';
+        const previewFileBtn = document.getElementById('preview-val-file-btn');
+        let activePreviewFile = null;
         if (incMode === 'new') {
             if (titleEl) titleEl.textContent = 'Pratinjau Laporan Kejadian Baru';
             if (confirmLabelEl) confirmLabelEl.textContent = 'Ya, Kirim Laporan Kejadian';
@@ -630,7 +644,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const scope = form.querySelector('[name="impact_scope"]')?.value?.trim() || '';
             const count = form.querySelector('[name="estimated_affected_count"]')?.value?.trim() || '';
             const newDesc = form.querySelector('[name="new_incident_description"]')?.value?.trim() || '-';
-            const repFile = form.querySelector('[name="report_attachment"]')?.files?.[0];
+            const repFile = document.getElementById('pengajuan-report-file-input')?.files?.[0] || null;
+            activePreviewFile = repFile;
 
             incText = newTitle;
             document.getElementById('preview-val-incident-type').textContent = newType;
@@ -648,9 +663,19 @@ document.addEventListener('DOMContentLoaded', () => {
             incText = incOpt?.textContent?.trim() || 'Insiden yang Sedang Terjadi';
             document.getElementById('preview-val-incident-type').textContent = incOpt?.dataset?.type || '-';
             const descVal = document.getElementById('pengajuan-description')?.value?.trim() || '-';
-            const fileObj = document.getElementById('pengajuan-file-input')?.files?.[0];
+            const fileObj = document.getElementById('pengajuan-file-input')?.files?.[0] || null;
+            activePreviewFile = fileObj;
             document.getElementById('preview-val-desc').textContent = descVal;
             document.getElementById('preview-val-file').textContent = fileObj ? `${fileObj.name} (${Math.max(1, Math.round(fileObj.size / 1024))} KB)` : 'Tidak ada lampiran baru';
+        }
+
+        if (previewFileBtn) {
+            previewFileBtn.style.display = activePreviewFile ? 'inline-flex' : 'none';
+            previewFileBtn.onclick = () => {
+                if (!activePreviewFile) return;
+                const url = URL.createObjectURL(activePreviewFile);
+                window.openUlinDocPreview?.(url, activePreviewFile.name);
+            };
         }
 
         const catSel = document.getElementById('service-category-select');
@@ -779,25 +804,37 @@ document.addEventListener('DOMContentLoaded', () => {
     catSelect?.addEventListener('change', syncDynamicCategory);
     syncDynamicCategory();
 
-    // File preview
-    const input = document.getElementById('pengajuan-file-input');
-    const box = document.getElementById('pengajuan-file-preview');
-    const nameEl = document.getElementById('pengajuan-file-name');
-    const btn = document.getElementById('pengajuan-file-preview-btn');
-    let objUrl = null;
+    // Shared File Preview helper (for both supporting_attachment & report_attachment)
+    const bindUlinFilePreview = (inputId, boxId, nameId, btnId) => {
+        const fileInput = document.getElementById(inputId);
+        const fileBox = document.getElementById(boxId);
+        const fileName = document.getElementById(nameId);
+        const fileBtn = document.getElementById(btnId);
+        let fileObjUrl = null;
 
-    input?.addEventListener('change', () => {
-        const file = input.files?.[0];
-        if (!file) { box?.classList.add('hidden'); return; }
-        if (objUrl) URL.revokeObjectURL(objUrl);
-        objUrl = URL.createObjectURL(file);
-        if (nameEl) nameEl.textContent = file.name;
-        box?.classList.remove('hidden');
-    });
+        fileInput?.addEventListener('change', () => {
+            const file = fileInput.files?.[0];
+            if (!file) {
+                if (fileBox) fileBox.style.display = 'none';
+                fileBox?.classList.add('hidden');
+                return;
+            }
+            if (fileObjUrl) URL.revokeObjectURL(fileObjUrl);
+            fileObjUrl = URL.createObjectURL(file);
+            if (fileName) fileName.textContent = file.name;
+            if (fileBox) {
+                fileBox.style.display = 'flex';
+                fileBox.classList.remove('hidden');
+            }
+        });
 
-    btn?.addEventListener('click', () => {
-        if (objUrl) window.openUlinDocPreview(objUrl, nameEl?.textContent || '');
-    });
+        fileBtn?.addEventListener('click', () => {
+            if (fileObjUrl) window.openUlinDocPreview?.(fileObjUrl, fileName?.textContent || '');
+        });
+    };
+
+    bindUlinFilePreview('pengajuan-file-input', 'pengajuan-file-preview', 'pengajuan-file-name', 'pengajuan-file-preview-btn');
+    bindUlinFilePreview('pengajuan-report-file-input', 'pengajuan-report-file-preview', 'pengajuan-report-file-name', 'pengajuan-report-file-preview-btn');
 
     // Multi-step navigation & summary population
     const stepBtns = document.querySelectorAll('.pengajuan-step-btn');
