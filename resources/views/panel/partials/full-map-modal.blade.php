@@ -148,13 +148,25 @@
                     iconAnchor: [12, 12],
                 });
 
-                const marker = window.L.marker([item.lat, item.lng], { icon }).addTo(markerLayer);
+                const latNum = Number(item.lat);
+                const lngNum = Number(item.lng);
+                const coordsText = (!Number.isNaN(latNum) && !Number.isNaN(lngNum)) ? `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}` : '-';
+                const marker = window.L.marker([latNum, lngNum], { icon }).addTo(markerLayer);
                 marker.bindPopup(`
-                    <div style="min-width:185px;font-family:'Josefin Sans',sans-serif;">
-                        <div style="font-weight:700;font-size:13px;color:#2E1E16;">${item.location}</div>
-                        <div style="font-size:11px;color:#6E5B4F;margin-top:2px;">${item.remaining} · ${item.status}</div>
-                        <div style="font-size:11px;color:#9E5A28;font-weight:600;margin-top:4px;">${item.code} · ${item.title}</div>
-                        <div style="font-size:10px;color:#6E5B4F;margin-top:2px;">PJ: ${item.current_handler || '-'}</div>
+                    <div style="min-width:210px;max-width:260px;font-family:'Josefin Sans',sans-serif;line-height:1.4;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                            <span style="font-weight:800;font-size:11px;color:#9E5A28;">${item.code || '-'}</span>
+                            <span style="font-weight:700;font-size:10px;padding:1px 6px;border-radius:4px;background:${color};color:#fff;">${item.priority || '-'}</span>
+                        </div>
+                        <div style="font-weight:700;font-size:13px;color:#2E1E16;margin-top:4px;">${item.title || '-'}</div>
+                        <div style="font-size:11px;color:#2E1E16;margin-top:4px;"><strong>Lokasi:</strong> ${item.location || '-'}</div>
+                        <div style="font-size:10px;color:#6E5B4F;font-family:monospace;margin-top:2px;">Koordinat: ${coordsText}</div>
+                        <div style="font-size:11px;color:#6E5B4F;margin-top:4px;">
+                            ${item.status ? `<strong>Status:</strong> ${item.status}<br>` : ''}
+                            ${item.unit ? `<strong>Unit:</strong> ${item.unit}<br>` : ''}
+                            ${item.remaining ? `<strong>Batas Waktu:</strong> ${item.remaining}<br>` : ''}
+                            ${item.current_handler ? `<strong>PJ:</strong> ${item.current_handler}` : ''}
+                        </div>
                     </div>
                 `);
 
