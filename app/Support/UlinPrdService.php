@@ -321,8 +321,8 @@ class UlinPrdService
             'approval_step' => 2,
             'sla_response_due_at' => now()->addHour(),
             'sla_due_at' => now()->addHours(3),
-            'lat' => -0.5015,
-            'lng' => 117.1507,
+            'lat' => -0.4718,
+            'lng' => 117.1412,
             'location_confirmed' => true,
         ]);
         TicketApproval::query()->create([
@@ -380,8 +380,8 @@ class UlinPrdService
             'sla_response_due_at' => now()->subHours(2),
             'sla_due_at' => now()->addHours(10),
             'started_at' => now()->subHour(),
-            'lat' => -0.4998,
-            'lng' => 117.1522,
+            'lat' => -0.4975,
+            'lng' => 117.1445,
             'location_confirmed' => true,
         ]);
         TicketLog::query()->create([
@@ -424,8 +424,8 @@ class UlinPrdService
             'resolved_at' => now()->subHours(3),
             'closed_at' => now()->subHours(1),
             'confirmation_type' => 'USER_CONFIRMED',
-            'lat' => -0.5031,
-            'lng' => 117.1489,
+            'lat' => -0.5045,
+            'lng' => 117.1632,
             'location_confirmed' => true,
         ]);
         TicketEvidence::query()->create([
