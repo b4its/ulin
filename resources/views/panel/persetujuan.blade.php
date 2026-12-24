@@ -128,38 +128,6 @@
             </form>
         </div>
     @endif
-
-    {{-- Dispatcher Triage Override Panel --}}
-    @if ($selected && in_array($canonicalRole, ['dispatcher', 'approver_l2', 'super_admin'], true))
-        <div class="rounded-xl border border-ulin-border bg-ulin-card p-5">
-            <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso">
-                <i class="fa-solid fa-route text-[#175CD3]"></i> Triase Cepat Operator Posko ({{ $selected->ticket_code }})
-            </h2>
-            <form method="POST" action="{{ route('panel.persetujuan.triage') }}" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
-                @csrf
-                <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
-                <select name="urgency_level" class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs">
-                    @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $urg)
-                        <option value="{{ $urg }}" @selected($selected->urgency_level === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
-                    @endforeach
-                </select>
-                <select name="assigned_unit_id" class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs">
-                    @foreach ($units as $unit)
-                        <option value="{{ $unit->id }}" @selected($selected->assigned_unit_id === $unit->id)>{{ $unit->name }}</option>
-                    @endforeach
-                </select>
-                <input type="text" name="note" placeholder="Catatan triase / alasan revisi..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs">
-                <div class="flex flex-wrap gap-2">
-                    <button type="submit" name="triage_action" value="APPROVE_TRIAGE" class="flex-1 rounded-lg bg-ulin-amber px-3 py-2 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
-                        Tetapkan &amp; Teruskan
-                    </button>
-                    <button type="submit" name="triage_action" value="REQUEST_REVISION" class="rounded-lg border border-amber-400 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer">
-                        Minta Revisi
-                    </button>
-                </div>
-            </form>
-        </div>
-    @endif
 </div>
 
 @push('scripts')
