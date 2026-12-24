@@ -18,6 +18,42 @@ class UlinDesignSettings
             'border_radius' => '16',
             'default_theme' => 'system',
             'layout_density' => 'comfortable',
+            'tts_voice_profile' => 'id_female',
+            'tts_rate' => '1.0',
+        ];
+    }
+
+    /**
+     * @return array<string, array{label: string, lang: string, pitch: float, rate: float, gender: string}>
+     */
+    public static function ttsProfiles(): array
+    {
+        return [
+            'id_female' => ['label' => 'Suara Wanita Indonesia (Ramah & Jelas)', 'lang' => 'id-ID', 'pitch' => 1.12, 'rate' => 1.0, 'gender' => 'female'],
+            'id_male' => ['label' => 'Suara Pria Indonesia (Tegas & Resmi)', 'lang' => 'id-ID', 'pitch' => 0.85, 'rate' => 0.96, 'gender' => 'male'],
+            'id_slow' => ['label' => 'Suara Pelan & Artikulasi Jelas', 'lang' => 'id-ID', 'pitch' => 1.0, 'rate' => 0.82, 'gender' => 'female'],
+            'id_fast' => ['label' => 'Suara Cepat & Ringkas', 'lang' => 'id-ID', 'pitch' => 1.05, 'rate' => 1.22, 'gender' => 'female'],
+            'en_neutral' => ['label' => 'English Neutral (Internasional)', 'lang' => 'en-US', 'pitch' => 1.0, 'rate' => 1.0, 'gender' => 'female'],
+        ];
+    }
+
+    /**
+     * @return array{profile: string, lang: string, pitch: float, rate: float, gender: string}
+     */
+    public static function ttsConfig(): array
+    {
+        $s = self::current();
+        $profiles = self::ttsProfiles();
+        $key = $s['tts_voice_profile'] ?? 'id_female';
+        $meta = $profiles[$key] ?? $profiles['id_female'];
+        $rate = is_numeric($s['tts_rate'] ?? null) ? (float) $s['tts_rate'] : $meta['rate'];
+
+        return [
+            'profile' => $key,
+            'lang' => $meta['lang'],
+            'pitch' => $meta['pitch'],
+            'rate' => max(0.6, min(1.6, $rate)),
+            'gender' => $meta['gender'],
         ];
     }
 
