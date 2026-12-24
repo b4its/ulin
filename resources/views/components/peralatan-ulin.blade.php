@@ -6,7 +6,7 @@
              aria-modal="false"
              aria-label="Asisten Ulin"
              data-chat-mode="modal"
-             class="hidden w-[calc(100vw-2.5rem)] sm:w-[370px] max-h-[75vh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
+             class="hidden w-[calc(100vw-2.5rem)] sm:w-[370px] max-h-[84vh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
         <div class="bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] px-5 py-4 flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-[#9E5A28] flex items-center justify-center shrink-0">
@@ -52,7 +52,17 @@
             </div>
         </div>
 
-        <div id="asisten-ulin-messages" class="p-4 space-y-3 max-h-[200px] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
+        {{-- Draggable Resize Handle for Character Viewport --}}
+        <div id="avatar-resize-handle"
+             class="avatar-resize-handle"
+             role="separator"
+             aria-orientation="horizontal"
+             aria-label="Ubah tinggi layar karakter"
+             title="Geser naik/turun untuk ubah ukuran karakter">
+            <span class="avatar-resize-grip"></span>
+        </div>
+
+        <div id="asisten-ulin-messages" class="p-4 space-y-3 flex-1 min-h-[220px] max-h-[40vh] overflow-y-auto bg-ulin-cream/55 text-xs sm:text-sm">
             <div class="flex items-start gap-2.5">
                 <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs">
                     <p class="leading-relaxed">Halo! Saya <strong>Asisten ULin</strong>. Ketik kode tiket Anda (mis. <strong>ULIN-2026-XXXX</strong>) atau tanyakan tentang pengajuan, insiden aktif, dan tugas Anda.</p>

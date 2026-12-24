@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const a11yExpand = document.getElementById('ulin-a11y-expand');
     const a11yBody = document.getElementById('ulin-a11y-body');
 
-    const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[75vh]', 'rounded-3xl', 'border'];
+    const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[84vh]', 'rounded-3xl', 'border'];
     const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[380px]', 'max-h-[78vh]', 'rounded-3xl', 'border'];
     const SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[440px]', 'max-w-full', 'h-screen', 'max-h-screen', 'rounded-none', 'border-l'];
 
@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['max-h-[200px]']);
+    const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['min-h-[220px]', 'max-h-[40vh]']);
     const setA11yMode = (mode) => setPanelSlideMode(a11yPanel, 'data-panel-mode', a11yBody, a11yExpand, mode, A11Y_MODAL_CLASSES);
 
     const setMenuOpen = (open) => {
@@ -240,6 +240,46 @@ document.addEventListener('DOMContentLoaded', () => {
         const current = chatPanel?.getAttribute('data-chat-mode') || 'modal';
         setChatMode(current === 'slide' ? 'modal' : 'slide');
     });
+
+    // Resizable Character Stage Viewport (drag up/down)
+    const avatarViewport = document.querySelector('#avatar-stage .avatar-stage-viewport');
+    const avatarResizeHandle = document.getElementById('avatar-resize-handle');
+    if (avatarViewport && avatarResizeHandle) {
+        const savedAvatarHeight = localStorage.getItem('ulin-avatar-stage-height');
+        if (savedAvatarHeight) {
+            const parsedH = Math.max(88, Math.min(280, parseInt(savedAvatarHeight, 10) || 136));
+            avatarViewport.style.setProperty('--avatar-stage-height', `${parsedH}px`);
+        }
+
+        let startY = 0;
+        let startH = 0;
+        let dragging = false;
+
+        avatarResizeHandle.addEventListener('pointerdown', (e) => {
+            dragging = true;
+            startY = e.clientY;
+            startH = avatarViewport.getBoundingClientRect().height;
+            avatarViewport.classList.add('is-resizing');
+            avatarResizeHandle.setPointerCapture?.(e.pointerId);
+        });
+
+        avatarResizeHandle.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            const nextH = Math.max(88, Math.min(280, Math.round(startH + (e.clientY - startY))));
+            avatarViewport.style.setProperty('--avatar-stage-height', `${nextH}px`);
+        });
+
+        const stopDrag = () => {
+            if (!dragging) return;
+            dragging = false;
+            avatarViewport.classList.remove('is-resizing');
+            const finalH = Math.round(avatarViewport.getBoundingClientRect().height);
+            localStorage.setItem('ulin-avatar-stage-height', String(finalH));
+        };
+
+        avatarResizeHandle.addEventListener('pointerup', stopDrag);
+        avatarResizeHandle.addEventListener('pointercancel', stopDrag);
+    }
 
     a11yExpand?.addEventListener('click', () => {
         const current = a11yPanel?.getAttribute('data-panel-mode') || 'modal';

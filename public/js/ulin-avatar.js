@@ -27,19 +27,19 @@
   };
 
   const ASSETS = {
-    rigJson:   '/images/mascot/rig/sari-mesh-rig.json?v=8',
-    texLight:  '/images/mascot/rig/sari-atlas-light.png?v=8',
-    texDark:   '/images/mascot/rig/sari-atlas-dark.png?v=8',
-    hairBangs: '/images/mascot/rig/hair-bangs.png?v=8',
-    handLRel:  '/images/mascot/rig/hand-L-relaxed.png?v=8',
-    handRRel:  '/images/mascot/rig/hand-R-relaxed.png?v=8',
-    handFist:  '/images/mascot/rig/hand-fist.png?v=8',
-    handSpeak: '/images/mascot/rig/hand-speaking.png?v=8',
-    handThink: '/images/mascot/rig/hand-think.png?v=8',
-    handShy:   '/images/mascot/rig/hand-shy.png?v=8',
-    handHt:    '/images/mascot/rig/hand-ht.png?v=8',
-    miniLight: '/images/mascot/sari-mini-light.png?v=8',
-    miniDark:  '/images/mascot/sari-mini-dark.png?v=8',
+    rigJson:   'images/mascot/rig/sari-mesh-rig.json?v=8',
+    texLight:  'images/mascot/rig/sari-atlas-light.png?v=8',
+    texDark:   'images/mascot/rig/sari-atlas-dark.png?v=8',
+    hairBangs: 'images/mascot/rig/hair-bangs.png?v=8',
+    handLRel:  'images/mascot/rig/hand-L-relaxed.png?v=8',
+    handRRel:  'images/mascot/rig/hand-R-relaxed.png?v=8',
+    handFist:  'images/mascot/rig/hand-fist.png?v=10',
+    handSpeak: 'images/mascot/rig/hand-speaking.png?v=9',
+    handThink: 'images/mascot/rig/hand-think.png?v=9',
+    handShy:   'images/mascot/rig/hand-shy.png?v=10',
+    handHt:    'images/mascot/rig/hand-ht.png?v=10',
+    miniLight: 'images/mascot/sari-mini-light.png?v=8',
+    miniDark:  'images/mascot/sari-mini-dark.png?v=8',
   };
 
   const STATE_LABELS = {
@@ -72,14 +72,14 @@
   // faScaleL/R simulate subtle perspective foreshortening when forearms bend forward/inward!
   const EXPR_PARAMS = {
     idle:      { browLY: 0,    browLAng: 0,     browRY: 0,    browRAng: 0,     browCurve: 0,    eyeOpen: 1.0,  happyArc: 0, pupilScale: 1.0,  gazeX: 0,    gazeY: 0,    headTilt: 0,     neckTilt: 0,     headY: 0,    mouthSmile: 0.45, mouthOpen: 0,    mouthW: 1.0,  blush: 0.14, blushLines: 0, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.02, faL: -0.04, hdL:  0.00, faScaleL: 1.00, uaR: -0.02, faR:  0.04, hdR:  0.00, faScaleR: 1.00 },
-    happy:     { browLY: -3,   browLAng: -0.1,  browRY: -3,   browRAng: 0.1,   browCurve: 2.2,  eyeOpen: 0.1,  happyArc: 1, pupilScale: 1.0,  gazeX: 0,    gazeY: 0,    headTilt: -0.05, neckTilt: -0.03, headY: -2.5, mouthSmile: 1.0,  mouthOpen: 0.56, mouthW: 1.15, blush: 0.48, blushLines: 0, tears: 0, angerVein: 0, sparkles: 1, uaL:  0.24, faL: -2.32, hdL:  0.08, faScaleL: 0.84, uaR: -0.26, faR:  2.38, hdR: -0.08, faScaleR: 0.84 },
-    wave:      { browLY: -3,   browLAng: -0.1,  browRY: -3,   browRAng: 0.1,   browCurve: 2.2,  eyeOpen: 0.1,  happyArc: 1, pupilScale: 1.0,  gazeX: 0,    gazeY: 0,    headTilt: -0.06, neckTilt: -0.03, headY: -2.5, mouthSmile: 1.0,  mouthOpen: 0.52, mouthW: 1.12, blush: 0.46, blushLines: 0, tears: 0, angerVein: 0, sparkles: 1, uaL:  0.26, faL: -2.36, hdL:  0.10, faScaleL: 0.84, uaR: -0.28, faR:  2.42, hdR: -0.10, faScaleR: 0.84 },
-    shy:       { browLY: -1.5, browLAng: -0.22, browRY: -1.5, browRAng: 0.22,  browCurve: 1.0,  eyeOpen: 0.88, happyArc: 0, pupilScale: 1.04, gazeX: -3.2, gazeY: 1.2,  headTilt: 0.08,  neckTilt: 0.05,  headY: 2.2,  mouthSmile: 0.35, mouthOpen: 0.08, mouthW: 0.72, blush: 0.82, blushLines: 1, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.08, faL: -0.76, hdL: -0.12, faScaleL: 0.92, uaR: -0.08, faR:  0.76, hdR:  0.12, faScaleR: 0.92 },
-    angry:     { browLY: 4.0,  browLAng: 0.40,  browRY: 4.0,  browRAng: -0.40, browCurve: -1.2, eyeOpen: 0.76, happyArc: 0, pupilScale: 0.82, gazeX: 0,    gazeY: 0.4,  headTilt: -0.03, neckTilt: -0.02, headY: 2.0,  mouthSmile: -0.9, mouthOpen: 0.42, mouthW: 0.92, blush: 0.28, blushLines: 0, tears: 0, angerVein: 1, sparkles: 0, uaL:  0.44, faL: -1.06, hdL:  0.15, faScaleL: 0.90, uaR: -0.44, faR:  1.06, hdR: -0.15, faScaleR: 0.90 },
+    happy:     { browLY: -3,   browLAng: -0.1,  browRY: -3,   browRAng: 0.1,   browCurve: 2.2,  eyeOpen: 0.1,  happyArc: 1, pupilScale: 1.0,  gazeX: 0,    gazeY: 0,    headTilt: -0.05, neckTilt: -0.03, headY: -2.5, mouthSmile: 1.0,  mouthOpen: 0.56, mouthW: 1.15, blush: 0.48, blushLines: 0, tears: 0, angerVein: 0, sparkles: 1, uaL:  0.36, faL: -1.96, hdL:  0.14, faScaleL: 0.89, uaR: -0.36, faR:  2.00, hdR: -0.14, faScaleR: 0.89 },
+    wave:      { browLY: -3,   browLAng: -0.1,  browRY: -3,   browRAng: 0.1,   browCurve: 2.2,  eyeOpen: 0.1,  happyArc: 1, pupilScale: 1.0,  gazeX: 0,    gazeY: 0,    headTilt: -0.06, neckTilt: -0.03, headY: -2.5, mouthSmile: 1.0,  mouthOpen: 0.52, mouthW: 1.12, blush: 0.46, blushLines: 0, tears: 0, angerVein: 0, sparkles: 1, uaL:  0.38, faL: -2.00, hdL:  0.16, faScaleL: 0.89, uaR: -0.38, faR:  2.04, hdR: -0.16, faScaleR: 0.89 },
+    shy:       { browLY: -1.5, browLAng: -0.22, browRY: -1.5, browRAng: 0.22,  browCurve: 1.0,  eyeOpen: 0.88, happyArc: 0, pupilScale: 1.04, gazeX: -3.2, gazeY: 1.2,  headTilt: 0.08,  neckTilt: 0.05,  headY: 2.2,  mouthSmile: 0.35, mouthOpen: 0.08, mouthW: 0.72, blush: 0.82, blushLines: 1, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.12, faL: -0.82, hdL: -0.10, faScaleL: 0.93, uaR: -0.12, faR:  0.82, hdR:  0.10, faScaleR: 0.93 },
+    angry:     { browLY: 4.0,  browLAng: 0.40,  browRY: 4.0,  browRAng: -0.40, browCurve: -1.2, eyeOpen: 0.76, happyArc: 0, pupilScale: 0.82, gazeX: 0,    gazeY: 0.4,  headTilt: -0.03, neckTilt: -0.02, headY: 2.0,  mouthSmile: -0.9, mouthOpen: 0.42, mouthW: 0.92, blush: 0.28, blushLines: 0, tears: 0, angerVein: 1, sparkles: 0, uaL:  0.38, faL: -1.04, hdL:  0.12, faScaleL: 0.92, uaR: -0.38, faR:  1.04, hdR: -0.12, faScaleR: 0.92 },
     sad:       { browLY: -0.5, browLAng: -0.34, browRY: -0.5, browRAng: 0.34,  browCurve: -0.5, eyeOpen: 0.74, happyArc: 0, pupilScale: 1.08, gazeX: 0.2,  gazeY: 2.2,  headTilt: 0.05,  neckTilt: 0.04,  headY: 4.8,  mouthSmile: -0.78,mouthOpen: 0.05, mouthW: 0.78, blush: 0.20, blushLines: 0, tears: 1, angerVein: 0, sparkles: 0, uaL: -0.02, faL: -0.06, hdL:  0.06, faScaleL: 1.00, uaR:  0.02, faR:  0.06, hdR: -0.06, faScaleR: 1.00 },
-    thinking:  { browLY: -2.2, browLAng: -0.14, browRY: 1.0,  browRAng: 0.08,  browCurve: 1.0,  eyeOpen: 0.94, happyArc: 0, pupilScale: 0.95, gazeX: 3.1,  gazeY: -2.0, headTilt: -0.07, neckTilt: -0.04, headY: -1.0, mouthSmile: 0.05, mouthOpen: 0.02, mouthW: 0.68, blush: 0.12, blushLines: 0, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.08, faL: -0.82, hdL:  0.10, faScaleL: 0.92, uaR:  0.04, faR:  2.42, hdR: -0.18, faScaleR: 0.88 },
+    thinking:  { browLY: -2.2, browLAng: -0.14, browRY: 1.0,  browRAng: 0.08,  browCurve: 1.0,  eyeOpen: 0.94, happyArc: 0, pupilScale: 0.95, gazeX: 3.1,  gazeY: -2.0, headTilt: -0.07, neckTilt: -0.04, headY: -1.0, mouthSmile: 0.05, mouthOpen: 0.02, mouthW: 0.68, blush: 0.12, blushLines: 0, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.08, faL: -0.68, hdL:  0.06, faScaleL: 0.94, uaR: -0.22, faR:  1.88, hdR: -0.16, faScaleR: 0.90 },
     listening: { browLY: -1.2, browLAng: -0.06, browRY: -1.2, browRAng: 0.06,  browCurve: 1.2,  eyeOpen: 1.04, happyArc: 0, pupilScale: 1.04, gazeX: 0,    gazeY: 0.6,  headTilt: 0.04,  neckTilt: 0.02,  headY: 1.0,  mouthSmile: 0.30, mouthOpen: 0.0,  mouthW: 0.88, blush: 0.18, blushLines: 0, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.07, faL: -0.22, hdL:  0.02, faScaleL: 0.98, uaR: -0.07, faR:  0.22, hdR: -0.02, faScaleR: 0.98 },
-    alert:     { browLY: -3.5, browLAng: 0.18,  browRY: -3.5, browRAng: -0.18, browCurve: 0.5,  eyeOpen: 1.18, happyArc: 0, pupilScale: 0.78, gazeX: 0,    gazeY: 0,    headTilt: 0,     neckTilt: 0,     headY: -1.5, mouthSmile: -0.35,mouthOpen: 0.22, mouthW: 0.76, blush: 0.10, blushLines: 0, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.14, faL: -0.34, hdL: -0.06, faScaleL: 0.96, uaR: -0.26, faR:  2.86, hdR: -0.22, faScaleR: 0.86 },
+    alert:     { browLY: -3.5, browLAng: 0.18,  browRY: -3.5, browRAng: -0.18, browCurve: 0.5,  eyeOpen: 1.18, happyArc: 0, pupilScale: 0.78, gazeX: 0,    gazeY: 0,    headTilt: 0,     neckTilt: 0,     headY: -1.5, mouthSmile: -0.35,mouthOpen: 0.22, mouthW: 0.76, blush: 0.10, blushLines: 0, tears: 0, angerVein: 0, sparkles: 0, uaL:  0.14, faL: -0.32, hdL: -0.06, faScaleL: 0.96, uaR: -0.44, faR:  2.12, hdR: -0.20, faScaleR: 0.88 },
   };
 
   // Pose-specific hand shapes locked rigidly to Blender Hand_L / Hand_R world matrices
@@ -96,7 +96,7 @@
   };
 
   function getTheme() {
-    return (document.documentElement.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'light';
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
 
   function lerp(a, b, t) {
@@ -136,12 +136,32 @@
 
   const osReducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+  const VALID_TTS_PRESETS = ['ono_anna', 'teto_vibe', 'remaja_ceria', 'tegas', 'aksesibilitas'];
+  function readSavedVoicePreset() {
+    try {
+      const saved = window.localStorage?.getItem('ulin_sari_voice_preset') || 'ono_anna';
+      return VALID_TTS_PRESETS.includes(saved) ? saved : 'ono_anna';
+    } catch {
+      return 'ono_anna';
+    }
+  }
+
   const rig = {
     mounted: false,
     loaded: false,
     open: false,
     compact: false,
     voiceEnabled: false,
+    ttsPreset: readSavedVoicePreset(),
+    audioEl: null,
+    audioCtx: null,
+    analyser: null,
+    audioSource: null,
+    timeData: null,
+    freqData: null,
+    audioUrl: null,
+    ttsAbort: null,
+    audioLipActive: false,
     userReducedMotion: false,
     theme: getTheme(),
     state: 'idle',
@@ -785,7 +805,24 @@
     const nanoSpr = nanoMap[pose];
     if (nanoSpr) {
       ctx.scale(side === 'L' ? -1 : 1, 1);
-      ctx.drawImage(nanoSpr, -40, -14, 80, 90);
+      ctx.drawImage(nanoSpr, -40, -12, 80, 90);
+      // Paint subtle sleeve cuff lip over the wrist seam so bare wrist edge never pokes out over the cuff!
+      const cuffFill = rig.theme === 'dark' ? '#35302c' : '#f4ecdc';
+      ctx.beginPath();
+      ctx.moveTo(-14.5, -5.0);
+      ctx.quadraticCurveTo(0, -2.5, 14.5, -5.0);
+      ctx.lineTo(14.5, 0.2);
+      ctx.quadraticCurveTo(0, 2.7, -14.5, 0.2);
+      ctx.closePath();
+      ctx.fillStyle = cuffFill;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-14.5, 0.2);
+      ctx.quadraticCurveTo(0, 2.7, 14.5, 0.2);
+      ctx.strokeStyle = '#2d1a0f';
+      ctx.lineWidth = 1.35;
+      ctx.lineCap = 'round';
+      ctx.stroke();
       ctx.restore();
       return;
     }
@@ -1217,8 +1254,30 @@
       }
     }
 
-    // Zero-flash 60fps vowel lip-sync
-    if (rig.speaking || now < rig.speakUntil) {
+    // Zero-flash 60fps lip-sync (real-time Web Audio API RMS + vowel formant band ratio, with syllable fallback)
+    if (rig.audioLipActive && rig.analyser && rig.audioEl && !rig.audioEl.paused && rig.timeData && rig.freqData) {
+      rig.analyser.getByteTimeDomainData(rig.timeData);
+      let sumSq = 0;
+      for (let i = 0; i < rig.timeData.length; i += 1) {
+        const v = (rig.timeData[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / rig.timeData.length);
+      const targetOpen = rms < 0.022 ? 0 : Math.min(1, Math.pow(Math.max(0, rms - 0.018) * 5.0, 0.85));
+
+      rig.analyser.getByteFrequencyData(rig.freqData);
+      let lowE = 0;
+      let highE = 0;
+      const nLow = Math.min(10, rig.freqData.length);
+      const nMidEnd = Math.min(48, rig.freqData.length);
+      for (let i = 2; i < nLow; i += 1) lowE += rig.freqData[i];
+      for (let i = nLow; i < nMidEnd; i += 1) highE += rig.freqData[i];
+      const ratio = (highE + 1) / (lowE + highE + 2);
+      const targetWidth = targetOpen < 0.05 ? rig.cur.mouthW : Math.max(0.70, Math.min(1.18, 0.72 + ratio * 0.62));
+
+      rig.mouthOpenLive = lerp(rig.mouthOpenLive, targetOpen, 1 - Math.exp(-26 * dt));
+      rig.mouthWidthLive = lerp(rig.mouthWidthLive, targetWidth, 1 - Math.exp(-16 * dt));
+    } else if (rig.speaking || now < rig.speakUntil) {
       const syllable = Math.max(0, Math.sin(t * 14.5) * 0.58 + Math.sin(t * 8.2) * 0.36 + 0.16);
       rig.mouthOpenLive = lerp(rig.mouthOpenLive, Math.min(1, syllable), 1 - Math.exp(-18 * dt));
       rig.mouthWidthLive = lerp(rig.mouthWidthLive, 0.85 + Math.sin(t * 6.5) * 0.22, 1 - Math.exp(-14 * dt));
@@ -1279,19 +1338,73 @@
     return rig.voiceEnabled;
   }
 
+  function setVoicePreset(preset) {
+    const next = VALID_TTS_PRESETS.includes(preset) ? preset : 'ono_anna';
+    rig.ttsPreset = next;
+    try { window.localStorage?.setItem('ulin_sari_voice_preset', next); } catch { /* ignore */ }
+    return rig.ttsPreset;
+  }
+
+  function getVoicePreset() {
+    return rig.ttsPreset;
+  }
+
+  function ensureAudioAnalyser() {
+    if (!rig.audioEl) {
+      rig.audioEl = new Audio();
+      rig.audioEl.preload = 'auto';
+      rig.audioEl.crossOrigin = 'anonymous';
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!rig.audioCtx) {
+      rig.audioCtx = new AudioCtx();
+    }
+    if (!rig.analyser) {
+      rig.analyser = rig.audioCtx.createAnalyser();
+      rig.analyser.fftSize = 256;
+      rig.analyser.smoothingTimeConstant = 0.42;
+      rig.timeData = new Uint8Array(rig.analyser.fftSize);
+      rig.freqData = new Uint8Array(rig.analyser.frequencyBinCount);
+    }
+    if (!rig.audioSource) {
+      rig.audioSource = rig.audioCtx.createMediaElementSource(rig.audioEl);
+      rig.audioSource.connect(rig.analyser);
+      rig.analyser.connect(rig.audioCtx.destination);
+    }
+    return rig.analyser;
+  }
+
   function stopSpeech() {
+    if (rig.ttsAbort) {
+      try { rig.ttsAbort.abort(); } catch { /* ignore */ }
+      rig.ttsAbort = null;
+    }
+    rig.audioLipActive = false;
+    if (rig.audioEl) {
+      try {
+        rig.audioEl.onplaying = null;
+        rig.audioEl.onended = null;
+        rig.audioEl.onerror = null;
+        rig.audioEl.pause();
+        rig.audioEl.currentTime = 0;
+        rig.audioEl.removeAttribute('src');
+        rig.audioEl.load();
+      } catch { /* ignore */ }
+    }
+    if (rig.audioUrl) {
+      try { URL.revokeObjectURL(rig.audioUrl); } catch { /* ignore */ }
+      rig.audioUrl = null;
+    }
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch { /* ignore */ }
   }
 
-  function speak(rawText, opts = {}) {
-    const clean = String(rawText || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/`/g, '').replace(/•/g, '').replace(/\s+/g, ' ').trim().slice(0, 320);
-    const estMs = Math.min(5400, Math.max(1900, clean.length * 42));
+  function fallbackBrowserSpeak(clean, estMs, opts = {}) {
     if (rig.voiceEnabled && !isDeafVisual() && window.speechSynthesis && clean) {
       try {
-        stopSpeech();
         const u = new SpeechSynthesisUtterance(clean);
         u.lang = 'id-ID';
-        u.rate = 1.02;
+        u.rate = rig.ttsPreset === 'aksesibilitas' ? 0.9 : 1.04;
         u.onstart = () => setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
         u.onend = () => {
           rig.speaking = false;
@@ -1305,6 +1418,85 @@
       } catch { /* fallback */ }
     }
     setState('speaking', { durationMs: estMs, baseExpr: opts.baseExpr });
+  }
+
+  async function speak(rawText, opts = {}) {
+    const clean = String(rawText || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/`/g, '').replace(/•/g, '').replace(/\s+/g, ' ').trim().slice(0, 320);
+    const estMs = Math.min(5400, Math.max(1900, clean.length * 42));
+    if (!rig.voiceEnabled || isDeafVisual() || !clean) {
+      setState('speaking', { durationMs: estMs, baseExpr: opts.baseExpr });
+      return;
+    }
+
+    stopSpeech();
+    const ctrl = new AbortController();
+    rig.ttsAbort = ctrl;
+    const timeoutId = setTimeout(() => ctrl.abort(), 9000);
+
+    try {
+      const resp = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'audio/mpeg, audio/wav, application/json' },
+        body: JSON.stringify({
+          text: clean,
+          preset: opts.preset || rig.ttsPreset,
+          mood: opts.baseExpr || rig.baseExpr,
+        }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timeoutId);
+      if (rig.ttsAbort !== ctrl) return;
+      rig.ttsAbort = null;
+
+      const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+      if (!resp.ok || !ctype.startsWith('audio/')) {
+        fallbackBrowserSpeak(clean, estMs, opts);
+        return;
+      }
+
+      const blob = await resp.blob();
+      if (!blob || blob.size <= 1024) {
+        fallbackBrowserSpeak(clean, estMs, opts);
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      rig.audioUrl = url;
+      ensureAudioAnalyser();
+      if (rig.audioCtx && rig.audioCtx.state === 'suspended') {
+        try { await rig.audioCtx.resume(); } catch { /* autoplay policy */ }
+      }
+
+      const finishAudio = () => {
+        if (rig.audioUrl !== url) return;
+        rig.audioLipActive = false;
+        rig.speaking = false;
+        rig.state = rig.baseExpr;
+        applyStateVisuals();
+        try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+        rig.audioUrl = null;
+        if (isMotionReduced()) drawFrame((performance.now() - rig.startTime) / 1000);
+      };
+
+      rig.audioEl.src = url;
+      rig.audioEl.onplaying = () => {
+        if (rig.audioUrl !== url) return;
+        rig.audioLipActive = Boolean(rig.analyser);
+        setState('speaking', { keepSpeaking: true, baseExpr: opts.baseExpr });
+      };
+      rig.audioEl.onended = finishAudio;
+      rig.audioEl.onerror = () => {
+        finishAudio();
+        fallbackBrowserSpeak(clean, estMs, opts);
+      };
+
+      await rig.audioEl.play();
+    } catch {
+      clearTimeout(timeoutId);
+      if (rig.ttsAbort === ctrl) rig.ttsAbort = null;
+      if (ctrl.signal.aborted && !rig.open) return;
+      fallbackBrowserSpeak(clean, estMs, opts);
+    }
   }
 
   function toggleVoice() {
@@ -1422,7 +1614,7 @@
     }, { passive: true });
 
     rig.themeObserver = new MutationObserver(() => syncTheme());
-    rig.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    rig.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     const greetCycle = ['wave', 'happy', 'listening'];
     let greetIdx = 0;
@@ -1459,6 +1651,8 @@
     stopSpeech,
     toggleVoice,
     setVoiceEnabled,
+    setVoicePreset,
+    getVoicePreset,
     syncVoiceButton,
     setReducedMotion,
     isMotionReduced,

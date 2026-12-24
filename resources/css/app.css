@@ -124,15 +124,49 @@ input[type="password"]::-ms-clear {
 
 .avatar-stage-viewport {
     position: relative;
-    height: 168px;
+    height: var(--avatar-stage-height, 124px);
+    min-height: 88px;
+    max-height: 280px;
     overflow: hidden;
-    transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: height 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.avatar-stage-viewport.is-resizing {
+    transition: none;
 }
 
 @media (min-width: 640px) {
     .avatar-stage-viewport {
-        height: 204px;
+        height: var(--avatar-stage-height, 136px);
     }
+}
+
+.avatar-resize-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 14px;
+    background: var(--color-ulin-sand);
+    border-bottom: 1px solid var(--color-ulin-border);
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.avatar-resize-handle:hover .avatar-resize-grip,
+.avatar-resize-handle:active .avatar-resize-grip {
+    background: var(--color-ulin-amber);
+    width: 44px;
+}
+
+.avatar-resize-grip {
+    width: 32px;
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--color-ulin-muted);
+    opacity: 0.45;
+    transition: width 150ms ease, background-color 150ms ease;
 }
 
 .avatar-stage.is-compact .avatar-stage-viewport {
