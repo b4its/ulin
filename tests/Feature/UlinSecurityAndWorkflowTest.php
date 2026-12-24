@@ -894,3 +894,59 @@ test('tts endpoint and edge tts service support long chunked synthesis without m
         ->assertHeader('Content-Type', 'audio/mpeg')
         ->assertHeader('Content-Length', (string) strlen($fakeMp3));
 });
+
+test('asisten ulin chat sessions are strictly isolated per user and can be reset independently', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    // Unauthenticated users cannot access or delete backend user chat sessions
+    $this->getJson('/panel/api/assistant/session')->assertStatus(401);
+    $this->deleteJson('/panel/api/assistant/session')->assertStatus(401);
+
+    // User 1 (Pemohon Dina) chats and builds her own session
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->postJson('/panel/api/assistant', [
+        'message' => 'Siapa saya dan info insiden aktif di Samarinda?',
+    ])->assertStatus(200);
+
+    $dinaSession = $this->getJson('/panel/api/assistant/session')
+        ->assertStatus(200)
+        ->json();
+
+    expect($dinaSession['user']['name'])->toBe('Dina Pratiwi');
+    expect($dinaSession['greeting'])->toContain('Dina Pratiwi');
+    expect(count($dinaSession['messages']))->toBeGreaterThanOrEqual(2);
+    expect(collect($dinaSession['messages'])->pluck('content')->implode(' '))->toContain('Siapa saya dan info insiden aktif di Samarinda?');
+
+    // User 2 (Operator Posko Rina) logs in and has a completely separate empty session
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $rinaInitial = $this->getJson('/panel/api/assistant/session')
+        ->assertStatus(200)
+        ->json();
+
+    expect($rinaInitial['user']['name'])->toBe('Rina Mahendra');
+    expect($rinaInitial['greeting'])->toContain('Rina Mahendra');
+    expect($rinaInitial['messages'])->toBeEmpty();
+
+    // Rina sends her own prompt
+    $this->postJson('/panel/api/assistant', [
+        'message' => 'Berapa tugas verifikasi saya?',
+    ])->assertStatus(200);
+
+    $rinaAfter = $this->getJson('/panel/api/assistant/session')
+        ->assertStatus(200)
+        ->json();
+    expect(collect($rinaAfter['messages'])->pluck('content')->implode(' '))->toContain('Berapa tugas verifikasi saya?');
+    expect(collect($rinaAfter['messages'])->pluck('content')->implode(' '))->not->toContain('Siapa saya dan info insiden aktif di Samarinda?');
+
+    // Resetting Dina's session wipes only Dina's messages while Rina's session remains untouched
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->deleteJson('/panel/api/assistant/session')
+        ->assertStatus(200)
+        ->assertJson(['ok' => true]);
+
+    expect($this->getJson('/panel/api/assistant/session')->json('messages'))->toBeEmpty();
+
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $rinaStillHas = $this->getJson('/panel/api/assistant/session')->json('messages');
+    expect(count($rinaStillHas))->toBeGreaterThanOrEqual(2);
+});
