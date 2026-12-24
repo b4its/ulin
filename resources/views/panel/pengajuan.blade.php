@@ -29,49 +29,59 @@
                     </div>
                 @else
                     <form method="POST"
+                          id="pengajuan-wizard-form"
                           action="{{ $editTicket ? route('panel.pengajuan.update', $editTicket->ticket_code) : route('panel.pengajuan.store') }}"
                           enctype="multipart/form-data"
-                          class="space-y-4">
+                          class="space-y-5">
                         @csrf
                         @if ($editTicket)
                             @method('PUT')
                         @endif
 
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Event Insiden Aktif *</label>
-                                <select name="incident_id" @disabled((bool) $editTicket) required
-                                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                                    @foreach ($activeIncidents as $inc)
-                                        <option value="{{ $inc->id }}" @selected(($editTicket?->incident_id ?? old('incident_id')) == $inc->id)>
-                                            {{ $inc->title }} ({{ $inc->severity_level }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Kategori Layanan (Auto-Route) *</label>
-                                <select name="service_category_id" required id="service-category-select"
-                                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                                    @foreach ($categories as $cat)
-                                        <option value="{{ $cat->id }}"
-                                                data-unit="{{ $cat->defaultUnit?->name }}"
-                                                @selected(($editTicket?->service_category_id ?? old('service_category_id')) == $cat->id)>
-                                            {{ $cat->name }} · {{ $cat->defaultUnit?->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
+                        {{-- Step-by-Step Indicator --}}
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 border-b border-ulin-border pb-4 dark:border-white/10">
+                            @foreach ([
+                                1 => ['icon' => 'fa-shield-halved', 'title' => '1. Insiden & Layanan'],
+                                2 => ['icon' => 'fa-file-lines', 'title' => '2. Rincian & Lokasi'],
+                                3 => ['icon' => 'fa-paperclip', 'title' => '3. Lampiran & Kirim'],
+                            ] as $stepNum => $stepMeta)
+                                <button type="button"
+                                        data-pengajuan-step="{{ $stepNum }}"
+                                        class="pengajuan-step-btn flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition cursor-pointer {{ $stepNum === 1 ? 'border-ulin-amber bg-ulin-amber text-white' : 'border-ulin-border bg-ulin-cream/70 text-ulin-espresso hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/50' }}">
+                                    <i class="fa-solid {{ $stepMeta['icon'] }}"></i>
+                                    <span class="truncate">{{ $stepMeta['title'] }}</span>
+                                </button>
+                            @endforeach
                         </div>
 
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Judul Permohonan *</label>
-                                <input type="text" name="title" required
-                                       value="{{ old('title', $editTicket?->title) }}"
-                                       placeholder="Contoh: Dispensasi Kuliah Terdampak Kabut Asap"
-                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                        {{-- Step 1: Insiden & Layanan --}}
+                        <div data-pengajuan-pane="1" class="space-y-4">
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Event Insiden Aktif *</label>
+                                    <select name="incident_id" @disabled((bool) $editTicket) required
+                                            class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                                        @foreach ($activeIncidents as $inc)
+                                            <option value="{{ $inc->id }}" @selected(($editTicket?->incident_id ?? old('incident_id')) == $inc->id)>
+                                                {{ $inc->title }} ({{ $inc->severity_level }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Kategori Layanan (Auto-Route) *</label>
+                                    <select name="service_category_id" required id="service-category-select"
+                                            class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                                        @foreach ($categories as $cat)
+                                            <option value="{{ $cat->id }}"
+                                                    data-unit="{{ $cat->defaultUnit?->name }}"
+                                                    @selected(($editTicket?->service_category_id ?? old('service_category_id')) == $cat->id)>
+                                                {{ $cat->name }} · {{ $cat->defaultUnit?->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
 
                             <div>
@@ -83,46 +93,88 @@
                                     @endforeach
                                 </select>
                             </div>
-                        </div>
 
-                        <div>
-                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lokasi Kejadian / Unit Penerima *</label>
-                            <input type="text" name="location" required
-                                   value="{{ old('location', $editTicket?->location) }}"
-                                   placeholder="Contoh: Gedung Kuliah A, Lantai 2 / Fakultas Teknik"
-                                   class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
-                        </div>
-
-                        <div>
-                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Rincian Kebutuhan &amp; Kondisi Terdampak *</label>
-                            <textarea name="description" rows="4" required
-                                      placeholder="Jelaskan jumlah kebutuhan, dampak darurat, dan kontak penanggung jawab di lokasi..."
-                                      class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">{{ old('description', $editTicket?->description) }}</textarea>
-                        </div>
-
-                        <div>
-                            <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lampiran Kondisi Terdampak (Hanya Gambar JPG/PNG/WEBP atau Dokumen PDF, maks 5MB)</label>
-                            <input type="file" name="supporting_attachment" id="pengajuan-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf"
-                                   class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-ulin-sand dark:text-ulin-espresso/75">
-                            <div id="pengajuan-file-preview" class="hidden mt-2 flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs dark:border-white/10 dark:bg-ulin-sand/50">
-                                <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso"></span>
-                                <button type="button" id="pengajuan-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
-                                    <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                            <div class="flex justify-end pt-2">
+                                <button type="button" data-pengajuan-next="2"
+                                        class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                                    <span>Lanjut ke Rincian</span>
+                                    <i class="fa-solid fa-arrow-right"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <label class="flex items-center gap-2 text-xs text-ulin-muted dark:text-ulin-espresso/75">
-                            <input type="checkbox" name="needs_triage" value="1" class="h-4 w-4 rounded border-ulin-border text-ulin-amber">
-                            Minta validasi Dispatcher (Triase Posko) sebelum masuk antrean unit
-                        </label>
+                        {{-- Step 2: Rincian & Lokasi --}}
+                        <div data-pengajuan-pane="2" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Judul Permohonan *</label>
+                                    <input type="text" name="title" required
+                                           value="{{ old('title', $editTicket?->title) }}"
+                                           placeholder="Contoh: Dispensasi Kuliah Terdampak Kabut Asap"
+                                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                                </div>
 
-                        <div class="flex flex-col gap-3 pt-2 sm:flex-row">
-                            <button type="submit"
-                                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ulin-amber-hover cursor-pointer">
-                                <i class="fa-solid fa-paper-plane"></i>
-                                {{ $editTicket ? 'Kirim Ulang Revisi (Step L' . $editTicket->approval_step . ')' : 'Kirim Permohonan Sekarang' }}
-                            </button>
+                                <div>
+                                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lokasi Kejadian / Unit Penerima *</label>
+                                    <input type="text" name="location" required
+                                           value="{{ old('location', $editTicket?->location) }}"
+                                           placeholder="Contoh: Gedung Kuliah A, Lantai 2 / Fakultas Teknik"
+                                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Rincian Kebutuhan &amp; Kondisi Terdampak *</label>
+                                <textarea name="description" rows="4" required
+                                          placeholder="Jelaskan jumlah kebutuhan, dampak darurat, dan kontak penanggung jawab di lokasi..."
+                                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso">{{ old('description', $editTicket?->description) }}</textarea>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-3 pt-2">
+                                <button type="button" data-pengajuan-prev="1"
+                                        class="inline-flex items-center gap-2 rounded-xl border border-ulin-border px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/60 cursor-pointer">
+                                    <i class="fa-solid fa-arrow-left"></i>
+                                    <span>Sebelumnya</span>
+                                </button>
+                                <button type="button" data-pengajuan-next="3"
+                                        class="inline-flex items-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                                    <span>Lanjut ke Lampiran</span>
+                                    <i class="fa-solid fa-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        {{-- Step 3: Lampiran & Kirim --}}
+                        <div data-pengajuan-pane="3" class="hidden space-y-4">
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso dark:text-ulin-espresso">Lampiran Kondisi Terdampak (Hanya Gambar JPG/PNG/WEBP atau Dokumen PDF, maks 5MB)</label>
+                                <input type="file" name="supporting_attachment" id="pengajuan-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                       class="w-full rounded-xl border border-dashed border-ulin-border bg-ulin-cream px-3.5 py-2 text-xs text-ulin-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ulin-amber file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-ulin-sand dark:text-ulin-espresso/75">
+                                <div id="pengajuan-file-preview" class="hidden mt-2 flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs dark:border-white/10 dark:bg-ulin-sand/50">
+                                    <span id="pengajuan-file-name" class="truncate font-semibold text-ulin-espresso"></span>
+                                    <button type="button" id="pengajuan-file-preview-btn" class="shrink-0 rounded-lg bg-ulin-espresso px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ulin-amber cursor-pointer">
+                                        <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                                    </button>
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2 text-xs text-ulin-muted dark:text-ulin-espresso/75">
+                                <input type="checkbox" name="needs_triage" value="1" class="h-4 w-4 rounded border-ulin-border text-ulin-amber">
+                                Minta validasi Dispatcher (Triase Posko) sebelum masuk antrean unit
+                            </label>
+
+                            <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                                <button type="button" data-pengajuan-prev="2"
+                                        class="inline-flex items-center justify-center gap-2 rounded-xl border border-ulin-border px-4 py-2.5 text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand/60 cursor-pointer">
+                                    <i class="fa-solid fa-arrow-left"></i>
+                                    <span>Sebelumnya</span>
+                                </button>
+                                <button type="submit"
+                                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ulin-amber px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ulin-amber-hover cursor-pointer">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                    {{ $editTicket ? 'Kirim Ulang Revisi (Step L' . $editTicket->approval_step . ')' : 'Kirim Permohonan Sekarang' }}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 @endif
@@ -179,6 +231,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btn?.addEventListener('click', () => {
         if (objUrl) window.openUlinDocPreview(objUrl, nameEl?.textContent || '');
+    });
+
+    const stepBtns = document.querySelectorAll('.pengajuan-step-btn');
+    const stepPanes = document.querySelectorAll('[data-pengajuan-pane]');
+    function goToStep(step) {
+        stepPanes.forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-pengajuan-pane') !== String(step)));
+        stepBtns.forEach((b) => {
+            const active = b.getAttribute('data-pengajuan-step') === String(step);
+            b.classList.toggle('border-ulin-amber', active);
+            b.classList.toggle('bg-ulin-amber', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('border-ulin-border', !active);
+            b.classList.toggle('bg-ulin-cream/70', !active);
+            b.classList.toggle('text-ulin-espresso', !active);
+        });
+    }
+
+    function validatePane(paneNum) {
+        const pane = document.querySelector(`[data-pengajuan-pane="${paneNum}"]`);
+        if (!pane) return true;
+        const fields = pane.querySelectorAll('input[required], select[required], textarea[required]');
+        for (const f of fields) {
+            if (!f.disabled && !f.checkValidity()) {
+                f.reportValidity();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    stepBtns.forEach((b) => b.addEventListener('click', () => goToStep(b.getAttribute('data-pengajuan-step'))));
+    document.querySelectorAll('[data-pengajuan-next]').forEach((b) => {
+        b.addEventListener('click', () => {
+            const target = Number(b.getAttribute('data-pengajuan-next'));
+            if (validatePane(target - 1)) goToStep(target);
+        });
+    });
+    document.querySelectorAll('[data-pengajuan-prev]').forEach((b) => {
+        b.addEventListener('click', () => goToStep(b.getAttribute('data-pengajuan-prev')));
     });
 });
 </script>
