@@ -1056,3 +1056,67 @@ test('asisten ulin extracts interactive ulin-ui buttons and strips raw json dire
     // Valid ticket preview card from preview_codes must be attached
     expect(collect($res['previews'])->pluck('code')->all())->toContain('ULIN-2026-0001');
 });
+
+test('incomplete form submissions do not persist partial data and redirect with field-level validation markers', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->firstOrFail();
+
+    // 1. Public /darurat guest form with missing location & description must NOT create User, Ticket, or IncidentReport
+    $beforeUsers = User::withTrashed()->count();
+    $beforeTickets = Ticket::query()->count();
+    $beforeReports = IncidentReport::query()->count();
+
+    $this->from('/darurat')
+        ->post('/darurat', [
+            'guest_name' => 'Pelapor Tidak Lengkap',
+            'incident_mode' => 'existing',
+            'incident_id' => $incident->id,
+            'service_category_id' => $category->id,
+            'requester_urgency' => 'HIGH',
+            'title' => 'Judul Ada Tapi Lokasi Kosong',
+            'description' => '',
+            'location' => '',
+        ])
+        ->assertRedirect('/darurat')
+        ->assertSessionHasErrors(['description', 'location']);
+
+    expect(User::withTrashed()->count())->toBe($beforeUsers)
+        ->and(User::withTrashed()->where('name', 'Pelapor Tidak Lengkap')->exists())->toBeFalse()
+        ->and(Ticket::query()->count())->toBe($beforeTickets);
+
+    // 2. Public /darurat Mode B ("new") with missing location/description must NOT create User or IncidentReport
+    // and following redirect renders clickable jump buttons & server error payload for auto-focus
+    $this->followingRedirects()
+        ->from('/darurat')
+        ->post('/darurat', [
+            'guest_name' => 'Pelapor Baru Kurang Data',
+            'incident_mode' => 'new',
+            'new_incident_title' => 'Banjir Belum Lengkap',
+            'new_incident_type' => 'Banjir / Genangan',
+            'new_incident_location' => '',
+            'new_incident_description' => '',
+        ])
+        ->assertStatus(200)
+        ->assertSee('ulin-server-validation-errors')
+        ->assertSee('data-ulin-jump-error');
+
+    expect(User::withTrashed()->count())->toBe($beforeUsers)
+        ->and(IncidentReport::query()->count())->toBe($beforeReports);
+
+    // 3. Authenticated /panel/pengajuan Mode B missing required fields must NOT save IncidentReport
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->from('/panel/pengajuan')
+        ->post('/panel/pengajuan', [
+            'incident_mode' => 'new',
+            'new_incident_title' => 'Laporan Tanpa Lokasi Dan Deskripsi',
+            'new_incident_type' => 'Banjir',
+            'new_incident_location' => '',
+            'new_incident_description' => '',
+        ])
+        ->assertRedirect('/panel/pengajuan')
+        ->assertSessionHasErrors(['new_incident_location', 'new_incident_description']);
+
+    expect(IncidentReport::query()->where('title', 'Laporan Tanpa Lokasi Dan Deskripsi')->exists())->toBeFalse();
+});
