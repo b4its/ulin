@@ -425,10 +425,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const speakText = (text, customCfg = null) => {
+    let activeTtsAudio = null;
+
+    const stopAllTts = () => {
+        if (activeTtsAudio) {
+            try {
+                activeTtsAudio.pause();
+                activeTtsAudio.currentTime = 0;
+            } catch { /* ignore */ }
+            activeTtsAudio = null;
+        }
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+    };
+    window.ulinStopTts = stopAllTts;
+
+    const speakBrowserFallback = (text, cfg) => {
         if (!text || !('speechSynthesis' in window)) return;
-        const cfg = customCfg || window.ULIN_TTS_CONFIG || { lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
-        window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = cfg.lang || 'id-ID';
         utt.pitch = Number(cfg.pitch || 1.0);
@@ -459,9 +473,43 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         window.speechSynthesis.speak(utt);
+    };
+
+    const speakText = (text, customCfg = null) => {
+        if (!text) return;
+        const cfg = customCfg || window.ULIN_TTS_CONFIG || { profile: 'ramah_jelas', speaker: 'sari_wanita_id', lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
+        stopAllTts();
+
         if (captionText && a11yPrefs.live_caption) {
             captionText.textContent = text;
         }
+
+        // Prefer Edge Neural TTS (GadisNeural / ArdiNeural) via /panel/api/tts unless a custom local device voice was explicitly chosen
+        if (!cfg.speakerName) {
+            const params = new URLSearchParams({
+                text: text.slice(0, 600),
+                profile: cfg.profile || 'ramah_jelas',
+                speaker: cfg.speaker || 'sari_wanita_id',
+                rate: String(cfg.userRate || cfg.rate || '1.0'),
+            });
+            const audio = new Audio(`/panel/api/tts?${params.toString()}`);
+            activeTtsAudio = audio;
+            audio.addEventListener('error', () => {
+                if (activeTtsAudio === audio) {
+                    activeTtsAudio = null;
+                    speakBrowserFallback(text, cfg);
+                }
+            }, { once: true });
+            audio.play().catch(() => {
+                if (activeTtsAudio === audio) {
+                    activeTtsAudio = null;
+                    speakBrowserFallback(text, cfg);
+                }
+            });
+            return;
+        }
+
+        speakBrowserFallback(text, cfg);
     };
     window.ulinSpeakText = speakText;
 

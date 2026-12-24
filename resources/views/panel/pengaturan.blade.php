@@ -154,7 +154,7 @@
                             <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-amber">
                                 <i class="fa-solid fa-volume-high mr-1"></i> Suara Text-to-Speech (Aksesibilitas)
                             </h3>
-                            <p class="text-[11px] text-ulin-muted">Pilih karakter suara &amp; kecepatan baca untuk fitur Text-to-Speech di mode Aksesibilitas.</p>
+                            <p class="text-[11px] text-ulin-muted">Didukung suara neural alami <strong>Edge TTS (GadisNeural &amp; ArdiNeural)</strong> dengan cadangan suara perangkat.</p>
                         </div>
                     </div>
 
@@ -567,6 +567,7 @@
                 lang: sMeta?.lang || meta.lang,
                 pitch: Number(Math.max(0.5, Math.min(1.6, basePitch)).toFixed(2)),
                 rate: Number(Math.max(0.55, Math.min(1.75, effectiveRate)).toFixed(2)),
+                userRate: userRate,
                 gender: sMeta?.gender || meta.gender || 'female',
             };
         };
@@ -593,7 +594,7 @@
         });
 
         ttsStopBtn?.addEventListener('click', () => {
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            window.ulinStopTts?.();
             if (ttsStatusEl) ttsStatusEl.textContent = 'Pratinjau suara dihentikan.';
         });
     });
