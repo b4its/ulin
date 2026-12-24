@@ -577,4 +577,100 @@ document.addEventListener('DOMContentLoaded', () => {
             captionText.textContent = heading;
         }
     });
+
+    // 7. Universal Search + Pagination (> 4 records) across all Panel lists/tables
+    document.querySelectorAll('[data-ulin-list]').forEach((container) => {
+        const listId = container.getAttribute('data-ulin-list');
+        const perPage = Math.max(1, Number(container.getAttribute('data-per-page') || 4));
+        const searchInput = document.querySelector(`[data-ulin-search="${listId}"]`);
+        let pagerEl = document.querySelector(`[data-ulin-pager="${listId}"]`);
+
+        if (!pagerEl) {
+            pagerEl = document.createElement('div');
+            pagerEl.setAttribute('data-ulin-pager', listId);
+            pagerEl.className = 'mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-ulin-border/70 pt-3 text-xs';
+            container.parentElement?.appendChild(pagerEl);
+        }
+
+        let currentPage = 1;
+
+        const render = () => {
+            const items = Array.from(container.querySelectorAll('[data-ulin-item]'));
+            const q = (searchInput?.value || '').trim().toLowerCase();
+
+            const matched = items.filter((el) => {
+                if (el.getAttribute('data-ulin-filtered-out') === '1') return false;
+                if (!q) return true;
+                return (el.textContent || '').toLowerCase().includes(q);
+            });
+
+            const total = matched.length;
+            const totalPages = Math.max(1, Math.ceil(total / perPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const start = (currentPage - 1) * perPage;
+            const end = start + perPage;
+
+            items.forEach((el) => el.classList.add('ulin-pg-hidden'));
+            matched.slice(start, end).forEach((el) => el.classList.remove('ulin-pg-hidden'));
+
+            if (total <= perPage) {
+                pagerEl.classList.add('hidden');
+                pagerEl.innerHTML = '';
+                return;
+            }
+
+            pagerEl.classList.remove('hidden');
+            const showFrom = start + 1;
+            const showTo = Math.min(end, total);
+
+            pagerEl.innerHTML = '';
+            const info = document.createElement('p');
+            info.className = 'text-ulin-muted tabular-nums';
+            info.textContent = `Menampilkan ${showFrom}–${showTo} dari ${total} data`;
+
+            const controls = document.createElement('div');
+            controls.className = 'flex flex-wrap items-center gap-1';
+
+            const makeBtn = (label, page, disabled, active) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = label;
+                btn.disabled = disabled;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-lg bg-ulin-amber text-[#FAF6F0] font-bold cursor-pointer'
+                    : disabled
+                        ? 'px-2.5 py-1 rounded-lg border border-ulin-border text-ulin-muted/50 cursor-not-allowed'
+                        : 'px-2.5 py-1 rounded-lg border border-ulin-border bg-ulin-card text-ulin-espresso hover:border-ulin-amber cursor-pointer';
+                if (!disabled) {
+                    btn.addEventListener('click', () => {
+                        currentPage = page;
+                        render();
+                    });
+                }
+                return btn;
+            };
+
+            controls.appendChild(makeBtn('Sebelumnya', currentPage - 1, currentPage <= 1, false));
+            for (let p = 1; p <= totalPages; p++) {
+                controls.appendChild(makeBtn(String(p), p, false, p === currentPage));
+            }
+            controls.appendChild(makeBtn('Berikutnya', currentPage + 1, currentPage >= totalPages, false));
+
+            pagerEl.appendChild(info);
+            pagerEl.appendChild(controls);
+        };
+
+        searchInput?.addEventListener('input', () => {
+            currentPage = 1;
+            render();
+        });
+
+        container.addEventListener('ulin:list-refresh', () => {
+            currentPage = 1;
+            render();
+        });
+
+        render();
+    });
 });

@@ -65,6 +65,10 @@
     font-family: var(--font-serif);
 }
 
+.ulin-pg-hidden {
+    display: none !important;
+}
+
 /* Hide browser-native password reveal icon so only ULin single eye icon shows */
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
