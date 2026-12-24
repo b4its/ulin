@@ -1007,6 +1007,13 @@ class AssistantController extends Controller
                 'title' => 'Pusat Notifikasi',
                 'intro' => "**Anda sekarang berada di halaman Pusat Notifikasi.**\nSeluruh pemberitahuan status tiket, eskalasi, dan audit insiden tercatat di sini.",
             ],
+            [
+                'keywords' => ['panduan', 'tutorial', 'cara menggunakan', 'petunjuk'],
+                'module' => 'panduan',
+                'route' => 'panel.panduan',
+                'title' => 'Panduan Penggunaan Sistem',
+                'intro' => "**Anda sekarang berada di halaman Panduan Penggunaan Sistem.**\nIkuti tutorial langkah demi langkah per peran, mulai dari pelaporan darurat tamu hingga pemeriksaan AI Sari dan pengaturan sistem.",
+            ],
         ];
     }
 }

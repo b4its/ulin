@@ -161,5 +161,6 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
         Route::get('/profil', [ProfilController::class, 'edit'])->name('profil');
         Route::post('/profil', [ProfilController::class, 'update'])->name('profil.update');
+        Route::get('/panduan', fn () => view('panel.panduan'))->name('panduan');
     });
 });

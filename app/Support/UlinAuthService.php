@@ -518,6 +518,12 @@ class UlinAuthService
                     'active' => request()->routeIs('panel.dashboard'),
                     'icon_class' => 'fa-solid fa-house',
                 ],
+                'panduan' => [
+                    'label' => 'Panduan Sistem',
+                    'route' => 'panel.panduan',
+                    'active' => request()->routeIs('panel.panduan*'),
+                    'icon_class' => 'fa-solid fa-book-open',
+                ],
             ],
             'LAYANAN' => [
                 'pengajuan' => [
@@ -602,6 +608,7 @@ class UlinAuthService
         ];
 
         $allowed['notifikasi_riwayat'] = true;
+        $allowed['panduan'] = true;
 
         $result = [];
         foreach ($groups as $groupTitle => $items) {
@@ -696,6 +703,10 @@ class UlinAuthService
      */
     public static function canAccess(string $roleKey, string $module): bool
     {
+        if (in_array($module, ['panduan', 'notifikasi_riwayat'], true)) {
+            return true;
+        }
+
         $matrix = self::permissionsMatrix();
 
         return in_array($module, $matrix[$roleKey] ?? [], true);
