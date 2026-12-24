@@ -1006,7 +1006,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'w-full flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs sm:text-[13px] text-ulin-espresso text-left transition-colors hover:border-ulin-amber focus:outline-none focus:ring-2 focus:ring-ulin-amber cursor-pointer disabled:opacity-50 disabled:pointer-events-none';
 
         const labelSpan = document.createElement('span');
-        labelSpan.className = 'truncate flex-1';
+        labelSpan.className = 'flex items-center gap-2 min-w-0 flex-1';
 
         const caretIcon = document.createElement('i');
         caretIcon.className = 'fa-solid fa-chevron-down text-[10px] text-ulin-muted shrink-0 transition-transform duration-150';
@@ -1049,9 +1049,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let isOpen = false;
 
+        const renderBentoContent = (container, opt) => {
+            container.innerHTML = '';
+            const bentoLabel = opt?.dataset?.bentoLabel;
+            if (bentoLabel) {
+                const titleEl = document.createElement('span');
+                titleEl.className = 'truncate';
+                titleEl.textContent = opt.dataset.bentoTitle || opt.textContent.trim();
+                const badgeEl = document.createElement('span');
+                badgeEl.className = `shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${opt.dataset.bentoClass || 'border border-ulin-border bg-ulin-sand text-ulin-espresso'}`;
+                badgeEl.textContent = bentoLabel;
+                container.appendChild(titleEl);
+                container.appendChild(badgeEl);
+            } else {
+                const titleEl = document.createElement('span');
+                titleEl.className = 'truncate';
+                titleEl.textContent = opt ? opt.textContent.trim() : 'Pilih...';
+                container.appendChild(titleEl);
+            }
+        };
+
         const syncLabel = () => {
             const selected = select.selectedOptions?.[0] || select.options?.[select.selectedIndex];
-            labelSpan.textContent = selected ? selected.textContent.trim() : 'Pilih...';
+            renderBentoContent(labelSpan, selected);
             toggleBtn.disabled = select.disabled;
         };
 
@@ -1097,10 +1117,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         : 'text-ulin-espresso hover:bg-ulin-sand/70'
                 }`;
 
-                const txt = document.createElement('span');
-                txt.className = 'truncate';
-                txt.textContent = text;
-                btn.appendChild(txt);
+                const txtWrap = document.createElement('span');
+                txtWrap.className = 'flex items-center gap-2 min-w-0 flex-1';
+                renderBentoContent(txtWrap, opt);
+                btn.appendChild(txtWrap);
 
                 if (isSelected) {
                     const chk = document.createElement('i');

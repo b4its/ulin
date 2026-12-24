@@ -142,20 +142,15 @@
                         class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-1.5 text-xs font-semibold text-ulin-espresso">
                     <option value="">Semua Insiden</option>
                     @foreach ($incidents as $inc)
-                        <option value="{{ $inc->id }}" @selected((string) $selectedIncidentId === (string) $inc->id)>
+                        <option value="{{ $inc->id }}"
+                                data-bento-title="{{ $inc->title }}"
+                                data-bento-label="{{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }}"
+                                data-bento-class="{{ \App\Support\UlinPrdService::incidentStatusBadgeClass($inc->status) }}"
+                                @selected((string) $selectedIncidentId === (string) $inc->id)>
                             {{ $inc->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }})
                         </option>
                     @endforeach
                 </select>
-                @php
-                    $selectedIncObj = $selectedIncidentId ? $incidents->firstWhere('id', (int) $selectedIncidentId) : null;
-                @endphp
-                @if ($selectedIncObj)
-                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($selectedIncObj->status) }}">
-                        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-                        {{ \App\Support\UlinPrdService::incidentStatusLabel($selectedIncObj->status) }}
-                    </span>
-                @endif
             </form>
 
             <a href="{{ route('panel.dashboard.export', ['incident_id' => $selectedIncidentId]) }}"

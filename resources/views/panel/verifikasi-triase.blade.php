@@ -185,7 +185,12 @@
                                 <select name="existing_incident_id" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
                                     <option value="">-- Pilih Insiden Aktif --</option>
                                     @foreach ($activeIncidents as $inc)
-                                        <option value="{{ $inc->id }}">{{ $inc->code ?: "INC-{$inc->id}" }} — {{ $inc->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }})</option>
+                                        <option value="{{ $inc->id }}"
+                                                data-bento-title="{{ $inc->code ?: "INC-{$inc->id}" }} — {{ $inc->title }}"
+                                                data-bento-label="{{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }}"
+                                                data-bento-class="{{ \App\Support\UlinPrdService::incidentStatusBadgeClass($inc->status) }}">
+                                            {{ $inc->code ?: "INC-{$inc->id}" }} — {{ $inc->title }} ({{ \App\Support\UlinPrdService::incidentStatusLabel($inc->status) }})
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
