@@ -392,11 +392,50 @@
         </div>
     </section>
 
-    {{-- 3. Upward 2-Item Dropdown Above "Peralatan Ulin" --}}
+    {{-- 2b. Panduan Penggunaan Sistem Panel (Step-by-step per bagian) --}}
+    <section id="panduan-ulin-panel"
+             role="dialog"
+             aria-modal="false"
+             aria-labelledby="ulin-panduan-title"
+             data-panel-mode="modal"
+             class="hidden w-[calc(100vw-2.5rem)] sm:w-[440px] max-h-[80dvh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
+        <div class="bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] px-5 py-4 flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#9E5A28] flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-book-open text-sm"></i>
+                </span>
+                <div class="min-w-0">
+                    <h2 id="ulin-panduan-title" class="text-sm font-bold leading-tight text-[#FAF6F0]">Panduan Sistem ULin</h2>
+                    <p class="text-[11px] text-[#D4AD7A] truncate">Tutorial step-by-step · Bagian per bagian</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                <button type="button"
+                        id="ulin-panduan-expand"
+                        title="Layar penuh (Slide kanan)"
+                        aria-label="Layar penuh panduan sistem"
+                        class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                    <i class="fa-solid fa-up-right-and-down-left-from-center text-xs"></i>
+                </button>
+                <button type="button"
+                        id="ulin-panduan-close"
+                        aria-label="Tutup panel panduan sistem"
+                        class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#FAF6F0]/80 hover:text-[#FAF6F0] transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="ulin-panduan-body" class="p-4 overflow-y-auto text-xs flex-1">
+            @include('partials.panduan-sistem', ['compact' => true])
+        </div>
+    </section>
+
+    {{-- 3. Upward 3-Item Dropdown Above "Peralatan Ulin" --}}
     <div id="peralatan-ulin-menu"
          role="menu"
          aria-label="Pilihan Peralatan Ulin"
-         class="hidden w-56 rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden p-1.5 space-y-1">
+         class="hidden w-60 rounded-2xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden p-1.5 space-y-1">
         <button type="button"
                 id="peralatan-open-asisten"
                 role="menuitem"
@@ -407,6 +446,19 @@
             <span>
                 <span class="block font-bold">Asisten Ulin</span>
                 <span class="block text-[10px] text-ulin-muted font-normal">Bantuan cepat &amp; navigasi</span>
+            </span>
+        </button>
+
+        <button type="button"
+                id="peralatan-open-panduan"
+                role="menuitem"
+                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand transition-colors cursor-pointer">
+            <span class="w-7 h-7 rounded-lg bg-ulin-amber/15 text-ulin-amber flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-book-open"></i>
+            </span>
+            <span>
+                <span class="block font-bold">Panduan Penggunaan</span>
+                <span class="block text-[10px] text-ulin-muted font-normal">Tutorial step-by-step sistem</span>
             </span>
         </button>
 

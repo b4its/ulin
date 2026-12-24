@@ -147,6 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const toolsMenu = document.getElementById('peralatan-ulin-menu');
     const toolsChevron = document.getElementById('peralatan-ulin-chevron');
     const openAsistenBtn = document.getElementById('peralatan-open-asisten');
+    const openPanduanBtn = document.getElementById('peralatan-open-panduan');
     const openA11yBtn = document.getElementById('peralatan-open-a11y');
 
     const chatPanel = document.getElementById('asisten-ulin-panel');
@@ -156,12 +157,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatInput = document.getElementById('asisten-ulin-input');
     const chatMessages = document.getElementById('asisten-ulin-messages');
 
+    const panduanPanel = document.getElementById('panduan-ulin-panel');
+    const panduanClose = document.getElementById('ulin-panduan-close');
+    const panduanExpand = document.getElementById('ulin-panduan-expand');
+    const panduanBody = document.getElementById('ulin-panduan-body');
+
     const a11yPanel = document.getElementById('ulin-a11y-panel');
     const a11yClose = document.getElementById('ulin-a11y-close');
     const a11yExpand = document.getElementById('ulin-a11y-expand');
     const a11yBody = document.getElementById('ulin-a11y-body');
 
     const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[84dvh]', 'rounded-3xl', 'border'];
+    const PANDUAN_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[440px]', 'max-h-[80dvh]', 'rounded-3xl', 'border'];
     const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[380px]', 'max-h-[78dvh]', 'rounded-3xl', 'border'];
     const SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[440px]', 'max-w-full', 'h-dvh', 'max-h-dvh', 'rounded-none', 'border-l'];
 
@@ -192,6 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const setChatMode = (mode) => setPanelSlideMode(chatPanel, 'data-chat-mode', chatMessages, chatExpand, mode, CHAT_MODAL_CLASSES, ['min-h-[120px]', 'max-h-[40dvh]']);
+    const setPanduanMode = (mode) => setPanelSlideMode(panduanPanel, 'data-panel-mode', panduanBody, panduanExpand, mode, PANDUAN_MODAL_CLASSES);
     const setA11yMode = (mode) => setPanelSlideMode(a11yPanel, 'data-panel-mode', a11yBody, a11yExpand, mode, A11Y_MODAL_CLASSES);
 
     const setMenuOpen = (open) => {
@@ -233,6 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const setChatOpen = (open) => {
         chatPanel?.classList.toggle('hidden', !open);
         if (open) {
+            panduanPanel?.classList.add('hidden');
             a11yPanel?.classList.add('hidden');
             setMenuOpen(false);
             window.UlinAvatar?.mount();
@@ -255,10 +264,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     window.addEventListener('resize', positionQuickMenu);
 
+    const setPanduanOpen = (open) => {
+        panduanPanel?.classList.toggle('hidden', !open);
+        if (open) {
+            setChatOpen(false);
+            a11yPanel?.classList.add('hidden');
+            setMenuOpen(false);
+        }
+    };
+
     const setA11yOpen = (open) => {
         a11yPanel?.classList.toggle('hidden', !open);
         if (open) {
             chatPanel?.classList.add('hidden');
+            panduanPanel?.classList.add('hidden');
             setMenuOpen(false);
         }
     };
@@ -266,8 +285,9 @@ document.addEventListener('DOMContentLoaded', () => {
     toolsToggle?.addEventListener('click', (e) => {
         e.stopPropagation();
         const menuHidden = toolsMenu?.classList.contains('hidden');
-        if (!chatPanel?.classList.contains('hidden') || !a11yPanel?.classList.contains('hidden')) {
+        if (!chatPanel?.classList.contains('hidden') || !panduanPanel?.classList.contains('hidden') || !a11yPanel?.classList.contains('hidden')) {
             setChatOpen(false);
+            setPanduanOpen(false);
             setA11yOpen(false);
         }
         setMenuOpen(Boolean(menuHidden));
@@ -277,6 +297,10 @@ document.addEventListener('DOMContentLoaded', () => {
         e.stopPropagation();
         setChatOpen(true);
     });
+    openPanduanBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPanduanOpen(true);
+    });
     openA11yBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
         setA11yOpen(true);
@@ -285,9 +309,18 @@ document.addEventListener('DOMContentLoaded', () => {
         e.stopPropagation();
         setChatOpen(false);
     });
+    panduanClose?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPanduanOpen(false);
+    });
     a11yClose?.addEventListener('click', (e) => {
         e.stopPropagation();
         setA11yOpen(false);
+    });
+
+    panduanExpand?.addEventListener('click', () => {
+        const current = panduanPanel?.getAttribute('data-panel-mode') || 'modal';
+        setPanduanMode(current === 'slide' ? 'modal' : 'slide');
     });
 
     chatExpand?.addEventListener('click', () => {
@@ -367,6 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Escape') {
             setMenuOpen(false);
             setChatOpen(false);
+            setPanduanOpen(false);
             setA11yOpen(false);
         }
     });
