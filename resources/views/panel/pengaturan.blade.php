@@ -37,10 +37,10 @@
                     <label for="font_family" class="block text-xs font-semibold text-ulin-espresso">Jenis Font Utama</label>
                     <select id="font_family" name="font_family"
                             class="w-full rounded-xl border border-ulin-border bg-ulin-cream/60 px-4 py-2.5 text-sm text-ulin-espresso focus:outline-none focus:ring-2 focus:ring-ulin-amber">
-                        <option value="plus_jakarta" @selected($design['font_family'] === 'plus_jakarta')>Plus Jakarta Sans (Modern &amp; Bersih)</option>
-                        <option value="system_ui" @selected($design['font_family'] === 'system_ui')>System UI (Ringan &amp; Cepat)</option>
-                        <option value="editorial_serif" @selected($design['font_family'] === 'editorial_serif')>DM Serif Editorial (Klasik Resmi)</option>
-                        <option value="monospace" @selected($design['font_family'] === 'monospace')>Monospace (Teknis &amp; Terstruktur)</option>
+                        <option value="plus_jakarta" @selected($design['font_family'] === 'plus_jakarta')>Josefin Sans (Modern &amp; Geometris)</option>
+                        <option value="system_ui" @selected($design['font_family'] === 'system_ui')>Josefin Sans · Ringkas</option>
+                        <option value="editorial_serif" @selected($design['font_family'] === 'editorial_serif')>Josefin Sans · Resmi</option>
+                        <option value="monospace" @selected($design['font_family'] === 'monospace')>Josefin Sans · Terstruktur</option>
                     </select>
                 </div>
 
@@ -249,10 +249,10 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const fontMap = {
-            plus_jakarta: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
-            system_ui: "ui-sans-serif, system-ui, -apple-system, sans-serif",
-            editorial_serif: "'DM Serif Display', Georgia, Cambria, serif",
-            monospace: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            plus_jakarta: "'Josefin Sans', ui-sans-serif, system-ui, sans-serif",
+            system_ui: "'Josefin Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
+            editorial_serif: "'Josefin Sans', Georgia, Cambria, serif",
+            monospace: "'Josefin Sans', ui-monospace, SFMono-Regular, Menlo, monospace",
         };
 
         const previewCard = document.getElementById('design-live-preview');

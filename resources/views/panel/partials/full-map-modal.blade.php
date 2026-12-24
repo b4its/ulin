@@ -150,7 +150,7 @@
 
                 const marker = window.L.marker([item.lat, item.lng], { icon }).addTo(markerLayer);
                 marker.bindPopup(`
-                    <div style="min-width:185px;font-family:'Plus Jakarta Sans',sans-serif;">
+                    <div style="min-width:185px;font-family:'Josefin Sans',sans-serif;">
                         <div style="font-weight:700;font-size:13px;color:#2E1E16;">${item.location}</div>
                         <div style="font-size:11px;color:#6E5B4F;margin-top:2px;">${item.remaining} · ${item.status}</div>
                         <div style="font-size:11px;color:#9E5A28;font-weight:600;margin-top:4px;">${item.code} · ${item.title}</div>
