@@ -430,7 +430,7 @@
                 </div>
             </div>
             <div class="space-y-2 border-t border-ulin-border/60 pt-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="lp-file-trigger-row" class="flex flex-wrap items-center justify-between gap-2 rounded-lg transition-colors">
                     <span class="font-semibold text-ulin-muted">Lampiran Bukti</span>
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <span id="lp-val-file" class="font-semibold text-ulin-espresso text-right break-all">-</span>
@@ -440,7 +440,7 @@
                         </button>
                     </div>
                 </div>
-                <div id="laporkan-preview-doc-wrap" class="hidden pt-1">
+                <div id="laporkan-preview-doc-wrap" style="display: none;" class="pt-1">
                     <div id="laporkan-preview-doc-body" class="rounded-lg border border-ulin-border bg-ulin-cream/40 overflow-hidden"></div>
                 </div>
             </div>
@@ -634,6 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let previewDocUrl = null;
+    const fileRowEl = document.getElementById('lp-file-trigger-row');
     const fileTextEl = document.getElementById('lp-val-file');
     const fileBtnEl = document.getElementById('lp-val-file-btn');
     const docWrapEl = document.getElementById('laporkan-preview-doc-wrap');
@@ -641,11 +642,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const toggleDocPreview = () => {
         if (!docWrapEl || !fileBtnEl || !docBodyEl?.childElementCount) return;
-        const willShow = docWrapEl.classList.contains('hidden');
-        docWrapEl.classList.toggle('hidden', !willShow);
+        const willShow = docWrapEl.style.display === 'none' || docWrapEl.classList.contains('hidden');
+        docWrapEl.classList.remove('hidden');
+        docWrapEl.style.display = willShow ? 'block' : 'none';
         fileBtnEl.innerHTML = willShow
             ? '<i class="fa-solid fa-eye-slash"></i> Sembunyikan'
             : '<i class="fa-solid fa-eye"></i> Lihat Dokumen';
+        if (willShow) {
+            setTimeout(() => docWrapEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+        }
     };
 
     const renderPreviewAttachment = (file) => {
@@ -654,9 +659,13 @@ document.addEventListener('DOMContentLoaded', () => {
             previewDocUrl = null;
         }
         if (docBodyEl) docBodyEl.innerHTML = '';
-        if (docWrapEl) docWrapEl.classList.add('hidden');
+        if (docWrapEl) docWrapEl.style.display = 'none';
 
         if (!file) {
+            if (fileRowEl) {
+                fileRowEl.classList.remove('cursor-pointer', 'hover:bg-ulin-sand/40', 'px-2', 'py-1', '-mx-2');
+                fileRowEl.onclick = null;
+            }
             if (fileTextEl) {
                 fileTextEl.textContent = 'Tidak ada lampiran';
                 fileTextEl.classList.remove('cursor-pointer', 'underline', 'decoration-ulin-amber/60', 'hover:text-ulin-amber');
@@ -670,10 +679,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const sizeKb = Math.max(1, Math.round(file.size / 1024));
+        if (fileRowEl) {
+            fileRowEl.classList.add('cursor-pointer', 'hover:bg-ulin-sand/40', 'px-2', 'py-1', '-mx-2');
+            fileRowEl.onclick = toggleDocPreview;
+        }
         if (fileTextEl) {
             fileTextEl.textContent = `${file.name} (${sizeKb} KB)`;
             fileTextEl.classList.add('cursor-pointer', 'underline', 'decoration-ulin-amber/60', 'hover:text-ulin-amber');
-            fileTextEl.onclick = toggleDocPreview;
         }
 
         if (docBodyEl) {
@@ -681,7 +693,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
             if (isPdf) {
                 const frame = document.createElement('iframe');
-                frame.src = previewDocUrl;
+                frame.src = previewModalDocUrlSafe(previewDocUrl);
                 frame.title = file.name;
                 frame.className = 'w-full h-[260px] bg-white';
                 docBodyEl.appendChild(frame);
@@ -697,9 +709,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (fileBtnEl) {
             fileBtnEl.style.display = 'inline-flex';
             fileBtnEl.innerHTML = '<i class="fa-solid fa-eye"></i> Lihat Dokumen';
-            fileBtnEl.onclick = toggleDocPreview;
+            fileBtnEl.onclick = (evt) => {
+                evt.stopPropagation();
+                toggleDocPreview();
+            };
         }
     };
+
+    const previewModalDocUrlSafe = (url) => String(url || '');
 
     const closePreview = () => {
         previewModal?.classList.add('hidden');
@@ -709,7 +726,7 @@ document.addEventListener('DOMContentLoaded', () => {
             previewDocUrl = null;
         }
         if (docBodyEl) docBodyEl.innerHTML = '';
-        if (docWrapEl) docWrapEl.classList.add('hidden');
+        if (docWrapEl) docWrapEl.style.display = 'none';
     };
     previewClose?.addEventListener('click', closePreview);
     previewCancel?.addEventListener('click', closePreview);
