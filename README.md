@@ -254,6 +254,7 @@ Ringkasan cakupan pengujian terbaru pada repository:
 
 - **Website Produksi:** https://ulin.b4its.cloud
 - **Repository Source Code:** https://github.com/b4its/ulin
+- **Repository Prototype Sistem & Frontend:** https://github.com/Rifsan/Ulin_prototype *(oleh Ihsan Gunawan)*
 - **Video Demo (maksimal 3 menit):** *[Isi tautan video demo saat pengumpulan final]*
 - **Dokumen Ringkasan PDF:** *[Isi tautan/berkas ringkasan saat pengumpulan final]*
 
@@ -263,13 +264,18 @@ Ringkasan cakupan pengujian terbaru pada repository:
 
 ULin menerapkan autentikasi berbasis peran penuh untuk 6 peran (**Pemohon**, **Operator Posko**, **Kepala Unit**, **Pimpinan**, **Petugas Lapangan**, dan **Admin Sistem**) yang dapat dikontrol lewat `ULIN_DEMO_MODE`.
 
-> **Catatan Keamanan:** Kredensial demonstrasi dan API key produksi tidak disimpan di repository maupun `README.md` ini, dan diserahkan melalui kanal resmi panitia/juri.
-
 ---
 
-## 10. Tim Pengembang
+## 10. Tim Pengembang & Kontributor
 
-- **Tim Oryphem** — Politeknik Negeri Samarinda
+**Tim Oryphem** — Program Studi **Teknik Informatika Multimedia**, **Politeknik Negeri Samarinda**:
+
+| Peran Tim | Nama | NIM | Kontribusi Utama | Tautan |
+| --- | --- | --- | --- | --- |
+| **Ketua** | Baits Rika Saputra | `236651071` | Ketua Tim & Pengembang Aplikasi Utama | [GitHub (`b4its/ulin`)](https://github.com/b4its/ulin) |
+| **Anggota 2** | Ihsan Gunawan | `236652029` | Perancang Prototype Sistem & Frontend | [Prototype (`Rifsan/Ulin_prototype`)](https://github.com/Rifsan/Ulin_prototype) |
+| **Anggota 3** | Syarifah Alsya Zahra | `246651040` | UI/UX Design, Logo, Tester, Dokumen, Video & Editing | — |
+| **Anggota 4** | Fadilla Eka Putri | `246651041` | UI/UX Design, Logo, Tester, Dokumen, Video & Editing | — |
 
 ---
 
