@@ -32,18 +32,26 @@ class AssistantController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $user = UlinAuthService::activeUser();
+        $canViewConsideration = AiDocumentReviewService::canAccessConsiderationTab($user);
+        $canManagePolicy = UlinAuthService::isAdmin($user) || UlinAuthService::canAccess($user['role_key'], 'pengaturan');
+
         $tab = (string) $request->query('tab', 'chat');
+        if ($tab === 'pertimbangan' && ! $canViewConsideration) {
+            abort(403, 'Tab Pertimbangan & Kebijakan AI Sari tidak tersedia untuk peran Anda.');
+        }
         if (! in_array($tab, ['chat', 'pertimbangan'], true)) {
             $tab = 'chat';
         }
 
-        $considerationData = AiDocumentReviewService::considerationQueueForUser($user);
-        $canManagePolicy = UlinAuthService::isAdmin($user) || UlinAuthService::canAccess($user['role_key'], 'pengaturan');
+        $considerationData = $canViewConsideration
+            ? AiDocumentReviewService::considerationQueueForUser($user)
+            : ['items' => collect(), 'stats' => ['tickets' => 0, 'reports' => 0, 'total' => 0]];
 
         return view('panel.asisten-sari', [
             'tab' => $tab,
             'user' => $user,
             'design' => UlinDesignSettings::current(),
+            'canViewConsideration' => $canViewConsideration,
             'canManagePolicy' => $canManagePolicy,
             'considerationItems' => $considerationData['items'],
             'considerationStats' => $considerationData['stats'],
@@ -856,7 +864,7 @@ class AssistantController extends Controller
 
         $systemPrompt = implode("\n", [
             'Kamu adalah Sari (Asisten ULin), asisten resmi Unit Layanan Insiden dan Notifikasi (ULin) untuk wilayah Kota Samarinda, Kalimantan Timur.',
-            'Jawab dalam Bahasa Indonesia yang ramah, ringkas, terstruktur, dan interaktif. Kamu DAPAT memakai seluruh format Markdown interaktif: **Tabel GFM** (`| Kolom | ... |`), **Callout** (`> [!INFO]`, `> [!TIP]`, `> [!WARNING]`, `> [!DANGER]`), **Checklist** (`- [x]`, `- [ ]`), judul `###`, daftar berpoin/bernomor, serta blok kode jika relevan.',
+            'Jawab dalam Bahasa Indonesia yang ramah, ringkas, terstruktur, dan interaktif. Kamu DAPAT memakai format Markdown (**Tabel GFM**, **Callout** `> [!INFO]`/`[!TIP]`/`[!WARNING]`/`[!DANGER]`, **Checklist** `- [x]`/`- [ ]`, judul `###`, daftar berpoin/bernomor, blok kode) maupun elemen HTML terstruktur yang aman (`<strong>`, `<ul>`, `<li>`, `<table>`, `<br>`, `<p>`) apabila dibutuhkan untuk kejelasan jawaban.',
             'KOMPONEN INTERAKTIF OPSIONAL: Jika respons membutuhkan tombol aksi cepat atau memicu kartu pratinjau dokumen/peta/tiket dari sistem, kamu boleh menambahkan SATU blok JSON di akhir respons dengan format persis:\n```ulin-ui\n{"buttons":[{"label":"Teks Tombol","type":"prompt","prompt":"Pertanyaan lanjutan"},{"label":"Buka Peta","type":"navigate","module":"peta"}],"preview_codes":["ULIN-2026-0001"]}\n```\nJangan pernah membuat URL palsu; gunakan hanya `module` yang tersedia untuk peran pengguna atau kode tiket/laporan yang valid agar sistem merender kartu pratinjau asli.',
             'BATASAN KONTEKS KETAT: Kamu HANYA boleh menjawab pertanyaan yang berkaitan dengan sistem, fitur, alur kerja, data operasional, atau penggunaan aplikasi ULin (pengajuan darurat, laporan insiden, pelacakan tiket, verifikasi/triase, persetujuan, tindak lanjut, peta respons, audit trail, laporan, notifikasi, manajemen user, manajemen akses/role, pengaturan sistem, aksesibilitas/TTS).',
             'PENGGUNAAN TOOL NAVIGASI: Jika pengguna ingin membuka halaman tertentu atau menyelesaikan tugas di salah satu modul (Layanan, Operasional, Pemantauan, Administrasi), jelaskan singkat fungsi modul tersebut dan bahwa tombol navigasi ke halaman tersebut tersedia.',

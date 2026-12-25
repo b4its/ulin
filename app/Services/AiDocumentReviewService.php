@@ -794,8 +794,21 @@ PROMPT;
     }
 
     /**
+     * Determine whether the active user's role participates in reviewing "Perlu Dipertimbangkan"
+     * items or managing AI Sari inspection policy. Pemohon and Petugas Lapangan do not.
+     *
+     * @param  array<string, mixed>  $user
+     */
+    public static function canAccessConsiderationTab(array $user): bool
+    {
+        $canonical = UlinAuthService::canonicalRole((string) ($user['role_key'] ?? 'requester'));
+
+        return in_array($canonical, ['dispatcher', 'approver_l1', 'approver_l2', 'super_admin'], true);
+    }
+
+    /**
      * Load active "Perlu Dipertimbangkan" Tickets and IncidentReports scoped safely by user role & unit,
-     * with complete metadata for full-detail inspection on both Pengaturan and Pengajuan pages.
+     * with complete metadata for full-detail inspection on Pertimbangan, Pengaturan, and unit review pages.
      *
      * @param  array<string, mixed>  $user
      * @return array{items: Collection<int, array<string, mixed>>, stats: array{tickets: int, reports: int, total: int}}

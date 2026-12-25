@@ -62,7 +62,10 @@ class PengajuanController extends Controller
             ->latest('updated_at')
             ->first();
 
-        $considerationData = AiDocumentReviewService::considerationQueueForUser($user);
+        $canViewConsideration = AiDocumentReviewService::canAccessConsiderationTab($user);
+        $considerationData = $canViewConsideration
+            ? AiDocumentReviewService::considerationQueueForUser($user)
+            : ['items' => collect(), 'stats' => ['tickets' => 0, 'reports' => 0, 'total' => 0]];
 
         return view('panel.pengajuan', [
             'activeIncidents' => $activeIncidents,
@@ -71,6 +74,7 @@ class PengajuanController extends Controller
             'revisions' => $revisions,
             'editTicket' => $editTicket,
             'draft' => $draft,
+            'canViewConsideration' => $canViewConsideration,
             'considerationItems' => $considerationData['items'],
             'considerationStats' => $considerationData['stats'],
         ]);
