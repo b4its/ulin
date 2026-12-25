@@ -603,7 +603,7 @@ class TicketWorkflowService
                 if (! in_array($canonical, ['approver_l1', 'approver_l2', 'super_admin'], true)) {
                     throw new AccessDeniedHttpException('Hanya Kepala Unit yang berwenang memproses persetujuan Tahap 1.');
                 }
-                if ($canonical === 'approver_l1' && ! empty($actor['unit_id']) && (int) $locked->assigned_unit_id !== (int) $actor['unit_id']) {
+                if ($canonical === 'approver_l1' && ! UlinAuthService::canAccessTicketUnit($actor, $locked->assigned_unit_id ? (int) $locked->assigned_unit_id : null, 'kepala_unit')) {
                     throw new AccessDeniedHttpException('Kepala Unit hanya berwenang menyetujui permohonan untuk unit kerjanya sendiri.');
                 }
             } elseif ($level === 2) {
@@ -791,7 +791,7 @@ class TicketWorkflowService
             throw new AccessDeniedHttpException('Hanya Petugas Lapangan yang dapat mengklaim dan memulai tugas.');
         }
 
-        if ($canonical === 'executor' && ! empty($actor['unit_id']) && (int) $ticket->assigned_unit_id !== (int) $actor['unit_id']) {
+        if ($canonical === 'executor' && ! UlinAuthService::canAccessTicketUnit($actor, $ticket->assigned_unit_id ? (int) $ticket->assigned_unit_id : null, 'petugas')) {
             throw new AccessDeniedHttpException('Petugas hanya dapat mengambil tugas milik unit kerjanya.');
         }
 

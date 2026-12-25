@@ -31,9 +31,9 @@ class TindakLanjutController extends Controller
             ->whereIn('status', ['QUEUED', 'IN_PROGRESS', 'VERIFICATION']);
 
         if ($canonical === 'executor') {
-            // Strict unit isolation: executor ONLY sees their own unit's tickets
-            $unitId = (int) ($user['unit_id'] ?? 0);
-            $query->where('assigned_unit_id', $unitId);
+            // Strict unit isolation per unit PIC; coordinator fallback for unassigned units without a dedicated executor
+            $unitIds = UlinAuthService::accessibleUnitIds($user, 'petugas');
+            $query->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0]);
         }
 
         $queue = UlinPrdService::sortPriorityQueue($query->get());

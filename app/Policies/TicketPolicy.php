@@ -30,7 +30,9 @@ class TicketPolicy
         }
 
         if (in_array($canonical, ['approver_l1', 'executor'], true)) {
-            return $user->unit_id !== null && (int) $ticket->assigned_unit_id === (int) $user->unit_id;
+            $roleKey = $canonical === 'approver_l1' ? 'kepala_unit' : 'petugas';
+
+            return UlinAuthService::canAccessTicketUnit($user, $ticket->assigned_unit_id ? (int) $ticket->assigned_unit_id : null, $roleKey);
         }
 
         return false;
@@ -58,7 +60,7 @@ class TicketPolicy
 
         if ((int) $ticket->approval_step === 1) {
             if ($canonical === 'approver_l1') {
-                return $user->unit_id !== null && (int) $ticket->assigned_unit_id === (int) $user->unit_id;
+                return UlinAuthService::canAccessTicketUnit($user, $ticket->assigned_unit_id ? (int) $ticket->assigned_unit_id : null, 'kepala_unit');
             }
 
             return in_array($canonical, ['approver_l2', 'super_admin'], true);
@@ -83,7 +85,7 @@ class TicketPolicy
         }
 
         if ($canonical === 'executor') {
-            return $user->unit_id !== null && (int) $ticket->assigned_unit_id === (int) $user->unit_id;
+            return UlinAuthService::canAccessTicketUnit($user, $ticket->assigned_unit_id ? (int) $ticket->assigned_unit_id : null, 'petugas');
         }
 
         return false;

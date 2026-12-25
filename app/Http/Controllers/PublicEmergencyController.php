@@ -77,6 +77,7 @@ class PublicEmergencyController extends Controller
                 'lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
                 'lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
                 'supporting_attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+                'needs_triage' => ['nullable', 'boolean'],
             ]);
         }
 
@@ -170,6 +171,10 @@ class PublicEmergencyController extends Controller
             $validated['supporting_original_name'] = $stored['original_name'];
         }
         $validated['incident_mode'] = 'existing';
+        $validated['urgency_level'] = $validated['requester_urgency'];
+        if (! $request->exists('needs_triage')) {
+            $validated['needs_triage'] = true;
+        }
 
         $ticket = TicketWorkflowService::createTicket($validated, $activeUser);
 

@@ -453,9 +453,9 @@
                                 <span>Saya menyatakan informasi dan kebutuhan yang diajukan adalah benar sesuai kondisi darurat di lapangan.</span>
                             </label>
                             @if (! $editTicket)
-                                <label class="flex items-start gap-2 text-ulin-muted cursor-pointer">
-                                    <input type="checkbox" name="needs_triage" value="1" class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
-                                    <span>Minta pemeriksaan &amp; triase Operator Posko terlebih dahulu sebelum diteruskan ke unit.</span>
+                                <label class="flex items-start gap-2 text-ulin-espresso cursor-pointer">
+                                    <input type="checkbox" name="needs_triage" value="1" checked class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
+                                    <span>Kirim ke <strong>Operator Posko</strong> untuk pemeriksaan &amp; triase prioritas terlebih dahulu sebelum diteruskan ke persetujuan Tahap 1.</span>
                                 </label>
                             @endif
                         </div>

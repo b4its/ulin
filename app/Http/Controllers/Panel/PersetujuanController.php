@@ -28,9 +28,9 @@ class PersetujuanController extends Controller
         if ($canonical === 'dispatcher') {
             $query->whereIn('status', ['OPEN', 'IN_APPROVAL']);
         } elseif ($canonical === 'approver_l1') {
-            // Strict unit isolation: Kepala Unit ONLY sees their own unit's L1 queue or QUEUED tickets needing executor assignment
-            $unitId = (int) ($user['unit_id'] ?? 0);
-            $query->where('assigned_unit_id', $unitId)
+            // Strict unit isolation per unit PIC; coordinator fallback for unassigned units without a dedicated Kepala Unit
+            $unitIds = UlinAuthService::accessibleUnitIds($user, 'kepala_unit');
+            $query->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0])
                 ->where(function ($sub): void {
                     $sub->where(function ($q): void {
                         $q->where('status', 'IN_APPROVAL')->where('approval_step', 1);
@@ -60,7 +60,10 @@ class PersetujuanController extends Controller
         $unitExecutors = User::query()
             ->where('role_key', 'petugas')
             ->where('is_active', true)
-            ->when($canonical === 'approver_l1' && ! empty($user['unit_id']), fn ($q) => $q->where('unit_id', (int) $user['unit_id']))
+            ->when($canonical === 'approver_l1', function ($q) use ($user): void {
+                $unitIds = UlinAuthService::accessibleUnitIds($user, 'petugas');
+                $q->whereIn('unit_id', $unitIds !== [] ? $unitIds : [0]);
+            })
             ->orderBy('name')
             ->get();
 

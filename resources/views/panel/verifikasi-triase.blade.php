@@ -222,6 +222,23 @@
                                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2"></textarea>
                             </div>
 
+                            @if ($selectedReport->tickets->isEmpty())
+                                <div id="verif-auto-ticket-box" class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3 space-y-2.5">
+                                    <label class="inline-flex items-start gap-2 cursor-pointer font-semibold text-ulin-espresso">
+                                        <input type="checkbox" name="auto_create_ticket" value="1" checked class="mt-0.5 rounded border-ulin-border">
+                                        <span>Sekaligus buat permohonan layanan &amp; teruskan ke Persetujuan Tahap 1 setelah laporan divalidasi</span>
+                                    </label>
+                                    <div>
+                                        <label for="verif-service-cat" class="mb-1 block font-semibold text-ulin-muted">Kategori Layanan &amp; Unit Tujuan</label>
+                                        <select id="verif-service-cat" name="service_category_id" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                                            @foreach ($categories as $cat)
+                                                <option value="{{ $cat->id }}">{{ $cat->name }} ({{ $cat->defaultUnit?->name }})</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            @endif
+
                             <div>
                                 <label class="mb-1 block font-semibold">Bukti Verifikasi Posko (Opsional, JPG/PNG/PDF)</label>
                                 <input type="file" name="verification_evidence" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs">
@@ -354,6 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const incTitle = document.getElementById('verif-incident-title');
     const existSelect = document.getElementById('verif-existing-incident-id');
     const notesInput = document.getElementById('verif-notes-input');
+    const autoTicketBox = document.getElementById('verif-auto-ticket-box');
     const syncBoxes = () => {
         if (!sel) return;
         const val = sel.value;
@@ -367,6 +385,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (existBox) {
             existBox.classList.toggle('hidden', !isLink);
             existBox.setAttribute('data-ulin-conditional-hidden', isLink ? '0' : '1');
+        }
+        if (autoTicketBox) {
+            const showAutoTicket = isNew || isLink;
+            autoTicketBox.classList.toggle('hidden', !showAutoTicket);
+            autoTicketBox.setAttribute('data-ulin-conditional-hidden', showAutoTicket ? '0' : '1');
         }
         if (incTitle) incTitle.required = isNew;
         if (existSelect) existSelect.required = isLink;

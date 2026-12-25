@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\RolePermission;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +22,73 @@ class UlinAuthService
             'admin', 'super_admin' => 'super_admin',
             default => 'requester',
         };
+    }
+
+    /**
+     * Check whether a unit-scoped role (kepala_unit / petugas) can view or act on a ticket's unit.
+     * Strict unit isolation applies whenever the target unit has dedicated PICs or the actor does not belong
+     * to the default coordinator unit (SAR). Coordinator unit users only cover unassigned units lacking their own PIC.
+     *
+     * @param  User|array<string, mixed>  $user
+     */
+    public static function canAccessTicketUnit(User|array $user, ?int $ticketUnitId, string $roleKey): bool
+    {
+        $rawUnitId = is_array($user) ? ($user['unit_id'] ?? null) : $user->unit_id;
+        $userUnitId = ($rawUnitId === null || $rawUnitId === '') ? null : (int) $rawUnitId;
+
+        if ($userUnitId === null) {
+            return true;
+        }
+        if ($ticketUnitId === null || $userUnitId === $ticketUnitId) {
+            return true;
+        }
+
+        $sarUnitId = (int) (Unit::query()->where('code', 'SAR')->value('id') ?? 0);
+        if ($sarUnitId > 0 && $userUnitId === $sarUnitId) {
+            $hasDedicatedPic = User::query()
+                ->where('role_key', $roleKey)
+                ->where('is_active', true)
+                ->where('unit_id', $ticketUnitId)
+                ->exists();
+
+            return ! $hasDedicatedPic;
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolve all unit IDs visible to a unit-scoped actor (kepala_unit / petugas).
+     *
+     * @param  User|array<string, mixed>  $user
+     * @return array<int, int>
+     */
+    public static function accessibleUnitIds(User|array $user, string $roleKey): array
+    {
+        $rawUnitId = is_array($user) ? ($user['unit_id'] ?? null) : $user->unit_id;
+        $userUnitId = ($rawUnitId === null || $rawUnitId === '') ? null : (int) $rawUnitId;
+        $allUnitIds = Unit::query()->where('is_active', true)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        if ($userUnitId === null) {
+            return $allUnitIds;
+        }
+
+        $sarUnitId = (int) (Unit::query()->where('code', 'SAR')->value('id') ?? 0);
+        if ($sarUnitId <= 0 || $userUnitId !== $sarUnitId) {
+            return [$userUnitId];
+        }
+
+        $occupiedUnitIds = User::query()
+            ->where('role_key', $roleKey)
+            ->where('is_active', true)
+            ->whereNotNull('unit_id')
+            ->pluck('unit_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $allowed = array_values(array_unique(array_merge([$userUnitId], array_diff($allUnitIds, $occupiedUnitIds))));
+
+        return $allowed;
     }
 
     public static function isAdmin(?array $user = null): bool

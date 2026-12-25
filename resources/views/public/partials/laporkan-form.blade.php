@@ -237,6 +237,11 @@
             <input id="darurat-file" type="file" name="supporting_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
         </div>
 
+        <label class="flex items-start gap-2 text-xs text-ulin-espresso cursor-pointer">
+            <input type="checkbox" name="needs_triage" value="1" checked class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
+            <span>Kirim ke <strong>Operator Posko</strong> untuk pemeriksaan &amp; triase terlebih dahulu sebelum Tahap 1.</span>
+        </label>
+
         <div class="flex items-center justify-between pt-2 border-t border-ulin-border">
             <button type="button" data-laporkan-goto="2" class="rounded-full border border-ulin-border px-4 py-2 text-xs font-semibold text-ulin-espresso cursor-pointer">
                 <i class="fa-solid fa-arrow-left mr-1"></i> Kembali
