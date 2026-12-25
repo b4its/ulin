@@ -906,6 +906,60 @@ class AssistantController extends Controller
             $actions[] = ['id' => 'start_new_report', 'label' => 'Laporkan Kejadian Baru'];
         }
 
+        $asksWorkflow = str_contains($lower, 'tugas')
+            || str_contains($lower, 'antrean')
+            || str_contains($lower, 'menunggu')
+            || str_contains($lower, 'triase')
+            || str_contains($lower, 'persetujuan')
+            || str_contains($lower, 'tahap')
+            || str_contains($lower, 'setujui')
+            || str_contains($lower, 'teruskan')
+            || str_contains($lower, 'klaim')
+            || str_contains($lower, 'verifikasi');
+
+        if ($asksWorkflow) {
+            $canonical = UlinAuthService::canonicalRole($user['role_key']);
+            $taskQuery = Ticket::query()->orderByDesc('id')->limit(3);
+            if ($canonical === 'dispatcher') {
+                $taskQuery->where('status', 'OPEN');
+            } elseif ($canonical === 'approver_l1') {
+                $unitIds = UlinAuthService::accessibleUnitIds($user, 'kepala_unit');
+                $taskQuery->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0]);
+            } elseif ($canonical === 'approver_l2') {
+                $taskQuery->where('status', 'IN_APPROVAL')->where('approval_step', 2)->where('needs_revision', false);
+            } elseif ($canonical === 'executor') {
+                $unitIds = UlinAuthService::accessibleUnitIds($user, 'petugas');
+                $taskQuery->where('status', 'QUEUED')->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0]);
+            } else {
+                $taskQuery->whereRaw('1 = 0');
+            }
+
+            foreach ($taskQuery->get() as $taskTicket) {
+                foreach ($this->buildEntityActionsForTicket($taskTicket, []) as $act) {
+                    if (($act['id'] ?? '') === 'workflow_action') {
+                        $act['label'] = "{$act['label']} ({$taskTicket->ticket_code})";
+                        $actions[] = $act;
+                    }
+                }
+            }
+
+            if ($canonical === 'dispatcher') {
+                $pendingReports = IncidentReport::query()
+                    ->whereIn('status', ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'])
+                    ->orderByDesc('id')
+                    ->limit(2)
+                    ->get();
+                foreach ($pendingReports as $rep) {
+                    $actions[] = [
+                        'id' => 'workflow_action',
+                        'kind' => 'verify_report',
+                        'code' => $rep->report_code,
+                        'label' => "Validasi & Teruskan ({$rep->report_code})",
+                    ];
+                }
+            }
+        }
+
         // Add direct navigation tool buttons for relevant modules or capability overview
         $asksOverview = str_contains($lower, 'bisa saya lakukan')
             || str_contains($lower, 'bisa anda lakukan')
@@ -1183,7 +1237,7 @@ class AssistantController extends Controller
             if (! is_array($act) || empty($act['label'])) {
                 continue;
             }
-            $sig = ($act['id'] ?? '').'|'.($act['label'] ?? '').'|'.($act['url'] ?? '').'|'.($act['preview_url'] ?? '').'|'.($act['prompt'] ?? '');
+            $sig = ($act['id'] ?? '').'|'.($act['kind'] ?? '').'|'.($act['code'] ?? '').'|'.($act['label'] ?? '').'|'.($act['url'] ?? '').'|'.($act['preview_url'] ?? '').'|'.($act['prompt'] ?? '');
             if (isset($seenActions[$sig])) {
                 continue;
             }

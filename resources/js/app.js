@@ -2338,6 +2338,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     persistLocalChatSession();
                     window.UlinAvatar?.speak(stripMarkdownForSpeech(json.message || 'Berhasil diperbarui.'));
                     window.ulinToast?.(json.message || 'Status berhasil diperbarui.');
+                    document.dispatchEvent(new CustomEvent('ulin:ticket-updated', {
+                        detail: { ticket_code: act.code, kind: act.kind, status: json.status || null },
+                    }));
                 } else {
                     botBubble?.setText(json.message || 'Tidak dapat memproses tindakan tersebut.');
                 }
