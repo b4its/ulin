@@ -13,60 +13,9 @@ L.Icon.Default.mergeOptions({
 
 window.L = L;
 import './ulin-maps';
+import { initSonner } from './sonner';
 
-/**
- * Top-right fade-in / fade-out toast notification helper.
- */
-window.ulinToast = (message, duration = 4000) => {
-    const container = document.getElementById('ulin-toast-container');
-    if (!container || !message) return;
-
-    const toast = document.createElement('div');
-    toast.setAttribute('role', 'status');
-    toast.className =
-        'pointer-events-auto flex items-center gap-3 rounded-2xl border border-ulin-amber/40 bg-[#FAF6F0] dark:bg-[#221813] text-[#2E1E16] dark:text-[#F5EDE4] px-4 py-3 shadow-xl transition-all duration-300 opacity-0 translate-y-2 max-w-sm';
-
-    toast.innerHTML = `
-        <span class="w-2.5 h-2.5 rounded-full bg-ulin-amber shrink-0"></span>
-        <span class="text-xs sm:text-sm font-medium flex-1"></span>
-        <button type="button" class="text-xs opacity-60 hover:opacity-100 px-1 cursor-pointer" aria-label="Tutup notifikasi"><i class="fa-solid fa-xmark"></i></button>
-    `;
-    toast.querySelector('span:nth-child(2)').textContent = message;
-
-    const captionText = document.getElementById('ulin-live-caption-text');
-    if (captionText && document.documentElement.classList.contains('a11y-live-caption')) {
-        captionText.textContent = message;
-    }
-
-    if (document.documentElement.classList.contains('a11y-flash-notif')) {
-        document.body.classList.remove('a11y-flash-active');
-        void document.body.offsetWidth;
-        document.body.classList.add('a11y-flash-active');
-    }
-
-    const a11yTimeoutKey = `ulin-a11y-timeout:${window.ULIN_ACCOUNT_SCOPE || 'guest'}`;
-    const customTimeout = parseInt(localStorage.getItem(a11yTimeoutKey) || '0', 10);
-    const effectiveDuration = customTimeout > 0 ? customTimeout : duration;
-
-    const dismiss = () => {
-        toast.classList.add('opacity-0', '-translate-y-2');
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        setTimeout(() => toast.remove(), 300);
-    };
-
-    toast.querySelector('button').addEventListener('click', dismiss);
-    while (container.children.length >= 2) {
-        container.firstElementChild?.remove();
-    }
-    container.appendChild(toast);
-
-    requestAnimationFrame(() => {
-        toast.classList.remove('opacity-0', 'translate-y-2');
-        toast.classList.add('opacity-100', 'translate-y-0');
-    });
-
-    setTimeout(dismiss, effectiveDuration);
-};
+initSonner();
 
 /**
  * Apply & toggle single-icon light / dark theme button.
@@ -122,11 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 3. Flash toast from server session
-    const flashEl = document.getElementById('ulin-flash-message');
-    if (flashEl && flashEl.dataset.message) {
-        window.ulinToast(flashEl.dataset.message);
-    }
+    // 3. Flash toast (Sonner handles initial server flash immediately on module init)
 
     // 4. Desktop sidebar collapse toggle
     const sidebar = document.getElementById('panel-sidebar');
@@ -721,7 +666,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetIdx < 0) return;
 
         if (targetIdx >= steps.length) {
-            window.ulinToast?.('Selamat! Anda telah mempraktekkan seluruh langkah pada bagian ini.');
+            window.ulinToast?.('Bagus! Semua langkah panduan pada bagian ini selesai dicoba.');
             closePracticeTour(true);
             return;
         }
@@ -1851,7 +1796,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     if (act.id === 'copy_text' && act.text) {
                         const ok = await copyTextToClipboard(String(act.text));
-                        if (ok) window.ulinToast?.('Teks disalin ke papan klip.');
+                        if (ok) window.ulinToast?.('Teks berhasil disalin.');
                         return;
                     }
                     if (act.id === 'navigate_tool' && act.url) {
@@ -2146,7 +2091,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const latVal = chatLatInput?.value || '';
         const lngVal = chatLngInput?.value || '';
         if (!latVal || !lngVal) {
-            window.ulinToast?.('Silakan klik peta, cari alamat, atau tekan GPS untuk menandai titik lokasi di Samarinda.');
+            window.ulinToast?.('Silakan pilih lokasi di peta, cari nama jalan, atau gunakan lokasi otomatis.');
             return;
         }
         wizardState.data.affected_location = locVal;
@@ -2830,7 +2775,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch { /* ignore */ }
         chatUserHasSentLocally = false;
         replayStoredTurns([], nextGreeting);
-        window.ulinToast?.('Sesi Asisten Sari dimulai ulang khusus untuk akun Anda.');
+        window.ulinToast?.('Percakapan baru dengan Asisten Sari sudah dimulai.');
     };
 
     document.getElementById('asisten-ulin-reset')?.addEventListener('click', resetSariSession);
@@ -4265,7 +4210,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (key === 'tts_enabled' && a11yPrefs.tts_enabled) {
                 speakText('Suara otomatis halaman aktif.', null, { force: true });
             } else if (key === 'focus' && a11yPrefs.focus) {
-                window.ulinToast?.('Switch Access aktif · Gunakan Tab atau Alt+N untuk sorot elemen berikutnya.');
+                window.ulinToast?.('Navigasi papan ketik aktif. Tekan Tab atau Alt + N untuk berpindah.');
             }
         });
     });
@@ -4487,7 +4432,7 @@ document.addEventListener('DOMContentLoaded', () => {
             assistiveBar.style.bottom = '';
         }
         applyA11y();
-        window.ulinToast?.('Pengaturan aksesibilitas dikembalikan ke awal.');
+        window.ulinToast?.('Pengaturan alat bantu dikembalikan ke setelan awal.');
     });
 
     const isElementVisiblyRendered = (el) => {

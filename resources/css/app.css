@@ -687,7 +687,7 @@ html.a11y-colorblind #ulin-a11y-viewport-fx {
     width: min(25.5rem, calc(100vw - 1.5rem));
 }
 
-/* Shift top-right toast notifications cleanly away from open slide-right drawers and Voice Access bar */
+body:has(#ulin-voice-access-bar:not(.hidden)) [data-sonner-toaster],
 body:has(#ulin-voice-access-bar:not(.hidden)) #ulin-toast-container {
     top: 6.75rem;
 }
@@ -695,10 +695,231 @@ body:has(#ulin-voice-access-bar:not(.hidden)) #ulin-toast-container {
 @media (min-width: 640px) {
     body:has([data-panel-mode="slide"]:not(.hidden)),
     body:has([data-chat-mode="slide"]:not(.hidden)) {
+        & [data-sonner-toaster],
         & #ulin-toast-container {
             right: min(506px, calc(100vw - 1.25rem));
         }
     }
+}
+
+/* ============================================================
+   shadcn/ui Sonner Notifications — GPU Stacked & High-Speed
+   ============================================================ */
+[data-sonner-toaster] {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2147482500;
+    width: min(364px, calc(100vw - 2rem));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    --sonner-bg: #FFFFFF;
+    --sonner-border: #E4D9CE;
+    --sonner-text: #2E1E16;
+    --sonner-muted: #695B52;
+    --sonner-close-bg: #F7F3EE;
+}
+
+html.dark [data-sonner-toaster],
+[data-sonner-toaster][data-theme="dark"] {
+    --sonner-bg: #221813;
+    --sonner-border: #3E2D23;
+    --sonner-text: #F5EDE4;
+    --sonner-muted: #C7B8AC;
+    --sonner-close-bg: #32241C;
+}
+
+html.a11y-high-contrast [data-sonner-toaster] {
+    --sonner-border: #000000;
+}
+
+html.dark.a11y-high-contrast [data-sonner-toaster] {
+    --sonner-border: #FACC15;
+}
+
+[data-sonner-toast] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.85rem 1.85rem 0.85rem 0.95rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--sonner-border);
+    background: var(--sonner-bg);
+    color: var(--sonner-text);
+    box-shadow: 0 10px 30px -6px rgba(30, 20, 14, 0.18), 0 4px 10px -2px rgba(30, 20, 14, 0.08);
+    pointer-events: auto;
+    user-select: none;
+    touch-action: pan-y;
+    cursor: default;
+    transform-origin: top center;
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.95);
+    transition: transform 240ms cubic-bezier(0.21, 1.02, 0.73, 1), opacity 200ms ease, box-shadow 200ms ease;
+    will-change: transform, opacity;
+}
+
+[data-sonner-toast][data-mounted="true"] {
+    opacity: 1;
+    transform: translate3d(var(--swipe-x, 0px), var(--offset, 0px), 0) scale(var(--scale, 1));
+}
+
+[data-sonner-toast][data-visible="false"] {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+[data-sonner-toast][data-removed="true"] {
+    opacity: 0 !important;
+    transform: translate3d(calc(var(--swipe-x, 0px) + 28px), var(--offset, 0px), 0) scale(0.94);
+    pointer-events: none !important;
+}
+
+[data-sonner-toast][data-swiping="true"] {
+    transition: none;
+}
+
+/* Rich semantic accents matching shadcn/ui Sonner */
+[data-sonner-toast][data-type="success"] {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: #ECFDF5;
+    color: #065F46;
+}
+html.dark [data-sonner-toast][data-type="success"] {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: #0D261D;
+    color: #A7F3D0;
+}
+
+[data-sonner-toast][data-type="info"] {
+    border-color: rgba(158, 90, 40, 0.35);
+    background: #FFF9F3;
+    color: #4A2E1B;
+}
+html.dark [data-sonner-toast][data-type="info"] {
+    border-color: rgba(212, 173, 122, 0.35);
+    background: #271C15;
+    color: #F5EDE4;
+}
+
+[data-sonner-toast][data-type="warning"] {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: #FFFBEB;
+    color: #78350F;
+}
+html.dark [data-sonner-toast][data-type="warning"] {
+    border-color: rgba(251, 191, 36, 0.35);
+    background: #2A1E0B;
+    color: #FDE68A;
+}
+
+[data-sonner-toast][data-type="error"] {
+    border-color: rgba(225, 29, 72, 0.4);
+    background: #FFF1F2;
+    color: #9F1239;
+}
+html.dark [data-sonner-toast][data-type="error"] {
+    border-color: rgba(251, 113, 133, 0.35);
+    background: #2D1117;
+    color: #FECDD3;
+}
+
+[data-sonner-toast] [data-icon] {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+    margin-top: 0.08rem;
+}
+
+[data-sonner-toast] [data-icon] svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] { color: #059669; }
+[data-sonner-toast][data-type="info"] [data-icon] { color: #9E5A28; }
+[data-sonner-toast][data-type="warning"] [data-icon] { color: #D97706; }
+[data-sonner-toast][data-type="error"] [data-icon] { color: #E11D48; }
+html.dark [data-sonner-toast][data-type="success"] [data-icon] { color: #34D399; }
+html.dark [data-sonner-toast][data-type="info"] [data-icon] { color: #D4AD7A; }
+html.dark [data-sonner-toast][data-type="warning"] [data-icon] { color: #FBBF24; }
+html.dark [data-sonner-toast][data-type="error"] [data-icon] { color: #FB7185; }
+
+@keyframes ulin-sonner-spin {
+    to { transform: rotate(360deg); }
+}
+
+[data-sonner-toast] .sonner-spinner {
+    animation: ulin-sonner-spin 0.8s linear infinite;
+}
+
+[data-sonner-toast] [data-content] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    flex: 1;
+    min-width: 0;
+}
+
+[data-sonner-toast] [data-title] {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+[data-sonner-toast] [data-description] {
+    font-size: 0.75rem;
+    opacity: 0.85;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+[data-sonner-toast] [data-button] {
+    align-self: center;
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.45rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: var(--color-ulin-amber);
+    color: #FAF6F0;
+    border: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+[data-sonner-toast] [data-close-button] {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 9999px;
+    border: 0;
+    background: transparent;
+    color: currentColor;
+    opacity: 0.55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+[data-sonner-toast] [data-close-button]:hover {
+    opacity: 1;
+    background: rgba(128, 128, 128, 0.14);
+}
+
+[data-sonner-toast] [data-close-button] svg {
+    width: 0.85rem;
+    height: 0.85rem;
 }
 
 /* Preserve natural photo, Live2D avatar, video, and map colors during Color Inversion while letting brand logos invert cleanly for contrast */
