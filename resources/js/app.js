@@ -217,11 +217,15 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', positionQuickMenu);
 
     const setPanduanOpen = (open) => {
+        if (open) {
+            closePracticeTour({ clearStorage: true, disableAutoIfFromBoot: false });
+        }
         panduanPanel?.classList.toggle('hidden', !open);
         if (open) {
             setChatOpen(false);
             a11yPanel?.classList.add('hidden');
             setMenuOpen(false);
+            syncPanduanAutoToggles();
         }
     };
 
@@ -354,17 +358,96 @@ document.addEventListener('DOMContentLoaded', () => {
             setChatOpen(false);
             setPanduanOpen(false);
             setA11yOpen(false);
-            closePracticeTour();
+            closePracticeTour({ disableAutoIfFromBoot: true, reason: 'escaped' });
         }
     });
 
-    // 5b. Driver.js Interactive Practice Tour ("Praktekkan Langsung" across pages & Peralatan ULin)
-    const PRACTICE_STORAGE_KEY = 'ulin_active_practice_tour';
-    let practiceTourState = null; // { sectionId, index, steps }
+    // 5b. Driver.js Interactive Practice Tour ("Praktekkan Langsung" + Per-Account/Role Auto-Start)
+    const panduanPref = window.ULIN_PANDUAN_PREF || {
+        isAuth: false,
+        scopeKey: 'guest:tamu',
+        roleKey: 'tamu',
+        autoEnabled: true,
+        shouldAutoRunPage: false,
+    };
+    const PRACTICE_STORAGE_KEY = `ulin_active_practice_tour:${panduanPref.scopeKey}`;
+    const PANDUAN_AUTO_LS_KEY = `ulin_panduan_auto:${panduanPref.scopeKey}`;
+    try {
+        sessionStorage.removeItem('ulin_active_practice_tour');
+    } catch { /* ignore */ }
+
+    if (panduanPref.isAuth) {
+        try {
+            localStorage.setItem(PANDUAN_AUTO_LS_KEY, panduanPref.autoEnabled ? '1' : '0');
+        } catch { /* ignore */ }
+    }
+
+    let panduanAutoEnabled = (() => {
+        if (panduanPref.isAuth) return Boolean(panduanPref.autoEnabled);
+        try {
+            const saved = localStorage.getItem(PANDUAN_AUTO_LS_KEY);
+            return saved === null ? true : saved !== '0';
+        } catch {
+            return true;
+        }
+    })();
+
+    const syncPanduanAutoToggles = () => {
+        const on = Boolean(panduanAutoEnabled);
+        document.querySelectorAll('[data-panduan-auto-toggle]').forEach((btn) => {
+            btn.setAttribute('aria-checked', on ? 'true' : 'false');
+            btn.classList.toggle('border-emerald-500/70', on);
+            btn.classList.toggle('bg-emerald-50/70', on);
+            btn.classList.toggle('dark:bg-emerald-500/15', on);
+            const dot = btn.querySelector('[data-panduan-auto-dot]');
+            const lbl = btn.querySelector('[data-panduan-auto-label]');
+            if (dot) {
+                dot.classList.toggle('bg-emerald-600', on);
+                dot.classList.toggle('bg-ulin-muted', !on);
+            }
+            if (lbl) {
+                lbl.textContent = on ? 'Aktif' : 'Dimatikan';
+            }
+        });
+    };
+
+    const persistPanduanAutoEnabled = (enabled, reason = 'toggle') => {
+        panduanAutoEnabled = Boolean(enabled);
+        if (window.ULIN_PANDUAN_PREF) {
+            window.ULIN_PANDUAN_PREF.autoEnabled = panduanAutoEnabled;
+        }
+        try {
+            localStorage.setItem(PANDUAN_AUTO_LS_KEY, panduanAutoEnabled ? '1' : '0');
+        } catch { /* ignore */ }
+        syncPanduanAutoToggles();
+
+        if (panduanPref.isAuth) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            fetch('/panel/api/panduan-preferences', {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    auto_enabled: panduanAutoEnabled,
+                    dismissed_reason: reason,
+                }),
+            }).catch(() => { /* ignore network errors */ });
+        }
+    };
+
+    let practiceTourState = null; // { sectionId, index, steps, fromAutoBoot }
     let activeDriver = null;
     let isNavigatingPracticePage = false;
 
-    const closePracticeTour = (clearStorage = true) => {
+    const closePracticeTour = (arg = true) => {
+        const opts = typeof arg === 'object' && arg !== null ? arg : { clearStorage: arg };
+        const clearStorage = opts.clearStorage !== false;
+        const wasFromAutoBoot = Boolean(practiceTourState?.fromAutoBoot);
+
         if (clearStorage) {
             sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
             practiceTourState = null;
@@ -372,8 +455,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeDriver) {
             const inst = activeDriver;
             activeDriver = null;
-            if (inst.isActive()) inst.destroy();
+            if (inst.isActive()) inst.destroy('programmatic');
         }
+        if (opts.disableAutoIfFromBoot && wasFromAutoBoot) {
+            persistPanduanAutoEnabled(false, opts.reason || 'skipped');
+            window.ulinToast?.('Panduan otomatis dilewati. Aktifkan lagi kapan saja di Peralatan ULin → Panduan Penggunaan.');
+        }
+    };
+
+    const skipAutoPanduan = (reason = 'skipped') => {
+        persistPanduanAutoEnabled(false, reason);
+        closePracticeTour({ clearStorage: true, disableAutoIfFromBoot: false });
+        window.ulinToast?.('Panduan otomatis dilewati & dimatikan untuk akun ini. Aktifkan lagi kapan saja di Peralatan ULin → Panduan Penggunaan.');
     };
 
     const revealHiddenWizardPaneFor = (el) => {
@@ -666,8 +759,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetIdx < 0) return;
 
         if (targetIdx >= steps.length) {
-            window.ulinToast?.('Bagus! Semua langkah panduan pada bagian ini selesai dicoba.');
-            closePracticeTour(true);
+            const completedAuto = Boolean(practiceTourState?.fromAutoBoot);
+            if (completedAuto) {
+                persistPanduanAutoEnabled(false, 'completed');
+                window.ulinToast?.('Bagus! Semua panduan praktek peran Anda selesai dicoba. Aktifkan kembali kapan saja di Peralatan ULin → Panduan Penggunaan.');
+            } else {
+                window.ulinToast?.('Bagus! Semua langkah panduan pada bagian ini selesai dicoba.');
+            }
+            closePracticeTour({ clearStorage: true, disableAutoIfFromBoot: false });
             return;
         }
 
@@ -738,6 +837,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     popover.title.parentNode?.insertBefore(badgeEl, popover.title);
                 }
                 badgeEl.textContent = badgeText;
+
+                const footerBtns = popover.footerButtons;
+                if (footerBtns && !footerBtns.querySelector('[data-ulin-driver-skip]')) {
+                    const skipBtn = document.createElement('button');
+                    skipBtn.type = 'button';
+                    skipBtn.setAttribute('data-ulin-driver-skip', '1');
+                    skipBtn.className = 'driver-popover-close-btn ulin-driver-skip-btn';
+                    skipBtn.textContent = 'Lewati';
+                    skipBtn.title = 'Lewati dan matikan panduan otomatis';
+                    const prevBtnEl = footerBtns.querySelector('.driver-popover-prev-btn');
+                    if (prevBtnEl) {
+                        footerBtns.insertBefore(skipBtn, prevBtnEl);
+                    } else {
+                        footerBtns.prepend(skipBtn);
+                    }
+                }
             },
             onNextClick: (_el, _step, opts) => {
                 const idx = opts.state?.activeIndex ?? practiceTourState?.index ?? 0;
@@ -755,39 +870,102 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (current?.key) window.ulinMarkPanduanStep?.(current.key, true);
                 goToDriverStep(steps.length);
             },
-            onDestroyed: () => {
-                if (!isNavigatingPracticePage) {
-                    sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
-                    practiceTourState = null;
-                    activeDriver = null;
+            onDestroyed: (_el, _step, opts) => {
+                if (isNavigatingPracticePage) return;
+                const reason = opts?.reason;
+                const wasFromAutoBoot = Boolean(practiceTourState?.fromAutoBoot);
+                sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
+                practiceTourState = null;
+                activeDriver = null;
+                if (wasFromAutoBoot && (reason === 'close' || reason === 'overlay' || reason === 'escape')) {
+                    persistPanduanAutoEnabled(false, reason === 'close' ? 'skipped' : reason);
+                    window.ulinToast?.('Panduan otomatis dilewati & dimatikan untuk akun ini. Aktifkan lagi kapan saja di Peralatan ULin → Panduan Penggunaan.');
                 }
             },
         });
     };
 
-    window.ulinStartPractice = (sectionId, stepIndex, steps) => {
+    window.ulinStartPractice = (sectionId, stepIndex, steps, opts = {}) => {
         if (!Array.isArray(steps) || !steps.length) return;
-        closePracticeTour(true);
+        closePracticeTour({ clearStorage: true, disableAutoIfFromBoot: false });
         const startIdx = Math.max(0, Math.min(steps.length - 1, Number(stepIndex) || 0));
         practiceTourState = {
             sectionId,
             index: startIdx,
             steps,
+            fromAutoBoot: Boolean(opts?.fromAutoBoot),
         };
         goToDriverStep(startIdx);
     };
 
-    try {
-        const resumePractice = sessionStorage.getItem(PRACTICE_STORAGE_KEY);
-        if (resumePractice) {
-            const parsed = JSON.parse(resumePractice);
-            if (parsed && Array.isArray(parsed.steps) && parsed.steps.length) {
-                practiceTourState = parsed;
-                setTimeout(() => goToDriverStep(Number(parsed.index) || 0), 350);
-            }
+    const getFullRoleTourSteps = () => {
+        const scriptEl = document.getElementById('ulin-role-full-tour-data');
+        if (!scriptEl) return [];
+        try {
+            const parsed = JSON.parse(scriptEl.textContent || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch {
+            return [];
         }
-    } catch {
-        sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
+    };
+
+    window.ulinStartAllRolePractice = (fromAutoBoot = false) => {
+        const steps = getFullRoleTourSteps();
+        if (!steps.length) return;
+        window.ulinStartPractice('all_role', 0, steps, { fromAutoBoot });
+    };
+
+    document.querySelectorAll('[data-panduan-start-all]').forEach((btn) => {
+        btn.addEventListener('click', () => window.ulinStartAllRolePractice(false));
+    });
+
+    document.querySelectorAll('[data-panduan-auto-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const next = !panduanAutoEnabled;
+            persistPanduanAutoEnabled(next, next ? 'enabled' : 'disabled_menu');
+            if (!next && practiceTourState?.fromAutoBoot) {
+                closePracticeTour({ clearStorage: true, disableAutoIfFromBoot: false });
+            }
+            window.ulinToast?.(
+                next
+                    ? 'Panduan praktek otomatis diaktifkan kembali untuk akun & peran Anda.'
+                    : 'Panduan praktek otomatis dimatikan. Anda masih bisa memulainya manual dari Peralatan ULin.'
+            );
+        });
+    });
+
+    syncPanduanAutoToggles();
+
+    const bootPanduanPracticeOnLoad = () => {
+        let resumed = false;
+        try {
+            const resumePractice = sessionStorage.getItem(PRACTICE_STORAGE_KEY);
+            if (resumePractice) {
+                const parsed = JSON.parse(resumePractice);
+                if (parsed && Array.isArray(parsed.steps) && parsed.steps.length) {
+                    resumed = true;
+                    practiceTourState = parsed;
+                    setTimeout(() => goToDriverStep(Number(parsed.index) || 0), 320);
+                }
+            }
+        } catch {
+            sessionStorage.removeItem(PRACTICE_STORAGE_KEY);
+        }
+
+        if (!resumed && panduanPref.shouldAutoRunPage && panduanAutoEnabled) {
+            setTimeout(() => {
+                if (!practiceTourState && panduanAutoEnabled) {
+                    window.ulinStartAllRolePractice(true);
+                }
+            }, 380);
+        }
+    };
+
+    const pageReadyEl = document.getElementById('ulin-page-ready');
+    if (pageReadyEl && pageReadyEl.classList.contains('hidden')) {
+        window.addEventListener('ulin:page-ready', bootPanduanPracticeOnLoad, { once: true });
+    } else {
+        bootPanduanPracticeOnLoad();
     }
 
     const chatAccountScope = (window.ULIN_ACCOUNT_SCOPE && String(window.ULIN_ACCOUNT_SCOPE).trim()) || 'guest';

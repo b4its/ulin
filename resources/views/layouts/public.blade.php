@@ -23,6 +23,7 @@
         window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());
         window.ULIN_MAPS_CONFIG = @json(['googleApiKey' => (string) config('services.google_maps.api_key')]);
         window.ULIN_ACCOUNT_SCOPE = @json($publicActiveUser ? ('user_' . $publicActiveUser['id']) : 'guest');
+        window.ULIN_PANDUAN_PREF = @json(\App\Support\UlinAuthService::panduanBootState($publicActiveUser, request()->routeIs('home')));
     </script>
     @stack('styles')
 </head>

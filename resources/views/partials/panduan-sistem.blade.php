@@ -1371,7 +1371,44 @@
     } else {
         $guideSections = [$sectionAsisten];
     }
+
+    $activeRoleDisplay = (string) ($activeUser['role'] ?? 'Masyarakat / Tamu');
+    $activeUserName = (string) ($activeUser['name'] ?? 'Pengunjung');
+
+    $allRoleTourSteps = [];
+    if ($isAuth) {
+        $allRoleTourSteps[] = [
+            'key' => '__welcome__:' . ($activeRoleKey ?: 'user'),
+            'badge' => 'Panduan Otomatis · Peran ' . $activeRoleDisplay,
+            'title' => "Selamat Datang, {$activeUserName} ({$activeRoleDisplay})",
+            'hint' => "Panduan interaktif ini memandu & mempraktekkan seluruh fitur yang sesuai untuk peran {$activeRoleDisplay} secara bertahap. Klik 'Selesai & Lanjut →' untuk mulai mempraktekkan setiap modul, atau klik 'Lewati' untuk mematikannya.",
+            'trigger' => 'stay',
+            'detailTab' => null,
+            'url' => null,
+            'selector' => '#main-content header, #ulin-page-ready h1, #mobile-sidebar-toggle, #sidebar-profile-toggle, #main-content',
+            'sample' => null,
+        ];
+    }
+    foreach ($guideSections as $sec) {
+        foreach (array_values($sec['steps']) as $sIdx => $st) {
+            $allRoleTourSteps[] = [
+                'key' => "{$sec['id']}:{$sIdx}",
+                'badge' => $sec['badge'].' · Langkah '.($sIdx + 1).'/'.count($sec['steps']),
+                'title' => $st['title'],
+                'hint' => $st['hint'],
+                'trigger' => $st['trigger'],
+                'detailTab' => $st['detailTab'] ?? null,
+                'url' => $st['url'],
+                'selector' => $st['selector'],
+                'sample' => $st['sample'] ?? null,
+            ];
+        }
+    }
 @endphp
+
+@once
+    <script id="ulin-role-full-tour-data" type="application/json">@json($allRoleTourSteps)</script>
+@endonce
 
 <div class="{{ $isCompactGuide ? 'space-y-4' : 'space-y-6' }}" data-panduan-root>
     @if (! $isCompactGuide)
@@ -1419,20 +1456,41 @@
         </div>
     @endif
 
-    {{-- Live Practice Progress Strip --}}
-    <div class="rounded-2xl border border-ulin-border bg-ulin-cream/70 {{ $isCompactGuide ? 'p-3' : 'p-4' }} space-y-2">
+    {{-- Live Practice Progress & Auto-Start Control Strip --}}
+    <div class="rounded-2xl border border-ulin-border bg-ulin-cream/70 {{ $isCompactGuide ? 'p-3' : 'p-4' }} space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="font-bold text-ulin-espresso flex items-center gap-1.5">
                 <i class="fa-solid fa-graduation-cap text-ulin-amber"></i>
                 <span data-panduan-progress-text>Progres Praktek: 0 / {{ collect($guideSections)->sum(fn (array $s): int => count($s['steps'])) }} Langkah selesai</span>
             </span>
-            <button type="button" data-panduan-reset-progress
-                    class="text-[11px] font-semibold text-ulin-muted hover:text-ulin-amber cursor-pointer">
-                <i class="fa-solid fa-rotate-left mr-1"></i>Reset Progres
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-panduan-start-all
+                        class="inline-flex items-center gap-1 rounded-full bg-emerald-700 hover:bg-emerald-800 px-3 py-1 text-[11px] font-semibold text-white transition-colors cursor-pointer">
+                    <i class="fa-solid fa-play text-[9px]"></i>
+                    <span>Praktekkan Keseluruhan</span>
+                </button>
+                <button type="button" data-panduan-reset-progress
+                        class="text-[11px] font-semibold text-ulin-muted hover:text-ulin-amber cursor-pointer">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>Reset Progres
+                </button>
+            </div>
         </div>
         <div class="h-2 rounded-full bg-ulin-sand overflow-hidden">
             <div data-panduan-progress-fill class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-ulin-border/60 text-[11px]">
+            <div class="min-w-0">
+                <p class="font-semibold text-ulin-espresso">Praktek Otomatis Saat Membuka Sistem</p>
+                <p class="text-[10px] text-ulin-muted">Otomatis memandu seluruh fitur sesuai akun &amp; peran ({{ $activeRoleDisplay }}) hingga Anda melewatinya atau mematikannya di sini.</p>
+            </div>
+            <button type="button"
+                    role="switch"
+                    aria-checked="true"
+                    data-panduan-auto-toggle
+                    class="inline-flex items-center gap-2 rounded-full border border-ulin-border bg-ulin-card px-3 py-1.5 text-[11px] font-bold text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer shrink-0">
+                <span data-panduan-auto-dot class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                <span data-panduan-auto-label>Aktif</span>
+            </button>
         </div>
     </div>
 
