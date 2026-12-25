@@ -157,6 +157,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatForm = document.getElementById('asisten-ulin-form');
     const chatInput = document.getElementById('asisten-ulin-input');
     const chatMessages = document.getElementById('asisten-ulin-messages');
+    const pageChatMessages = document.getElementById('asisten-page-messages');
+    const pageChatForm = document.getElementById('asisten-page-form');
+    const pageChatInput = document.getElementById('asisten-page-input');
 
     const panduanPanel = document.getElementById('panduan-ulin-panel');
     const panduanClose = document.getElementById('ulin-panduan-close');
@@ -859,19 +862,20 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const renderSessionGreeting = (greetingText) => {
-        if (!chatMessages) return;
-        const msgText = greetingText || chatMessages.getAttribute('data-default-greeting') || 'Halo! Saya Sari yang akan memandu Anda.';
-        chatMessages.innerHTML = '';
-        const wrap = document.createElement('div');
-        wrap.className = 'flex items-start gap-2.5';
-        const bubble = document.createElement('div');
-        bubble.className = 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs';
-        const p = document.createElement('p');
-        p.className = 'leading-relaxed';
-        p.textContent = msgText;
-        bubble.appendChild(p);
-        wrap.appendChild(bubble);
-        chatMessages.appendChild(wrap);
+        [chatMessages, pageChatMessages].filter(Boolean).forEach((box) => {
+            const msgText = greetingText || box.getAttribute('data-default-greeting') || 'Halo! Saya Sari yang akan memandu Anda.';
+            box.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-start gap-2.5';
+            const bubble = document.createElement('div');
+            bubble.className = 'max-w-[85%] rounded-2xl rounded-tl-sm bg-ulin-card border border-ulin-border px-3.5 py-2.5 text-ulin-espresso shadow-xs';
+            const p = document.createElement('p');
+            p.className = 'leading-relaxed';
+            p.textContent = msgText;
+            bubble.appendChild(p);
+            wrap.appendChild(bubble);
+            box.appendChild(wrap);
+        });
     };
 
     const replayStoredTurns = (turns, greetingText) => {
@@ -1284,8 +1288,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return ok;
     };
 
-    const appendChatMessage = (text, isUser = false, links = []) => {
-        if (!chatMessages) return null;
+    const appendSingleChatMessage = (targetContainer, text, isUser = false, links = []) => {
+        if (!targetContainer) return null;
         let rawText = String(text ?? '');
         const wrapper = document.createElement('div');
         wrapper.className = isUser ? 'flex justify-end' : 'flex items-start gap-2.5';
@@ -1401,7 +1405,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnRow.appendChild(goBtn);
             confirmBox.appendChild(btnRow);
             bubble.appendChild(confirmBox);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+            targetContainer.scrollTop = targetContainer.scrollHeight;
         };
 
         const renderItems = (itemsList) => {
@@ -1716,8 +1720,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderLinks(links);
         wrapper.appendChild(bubble);
-        chatMessages.appendChild(wrapper);
-        chatMessages.scrollTop = chatMessages.scrollHeight;
+        targetContainer.appendChild(wrapper);
+        targetContainer.scrollTop = targetContainer.scrollHeight;
 
         return {
             setText(val) {
@@ -1727,23 +1731,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     contentEl.innerHTML = renderChatMarkdown(rawText);
                 }
-                chatMessages.scrollTop = chatMessages.scrollHeight;
+                targetContainer.scrollTop = targetContainer.scrollHeight;
             },
             setLinks(items) {
                 renderLinks(items);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
+                targetContainer.scrollTop = targetContainer.scrollHeight;
             },
             setActions(items) {
                 renderActions(items);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
+                targetContainer.scrollTop = targetContainer.scrollHeight;
             },
             setItems(itemsList) {
                 renderItems(itemsList);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
+                targetContainer.scrollTop = targetContainer.scrollHeight;
             },
             setPreviews(previewsList) {
                 renderPreviews(previewsList);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
+                targetContainer.scrollTop = targetContainer.scrollHeight;
             },
             setMediaPreview({ lat, lng, file }) {
                 bubble.querySelector('[data-chat-media-preview]')?.remove();
@@ -1803,8 +1807,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const actionsNode = bubble.querySelector('[data-chat-actions]');
                 if (actionsNode) bubble.insertBefore(wrap, actionsNode);
                 else bubble.appendChild(wrap);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
+                targetContainer.scrollTop = targetContainer.scrollHeight;
             },
+        };
+    };
+
+    const appendChatMessage = (text, isUser = false, links = []) => {
+        const containers = [chatMessages, pageChatMessages].filter(Boolean);
+        if (containers.length === 0) return null;
+        const handles = containers.map((el) => appendSingleChatMessage(el, text, isUser, links)).filter(Boolean);
+        return {
+            setText: (val) => handles.forEach((h) => h.setText(val)),
+            setLinks: (items) => handles.forEach((h) => h.setLinks(items)),
+            setActions: (items) => handles.forEach((h) => h.setActions(items)),
+            setItems: (itemsList) => handles.forEach((h) => h.setItems(itemsList)),
+            setPreviews: (previewsList) => handles.forEach((h) => h.setPreviews(previewsList)),
+            setMediaPreview: (media) => handles.forEach((h) => h.setMediaPreview(media)),
         };
     };
 
@@ -2449,7 +2467,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const trimmed = text.trim();
         if (!trimmed) return;
         chatUserHasSentLocally = true;
-        setChatMode('slide');
+        if (chatPanel && !chatPanel.classList.contains('hidden')) {
+            setChatMode('slide');
+        }
         appendChatMessage(trimmed, true);
         chatSessionTurns.push({ role: 'user', content: trimmed });
         persistLocalChatSession();
@@ -2550,7 +2570,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // ignore storage errors
     }
 
-    if (chatAccountScope !== 'guest' && chatMessages) {
+    if (chatAccountScope !== 'guest' && (chatMessages || pageChatMessages)) {
         fetch('/panel/api/assistant/session', { headers: { 'Accept': 'application/json' } })
             .then((r) => (r.ok ? r.json() : null))
             .then((sessionData) => {
@@ -2567,9 +2587,9 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(() => { /* fallback to local per-user cache */ });
     }
 
-    document.getElementById('asisten-ulin-reset')?.addEventListener('click', async () => {
+    const resetSariSession = async () => {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        let nextGreeting = chatMessages?.getAttribute('data-default-greeting') || '';
+        let nextGreeting = (pageChatMessages || chatMessages)?.getAttribute('data-default-greeting') || '';
         if (chatAccountScope !== 'guest') {
             try {
                 const res = await fetch('/panel/api/assistant/session', {
@@ -2589,13 +2609,32 @@ document.addEventListener('DOMContentLoaded', () => {
         chatUserHasSentLocally = false;
         replayStoredTurns([], nextGreeting);
         window.ulinToast?.('Sesi Asisten Sari dimulai ulang khusus untuk akun Anda.');
-    });
+    };
+
+    document.getElementById('asisten-ulin-reset')?.addEventListener('click', resetSariSession);
+    document.getElementById('asisten-page-reset')?.addEventListener('click', resetSariSession);
 
     chatForm?.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!chatInput) return;
         handleChatSend(chatInput.value);
         chatInput.value = '';
+    });
+
+    pageChatForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!pageChatInput) return;
+        handleChatSend(pageChatInput.value);
+        pageChatInput.value = '';
+    });
+
+    document.querySelectorAll('[data-asisten-page-prompt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const txt = String(btn.getAttribute('data-asisten-page-prompt') || '').trim();
+            if (!txt) return;
+            if (pageChatInput) pageChatInput.value = '';
+            handleChatSend(txt);
+        });
     });
 
     let quickTypingTimer = null;
