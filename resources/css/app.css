@@ -672,8 +672,38 @@ html.a11y-colorblind #ulin-a11y-viewport-fx {
     backdrop-filter: invert(var(--a11y-invert-amt, 0)) hue-rotate(var(--a11y-hue-amt, 0deg)) saturate(var(--a11y-sat-amt, 1)) contrast(var(--a11y-con-amt, 1));
 }
 
-/* Preserve natural photo, video, and map colors during Color Inversion */
-html.a11y-invert img,
+/* Ensure selected scale, TTS speed, and timeout pills always highlight unmistakably over base utility classes */
+[data-a11y-scale][aria-pressed="true"],
+[data-a11y-tts-rate][aria-pressed="true"],
+[data-a11y-timeout][aria-pressed="true"] {
+    background-color: var(--color-ulin-amber) !important;
+    color: #FAF6F0 !important;
+    border-color: var(--color-ulin-amber) !important;
+    box-shadow: 0 2px 8px rgba(158, 90, 40, 0.28);
+}
+
+/* Scale modal width proportionally with root font-size up to viewport bounds so 150% zoom never squeezes header or tabs */
+#ulin-a11y-panel[data-panel-mode="modal"] {
+    width: min(25.5rem, calc(100vw - 1.5rem));
+}
+
+/* Shift top-right toast notifications cleanly away from open slide-right drawers and Voice Access bar */
+body:has(#ulin-voice-access-bar:not(.hidden)) #ulin-toast-container {
+    top: 6.75rem;
+}
+
+@media (min-width: 640px) {
+    body:has([data-panel-mode="slide"]:not(.hidden)),
+    body:has([data-chat-mode="slide"]:not(.hidden)) {
+        & #ulin-toast-container {
+            right: min(506px, calc(100vw - 1.25rem));
+        }
+    }
+}
+
+/* Preserve natural photo, Live2D avatar, video, and map colors during Color Inversion while letting brand logos invert cleanly for contrast */
+html.a11y-invert img:not([alt*="Logo"]):not([src*="logo_"]),
+html.a11y-invert #avatar-stage-canvas,
 html.a11y-invert video,
 html.a11y-invert .ulin-leaflet-map,
 html.a11y-invert .ulin-leaflet-modal-map,
