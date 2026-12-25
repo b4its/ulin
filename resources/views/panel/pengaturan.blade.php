@@ -168,9 +168,8 @@
                 </div>
 
                 <div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3.5 space-y-1 text-[11px] text-ulin-muted">
-                    <p class="font-bold text-ulin-espresso">Perintah Penjadwal Laravel (Shared Hosting Cron):</p>
-                    <code class="block font-mono text-ulin-amber">* * * * * cd /path/to/ulin && php artisan schedule:run >> /dev/null 2>&1</code>
-                    <p>Job terjadwal <code>ulin:process-sla</code> berjalan tiap 5 menit untuk mengevaluasi batas waktu layanan, eskalasi darurat, pengingat konfirmasi, dan penutupan otomatis secara idempoten.</p>
+                    <p class="font-bold text-ulin-espresso">Otomasi Pemantauan Berkala:</p>
+                    <p>Sistem secara otomatis mengevaluasi batas waktu layanan setiap 5 menit untuk mengaktifkan eskalasi darurat, mengirim pengingat konfirmasi kepada pemohon, dan menutup permohonan yang melewati batas waktu tunggu.</p>
                 </div>
 
                 <button type="submit" class="rounded-full bg-ulin-amber px-6 py-2.5 text-xs font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">

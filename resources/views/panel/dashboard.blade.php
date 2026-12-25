@@ -251,9 +251,10 @@
                     <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Aturan Matriks &amp; Batas Waktu Layanan</p>
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-ulin-amber">{{ $roleData['approval_rules'] }}</p>
                 </a>
-                <a href="{{ route('panel.pengaturan', ['tab' => 'operasional']) }}" class="rounded-xl border border-ulin-border bg-ulin-card p-4 hover:border-ulin-amber">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647]">Penjadwal Batas Waktu Layanan</p>
-                    <p class="mt-1.5 text-xs font-mono font-bold text-[#067647]">{{ $roleData['scheduler_command'] }}</p>
+                <a href="{{ route('panel.pengaturan', ['tab' => 'operasional']) }}" class="rounded-xl border border-ulin-border bg-ulin-card p-4 hover:border-ulin-amber transition-colors">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#067647] dark:text-emerald-300">Otomasi Batas Waktu Layanan</p>
+                    <p class="mt-1.5 text-sm font-bold text-[#067647] dark:text-emerald-300">{{ $roleData['scheduler_command'] }}</p>
+                    <p class="mt-0.5 text-[11px] text-ulin-muted">Pemantauan eskalasi darurat &amp; penutupan otomatis</p>
                 </a>
             </div>
         @else

@@ -376,7 +376,7 @@ class DashboardController extends Controller
             'active_units' => Unit::query()->where('is_active', true)->count(),
             'service_categories' => ServiceCategory::query()->where('is_active', true)->count(),
             'approval_rules' => ApprovalMatrix::query()->count(),
-            'scheduler_command' => 'ulin:process-sla (tiap 5 menit)',
+            'scheduler_command' => 'Aktif · Evaluasi Otomatis (Setiap 5 Menit)',
         ];
     }
 }
