@@ -1744,6 +1744,8 @@ test('historical sla abbreviations formulas and raw triage priorities are saniti
         ->toBe('Dialihkan ke Unit TI dengan prioritas Sedang.');
     expect(UlinPrdService::sanitizeInformativeText('Disetujui L1, melewati 50% batas waktu respon (override).'))
         ->toBe('Disetujui Kepala Unit (Tahap 1), melewati ambang batas waktu respon cepat (percepatan penanganan).');
+    expect(UlinPrdService::sanitizeInformativeText('Sistem SLA'))
+        ->toBe('Sistem Pemantauan Batas Waktu Layanan');
 
     $pemohon = User::query()->where('role_key', 'pemohon')->firstOrFail();
     $verifikator = User::query()->where('role_key', 'verifikator')->firstOrFail();
