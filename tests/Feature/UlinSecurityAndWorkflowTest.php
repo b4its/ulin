@@ -1428,3 +1428,49 @@ test('full end-to-end workflow across unassigned units works in both web pages a
     $this->postJson('/panel/api/assistant/workflow-action', ['kind' => 'claim_task', 'code' => $chatTicket->ticket_code])
         ->assertStatus(200)->assertJsonPath('status', 'IN_PROGRESS');
 });
+
+test('operator posko drawer triage returns json and asisten task query exposes 1-click workflow buttons', function () {
+    UlinPrdService::ensureSeeded();
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $akdCategory = ServiceCategory::query()->where('code', 'DISPENSASI')->first()
+        ?? ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $akdCategory->id,
+        'urgency_level' => 'HIGH',
+        'needs_triage' => '1',
+        'title' => 'Tiket Drawer Posko Test',
+        'location' => 'Jl. Antasari Samarinda',
+        'description' => 'Menguji triase Posko JSON dan task prompt Asisten Chat.',
+    ])->assertRedirect();
+
+    $ticket = Ticket::query()->where('title', 'Tiket Drawer Posko Test')->latest('id')->firstOrFail();
+    expect($ticket->status)->toBe('OPEN');
+
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->get('/panel/persetujuan?kode='.$ticket->ticket_code)
+        ->assertStatus(200)
+        ->assertSee('Teruskan Posko');
+
+    $rinaChat = $this->postJson('/panel/api/assistant', ['message' => 'Tugas yang menunggu saya'])->assertStatus(200)->json();
+    $hasTriageAction = collect($rinaChat['actions'] ?? [])->contains(fn ($a) => ($a['id'] ?? '') === 'workflow_action' && ($a['code'] ?? '') === $ticket->ticket_code);
+    expect($hasTriageAction)->toBeTrue();
+
+    $this->postJson('/panel/persetujuan/triage', [
+        'ticket_code' => $ticket->ticket_code,
+        'triage_action' => 'APPROVE_TRIAGE',
+        'urgency_level' => 'HIGH',
+        'assigned_unit_id' => $akdCategory->default_unit_id,
+        'note' => 'Teruskan dari drawer Persetujuan Posko.',
+    ])->assertStatus(200)->assertJsonPath('ok', true);
+
+    expect($ticket->fresh()->status)->toBe('IN_APPROVAL');
+
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $satriaChat = $this->postJson('/panel/api/assistant', ['message' => 'Tugas yang menunggu saya'])->assertStatus(200)->json();
+    $hasL1Action = collect($satriaChat['actions'] ?? [])->contains(fn ($a) => ($a['id'] ?? '') === 'workflow_action' && ($a['code'] ?? '') === $ticket->ticket_code);
+    expect($hasL1Action)->toBeTrue();
+});
