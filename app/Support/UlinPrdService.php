@@ -197,7 +197,9 @@ class UlinPrdService
             'CLOSED' => 'Selesai / Ditutup',
             'PENDING_VERIFICATION' => 'Menunggu Verifikasi Posko',
             'NEEDS_INFORMATION' => 'Perlu Informasi Tambahan',
-            'REJECTED' => 'Ditolak',
+            'VERIFIED' => 'Terverifikasi (Insiden Resmi)',
+            'LINKED' => 'Terhubung ke Insiden Aktif',
+            'INVALID', 'REJECTED' => 'Ditolak / Tidak Valid',
             default => ucwords(strtolower(str_replace('_', ' ', $status))),
         };
     }
@@ -205,9 +207,10 @@ class UlinPrdService
     public static function incidentStatusBadgeClass(string $status): string
     {
         return match (strtoupper(trim($status))) {
-            'ACTIVE' => 'border border-rose-300/80 bg-rose-500/15 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/20 dark:text-rose-200',
-            'MONITORING' => 'border border-amber-300/80 bg-amber-500/15 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-200',
-            'CLOSED' => 'border border-emerald-300/80 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-200',
+            'ACTIVE', 'INVALID', 'REJECTED' => 'border border-rose-300/80 bg-rose-500/15 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/20 dark:text-rose-200',
+            'MONITORING', 'PENDING_VERIFICATION', 'NEEDS_INFORMATION' => 'border border-amber-300/80 bg-amber-500/15 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-200',
+            'CLOSED', 'VERIFIED' => 'border border-emerald-300/80 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-200',
+            'LINKED' => 'border border-sky-300/80 bg-sky-500/15 text-sky-800 dark:border-sky-500/35 dark:bg-sky-500/20 dark:text-sky-200',
             default => 'border border-ulin-border bg-ulin-sand text-ulin-espresso',
         };
     }

@@ -250,7 +250,7 @@
 
                 const detailLink = document.getElementById('audit-modal-link');
                 const refCode = String(row.reference || '').trim().toUpperCase();
-                if (refCode.startsWith('ULIN-') || refCode.startsWith('RPT-')) {
+                if (refCode.startsWith('ULIN-') || refCode.startsWith('RPT-') || refCode.startsWith('REP-')) {
                     detailLink.href = '/panel/pelacakan/' + encodeURIComponent(refCode);
                     detailLink.classList.remove('hidden');
                 } else {

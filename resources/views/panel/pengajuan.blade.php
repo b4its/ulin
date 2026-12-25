@@ -564,12 +564,17 @@
                                class="w-full sm:w-40 rounded-lg border border-ulin-border bg-ulin-cream/80 px-2.5 py-1 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
                     @endif
                 </div>
-                <p class="text-xs text-ulin-muted">Pantau status audit dan sumber insiden dari kejadian yang pernah Anda laporkan.</p>
+                <p class="text-xs text-ulin-muted">Pantau status audit dan sumber insiden dari kejadian yang pernah Anda laporkan. Klik laporan untuk membuka detail lengkap di Pelacakan.</p>
                 <div class="space-y-2.5" data-ulin-list="pengajuan-my-reports" data-per-page="4">
                     @forelse ($myIncidentReports ?? collect() as $rep)
-                        <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-3.5 space-y-1.5 text-xs">
+                        @php $reportDetailUrl = route('panel.pelacakan.detail', $rep->report_code); @endphp
+                        <div data-ulin-item
+                             data-card-href="{{ $reportDetailUrl }}"
+                             class="group rounded-xl border border-ulin-border bg-ulin-cream/65 hover:border-ulin-amber hover:bg-ulin-card transition-colors p-3.5 space-y-1.5 text-xs cursor-pointer">
                             <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                <span class="font-mono font-bold text-ulin-amber">{{ $rep->report_code }}</span>
+                                <a href="{{ $reportDetailUrl }}" class="font-mono font-bold text-ulin-amber group-hover:underline">
+                                    {{ $rep->report_code }}
+                                </a>
                                 <div class="flex flex-wrap items-center gap-1">
                                     @include('panel.partials.consideration-badge', [
                                         'needsConsideration' => $rep->needs_consideration,
@@ -595,7 +600,7 @@
                                     </button>
                                 </div>
                             @endif
-                            <p class="font-semibold text-ulin-espresso">{{ $rep->title }}</p>
+                            <p class="font-semibold text-ulin-espresso group-hover:text-ulin-amber transition-colors">{{ $rep->title }}</p>
                             <p class="text-[11px] text-ulin-muted">{{ $rep->incident_type }} · {{ $rep->affected_location }}</p>
                             @if ($rep->incident)
                                 <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -607,6 +612,15 @@
                                     Catatan Audit ({{ $rep->verifier?->name ?? 'Petugas' }}): {{ $rep->verification_notes ?: ($rep->info_request_note ?: $rep->invalid_reason) }}
                                 </p>
                             @endif
+                            <div class="pt-1 border-t border-ulin-border/50 flex items-center justify-between gap-2 text-[11px]">
+                                <span class="text-ulin-muted">
+                                    {{ $rep->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H.i') }} WIB
+                                </span>
+                                <a href="{{ $reportDetailUrl }}" class="font-semibold text-ulin-amber group-hover:underline inline-flex items-center gap-1">
+                                    <span>Lihat di Pelacakan</span>
+                                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </a>
+                            </div>
                         </div>
                     @empty
                         <p class="rounded-xl bg-ulin-cream p-3 text-xs text-ulin-muted">Anda belum pernah melaporkan kejadian darurat baru.</p>
