@@ -100,6 +100,15 @@ class PersetujuanController extends Controller
         if (($validated['triage_action'] ?? 'APPROVE_TRIAGE') === 'REQUEST_REVISION') {
             $updated = TicketWorkflowService::decideApproval($ticket, 'REQUEST_REVISION', $validated['note'] ?? '', $user);
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Tiket {$updated->ticket_code} dikembalikan ke Pemohon untuk revisi.",
+                    'ticket_code' => $updated->ticket_code,
+                    'status' => $updated->status,
+                ]);
+            }
+
             return redirect()->route('panel.persetujuan', ['kode' => $updated->ticket_code])
                 ->with('status', "Tiket {$updated->ticket_code} dikembalikan ke Pemohon untuk revisi.");
         }
@@ -115,8 +124,9 @@ class PersetujuanController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'message' => "Triase {$updated->ticket_code} diperbarui.",
+                'message' => "Triase {$updated->ticket_code} berhasil diteruskan ke Persetujuan Tahap 1.",
                 'ticket_code' => $updated->ticket_code,
+                'status' => $updated->status,
             ]);
         }
 

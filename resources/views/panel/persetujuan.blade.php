@@ -113,6 +113,33 @@
         </div>
     </div>
 
+    {{-- Triase Posko Langsung untuk Tiket Menunggu Triase (status OPEN) --}}
+    @if ($selected && $selected->status === 'OPEN' && in_array($canonicalRole, ['dispatcher', 'super_admin'], true))
+        <div class="rounded-xl border border-ulin-border bg-ulin-card p-5 space-y-3">
+            <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso">
+                <i class="fa-solid fa-route text-ulin-amber"></i> Triase &amp; Teruskan Posko ({{ $selected->ticket_code }})
+            </h2>
+            <form method="POST" action="{{ route('panel.persetujuan.triage') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-4 text-xs">
+                @csrf
+                <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
+                <select name="urgency_level" required class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
+                    @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $urg)
+                        <option value="{{ $urg }}" @selected($selected->urgency_level === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
+                    @endforeach
+                </select>
+                <select name="assigned_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
+                    @foreach ($units as $u)
+                        <option value="{{ $u->id }}" @selected($selected->assigned_unit_id === $u->id)>{{ $u->name }}</option>
+                    @endforeach
+                </select>
+                <input type="text" name="note" placeholder="Catatan triase Posko (opsional)..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
+                <button type="submit" name="triage_action" value="APPROVE_TRIAGE" class="rounded-lg bg-ulin-amber px-4 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                    Teruskan Posko → Tahap 1
+                </button>
+            </form>
+        </div>
+    @endif
+
     {{-- Penugasan Petugas oleh Kepala Unit (untuk tiket QUEUED) --}}
     @if ($selected && $selected->status === 'QUEUED' && in_array($canonicalRole, ['approver_l1', 'approver_l2', 'super_admin'], true) && $unitExecutors->isNotEmpty())
         <div class="rounded-xl border border-ulin-border bg-ulin-card p-5 space-y-3">

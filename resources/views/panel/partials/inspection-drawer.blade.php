@@ -369,7 +369,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const ctxLink = document.getElementById('drawer-context-link');
         const ctxLabel = document.getElementById('drawer-context-label');
         if (ctxLink && ctxLabel) {
-            if (['OPEN', 'IN_APPROVAL'].includes(ticket.status) && ['dispatcher', 'approver_l1', 'approver_l2', 'super_admin'].includes(userRole)) {
+            if (ticket.status === 'OPEN' && ['dispatcher', 'super_admin'].includes(userRole)) {
+                ctxLink.href = '/panel/verifikasi-triase?tab=triase&kode=' + encodeURIComponent(ticket.ticket_code);
+                ctxLabel.textContent = 'Buka di Triase Posko';
+                ctxLink.classList.remove('hidden');
+            } else if (['OPEN', 'IN_APPROVAL'].includes(ticket.status) && ['dispatcher', 'approver_l1', 'approver_l2', 'super_admin'].includes(userRole)) {
                 ctxLink.href = '/panel/persetujuan?kode=' + encodeURIComponent(ticket.ticket_code);
                 ctxLabel.textContent = 'Buka di Halaman Persetujuan';
                 ctxLink.classList.remove('hidden');
@@ -412,6 +416,28 @@ document.addEventListener('DOMContentLoaded', () => {
             b.textContent = label;
             b.addEventListener('click', onClick);
             btnWrap.appendChild(b);
+        }
+
+        if (ticket.status === 'OPEN' && ['dispatcher', 'super_admin'].includes(userRole)) {
+            addBtn('Teruskan Posko → Tahap 1', 'bg-ulin-amber text-white hover:bg-ulin-amber-hover', () =>
+                postDrawerAction('{{ route('panel.persetujuan.triage') }}', {
+                    ticket_code: ticket.ticket_code,
+                    triage_action: 'APPROVE_TRIAGE',
+                    urgency_level: ticket.urgency_level || 'HIGH',
+                    assigned_unit_id: ticket.unit_id || 1,
+                    note: getNote(),
+                })
+            );
+            addBtn('Minta Revisi (Posko)', 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200 hover:bg-amber-600', () => {
+                if (!requireDrawerNote('Catatan keputusan wajib diisi sebelum mengembalikan permohonan ke Pemohon.')) return;
+                postDrawerAction('{{ route('panel.persetujuan.triage') }}', {
+                    ticket_code: ticket.ticket_code,
+                    triage_action: 'REQUEST_REVISION',
+                    urgency_level: ticket.urgency_level || 'HIGH',
+                    assigned_unit_id: ticket.unit_id || 1,
+                    note: getNote(),
+                });
+            });
         }
 
         if (ticket.status === 'IN_APPROVAL' && (
