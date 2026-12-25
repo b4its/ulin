@@ -13,6 +13,8 @@ return [
 
     'auto_seed' => filter_var(env('ULIN_AUTO_SEED', env('APP_ENV', 'local') !== 'production'), FILTER_VALIDATE_BOOLEAN),
 
+    'role_cards_access_code' => (string) env('ULIN_ROLE_CARDS_ACCESS_CODE', 'AxisOryphemKeren12'),
+
     /*
     |--------------------------------------------------------------------------
     | Institutional Defaults

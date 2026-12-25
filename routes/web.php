@@ -38,6 +38,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+    Route::post('/login/unlock-role-cards', [AuthController::class, 'unlockRoleCards'])->name('login.unlock-role-cards');
+    Route::post('/login/lock-role-cards', [AuthController::class, 'lockRoleCards'])->name('login.lock-role-cards');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');

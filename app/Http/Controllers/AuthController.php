@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\AuditService;
 use App\Support\UlinAuthService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,10 +22,68 @@ class AuthController extends Controller
             return redirect()->route('panel.dashboard');
         }
 
+        $unlocked = session('ulin_role_cards_unlocked', false) === true;
+
         return view('panel.auth.login', [
-            'accounts' => UlinAuthService::demoLoginCards(),
+            'roleCardsUnlocked' => $unlocked,
+            'accounts' => $unlocked ? UlinAuthService::demoLoginCards() : [],
             'demoMode' => (bool) config('ulin.demo_mode', false),
         ]);
+    }
+
+    public function unlockRoleCards(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'access_code' => ['required', 'string', 'max:128'],
+        ]);
+
+        $throttleKey = 'role-cards-unlock|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            $msg = "Terlalu banyak percobaan kode akses. Coba lagi dalam {$seconds} detik.";
+
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 429)
+                : back()->withErrors(['access_code' => $msg]);
+        }
+
+        $expectedCode = (string) config('ulin.role_cards_access_code', 'AxisOryphemKeren12');
+        $providedCode = trim((string) $validated['access_code']);
+
+        if ($expectedCode === '' || ! hash_equals($expectedCode, $providedCode)) {
+            RateLimiter::hit($throttleKey, 60);
+            $msg = 'Kode akses tidak valid. Akun Peran ULin tetap disembunyikan.';
+
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 422)
+                : back()->withErrors(['access_code' => $msg]);
+        }
+
+        RateLimiter::clear($throttleKey);
+        session(['ulin_role_cards_unlocked' => true]);
+        $cards = UlinAuthService::demoLoginCards();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Akses Akun Peran ULin berhasil dibuka.',
+                'accounts' => array_values($cards),
+            ]);
+        }
+
+        return redirect()->route('panel.login')
+            ->with('status', 'Akses Akun Peran ULin berhasil dibuka.');
+    }
+
+    public function lockRoleCards(Request $request): RedirectResponse|JsonResponse
+    {
+        session()->forget('ulin_role_cards_unlocked');
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return redirect()->route('panel.login');
     }
 
     public function login(Request $request): RedirectResponse
