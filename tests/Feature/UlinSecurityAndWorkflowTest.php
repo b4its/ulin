@@ -2088,3 +2088,121 @@ test('assistant query and stream endpoints accept multi-turn history exceeding 1
     $streamRes->assertOk();
     expect($streamRes->streamedContent())->toContain('"done":true');
 });
+
+test('ai sari prevents cross-disaster false positives, eliminates substring urgency hallucinations, and serves transparent audit preview and reaudit', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    // 1. Word-boundary urgency check: "tetapi" ("api") and "memerlukan" ("luka") must NOT false-trigger CRITICAL
+    $urgRes = AiDocumentReviewService::suggestUrgencyWithRationale([
+        'title' => 'Dispensasi jadwal kuliah ringan',
+        'description' => 'Saya memerlukan surat keterangan jadwal praktik, tetapi berkas fisik menyusul.',
+    ]);
+    expect($urgRes['urgency'])->toBe('LOW');
+
+    // 2. Cross-disaster semantic mismatch: Flood/boat request + fallen-tree photo ("pohontumbang.jpeg")
+    // Even if upstream LLM tries to rationalize "sesuai: true", deterministic cross-check overrides to PERLU_DIPERTIMBANGKAN
+    config(['services.holver_ai.api_key' => 'test-holver-key']);
+    Http::fake([
+        'https://api.holver.id/v1/chat/completions' => Http::sequence()
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'sesuai' => true,
+                            'isi_benar' => true,
+                            'keyakinan' => 88,
+                            'temuan_visual' => 'Pohon tumbang melintang di jalan berlumpur.',
+                            'bukti_diharapkan' => 'Foto genangan banjir atau kondisi evakuasi kapal.',
+                            'saran_urgensi' => 'LOW',
+                            'alasan' => 'Visual situasi lapangan relevan dengan bencana alam.',
+                        ]),
+                    ],
+                ]],
+            ], 200)
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'sesuai' => false,
+                            'isi_benar' => true,
+                            'keyakinan' => 96,
+                            'temuan_visual' => 'Pohon tumbang di jalan tanah kering tanpa genangan air.',
+                            'bukti_diharapkan' => 'Foto kondisi banjir di lokasi yang membutuhkan kapal.',
+                            'saran_urgensi' => 'HIGH',
+                            'alasan' => 'Foto memperlihatkan pohon tumbang, tidak membuktikan kondisi banjir maupun kebutuhan kapal.',
+                            'saran_tindak_lanjut' => 'Minta pemohon mengunggah foto kondisi banjir aktual di lokasi.',
+                        ]),
+                    ],
+                ]],
+            ], 200),
+    ]);
+
+    $floodIncident = Incident::query()->create([
+        'code' => 'INC-2026-8801',
+        'title' => 'Banjir',
+        'type' => 'Banjir / Genangan',
+        'severity_level' => 'HIGH',
+        'status' => 'ACTIVE',
+        'affected_area' => 'Samarinda Seberang',
+        'started_at' => now(),
+    ]);
+    $category = ServiceCategory::query()->where('is_active', true)->firstOrFail();
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $fallenTreeImg = UploadedFile::fake()->image('pohontumbang.jpeg', 320, 240);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $floodIncident->id,
+        'service_category_id' => $category->id,
+        'title' => 'disana butuh kapal',
+        'location' => 'Sungai Keledang, Samarinda Seberang',
+        'lat' => -0.515,
+        'lng' => 117.132,
+        'description' => 'disana banjir karena hujan deras',
+        'supporting_attachment' => $fallenTreeImg,
+    ])->assertRedirect();
+
+    $ticket = Ticket::query()->where('title', 'disana butuh kapal')->latest('id')->firstOrFail();
+    expect($ticket->needs_consideration)->toBeTrue()
+        ->and($ticket->ai_review_status)->toBe('PERLU_DIPERTIMBANGKAN')
+        ->and($ticket->ai_suggested_urgency)->toBe('HIGH')
+        ->and($ticket->ai_review_note)->toContain('Ketidaksesuaian')
+        ->and($ticket->ai_review_meta)->toBeArray()
+        ->and($ticket->ai_review_meta['checks'])->toHaveCount(4);
+
+    // 3. Transparent Audit Preview endpoint returns full 4-point checklist, visual finding, and expected evidence
+    $previewRes = $this->getJson("/panel/api/sari/audit-preview?entity_type=ticket&code={$ticket->ticket_code}");
+    $previewRes->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('audit.code', $ticket->ticket_code)
+        ->assertJsonPath('audit.needs_consideration', true)
+        ->assertJsonPath('audit.suggested_urgency', 'HIGH')
+        ->assertJsonStructure([
+            'ok',
+            'audit' => [
+                'verdict',
+                'verdict_label',
+                'confidence',
+                'engine',
+                'summary',
+                'detected_visual',
+                'expected_evidence',
+                'urgency_rationale',
+                'checks',
+                'recommendations',
+            ],
+        ]);
+
+    // 4. Operator Posko can trigger live Re-Audit on demand
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $reauditRes = $this->postJson('/panel/api/sari/reaudit', [
+        'entity_type' => 'ticket',
+        'code' => $ticket->ticket_code,
+    ]);
+    $reauditRes->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('audit.needs_consideration', true)
+        ->assertJsonPath('audit.confidence', 96);
+});
