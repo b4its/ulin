@@ -99,6 +99,7 @@ class PublicEmergencyController extends Controller
 
         // 2. Persist user (if guest) + report/ticket atomically only after full validation passes
         $createdAutoAccount = null;
+        $plainPassword = null;
         if (! $activeUser) {
             $fullName = trim((string) $validated['guest_name']);
             $slug = Str::slug($fullName, '.');
@@ -113,10 +114,12 @@ class PublicEmergencyController extends Controller
                 substr($words[0], 0, 1).(isset($words[1]) ? substr($words[1], 0, 1) : (strlen($words[0]) > 1 ? substr($words[0], 1, 1) : ''))
             );
 
+            $plainPassword = 'Ulin-'.strtoupper(Str::random(4)).'-'.random_int(1000, 9999);
+
             $createdAutoAccount = DB::transaction(fn (): User => User::query()->create([
                 'name' => $fullName,
                 'email' => $email,
-                'password' => Str::random(16),
+                'password' => $plainPassword,
                 'role_key' => 'pemohon',
                 'unit' => 'Masyarakat / Pemohon Umum',
                 'initials' => $initials,
@@ -161,8 +164,21 @@ class PublicEmergencyController extends Controller
                 ? " AI Sari menandai laporan ini \"Perlu Dipertimbangkan\": {$report->ai_review_note}"
                 : ' Dokumen/gambar dinyatakan sesuai oleh AI Sari dan siap diproses.';
 
-            return redirect()->route('panel.pengajuan')
+            $redirect = redirect()->route('panel.pengajuan')
                 ->with('status', "Laporan kejadian baru {$report->report_code} berhasil dikirim.{$aiNotice}{$accountNotice}");
+
+            if ($createdAutoAccount && $plainPassword !== null) {
+                $redirect->with('guest_account_card', $this->buildGuestAccountCard(
+                    $createdAutoAccount,
+                    $plainPassword,
+                    'Laporan Kejadian Baru',
+                    $report->report_code,
+                    $report->title,
+                    route('panel.pengajuan')
+                ));
+            }
+
+            return $redirect;
         }
 
         if ($request->hasFile('supporting_attachment')) {
@@ -186,7 +202,50 @@ class PublicEmergencyController extends Controller
             ? ' Ditandai "Perlu Dipertimbangkan" oleh AI Sari.'
             : ' Dokumen sesuai hasil pemeriksaan AI Sari dan dilanjutkan ke tahap berikutnya.';
 
-        return redirect()->route('panel.pelacakan.detail', $ticket->ticket_code)
+        $redirect = redirect()->route('panel.pelacakan.detail', $ticket->ticket_code)
             ->with('status', "Pengajuan darurat {$ticket->ticket_code} berhasil dikirim.{$aiNotice}{$accountNotice}");
+
+        if ($createdAutoAccount && $plainPassword !== null) {
+            $redirect->with('guest_account_card', $this->buildGuestAccountCard(
+                $createdAutoAccount,
+                $plainPassword,
+                'Permohonan Layanan Darurat',
+                $ticket->ticket_code,
+                $ticket->title,
+                route('panel.pelacakan.detail', $ticket->ticket_code)
+            ));
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * Build flash payload for the one-time interactive credential modal & PNG card download.
+     *
+     * @return array<string, string>
+     */
+    private function buildGuestAccountCard(
+        User $user,
+        string $plainPassword,
+        string $kind,
+        string $code,
+        string $title,
+        string $trackingUrl
+    ): array {
+        return [
+            'name' => (string) $user->name,
+            'email' => (string) $user->email,
+            'password' => $plainPassword,
+            'role' => 'Pemohon',
+            'unit' => (string) ($user->unit ?: 'Masyarakat / Pemohon Umum'),
+            'initials' => (string) ($user->initials ?: 'PM'),
+            'code' => $code,
+            'submission_kind' => $kind,
+            'submission_title' => $title,
+            'login_url' => route('panel.login'),
+            'tracking_url' => $trackingUrl,
+            'profil_url' => route('panel.profil'),
+            'created_at' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').' WIB',
+        ];
     }
 }
