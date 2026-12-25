@@ -2497,12 +2497,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const buildCompactChatHistory = () =>
+        chatHistory
+            .slice(-8)
+            .filter((t) => t && typeof t.content === 'string' && t.content.trim() !== '')
+            .map((t) => ({
+                role: t.role === 'assistant' ? 'assistant' : 'user',
+                content: t.content.trim().slice(0, 1500),
+            }));
+
     const replyAsistenUlin = async (query, botBubble, streamSpeechToken = null) => {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const cleanQuery = String(query ?? '').trim().slice(0, 3800);
+        const compactHistory = buildCompactChatHistory();
         const payload = JSON.stringify({
-            message: query,
-            history: chatHistory.slice(-8),
+            message: cleanQuery,
+            history: compactHistory,
         });
+        let streamHit422 = false;
 
         try {
             const res = await fetch('/panel/api/assistant/stream', {
@@ -2519,6 +2531,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     reply: 'Silakan masuk ke panel ULin terlebih dahulu untuk memeriksa data tiket, insiden aktif, atau tugas Anda.',
                     links: [{ label: 'Masuk ke Panel', url: '/panel/login' }],
                 };
+            }
+            if (res.status === 419) {
+                return {
+                    reply: 'Sesi halaman telah kedaluwarsa. Muat ulang halaman ini terlebih dahulu agar Asisten Sari dapat memproses pertanyaan Anda kembali.',
+                    links: [{ label: 'Muat Ulang Halaman', url: window.location.pathname + window.location.search }],
+                };
+            }
+            if (res.status === 422) {
+                streamHit422 = true;
             }
             if (res.ok && res.body) {
                 const reader = res.body.getReader();
@@ -2599,20 +2620,36 @@ document.addEventListener('DOMContentLoaded', () => {
             // Fall through to JSON endpoint
         }
 
-        try {
-            const res = await fetch('/panel/api/assistant', {
+        const postJsonQuery = async (bodyStr) =>
+            fetch('/panel/api/assistant', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
-                body: payload,
+                body: bodyStr,
             });
+
+        try {
+            let res = await postJsonQuery(
+                streamHit422
+                    ? JSON.stringify({ message: cleanQuery.slice(0, 1000), history: [] })
+                    : payload,
+            );
+            if (res.status === 422) {
+                res = await postJsonQuery(JSON.stringify({ message: cleanQuery.slice(0, 1000), history: [] }));
+            }
             if (res.status === 401) {
                 return {
                     reply: 'Silakan masuk ke panel ULin terlebih dahulu untuk memeriksa data tiket, insiden aktif, atau tugas Anda.',
                     links: [{ label: 'Masuk ke Panel', url: '/panel/login' }],
+                };
+            }
+            if (res.status === 419) {
+                return {
+                    reply: 'Sesi halaman telah kedaluwarsa. Muat ulang halaman ini terlebih dahulu agar Asisten Sari dapat memproses pertanyaan Anda kembali.',
+                    links: [{ label: 'Muat Ulang Halaman', url: window.location.pathname + window.location.search }],
                 };
             }
             if (res.ok) {
@@ -2622,7 +2659,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Fallback below
         }
         return {
-            reply: 'Layanan Asisten ULin sedang sibuk. Silakan gunakan menu Pelacakan atau Pengajuan di sidebar.',
+            reply: 'Layanan Asisten ULin sedang mengalami gangguan koneksi sementara. Silakan coba kirim ulang atau gunakan menu Pelacakan / Pengajuan di sidebar.',
             links: [],
         };
     };
