@@ -102,10 +102,18 @@ test('p0 security: login rate limiting triggers after 5 failed attempts', functi
     expect(session('errors')->first('email'))->toContain('Terlalu banyak percobaan masuk');
 });
 
-test('p0 security: role account cards render on login and forgot password works', function () {
+test('p0 security: role account cards stay hidden by default on login, require access code, and forgot password works', function () {
     $this->get('/panel/login')
         ->assertStatus(200)
-        ->assertSee('Akun Peran ULin')
+        ->assertSee('Akses Akun Peran ULin')
+        ->assertDontSee('dina@ulin.b4its.cloud')
+        ->assertDontSee('AxisOryphemKeren12');
+
+    $this->post('/panel/login/unlock-role-cards', ['access_code' => 'AxisOryphemKeren12'])
+        ->assertRedirect('/panel/login');
+
+    $this->get('/panel/login')
+        ->assertStatus(200)
         ->assertSee('dina@ulin.b4its.cloud');
 
     $this->get('/panel/forgot-password')->assertStatus(200);

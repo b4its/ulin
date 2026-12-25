@@ -61,7 +61,7 @@ test('beranda publik renders at root with sticky header, footer, theme switch, a
         ->assertRedirect('/panel/dashboard');
 });
 
-test('login page renders with password eye toggle and demo cards in demo mode', function () {
+test('login page hides demo role account cards by default and unlocks only with exact access code', function () {
     $response = $this->get('/panel/login');
 
     $response->assertStatus(200)
@@ -69,9 +69,37 @@ test('login page renders with password eye toggle and demo cards in demo mode', 
         ->assertSee('data-password-toggle="password"', false)
         ->assertSee('data-password-icon', false)
         ->assertDontSee('data-eye-closed', false)
-        ->assertSee('Akun Peran ULin')
+        ->assertSee('Akses Akun Peran ULin')
+        ->assertSee('role-access-code', false)
+        ->assertDontSee('dina@ulin.b4its.cloud')
+        ->assertDontSee('ratna@ulin.b4its.cloud')
+        ->assertDontSee('AxisOryphemKeren12');
+
+    // Wrong code must keep role cards locked and never expose accounts
+    $this->postJson('/panel/login/unlock-role-cards', ['access_code' => 'KodeSalah123'])
+        ->assertStatus(422)
+        ->assertJson(['ok' => false]);
+
+    $this->get('/panel/login')
+        ->assertStatus(200)
+        ->assertDontSee('dina@ulin.b4its.cloud')
+        ->assertDontSee('ratna@ulin.b4its.cloud');
+
+    // Exact code AxisOryphemKeren12 unlocks role account cards cleanly
+    $this->postJson('/panel/login/unlock-role-cards', ['access_code' => 'AxisOryphemKeren12'])
+        ->assertOk()
+        ->assertJson(['ok' => true])
+        ->assertJsonFragment(['email' => 'dina@ulin.b4its.cloud'])
+        ->assertJsonFragment(['email' => 'ratna@ulin.b4its.cloud']);
+
+    $this->get('/panel/login')
+        ->assertStatus(200)
         ->assertSee('dina@ulin.b4its.cloud')
         ->assertSee('ratna@ulin.b4its.cloud');
+
+    // Locking again hides them again
+    $this->post('/panel/login/lock-role-cards')->assertRedirect('/panel/login');
+    $this->get('/panel/login')->assertDontSee('dina@ulin.b4its.cloud');
 });
 
 test('login validates real credentials and logout redirects properly', function () {
