@@ -1542,3 +1542,66 @@ test('consideration queue renders complete record detail drawer in pengaturan an
         ->assertSee($satriaTicket->ticket_code)
         ->assertSee($dinaTicket->description);
 });
+
+test('unregistered guest darurat submission flashes and renders interactive account credential modal with png and copy options', function () {
+    UlinPrdService::ensureSeeded();
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+
+    // 1. Mode A: existing incident -> redirects to pelacakan.detail with interactive guest account modal
+    $respA = $this->post('/darurat', [
+        'incident_mode' => 'existing',
+        'guest_name' => 'Warga Tamu Satu',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'title' => 'Butuh Bantuan Tamu Darurat',
+        'description' => 'Kebutuhan mendesak warga yang belum memiliki akun.',
+        'requester_urgency' => 'HIGH',
+        'location' => 'Jl. Ahmad Yani Samarinda',
+        'lat' => -0.495,
+        'lng' => 117.145,
+    ]);
+    $respA->assertRedirect();
+    $targetA = $respA->headers->get('Location');
+    $cardA = session('guest_account_card');
+    expect($cardA)->toBeArray()->toHaveKeys(['email', 'password', 'code']);
+
+    $this->get($targetA)
+        ->assertStatus(200)
+        ->assertSee('id="guest-account-modal"', false)
+        ->assertSee('id="guest-account-download-png"', false)
+        ->assertSee('id="guest-account-copy-all"', false)
+        ->assertSee($cardA['email'])
+        ->assertSee($cardA['password']);
+
+    // Verify generated credentials work for fresh login
+    $this->post('/panel/logout');
+    $this->post('/panel/login', [
+        'email' => $cardA['email'],
+        'password' => $cardA['password'],
+    ])->assertRedirect('/panel/dashboard');
+
+    // 2. Mode B: new incident -> redirects to pengajuan with interactive guest account modal
+    $this->post('/panel/logout');
+    $respB = $this->post('/darurat', [
+        'incident_mode' => 'new',
+        'guest_name' => 'Warga Tamu Dua',
+        'new_incident_title' => 'Genangan Air Tamu Dua',
+        'new_incident_type' => 'Banjir',
+        'new_incident_location' => 'Jl. PM Noor Samarinda',
+        'new_incident_lat' => -0.470,
+        'new_incident_lng' => 117.155,
+        'new_incident_description' => 'Kronologi laporan kejadian baru dari tamu tanpa akun.',
+    ]);
+    $respB->assertRedirect(route('panel.pengajuan'));
+    $cardB = session('guest_account_card');
+    expect($cardB)->toBeArray()->toHaveKeys(['email', 'password', 'code']);
+
+    $this->get(route('panel.pengajuan'))
+        ->assertStatus(200)
+        ->assertSee('id="guest-account-modal"', false)
+        ->assertSee('id="guest-account-download-png"', false)
+        ->assertSee('id="guest-account-copy-all"', false)
+        ->assertSee($cardB['email'])
+        ->assertSee($cardB['password']);
+});
