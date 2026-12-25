@@ -9,6 +9,7 @@ use App\Http\Controllers\Panel\LaporanController;
 use App\Http\Controllers\Panel\ManajemenAksesController;
 use App\Http\Controllers\Panel\ManajemenUserController;
 use App\Http\Controllers\Panel\NotifikasiController;
+use App\Http\Controllers\Panel\PanduanPreferenceController;
 use App\Http\Controllers\Panel\PelacakanController;
 use App\Http\Controllers\Panel\PengajuanController;
 use App\Http\Controllers\Panel\PengaturanController;
@@ -134,6 +135,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::get('/api/a11y-preferences', [A11yPreferenceController::class, 'show'])->name('api.a11y.show');
         Route::post('/api/a11y-preferences', [A11yPreferenceController::class, 'update'])->name('api.a11y.update');
         Route::delete('/api/a11y-preferences', [A11yPreferenceController::class, 'reset'])->name('api.a11y.reset');
+        Route::get('/api/panduan-preferences', [PanduanPreferenceController::class, 'show'])->name('api.panduan.show');
+        Route::post('/api/panduan-preferences', [PanduanPreferenceController::class, 'update'])->name('api.panduan.update');
 
         // Streaming File Privat terotorisasi
         Route::get('/files/ticket/{code}/attachment', [PrivateFileController::class, 'ticketAttachment'])->name('files.ticket-attachment');

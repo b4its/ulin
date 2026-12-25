@@ -555,6 +555,7 @@ class UlinAuthService
             'email' => $user->email,
             'initials' => $user->initials ?: $roleMeta['initials'],
             'a11y_preferences' => is_array($user->a11y_preferences) ? $user->a11y_preferences : null,
+            'panduan_preferences' => is_array($user->panduan_preferences) ? $user->panduan_preferences : null,
             'scope' => $roleMeta['description'],
             'is_active' => (bool) $user->is_active && ! $user->trashed(),
         ];
@@ -798,6 +799,38 @@ class UlinAuthService
     {
         RolePermission::query()->delete();
         self::ensureSeeded();
+    }
+
+    /**
+     * Compute per-account and per-role auto-practice guide boot state.
+     *
+     * @param  array<string, mixed>|null  $activeUser
+     * @return array<string, mixed>
+     */
+    public static function panduanBootState(?array $activeUser, bool $shouldAutoRunPage): array
+    {
+        if (! $activeUser) {
+            return [
+                'isAuth' => false,
+                'scopeKey' => 'guest:tamu',
+                'roleKey' => 'tamu',
+                'autoEnabled' => true,
+                'shouldAutoRunPage' => $shouldAutoRunPage,
+            ];
+        }
+
+        $roleKey = (string) ($activeUser['role_key'] ?? 'pemohon');
+        $prefs = is_array($activeUser['panduan_preferences'] ?? null) ? $activeUser['panduan_preferences'] : [];
+        $roleEntry = is_array($prefs['roles'][$roleKey] ?? null) ? $prefs['roles'][$roleKey] : [];
+        $autoEnabled = ($roleEntry['auto_enabled'] ?? true) !== false;
+
+        return [
+            'isAuth' => true,
+            'scopeKey' => 'user_'.$activeUser['id'].':'.$roleKey,
+            'roleKey' => $roleKey,
+            'autoEnabled' => $autoEnabled,
+            'shouldAutoRunPage' => $shouldAutoRunPage,
+        ];
     }
 
     /**
