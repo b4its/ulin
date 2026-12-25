@@ -4,6 +4,7 @@ use App\Models\Incident;
 use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
+use App\Models\TicketLog;
 use App\Models\UlinNotification;
 use App\Models\Unit;
 use App\Models\User;
@@ -2246,4 +2247,98 @@ test('ai sari prevents cross-disaster false positives, eliminates substring urge
         ->and($fireReport->ai_suggested_severity)->toBe('CRITICAL')
         ->and($fireReport->ai_review_note)->not->toContain('stok foto')
         ->and(json_encode($fireReport->ai_review_meta['recommendations'] ?? []))->not->toContain('stok foto');
+});
+
+test('pelacakan and audit trail preserve rejected and report outcomes with responsible role reasons', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    // 1. Pemohon submits a new IncidentReport (RPT-*)
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_type' => 'Banjir',
+        'new_incident_title' => 'Laporan genangan Jalan Antasari',
+        'new_incident_location' => 'Jl. P. Antasari, Samarinda Ulu',
+        'new_incident_description' => 'Air mulai masuk ke halaman rumah warga sekitar 30 cm.',
+    ])->assertRedirect();
+
+    $report = IncidentReport::query()
+        ->where('title', 'Laporan genangan Jalan Antasari')
+        ->latest('id')
+        ->firstOrFail();
+
+    // 2. Operator Posko marks the report INVALID with a specific reason
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->post("/panel/verifikasi-triase/report/{$report->report_code}", [
+        'decision' => 'MARK_INVALID',
+        'verification_method' => 'Pengecekan Lapangan Posko',
+        'verification_notes' => 'Setelah dicek tim posko di lokasi, saluran sudah surut dan bukan genangan darurat.',
+    ])->assertRedirect();
+
+    // 3. Pemohon also has a REJECTED service ticket
+    $rejectedTicket = Ticket::query()->create([
+        'ticket_code' => 'ULIN-2026-9901',
+        'incident_id' => Incident::query()->firstOrFail()->id,
+        'requester_id' => User::query()->where('email', 'dina@ulin.b4its.cloud')->value('id'),
+        'service_category_id' => ServiceCategory::query()->firstOrFail()->id,
+        'assigned_unit_id' => Unit::query()->firstOrFail()->id,
+        'title' => 'Permintaan unit genset cadangan',
+        'description' => 'Butuh genset cadangan untuk aula.',
+        'location' => 'Samarinda Kota',
+        'urgency_level' => 'MEDIUM',
+        'status' => 'REJECTED',
+        'approval_step' => 1,
+    ]);
+    TicketLog::query()->create([
+        'ticket_id' => $rejectedTicket->id,
+        'actor_id' => User::query()->where('email', 'agus@ulin.b4its.cloud')->value('id'),
+        'actor_role' => 'Kepala Unit (Tahap 1)',
+        'from_status' => 'IN_APPROVAL',
+        'to_status' => 'REJECTED',
+        'action' => 'REJECT_L1',
+        'note' => 'Permohonan ditolak pada Tahap 1.',
+        'reason' => 'Stok genset unit sedang diprioritaskan untuk posko kesehatan utama.',
+    ]);
+
+    // 4. Pemohon checks Audit Trail, Pelacakan list, Pelacakan RPT-* detail, and Pelacakan ULIN-* detail
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $this->get('/panel/audit-trail')
+        ->assertOk()
+        ->assertSee($report->report_code)
+        ->assertSee('Rina Mahendra')
+        ->assertSee('Setelah dicek tim posko di lokasi, saluran sudah surut dan bukan genangan darurat.');
+
+    $this->get('/panel/pelacakan')
+        ->assertOk()
+        ->assertSee($report->report_code)
+        ->assertSee('Dinyatakan Tidak Valid')
+        ->assertSee('Setelah dicek tim posko di lokasi, saluran sudah surut dan bukan genangan darurat.')
+        ->assertSee($rejectedTicket->ticket_code)
+        ->assertSee('Stok genset unit sedang diprioritaskan untuk posko kesehatan utama.');
+
+    $this->get("/panel/pelacakan/{$report->report_code}")
+        ->assertOk()
+        ->assertSee($report->report_code)
+        ->assertSee('Rina Mahendra')
+        ->assertSee('Setelah dicek tim posko di lokasi, saluran sudah surut dan bukan genangan darurat.');
+
+    $this->get("/panel/pelacakan/{$rejectedTicket->ticket_code}")
+        ->assertOk()
+        ->assertSee($rejectedTicket->ticket_code)
+        ->assertSee('Kepala Unit (Tahap 1)')
+        ->assertSee('Stok genset unit sedang diprioritaskan untuk posko kesehatan utama.');
+
+    // 5. Another requester cannot view Dina's private RPT-* report detail
+    $otherRequester = User::query()->create([
+        'name' => 'Pemohon Lain',
+        'email' => 'other.pelacakan@ulin.b4its.cloud',
+        'password' => bcrypt('Secret123!'),
+        'role' => 'Pemohon',
+        'role_key' => 'pemohon',
+        'is_active' => true,
+    ]);
+    $this->post('/panel/login', ['email' => $otherRequester->email, 'password' => 'Secret123!']);
+    $this->get("/panel/pelacakan/{$report->report_code}")->assertStatus(403);
 });
