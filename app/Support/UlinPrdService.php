@@ -110,6 +110,36 @@ class UlinPrdService
         return self::URGENCY_LABELS[strtoupper($urgency)] ?? $urgency;
     }
 
+    /**
+     * Canonical incident types shared across landing page Laporkan, Panel Pengajuan, and Asisten Chat.
+     *
+     * @return array<int, string>
+     */
+    public static function incidentTypes(): array
+    {
+        return [
+            'Banjir / Genangan',
+            'Kebakaran / Kabut Asap',
+            'Gempa Bumi',
+            'Angin Kencang / Pohon Tumbang',
+            'Gangguan Infrastruktur / Listrik',
+            'Gangguan Operasional',
+            'Keadaan Darurat Medis',
+            'Lainnya',
+        ];
+    }
+
+    public static function resolveIncidentType(?string $selected, ?string $custom = null): string
+    {
+        $cleanSelected = trim((string) $selected);
+        $cleanCustom = trim((string) $custom);
+        if (strcasecmp($cleanSelected, 'Lainnya') === 0 && $cleanCustom !== '') {
+            return $cleanCustom;
+        }
+
+        return $cleanSelected !== '' ? $cleanSelected : 'Lainnya';
+    }
+
     public static function incidentStatusLabel(string $status): string
     {
         return match (strtoupper(trim($status))) {

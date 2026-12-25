@@ -164,14 +164,7 @@ class AssistantController extends Controller
             'can_submit' => $canSubmit,
             'incidents' => $incidents,
             'categories' => $categories,
-            'incident_types' => [
-                'Banjir / Genangan',
-                'Kebakaran / Asap',
-                'Angin Kencang / Pohon Tumbang',
-                'Gangguan Infrastruktur / Listrik',
-                'Keadaan Darurat Medis',
-                'Lainnya',
-            ],
+            'incident_types' => UlinPrdService::incidentTypes(),
         ]);
     }
 

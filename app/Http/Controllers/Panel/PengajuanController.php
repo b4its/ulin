@@ -123,6 +123,7 @@ class PengajuanController extends Controller
             $repData = $request->validate([
                 'new_incident_title' => ['required', 'string', 'max:200'],
                 'new_incident_type' => ['required', 'string', 'max:64'],
+                'new_incident_type_custom' => ['nullable', 'string', 'max:80'],
                 'new_incident_occurred_at' => ['nullable', 'date'],
                 'new_incident_location' => ['required', 'string', 'max:255'],
                 'new_incident_lat' => ['nullable', 'numeric', 'between:-90,90'],
@@ -149,7 +150,7 @@ class PengajuanController extends Controller
 
             $report = IncidentVerificationService::createReport([
                 'title' => $repData['new_incident_title'],
-                'incident_type' => $repData['new_incident_type'],
+                'incident_type' => UlinPrdService::resolveIncidentType($repData['new_incident_type'], $repData['new_incident_type_custom'] ?? null),
                 'occurred_at' => $repData['new_incident_occurred_at'] ?? now(),
                 'affected_location' => $repData['new_incident_location'],
                 'lat' => $repData['new_incident_lat'] ?? null,
@@ -206,6 +207,7 @@ class PengajuanController extends Controller
         if ($isNewReport) {
             $rules['new_incident_title'] = ['required', 'string', 'max:200'];
             $rules['new_incident_type'] = ['nullable', 'string', 'max:64'];
+            $rules['new_incident_type_custom'] = ['nullable', 'string', 'max:80'];
             $rules['new_incident_occurred_at'] = ['nullable', 'date'];
             $rules['new_incident_description'] = ['nullable', 'string', 'max:1500'];
             $rules['new_incident_location'] = ['nullable', 'string', 'max:255'];
@@ -243,6 +245,10 @@ class PengajuanController extends Controller
 
         if ($isNewReport) {
             $validated['incident_mode'] = 'new';
+            $validated['new_incident_type'] = UlinPrdService::resolveIncidentType(
+                $validated['new_incident_type'] ?? 'Lainnya',
+                $validated['new_incident_type_custom'] ?? null
+            );
         }
 
         $ticket = TicketWorkflowService::createTicket($validated, $user);
