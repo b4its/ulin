@@ -29,8 +29,25 @@ class FileStorageService
         $prefix = trim((string) config('ulin.storage_prefix', 'ulin'), '/');
         $directory = "{$prefix}/".trim($folder, '/');
         $filename = Str::uuid()->toString().'.'.$ext;
+        $diskName = self::disk();
+        $disk = Storage::disk($diskName);
 
-        $storedPath = $file->storeAs($directory, $filename, self::disk());
+        try {
+            $disk->makeDirectory($directory);
+        } catch (\Throwable) {
+            // Directory may already exist
+        }
+
+        $storedPath = $file->storeAs($directory, $filename, $diskName);
+        if (! is_string($storedPath) || trim($storedPath) === '' || $storedPath === '0') {
+            $targetRel = "{$directory}/{$filename}";
+            $rawBytes = @file_get_contents((string) $file->getRealPath());
+            if ($rawBytes !== false && $disk->put($targetRel, $rawBytes)) {
+                $storedPath = $targetRel;
+            } else {
+                throw new \RuntimeException('Gagal menyimpan berkas lampiran ke penyimpanan privat server.');
+            }
+        }
 
         return [
             'path' => $storedPath,
@@ -84,7 +101,7 @@ class FileStorageService
      */
     public static function attachmentUrl(Ticket $ticket): ?string
     {
-        if (! $ticket->supporting_attachment) {
+        if (! $ticket->supporting_attachment || $ticket->supporting_attachment === '0') {
             return null;
         }
 
@@ -101,7 +118,7 @@ class FileStorageService
 
     public static function reportAttachmentUrl(IncidentReport $report): ?string
     {
-        if (! $report->supporting_attachment) {
+        if (! $report->supporting_attachment || $report->supporting_attachment === '0') {
             return null;
         }
 
