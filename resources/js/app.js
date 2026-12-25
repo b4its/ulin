@@ -4495,7 +4495,19 @@ document.addEventListener('DOMContentLoaded', () => {
         speakText(summary, null, { force: true, pageReading: true, priority: true });
     });
 
-    // 7. Universal Search + Pagination (> 4 records) across all Panel lists/tables
+    // 7. Universal Search + Width-Aware Non-Wrapping Pagination (> 4 records) + Clickable Report Cards
+    document.addEventListener('click', (e) => {
+        const target = e.target;
+        if (!(target instanceof HTMLElement)) return;
+        const card = target.closest('[data-card-href]');
+        if (!card) return;
+        if (target.closest('a, button, input, select, textarea, [data-sari-audit-fetch], [data-sari-audit-payload]')) {
+            return;
+        }
+        const dest = card.getAttribute('data-card-href');
+        if (dest) window.location.href = dest;
+    });
+
     document.querySelectorAll('[data-ulin-list]').forEach((container) => {
         const listId = container.getAttribute('data-ulin-list');
         const perPage = Math.max(1, Number(container.getAttribute('data-per-page') || 4));
@@ -4510,7 +4522,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!pagerEl) {
             pagerEl = document.createElement('div');
             pagerEl.setAttribute('data-ulin-pager', listId);
-            pagerEl.className = 'mt-4 w-full flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-ulin-border/70 pt-3 px-1 text-xs';
+            pagerEl.className = 'mt-4 w-full border-t border-ulin-border/70 pt-3 px-0.5 text-xs';
             if (container.classList.contains('sm:hidden')) {
                 pagerEl.classList.add('sm:hidden');
             }
@@ -4525,6 +4537,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let currentPage = 1;
+        let lastWideState = null;
+
+        const isWideLayout = () => {
+            const w = pagerEl.clientWidth || container.clientWidth || window.innerWidth;
+            return w >= 520;
+        };
+
+        const buildPageNumbers = (totalPages, current, ultraCompact = false) => {
+            const maxDirect = ultraCompact ? 3 : 5;
+            if (totalPages <= maxDirect) {
+                return Array.from({ length: totalPages }, (_, i) => i + 1);
+            }
+            const pages = [1];
+            const radius = ultraCompact ? 0 : 1;
+            const start = Math.max(2, current - radius);
+            const end = Math.min(totalPages - 1, current + radius);
+            if (start > 2) pages.push('…');
+            for (let p = start; p <= end; p++) pages.push(p);
+            if (end < totalPages - 1) pages.push('…');
+            pages.push(totalPages);
+            return pages;
+        };
 
         const render = () => {
             const items = Array.from(container.querySelectorAll('[data-ulin-item]'));
@@ -4555,25 +4589,58 @@ document.addEventListener('DOMContentLoaded', () => {
             pagerEl.classList.remove('hidden');
             const showFrom = start + 1;
             const showTo = Math.min(end, total);
+            const containerW = pagerEl.clientWidth || container.clientWidth || window.innerWidth;
+            const wide = containerW >= 520;
+            const ultraCompact = containerW < 360;
+            lastWideState = wide;
 
             pagerEl.innerHTML = '';
-            const info = document.createElement('p');
-            info.className = 'text-ulin-muted tabular-nums whitespace-nowrap';
+            pagerEl.className = wide
+                ? 'mt-4 w-full flex flex-row items-center justify-between gap-3 border-t border-ulin-border/70 pt-3 px-0.5 text-xs'
+                : 'mt-4 w-full flex flex-col items-stretch gap-2.5 border-t border-ulin-border/70 pt-3 px-0.5 text-xs';
+            if (container.classList.contains('sm:hidden')) {
+                pagerEl.classList.add('sm:hidden');
+            }
+
+            const metaRow = document.createElement('div');
+            metaRow.className = wide
+                ? 'text-ulin-muted tabular-nums whitespace-nowrap shrink-0'
+                : 'flex items-center justify-between gap-2 text-[11px] text-ulin-muted tabular-nums';
+
+            const info = document.createElement('span');
             info.textContent = `Menampilkan ${showFrom}–${showTo} dari ${total} data`;
+            metaRow.appendChild(info);
+
+            if (!wide) {
+                const pageStat = document.createElement('span');
+                pageStat.className = 'font-semibold text-ulin-espresso/80 whitespace-nowrap';
+                pageStat.textContent = `Hal. ${currentPage} / ${totalPages}`;
+                metaRow.appendChild(pageStat);
+            }
 
             const controls = document.createElement('div');
-            controls.className = 'flex flex-wrap items-center gap-1.5';
+            controls.className = wide
+                ? 'flex items-center justify-end gap-1.5 flex-nowrap shrink-0'
+                : 'flex items-center justify-between gap-1.5 w-full flex-nowrap';
 
-            const makeBtn = (label, page, disabled, active) => {
+            const pageStrip = document.createElement('div');
+            pageStrip.className = 'flex items-center justify-center gap-1 flex-nowrap';
+
+            const makeBtn = (label, page, disabled, active, isNav = false, ariaLabel = null) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.textContent = label;
+                if (ariaLabel) {
+                    btn.setAttribute('aria-label', ariaLabel);
+                    btn.setAttribute('title', ariaLabel);
+                }
                 btn.disabled = disabled;
+                const padCls = isNav ? 'h-7 px-2.5 text-[11px] font-medium' : 'min-w-[28px] h-7 px-2 text-[11px]';
                 btn.className = active
-                    ? 'px-2.5 py-1 rounded-lg bg-ulin-amber text-[#FAF6F0] font-bold cursor-pointer'
+                    ? `${padCls} inline-flex items-center justify-center rounded-lg bg-ulin-amber text-[#FAF6F0] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors`
                     : disabled
-                        ? 'px-2.5 py-1 rounded-lg border border-ulin-border text-ulin-muted/50 cursor-not-allowed'
-                        : 'px-2.5 py-1 rounded-lg border border-ulin-border bg-ulin-card text-ulin-espresso hover:border-ulin-amber cursor-pointer';
+                        ? `${padCls} inline-flex items-center justify-center rounded-lg border border-ulin-border text-ulin-muted/50 whitespace-nowrap shrink-0 cursor-not-allowed`
+                        : `${padCls} inline-flex items-center justify-center rounded-lg border border-ulin-border bg-ulin-card text-ulin-espresso hover:border-ulin-amber whitespace-nowrap shrink-0 cursor-pointer transition-colors`;
                 if (!disabled) {
                     btn.addEventListener('click', () => {
                         currentPage = page;
@@ -4583,15 +4650,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 return btn;
             };
 
-            controls.appendChild(makeBtn('Sebelumnya', currentPage - 1, currentPage <= 1, false));
-            for (let p = 1; p <= totalPages; p++) {
-                controls.appendChild(makeBtn(String(p), p, false, p === currentPage));
-            }
-            controls.appendChild(makeBtn('Berikutnya', currentPage + 1, currentPage >= totalPages, false));
+            const prevLabel = ultraCompact ? '‹ Sblm' : '‹ Sebelumnya';
+            const nextLabel = ultraCompact ? 'Brkt ›' : 'Berikutnya ›';
+            controls.appendChild(makeBtn(prevLabel, currentPage - 1, currentPage <= 1, false, true, 'Halaman sebelumnya'));
 
-            pagerEl.appendChild(info);
+            for (const p of buildPageNumbers(totalPages, currentPage, ultraCompact)) {
+                if (p === '…') {
+                    const dots = document.createElement('span');
+                    dots.className = 'px-1 text-ulin-muted select-none';
+                    dots.textContent = '…';
+                    pageStrip.appendChild(dots);
+                } else {
+                    pageStrip.appendChild(makeBtn(String(p), p, false, p === currentPage, false, `Halaman ${p}`));
+                }
+            }
+
+            controls.appendChild(pageStrip);
+            controls.appendChild(makeBtn(nextLabel, currentPage + 1, currentPage >= totalPages, false, true, 'Halaman berikutnya'));
+
+            pagerEl.appendChild(metaRow);
             pagerEl.appendChild(controls);
         };
+
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => {
+                if (!pagerEl.classList.contains('hidden') && isWideLayout() !== lastWideState) {
+                    render();
+                }
+            }).observe(pagerEl);
+        }
 
         searchInput?.addEventListener('input', () => {
             currentPage = 1;
