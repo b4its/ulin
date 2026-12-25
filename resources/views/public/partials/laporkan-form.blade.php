@@ -852,11 +852,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const lpSariRow = document.getElementById('lp-row-sari-audit');
         const lpSariNote = document.getElementById('lp-val-sari-note');
-        if (window.__daruratSariAudit && lpSariRow && lpSariNote) {
-            lpSariNote.textContent = window.__daruratSariAudit.summary || '-';
+        const lpSariBtn = document.getElementById('lp-open-sari-audit-btn');
+        if (lpSariRow && lpSariNote) {
             lpSariRow.classList.remove('hidden');
-        } else {
-            lpSariRow?.classList.add('hidden');
+            if (window.__daruratSariAudit) {
+                lpSariNote.textContent = window.__daruratSariAudit.summary || '-';
+                lpSariBtn?.classList.remove('hidden');
+            } else {
+                lpSariNote.textContent = 'AI Sari sedang memeriksa kelengkapan isi & kesesuaian berkas bukti Anda...';
+                lpSariBtn?.classList.add('hidden');
+                runDaruratSariAssessment(selectedFile).then(() => {
+                    if (window.__daruratSariAudit) {
+                        lpSariNote.textContent = window.__daruratSariAudit.summary || '-';
+                        lpSariBtn?.classList.remove('hidden');
+                    }
+                });
+            }
         }
 
         const pMapWrap = document.getElementById('laporkan-preview-map-wrap');

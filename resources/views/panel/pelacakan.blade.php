@@ -25,16 +25,32 @@
             @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
             <div data-ulin-item class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60 space-y-3">
                 <a href="{{ route('panel.pelacakan.detail', $t->ticket_code) }}" class="block">
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $t->ticket_code }}</span>
-                        <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
+                        <div class="flex flex-wrap items-center gap-1">
+                            @include('panel.partials.consideration-badge', [
+                                'needsConsideration' => $t->needs_consideration,
+                                'aiReviewStatus' => $t->ai_review_status,
+                                'aiReviewNote' => $t->ai_review_note,
+                                'workflowStatus' => $t->status,
+                                'entityType' => 'ticket',
+                                'entityCode' => $t->ticket_code,
+                            ])
+                            <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
+                        </div>
                     </div>
                     <h3 class="mt-2 text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $t->title }}</h3>
                     <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/70">{{ $t->assignedUnit?->name }} · {{ $t->location }}</p>
                 </a>
 
-                <div class="flex items-center justify-between border-t border-ulin-border/60 pt-3 text-[11px] dark:border-white/10">
-                    <span class="rounded-md px-2 py-0.5 font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($t->status, (bool) $t->needs_revision) }}">{{ \App\Support\UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision) }}</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ulin-border/60 pt-3 text-[11px] dark:border-white/10">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="rounded-md px-2 py-0.5 font-semibold {{ \App\Support\UlinPrdService::statusBadgeClass($t->status, (bool) $t->needs_revision) }}">{{ \App\Support\UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision) }}</span>
+                        <button type="button" data-sari-audit-fetch="ticket:{{ $t->ticket_code }}"
+                                class="inline-flex items-center gap-1 rounded-md border border-ulin-border bg-ulin-cream px-2 py-0.5 text-[10px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                            <i class="fa-solid fa-robot text-ulin-amber"></i> Audit Sari
+                        </button>
+                    </div>
                     <span class="font-semibold {{ $sla['breached'] ? 'text-rose-600' : ($sla['warning'] ? 'text-amber-600' : 'text-emerald-600') }}">
                         {{ $sla['label'] }}
                     </span>

@@ -417,9 +417,19 @@
                                     <td class="px-3 py-3 font-mono font-bold tabular-nums text-ulin-espresso whitespace-nowrap">{{ $pq->ticket_code }}</td>
                                     <td class="px-3 py-3 font-medium text-ulin-espresso min-w-[180px]">{{ $pq->title }}</td>
                                     <td class="px-3 py-3 whitespace-nowrap">
-                                        <span class="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold whitespace-nowrap {{ \App\Support\UlinPrdService::urgencyBadgeClass($pq->urgency_level) }}">
-                                            {{ \App\Support\UlinPrdService::humanUrgency($pq->urgency_level) }}
-                                        </span>
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            <span class="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold whitespace-nowrap {{ \App\Support\UlinPrdService::urgencyBadgeClass($pq->urgency_level) }}">
+                                                {{ \App\Support\UlinPrdService::humanUrgency($pq->urgency_level) }}
+                                            </span>
+                                            @include('panel.partials.consideration-badge', [
+                                                'needsConsideration' => $pq->needs_consideration,
+                                                'aiReviewStatus' => $pq->ai_review_status,
+                                                'aiReviewNote' => $pq->ai_review_note,
+                                                'workflowStatus' => $pq->status,
+                                                'entityType' => 'ticket',
+                                                'entityCode' => $pq->ticket_code,
+                                            ])
+                                        </div>
                                     </td>
                                     <td class="px-3 py-3 text-ulin-muted">{{ $pq->assignedUnit?->name ?? '-' }}</td>
                                     <td class="px-3 py-3">
