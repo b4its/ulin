@@ -10,6 +10,9 @@ use App\Models\User;
 use App\Services\AiDocumentReviewService;
 use App\Services\IncidentService;
 use App\Services\IncidentVerificationService;
+use App\Services\NotificationService;
+use App\Services\SlaService;
+use App\Services\TicketWorkflowService;
 use App\Support\EdgeTtsService;
 use App\Support\UlinAuthService;
 use App\Support\UlinDesignSettings;
@@ -295,7 +298,7 @@ test('asisten ulin backend api enforces TicketPolicy and returns actual ticket s
     $statusRes = $this->postJson('/panel/api/assistant', ['message' => 'Cek ULIN-2026-0001'])
         ->assertStatus(200)
         ->json();
-    expect($statusRes['reply'])->toContain('Tiket ULIN-2026-0001 (Ruang aman berfilter udara untuk mahasiswa terdampak asap): status saat ini "Menunggu Persetujuan Pimpinan", penanggung jawab Bagian Sarana & Prasarana, SLA: Sisa 2 jam.')
+    expect($statusRes['reply'])->toContain('Tiket ULIN-2026-0001 (Ruang aman berfilter udara untuk mahasiswa terdampak asap): status saat ini "Menunggu Persetujuan Pimpinan", penanggung jawab Bagian Sarana & Prasarana, batas waktu layanan: Sisa 2 jam.')
         ->toContain('| Bidang | Informasi Aktual |');
 
     // Fake ticket code must NOT fabricate status
@@ -1682,4 +1685,47 @@ test('public laporkan and panel pengajuan share identical fields incident types 
     expect($guestTicket->quantity)->toBe('120');
     expect($guestTicket->unit_measure)->toBe('Paket');
     expect($guestTicket->reason)->toBe('Mendukung kelancaran evakuasi.');
+});
+
+test('user-facing messages dashboard panduan and service notifications avoid technical formulas', function () {
+    UlinPrdService::ensureSeeded();
+    $this->post('/panel/login', ['email' => 'admin@ulin.b4its.cloud', 'password' => 'UlinAdmin2026!']);
+
+    $this->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertDontSee('Aturan Matriks')
+        ->assertDontSee('batas waktu SLA');
+
+    $this->get('/panel/panduan')
+        ->assertStatus(200)
+        ->assertDontSee('50% batas waktu')
+        ->assertDontSee('>= 75%')
+        ->assertDontSee('Eskalasi Override');
+
+    // Trigger warning/escalation evaluation and ensure notification/audit copy avoids percentages/formulas
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+    $pemohon = User::query()->where('role_key', 'pemohon')->firstOrFail();
+    $ticket = TicketWorkflowService::createTicket([
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'urgency_level' => 'CRITICAL',
+        'needs_triage' => false,
+        'title' => 'Uji Pesan Informatif Eskalasi',
+        'location' => 'Samarinda Ulu',
+        'description' => 'Memastikan notifikasi bebas rumus.',
+    ], UlinAuthService::formatUser($pemohon));
+
+    $ticket->forceFill([
+        'created_at' => now()->subHours(2),
+        'sla_response_due_at' => now()->addMinutes(30),
+        'sla_due_at' => now()->addMinutes(20),
+    ])->save();
+
+    SlaService::evaluate($ticket->fresh(), true);
+
+    $notifs = NotificationService::dropdownForUser((int) User::query()->where('role_key', 'pimpinan')->value('id'));
+    $joined = collect($notifs['items'] ?? [])->map(fn ($i) => ($i['title'] ?? '').' '.($i['detail'] ?? ''))->implode(' ');
+    expect($joined)->not->toContain('50%')->not->toContain('75%')->not->toContain('override');
 });
