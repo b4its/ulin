@@ -2135,6 +2135,22 @@ test('ai sari prevents cross-disaster false positives, eliminates substring urge
                         ]),
                     ],
                 ]],
+            ], 200)
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'sesuai' => false,
+                            'isi_benar' => false,
+                            'keyakinan' => 91,
+                            'temuan_visual' => 'Rumah kayu terbakar hebat dengan kobaran api dan kepulan asap hitam di permukiman.',
+                            'bukti_diharapkan' => 'Foto kebakaran dari lokasi di Samarinda.',
+                            'saran_urgensi' => 'CRITICAL',
+                            'alasan' => 'Gambar terindikasi stok foto dengan arsitektur bangunan berbeda, bukan foto asli dari lokasi di Samarinda.',
+                            'saran_tindak_lanjut' => 'Tolak karena diduga stok foto internet.',
+                        ]),
+                    ],
+                ]],
             ], 200),
     ]);
 
@@ -2205,4 +2221,29 @@ test('ai sari prevents cross-disaster false positives, eliminates substring urge
         ->assertJsonPath('ok', true)
         ->assertJsonPath('audit.needs_consideration', true)
         ->assertJsonPath('audit.confidence', 96);
+
+    // 5. Anti-speculation safeguard: matching disaster photo ("kebakaran.jpeg" showing burning house) must NOT be falsely rejected due to unprovable stock-photo/architecture claims
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $fireImg = UploadedFile::fake()->image('kebakaran.jpeg', 320, 240);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_type' => 'Kebakaran',
+        'new_incident_title' => 'Kebakaran di rumah tetangga daerah gatot subroto',
+        'new_incident_location' => 'Jl. Gatot Subroto, Samarinda',
+        'new_incident_lat' => -0.479,
+        'new_incident_lng' => 117.158,
+        'new_incident_description' => 'Rumah kayu tetangga terbakar hebat dan api mulai merembet ke atap sebelah.',
+        'report_attachment' => $fireImg,
+    ])->assertRedirect();
+
+    $fireReport = IncidentReport::query()
+        ->where('title', 'Kebakaran di rumah tetangga daerah gatot subroto')
+        ->latest('id')
+        ->firstOrFail();
+
+    expect($fireReport->needs_consideration)->toBeFalse()
+        ->and($fireReport->ai_review_status)->toBe('SESUAI')
+        ->and($fireReport->ai_suggested_severity)->toBe('CRITICAL')
+        ->and($fireReport->ai_review_note)->not->toContain('stok foto')
+        ->and(json_encode($fireReport->ai_review_meta['recommendations'] ?? []))->not->toContain('stok foto');
 });
