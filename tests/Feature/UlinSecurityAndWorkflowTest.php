@@ -1518,14 +1518,11 @@ test('consideration queue renders complete record detail drawer in pengaturan an
 
     $satriaTicket = Ticket::query()->where('title', 'Item Pertimbangan Milik Satria')->latest('id')->firstOrFail();
 
-    // 3. Dina on /panel/pengajuan sees her own consideration item + full detail drawer, never Satria's
+    // 3. Dina (Pemohon) does NOT see AI Sari Pertimbangan & Kebijakan queue on /panel/pengajuan
     $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
     $this->get('/panel/pengajuan')
         ->assertStatus(200)
-        ->assertSee('pengajuan-consideration-queue-section', false)
-        ->assertSee('Lihat Data Lengkap')
-        ->assertSee('ulin-consideration-drawer', false)
-        ->assertSee($dinaTicket->ticket_code)
+        ->assertDontSee('pengajuan-consideration-queue-section', false)
         ->assertDontSee($satriaTicket->ticket_code);
 
     // 4. Satria on /panel/pengajuan sees unit-accessible consideration queue including Dina's SAR ticket
@@ -1953,7 +1950,7 @@ test('pemohon and public laporkan omit manual urgency while ai sari assesses upl
 test('dedicated panel asisten sari page renders chat and pertimbangan tabs with ai policy controls', function () {
     UlinPrdService::ensureSeeded();
 
-    // 1. Pemohon can access /panel/asisten-sari (in sidebar), both Chat and Pertimbangan tabs, but cannot mutate system policy
+    // 1. Pemohon and Petugas can use /panel/asisten-sari Chat tab, while Pertimbangan & Kebijakan tab is hidden and restricted (403)
     $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
     $this->get('/panel/asisten-sari')
         ->assertStatus(200)
@@ -1961,12 +1958,10 @@ test('dedicated panel asisten sari page renders chat and pertimbangan tabs with 
         ->assertSee('Asisten Chat Sari')
         ->assertSee('asisten-page-root', false)
         ->assertSee('asisten-page-form', false)
-        ->assertSee('Pertimbangan &amp; Kebijakan AI Sari', false);
+        ->assertDontSee('Pertimbangan &amp; Kebijakan AI Sari', false)
+        ->assertDontSee('Buka Tab Pertimbangan &amp; Kebijakan', false);
 
-    $this->get('/panel/asisten-sari?tab=pertimbangan')
-        ->assertStatus(200)
-        ->assertSee('Kebijakan Pemeriksaan AI Sari')
-        ->assertSee('Kebijakan Aktif Saat Ini');
+    $this->get('/panel/asisten-sari?tab=pertimbangan')->assertStatus(403);
 
     $this->post('/panel/asisten-sari/policy', [
         'ai_review_default_status' => 'LOLOS_JIKA_TANPA_MASALAH',
@@ -1976,7 +1971,24 @@ test('dedicated panel asisten sari page renders chat and pertimbangan tabs with 
         'rejection_reason' => 'Tidak berhak menolak massal.',
     ])->assertStatus(403);
 
-    // Create a pending submission marked Perlu Dipertimbangkan
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!']);
+    $this->get('/panel/asisten-sari')
+        ->assertStatus(200)
+        ->assertDontSee('Pertimbangan &amp; Kebijakan AI Sari', false);
+    $this->get('/panel/asisten-sari?tab=pertimbangan')->assertStatus(403);
+
+    // Operator Posko sees Pertimbangan tab & scoped queue cleanly (read-only policy context)
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->get('/panel/asisten-sari')
+        ->assertStatus(200)
+        ->assertSee('Pertimbangan &amp; Kebijakan AI Sari', false);
+    $this->get('/panel/asisten-sari?tab=pertimbangan')
+        ->assertStatus(200)
+        ->assertSee('Kebijakan Pemeriksaan AI Sari')
+        ->assertSee('Kebijakan Aktif Saat Ini');
+
+    // Re-login as Pemohon Dina to create a pending submission marked Perlu Dipertimbangkan
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
     $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
     $category = ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
     $this->post('/panel/pengajuan', [
