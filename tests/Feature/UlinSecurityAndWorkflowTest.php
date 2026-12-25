@@ -7,6 +7,7 @@ use App\Models\Ticket;
 use App\Models\UlinNotification;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\AiDocumentReviewService;
 use App\Services\IncidentService;
 use App\Services\IncidentVerificationService;
 use App\Support\EdgeTtsService;
@@ -1244,4 +1245,73 @@ test('all panel operational and admin forms reject incomplete submissions withou
         ->assertRedirect('/panel/users')
         ->assertSessionHasErrors(['name', 'email', 'unit', 'password']);
     expect(User::withTrashed()->count())->toBe($beforeUsersCount);
+});
+
+test('boot skeleton critical css and deferred ai document review execute fast and invalidate settings cache cleanly', function () {
+    Storage::fake('local');
+    UlinPrdService::ensureSeeded(force: true);
+
+    // 1. Public and panel pages emit inline anti-FOUC boot skeleton & prioritize app.css before deferred Google Fonts
+    $this->get('/')
+        ->assertStatus(200)
+        ->assertSee('ulin-critical-boot-css', false)
+        ->assertSee('id="ulin-boot-skeleton"', false)
+        ->assertSee('media="print" onload="this.media=\'all\'"', false);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('ulin-critical-boot-css', false)
+        ->assertSee('id="ulin-boot-skeleton"', false);
+
+    // 2. Settings cache invalidation persists fresh global design settings right after save & reset
+    UlinDesignSettings::save(['accent_color' => '#D97706']);
+    expect(UlinDesignSettings::current()['accent_color'])->toBe('#D97706');
+    UlinDesignSettings::reset();
+    expect(UlinDesignSettings::current()['accent_color'])->toBe('#9E5A28');
+
+    // 3. Deferred AI document review completion updates Ticket status accurately
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->firstOrFail();
+    $file = UploadedFile::fake()->image('foto-banjir-deferred.jpg', 800, 600);
+    $path = Storage::disk('local')->putFile('attachments', $file);
+
+    $ticket = Ticket::query()->create([
+        'ticket_code' => 'ULIN-2026-9991',
+        'incident_id' => $incident->id,
+        'requester_id' => User::query()->where('email', 'dina@ulin.b4its.cloud')->value('id'),
+        'service_category_id' => $category->id,
+        'assigned_unit_id' => $category->default_unit_id,
+        'title' => 'Uji Deferred AI Review',
+        'description' => 'Lampiran menunggu evaluasi AI Sari latar belakang.',
+        'location' => 'Samarinda Seberang',
+        'urgency_level' => 'HIGH',
+        'status' => 'OPEN',
+        'sub_status' => 'WAITING_TRIAGE',
+        'needs_consideration' => true,
+        'ai_review_status' => 'MEMERIKSA_AI',
+        'supporting_attachment' => $path,
+        'supporting_original_name' => 'foto-banjir-deferred.jpg',
+    ]);
+
+    Http::fake([
+        'https://api.holver.id/v1/chat/completions' => Http::response([
+            'choices' => [['message' => ['content' => '{"sesuai": true, "alasan": "Foto lapangan relevan dengan genangan."}']]],
+        ], 200),
+    ]);
+    config(['services.holver_ai.api_key' => 'test-holver-key']);
+
+    AiDocumentReviewService::completeDeferredModelReview(Ticket::class, $ticket->id, [
+        'title' => $ticket->title,
+        'category_or_type' => $category->name,
+        'location' => $ticket->location,
+        'description' => $ticket->description,
+        'attachment_path' => $path,
+        'original_name' => 'foto-banjir-deferred.jpg',
+    ]);
+
+    $fresh = $ticket->fresh();
+    expect($fresh->needs_consideration)->toBeFalse()
+        ->and($fresh->ai_review_status)->toBe('SESUAI')
+        ->and($fresh->ai_review_note)->toContain('Lolos pemeriksaan AI Sari');
 });
