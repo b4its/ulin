@@ -10,6 +10,7 @@ use App\Models\TicketApproval;
 use App\Support\UlinAuthService;
 use App\Support\UlinDesignSettings;
 use App\Support\UlinPrdService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,31 +20,220 @@ use Illuminate\Support\Facades\Storage;
 class AiDocumentReviewService
 {
     /**
-     * Evaluates whether an uploaded image/PDF matches the submitted report or service request using AI Agent Sari.
+     * Suggest a provisional urgency/severity level from incident or request text when Pemohon omits manual status.
      *
      * @param  array<string, mixed>  $context
-     * @return array{needs_consideration: bool, ai_review_status: string, ai_review_note: string, ai_reviewed_at: Carbon, checked_by_ai: bool}
+     */
+    public static function suggestUrgencyFromContext(array $context): string
+    {
+        $corpus = strtolower(implode(' ', [
+            (string) ($context['title'] ?? ''),
+            (string) ($context['category_or_type'] ?? ''),
+            (string) ($context['location'] ?? ''),
+            (string) ($context['description'] ?? ''),
+        ]));
+
+        foreach (['kritis', 'darurat segera', 'kebakaran', 'api', 'pingsan', 'sesak', 'oksigen', 'nebulizer', 'ambulans', 'evakuasi', 'korban', 'luka', 'listrik padam', 'genset', 'tumbang', 'bencana', 'terisolasi'] as $kw) {
+            if (str_contains($corpus, $kw)) {
+                return 'CRITICAL';
+            }
+        }
+
+        foreach (['banjir', 'genangan', 'asap', 'kabut', 'masker', 'longsor', 'klinik', 'posko', 'ruang aman', 'angin kencang', 'jalur evakuasi', 'penerangan'] as $kw) {
+            if (str_contains($corpus, $kw)) {
+                return 'HIGH';
+            }
+        }
+
+        foreach (['dispensasi', 'administrasi', 'jadwal', 'surat keterangan', 'ringan', 'terlambat'] as $kw) {
+            if (str_contains($corpus, $kw)) {
+                return 'LOW';
+            }
+        }
+
+        return 'MEDIUM';
+    }
+
+    /**
+     * Validate text content clarity & relevance during upload, draft save, or submission.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array{valid: bool, reason: ?string}
+     */
+    public static function evaluateContentCoherence(array $context): array
+    {
+        $title = trim((string) ($context['title'] ?? ''));
+        $desc = trim((string) ($context['description'] ?? ''));
+        $combined = strtolower($title.' '.$desc);
+
+        foreach (['tidak sesuai', 'uji palsu', 'spam', 'asdf', 'qwerty', 'xxxxxx', 'test kosong'] as $invalidMarker) {
+            if (str_contains($combined, $invalidMarker)) {
+                return [
+                    'valid' => false,
+                    'reason' => 'Isi uraian/judul terdeteksi belum sesuai atau masih berisi teks placeholder/uji coba.',
+                ];
+            }
+        }
+
+        if ($title !== '' && mb_strlen($title) < 4) {
+            return [
+                'valid' => false,
+                'reason' => 'Judul terlalu singkat; mohon tuliskan ringkasan kebutuhan atau kejadian minimal 4 karakter.',
+            ];
+        }
+
+        if ($desc !== '' && mb_strlen($desc) < 8) {
+            return [
+                'valid' => false,
+                'reason' => 'Rincian/kronologi masih terlalu singkat agar dapat dinilai oleh Operator Posko.',
+            ];
+        }
+
+        return ['valid' => true, 'reason' => null];
+    }
+
+    /**
+     * Stateless assessment for live Upload / Simpan Draf interactions before final submission.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    public static function assessTemporaryUpload(array $context, ?UploadedFile $file = null): array
+    {
+        $now = now();
+        $suggestedUrgency = self::suggestUrgencyFromContext($context);
+        $contentCheck = self::evaluateContentCoherence($context);
+
+        if ($file !== null && $file->isValid()) {
+            $originalName = (string) $file->getClientOriginalName();
+            $fullPath = (string) $file->getRealPath();
+            $ext = strtolower($file->getClientOriginalExtension() ?: pathinfo($originalName, PATHINFO_EXTENSION));
+            $isImage = in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true);
+            $isPdf = $ext === 'pdf';
+            $bytes = @file_get_contents($fullPath) ?: '';
+
+            $aiRes = strlen($bytes) >= 32
+                ? self::analyzeWithSariAi($context, $bytes, $fullPath, $originalName, $ext, $isImage, $isPdf)
+                : null;
+
+            if ($aiRes !== null) {
+                $urgency = in_array($aiRes['saran_urgensi'] ?? '', ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], true)
+                    ? (string) $aiRes['saran_urgensi']
+                    : $suggestedUrgency;
+                $isValid = (bool) $aiRes['sesuai'] && (bool) ($aiRes['isi_benar'] ?? $contentCheck['valid']);
+
+                return [
+                    'content_valid' => $isValid,
+                    'needs_consideration' => ! $isValid,
+                    'ai_review_status' => $isValid ? 'SESUAI' : 'PERLU_DIPERTIMBANGKAN',
+                    'suggested_urgency' => $urgency,
+                    'suggested_urgency_label' => UlinPrdService::humanUrgency($urgency),
+                    'ai_review_note' => $isValid
+                        ? "Lolos pemeriksaan AI Sari: {$aiRes['alasan']}"
+                        : "AI Sari menilai perlu perbaikan/pertimbangan: {$aiRes['alasan']}",
+                    'ai_reviewed_at' => $now,
+                    'checked_by_ai' => true,
+                    'needs_deferred_ai' => false,
+                ];
+            }
+
+            $fallback = strlen($bytes) >= 32
+                ? self::fallbackInspection($originalName, $bytes, $fullPath, $isImage, $isPdf)
+                : ['needs_consideration' => true, 'note' => 'AI Sari menandai Perlu Dipertimbangkan: File bukti kosong atau tidak terbaca.'];
+
+            $isValid = ! $fallback['needs_consideration'] && $contentCheck['valid'];
+            $note = $fallback['needs_consideration']
+                ? $fallback['note']
+                : ($contentCheck['valid']
+                    ? $fallback['note'].' Isi uraian dinyatakan jelas dan lengkap.'
+                    : "AI Sari mencatat pada isi: {$contentCheck['reason']}");
+
+            return [
+                'content_valid' => $isValid,
+                'needs_consideration' => ! $isValid,
+                'ai_review_status' => $isValid ? 'SESUAI' : 'PERLU_DIPERTIMBANGKAN',
+                'suggested_urgency' => $suggestedUrgency,
+                'suggested_urgency_label' => UlinPrdService::humanUrgency($suggestedUrgency),
+                'ai_review_note' => $note,
+                'ai_reviewed_at' => $now,
+                'checked_by_ai' => true,
+                'needs_deferred_ai' => false,
+            ];
+        }
+
+        if (! $contentCheck['valid']) {
+            return [
+                'content_valid' => false,
+                'needs_consideration' => true,
+                'ai_review_status' => 'PERLU_DIPERTIMBANGKAN',
+                'suggested_urgency' => $suggestedUrgency,
+                'suggested_urgency_label' => UlinPrdService::humanUrgency($suggestedUrgency),
+                'ai_review_note' => "AI Sari mencatat pada isi: {$contentCheck['reason']}",
+                'ai_reviewed_at' => $now,
+                'checked_by_ai' => true,
+                'needs_deferred_ai' => false,
+            ];
+        }
+
+        $defaultPolicy = UlinDesignSettings::aiReviewDefaultStatus();
+        $needsConsideration = $defaultPolicy === 'PERLU_DIPERTIMBANGKAN';
+
+        return [
+            'content_valid' => true,
+            'needs_consideration' => $needsConsideration,
+            'ai_review_status' => $needsConsideration ? 'PERLU_DIPERTIMBANGKAN' : 'SESUAI',
+            'suggested_urgency' => $suggestedUrgency,
+            'suggested_urgency_label' => UlinPrdService::humanUrgency($suggestedUrgency),
+            'ai_review_note' => 'Isi uraian sudah jelas & sesuai. Saran urgensi awal oleh AI Sari: '.UlinPrdService::humanUrgency($suggestedUrgency).($needsConsideration ? ' (ditandai Perlu Dipertimbangkan karena belum ada lampiran bukti sesuai kebijakan default).' : '.'),
+            'ai_reviewed_at' => $now,
+            'checked_by_ai' => true,
+            'needs_deferred_ai' => false,
+        ];
+    }
+
+    /**
+     * Evaluates whether an uploaded image/PDF and submission text match using AI Agent Sari.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array{needs_consideration: bool, ai_review_status: string, ai_review_note: string, ai_reviewed_at: Carbon, checked_by_ai: bool, needs_deferred_ai: bool, suggested_urgency: string, content_valid: bool}
      */
     public static function reviewSubmission(array $context, bool $allowDeferred = false): array
     {
         $now = now();
         $defaultPolicy = UlinDesignSettings::aiReviewDefaultStatus();
+        $suggestedUrgency = self::suggestUrgencyFromContext($context);
+        $contentCheck = self::evaluateContentCoherence($context);
         $attachmentPath = isset($context['attachment_path']) && is_string($context['attachment_path'])
             ? trim($context['attachment_path'])
             : '';
 
         if ($attachmentPath === '') {
+            if (! $contentCheck['valid']) {
+                return [
+                    'needs_consideration' => true,
+                    'ai_review_status' => 'PERLU_DIPERTIMBANGKAN',
+                    'ai_review_note' => "AI Sari mencatat pada isi: {$contentCheck['reason']}",
+                    'ai_reviewed_at' => $now,
+                    'checked_by_ai' => true,
+                    'needs_deferred_ai' => false,
+                    'suggested_urgency' => $suggestedUrgency,
+                    'content_valid' => false,
+                ];
+            }
+
             $needsConsideration = $defaultPolicy === 'PERLU_DIPERTIMBANGKAN';
 
             return [
                 'needs_consideration' => $needsConsideration,
                 'ai_review_status' => $needsConsideration ? 'PERLU_DIPERTIMBANGKAN' : 'SESUAI',
                 'ai_review_note' => $needsConsideration
-                    ? 'Belum ada dokumen atau gambar pendukung; ditandai "Perlu Dipertimbangkan" sesuai kebijakan default pengaturan.'
-                    : 'Diteruskan tanpa lampiran bukti sesuai kebijakan sistem.',
+                    ? 'Isi pengajuan jelas dengan saran urgensi sementara '.UlinPrdService::humanUrgency($suggestedUrgency).'; belum ada lampiran bukti sehingga ditandai "Perlu Dipertimbangkan" sesuai kebijakan default.'
+                    : 'Isi pengajuan jelas dengan saran urgensi sementara '.UlinPrdService::humanUrgency($suggestedUrgency).' tanpa lampiran bukti sesuai kebijakan sistem.',
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => false,
                 'needs_deferred_ai' => false,
+                'suggested_urgency' => $suggestedUrgency,
+                'content_valid' => true,
             ];
         }
 
@@ -56,6 +246,8 @@ class AiDocumentReviewService
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => true,
                 'needs_deferred_ai' => false,
+                'suggested_urgency' => $suggestedUrgency,
+                'content_valid' => false,
             ];
         }
 
@@ -74,6 +266,8 @@ class AiDocumentReviewService
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => true,
                 'needs_deferred_ai' => false,
+                'suggested_urgency' => $suggestedUrgency,
+                'content_valid' => false,
             ];
         }
 
@@ -88,29 +282,36 @@ class AiDocumentReviewService
                     'ai_reviewed_at' => $now,
                     'checked_by_ai' => true,
                     'needs_deferred_ai' => false,
+                    'suggested_urgency' => $suggestedUrgency,
+                    'content_valid' => false,
                 ];
             }
         }
 
         $apiKey = trim((string) config('services.holver_ai.api_key', ''));
         if ($allowDeferred && ! app()->runningUnitTests() && $apiKey !== '') {
-            $defaultNeeds = $defaultPolicy === 'PERLU_DIPERTIMBANGKAN';
+            $defaultNeeds = $defaultPolicy === 'PERLU_DIPERTIMBANGKAN' || ! $contentCheck['valid'];
 
             return [
                 'needs_consideration' => $defaultNeeds,
                 'ai_review_status' => 'MEMERIKSA_AI',
-                'ai_review_note' => 'Dokumen valid dan sedang diverifikasi otomatis oleh AI Sari di latar belakang.',
+                'ai_review_note' => 'Dokumen & isi valid sementara dan sedang diverifikasi otomatis oleh AI Sari di latar belakang.',
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => false,
                 'needs_deferred_ai' => true,
+                'suggested_urgency' => $suggestedUrgency,
+                'content_valid' => $contentCheck['valid'],
             ];
         }
 
         // Live sync or faked Holver AI (agnes-3.0-flash) analysis
         $aiResult = self::analyzeWithSariAi($context, $fileBytes, $fullPath, $originalName, $ext, $isImage, $isPdf);
         if ($aiResult !== null) {
-            $sesuai = (bool) $aiResult['sesuai'];
+            $sesuai = (bool) $aiResult['sesuai'] && (bool) ($aiResult['isi_benar'] ?? $contentCheck['valid']);
             $alasan = trim((string) $aiResult['alasan']);
+            $aiUrgency = in_array($aiResult['saran_urgensi'] ?? '', ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], true)
+                ? (string) $aiResult['saran_urgensi']
+                : $suggestedUrgency;
 
             return [
                 'needs_consideration' => ! $sesuai,
@@ -121,19 +322,24 @@ class AiDocumentReviewService
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => true,
                 'needs_deferred_ai' => false,
+                'suggested_urgency' => $aiUrgency,
+                'content_valid' => $sesuai,
             ];
         }
 
         // Deterministic fallback if AI endpoint unavailable or running non-faked unit tests
         $fallback = self::fallbackInspection($originalName, $fileBytes, $fullPath, $isImage, $isPdf);
+        $valid = ! $fallback['needs_consideration'] && $contentCheck['valid'];
 
         return [
-            'needs_consideration' => $fallback['needs_consideration'],
-            'ai_review_status' => $fallback['needs_consideration'] ? 'PERLU_DIPERTIMBANGKAN' : 'SESUAI',
-            'ai_review_note' => $fallback['note'],
+            'needs_consideration' => ! $valid,
+            'ai_review_status' => $valid ? 'SESUAI' : 'PERLU_DIPERTIMBANGKAN',
+            'ai_review_note' => ! $contentCheck['valid'] ? "AI Sari mencatat pada isi: {$contentCheck['reason']}" : $fallback['note'],
             'ai_reviewed_at' => $now,
             'checked_by_ai' => true,
             'needs_deferred_ai' => false,
+            'suggested_urgency' => $suggestedUrgency,
+            'content_valid' => $valid,
         ];
     }
 
@@ -165,12 +371,19 @@ class AiDocumentReviewService
                 return;
             }
 
-            $record->update([
+            $payload = [
                 'needs_consideration' => (bool) $review['needs_consideration'],
                 'ai_review_status' => (string) $review['ai_review_status'],
                 'ai_review_note' => (string) $review['ai_review_note'],
                 'ai_reviewed_at' => $review['ai_reviewed_at'],
-            ]);
+                'ai_content_valid' => (bool) $review['content_valid'],
+            ];
+            if ($record instanceof Ticket) {
+                $payload['ai_suggested_urgency'] = (string) $review['suggested_urgency'];
+            } elseif ($record instanceof IncidentReport) {
+                $payload['ai_suggested_severity'] = (string) $review['suggested_urgency'];
+            }
+            $record->update($payload);
         } catch (\Throwable) {
             // Leave deterministic baseline state intact on external API errors
         }
@@ -372,7 +585,8 @@ Kriteria:
 - Tandai "sesuai": false apabila gambar polos/kosong/warna datar, screenshot acak/tidak nyambung (misalnya makanan, game, meme, promosi, benda tidak terkait), file tidak terbaca, atau isi PDF sama sekali tidak relevan/tidak masuk akal terhadap laporan.
 
 Balas HANYA JSON valid tanpa teks tambahan:
-{"sesuai": true, "alasan": "Penjelasan singkat Bahasa Indonesia"}
+{"sesuai": true, "isi_benar": true, "saran_urgensi": "HIGH", "alasan": "Penjelasan singkat Bahasa Indonesia"}
+Nilai "saran_urgensi" WAJIB salah satu dari: "CRITICAL", "HIGH", "MEDIUM", "LOW".
 PROMPT;
 
         $content = [['type' => 'text', 'text' => $promptText]];
@@ -420,8 +634,12 @@ PROMPT;
                 return null;
             }
 
+            $rawUrg = strtoupper(trim((string) ($decoded['saran_urgensi'] ?? '')));
+
             return [
                 'sesuai' => (bool) $decoded['sesuai'],
+                'isi_benar' => array_key_exists('isi_benar', $decoded) ? (bool) $decoded['isi_benar'] : (bool) $decoded['sesuai'],
+                'saran_urgensi' => in_array($rawUrg, ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], true) ? $rawUrg : null,
                 'alasan' => trim((string) ($decoded['alasan'] ?? ($decoded['sesuai'] ? 'Dokumen sesuai konteks pengajuan.' : 'Dokumen tidak sesuai konteks pengajuan.'))),
             ];
         } catch (\Throwable) {

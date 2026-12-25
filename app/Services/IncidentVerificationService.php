@@ -69,6 +69,9 @@ class IncidentVerificationService
             'lng' => isset($data['lng']) && $data['lng'] !== '' ? (float) $data['lng'] : null,
             'status' => IncidentReportStatus::PendingVerification->value,
             'needs_consideration' => $aiReview['needs_consideration'],
+            'ai_suggested_severity' => $aiReview['suggested_urgency'],
+            'ai_suggestion_status' => 'PENDING',
+            'ai_content_valid' => (bool) ($aiReview['content_valid'] ?? true),
             'ai_review_status' => $aiReview['ai_review_status'],
             'ai_review_note' => $aiReview['ai_review_note'],
             'ai_reviewed_at' => $aiReview['ai_reviewed_at'],
@@ -191,9 +194,13 @@ class IncidentVerificationService
             $notes = trim((string) ($data['verification_notes'] ?? ''));
             $evidencePath = $data['verification_evidence_path'] ?? $lockedReport->verification_evidence_path;
 
+            $sariDecision = strtoupper(trim((string) ($data['sari_decision'] ?? '')));
+
             if ($decision === 'VALIDATE_NEW_INCIDENT') {
                 $incidentTitle = trim((string) ($data['incident_title'] ?? $lockedReport->title));
-                $severity = strtoupper((string) ($data['severity_level'] ?? 'HIGH'));
+                $severity = ($sariDecision === 'ACCEPT' && $lockedReport->ai_suggested_severity)
+                    ? strtoupper((string) $lockedReport->ai_suggested_severity)
+                    : strtoupper((string) ($data['severity_level'] ?? $lockedReport->ai_suggested_severity ?? 'HIGH'));
 
                 $incident = Incident::query()->create([
                     'code' => IncidentService::nextIncidentCode(),
@@ -208,7 +215,7 @@ class IncidentVerificationService
                     'created_by' => (int) $actor['id'],
                 ]);
 
-                $lockedReport->update([
+                $repUpdate = [
                     'incident_id' => $incident->id,
                     'status' => IncidentReportStatus::Verified->value,
                     'verified_by' => (int) $actor['id'],
@@ -218,7 +225,14 @@ class IncidentVerificationService
                     'verification_notes' => $notes ?: "Kejadian dinyatakan valid dan ditetapkan sebagai insiden {$incident->code}.",
                     'verification_evidence_path' => $evidencePath,
                     'info_request_note' => null,
-                ]);
+                ];
+                if ($sariDecision === 'ACCEPT') {
+                    $repUpdate['ai_suggestion_status'] = 'ACCEPTED';
+                    $repUpdate['needs_consideration'] = false;
+                } elseif ($sariDecision === 'REJECT') {
+                    $repUpdate['ai_suggestion_status'] = 'REJECTED';
+                }
+                $lockedReport->update($repUpdate);
 
                 self::attachLinkedTicketsToIncident($lockedReport, $incident, $actor, 'VERIFIED_NEW_INCIDENT', $notes);
 

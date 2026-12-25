@@ -87,11 +87,8 @@ class TicketWorkflowService
             }
 
             $category = ServiceCategory::query()->findOrFail((int) $data['service_category_id']);
-            $proposedUrgency = strtoupper((string) ($data['urgency_level'] ?? 'MEDIUM'));
-            $matrix = SlaService::resolveMatrix($category->id, $proposedUrgency, $category->default_unit_id);
-
-            $responseHours = $matrix?->sla_response_hours ?? 12;
-            $resolutionHours = $matrix?->sla_resolution_hours ?? 48;
+            $rawProvidedUrgency = strtoupper(trim((string) ($data['urgency_level'] ?? '')));
+            $hasExplicitUrgency = in_array($rawProvidedUrgency, ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], true);
 
             $aiContext = [
                 'title' => trim((string) $data['title']),
@@ -103,10 +100,20 @@ class TicketWorkflowService
             ];
             $aiReview = AiDocumentReviewService::reviewSubmission($aiContext, allowDeferred: true);
 
-            // Hold for Posko triage if AI Sari explicitly reviewed a submitted document and found it unsuitable
+            // Asisten Sari sets initial provisional urgency when Pemohon did not specify status/urgency
+            $aiSuggestedUrgency = (string) ($aiReview['suggested_urgency'] ?? 'MEDIUM');
+            $proposedUrgency = $hasExplicitUrgency ? $rawProvidedUrgency : $aiSuggestedUrgency;
+            $matrix = SlaService::resolveMatrix($category->id, $proposedUrgency, $category->default_unit_id);
+
+            $responseHours = $matrix?->sla_response_hours ?? 12;
+            $resolutionHours = $matrix?->sla_resolution_hours ?? 48;
+
+            // Hold for Posko triage if AI Sari explicitly reviewed a submitted document and found it unsuitable,
+            // or whenever urgency is provisional and must be confirmed by Operator Posko.
             $documentRejectedByAi = $aiReview['checked_by_ai'] && $aiReview['needs_consideration'];
 
             $requiresPoskoVerification = $report !== null
+                || ! $hasExplicitUrgency
                 || ! empty($data['needs_triage'])
                 || $documentRejectedByAi
                 || ($incident && $incident->status === 'MONITORING');
@@ -132,6 +139,9 @@ class TicketWorkflowService
                 'location' => trim((string) $data['location']),
                 'urgency_level' => $proposedUrgency,
                 'proposed_urgency' => $proposedUrgency,
+                'ai_suggested_urgency' => $aiSuggestedUrgency,
+                'ai_suggestion_status' => 'PENDING',
+                'ai_content_valid' => (bool) ($aiReview['content_valid'] ?? true),
                 'status' => TicketStatus::Open->value,
                 'sub_status' => $initialSubStatus,
                 'approval_step' => 1,
@@ -255,14 +265,14 @@ class TicketWorkflowService
      *
      * @param  array<string, mixed>  $actor
      */
-    public static function triageTicket(Ticket $ticket, string $urgencyLevel, int $unitId, ?string $note, array $actor): Ticket
+    public static function triageTicket(Ticket $ticket, ?string $urgencyLevel, int $unitId, ?string $note, array $actor, ?string $sariDecision = null): Ticket
     {
         $canonical = UlinAuthService::canonicalRole($actor['role_key']);
         if (! in_array($canonical, ['dispatcher', 'approver_l2', 'super_admin'], true)) {
             throw new AccessDeniedHttpException('Hanya Operator Posko atau Pimpinan yang dapat melakukan triase.');
         }
 
-        return DB::transaction(function () use ($ticket, $urgencyLevel, $unitId, $note, $actor): Ticket {
+        return DB::transaction(function () use ($ticket, $urgencyLevel, $unitId, $note, $actor, $sariDecision): Ticket {
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->id);
 
             if (in_array($locked->status, ['CLOSED', 'REJECTED', 'CANCELLED'], true)) {
@@ -277,7 +287,15 @@ class TicketWorkflowService
                 ]);
             }
 
-            $urgency = strtoupper(trim($urgencyLevel));
+            $decisionUpper = strtoupper(trim((string) $sariDecision));
+            if ($decisionUpper === 'ACCEPT' && $locked->ai_suggested_urgency) {
+                $urgency = strtoupper((string) $locked->ai_suggested_urgency);
+            } else {
+                $rawUrgency = strtoupper(trim((string) $urgencyLevel));
+                $urgency = in_array($rawUrgency, ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], true)
+                    ? $rawUrgency
+                    : strtoupper((string) ($locked->ai_suggested_urgency ?: $locked->urgency_level ?: 'MEDIUM'));
+            }
             $matrix = SlaService::resolveMatrix($locked->service_category_id, $urgency, $unitId);
 
             $fromStatus = $locked->status;
@@ -302,7 +320,7 @@ class TicketWorkflowService
             }
 
             $baseTime = $locked->created_at ?? now();
-            $locked->update([
+            $triageUpdate = [
                 'urgency_level' => $urgency,
                 'assigned_unit_id' => $unitId,
                 'sla_response_due_at' => $baseTime->copy()->addHours($matrix?->sla_response_hours ?? 4),
@@ -311,26 +329,39 @@ class TicketWorkflowService
                 'sub_status' => $subStatus,
                 'approval_step' => $step,
                 'needs_revision' => false,
-            ]);
+            ];
+            if ($decisionUpper === 'ACCEPT') {
+                $triageUpdate['ai_suggestion_status'] = 'ACCEPTED';
+                $triageUpdate['needs_consideration'] = false;
+            } elseif ($decisionUpper === 'REJECT') {
+                $triageUpdate['ai_suggestion_status'] = 'REJECTED';
+            }
+            $locked->update($triageUpdate);
 
             $unitName = Unit::query()->find($unitId)?->name ?? '-';
+            $urgencyHuman = UlinPrdService::humanUrgency($urgency);
+            $sariLogPrefix = match ($decisionUpper) {
+                'ACCEPT' => 'Saran AI Sari disetujui & diterapkan · ',
+                'REJECT' => 'Saran AI Sari ditolak (penetapan manual Posko) · ',
+                default => '',
+            };
             self::logTicket(
                 $locked,
                 (int) $actor['id'],
                 $actor['role'],
                 $fromStatus,
                 $toStatus,
-                'TRIAGE_OVERRIDE',
-                trim(($note ? $note.' · ' : '')."Urgensi final: {$urgency}, Unit tujuan: {$unitName}."),
+                $decisionUpper === 'ACCEPT' ? 'ACCEPT_AI_SARI' : 'TRIAGE_OVERRIDE',
+                trim(($note ? $note.' · ' : '')."{$sariLogPrefix}Urgensi final: {$urgencyHuman}, Unit tujuan: {$unitName}."),
                 ['urgency_level' => $fromUrgency, 'assigned_unit_id' => $fromUnit, 'status' => $fromStatus],
-                ['urgency_level' => $urgency, 'assigned_unit_id' => $unitId, 'status' => $toStatus],
+                ['urgency_level' => $urgency, 'assigned_unit_id' => $unitId, 'status' => $toStatus, 'ai_suggestion_status' => $triageUpdate['ai_suggestion_status'] ?? $locked->ai_suggestion_status],
                 $note
             );
 
             AuditService::record(
                 $locked->ticket_code,
-                'Triase & Penentuan Prioritas',
-                "Triase {$locked->ticket_code}: Urgensi {$urgency}, Unit {$unitName}.",
+                $decisionUpper === 'ACCEPT' ? 'Triase Mengikuti Saran AI Sari' : 'Triase & Penentuan Prioritas Posko',
+                trim("{$sariLogPrefix}Triase {$locked->ticket_code}: Urgensi {$urgencyHuman}, Unit {$unitName}."),
                 'triase',
                 (int) $actor['id'],
                 $actor['name'],
@@ -338,7 +369,7 @@ class TicketWorkflowService
                 'ticket',
                 $locked->id,
                 ['urgency_level' => $fromUrgency, 'assigned_unit_id' => $fromUnit],
-                ['urgency_level' => $urgency, 'assigned_unit_id' => $unitId],
+                ['urgency_level' => $urgency, 'assigned_unit_id' => $unitId, 'ai_suggestion_status' => $triageUpdate['ai_suggestion_status'] ?? $locked->ai_suggestion_status],
                 $note
             );
 
@@ -429,24 +460,24 @@ class TicketWorkflowService
                 'supporting_original_name' => $data['supporting_original_name'] ?? $locked->supporting_original_name,
             ];
 
-            $deferredResubmitAiContext = null;
-            if (! empty($data['supporting_attachment'])) {
-                $deferredResubmitAiContext = [
-                    'title' => trim((string) $data['title']),
-                    'category_or_type' => $category->name,
-                    'location' => trim((string) $data['location']),
-                    'description' => trim((string) $data['description']),
-                    'attachment_path' => $data['supporting_attachment'],
-                    'original_name' => $data['supporting_original_name'] ?? null,
-                ];
-                $aiReview = AiDocumentReviewService::reviewSubmission($deferredResubmitAiContext, allowDeferred: true);
-                $updatePayload['needs_consideration'] = $aiReview['needs_consideration'];
-                $updatePayload['ai_review_status'] = $aiReview['ai_review_status'];
-                $updatePayload['ai_review_note'] = $aiReview['ai_review_note'];
-                $updatePayload['ai_reviewed_at'] = $aiReview['ai_reviewed_at'];
-                if (empty($aiReview['needs_deferred_ai'])) {
-                    $deferredResubmitAiContext = null;
-                }
+            $deferredResubmitAiContext = [
+                'title' => trim((string) $data['title']),
+                'category_or_type' => $category->name,
+                'location' => trim((string) $data['location']),
+                'description' => trim((string) $data['description']),
+                'attachment_path' => $updatePayload['supporting_attachment'],
+                'original_name' => $updatePayload['supporting_original_name'],
+            ];
+            $aiReview = AiDocumentReviewService::reviewSubmission($deferredResubmitAiContext, allowDeferred: true);
+            $updatePayload['needs_consideration'] = $aiReview['needs_consideration'];
+            $updatePayload['ai_review_status'] = $aiReview['ai_review_status'];
+            $updatePayload['ai_review_note'] = $aiReview['ai_review_note'];
+            $updatePayload['ai_reviewed_at'] = $aiReview['ai_reviewed_at'];
+            $updatePayload['ai_suggested_urgency'] = $aiReview['suggested_urgency'];
+            $updatePayload['ai_suggestion_status'] = 'PENDING';
+            $updatePayload['ai_content_valid'] = (bool) ($aiReview['content_valid'] ?? true);
+            if (empty($aiReview['needs_deferred_ai'])) {
+                $deferredResubmitAiContext = null;
             }
 
             // Re-evaluate SLA if critical attributes changed
