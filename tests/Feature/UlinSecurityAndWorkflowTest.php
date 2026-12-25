@@ -22,6 +22,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -1728,4 +1729,87 @@ test('user-facing messages dashboard panduan and service notifications avoid tec
     $notifs = NotificationService::dropdownForUser((int) User::query()->where('role_key', 'pimpinan')->value('id'));
     $joined = collect($notifs['items'] ?? [])->map(fn ($i) => ($i['title'] ?? '').' '.($i['detail'] ?? ''))->implode(' ');
     expect($joined)->not->toContain('50%')->not->toContain('75%')->not->toContain('override');
+});
+
+test('historical sla abbreviations formulas and raw triage priorities are sanitized cleanly', function () {
+    UlinPrdService::ensureSeeded();
+
+    expect(UlinPrdService::sanitizeInformativeText('Peringatan SLA >= 75%: ULIN-2026-0002'))
+        ->toBe('Peringatan Mendekati Batas Waktu Layanan: ULIN-2026-0002');
+    expect(UlinPrdService::sanitizeInformativeText('SLA Terlewati: ULIN-2026-0001'))
+        ->toBe('Batas Waktu Layanan Terlewati: ULIN-2026-0001');
+    expect(UlinPrdService::sanitizeInformativeText('Posko oksigen mendekati batas waktu SLA unit.'))
+        ->toBe('Posko oksigen mendekati batas waktu penyelesaian layanan unit.');
+    expect(UlinPrdService::sanitizeInformativeText('Dialihkan ke Unit TI dengan prioritas MEDIUM.'))
+        ->toBe('Dialihkan ke Unit TI dengan prioritas Sedang.');
+    expect(UlinPrdService::sanitizeInformativeText('Disetujui L1, melewati 50% batas waktu respon (override).'))
+        ->toBe('Disetujui Kepala Unit (Tahap 1), melewati ambang batas waktu respon cepat (percepatan penanganan).');
+
+    $pemohon = User::query()->where('role_key', 'pemohon')->firstOrFail();
+    $verifikator = User::query()->where('role_key', 'verifikator')->firstOrFail();
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+
+    // Triage notification should use Indonesian urgency label ("Sedang"), not raw "MEDIUM"
+    $openTicket = TicketWorkflowService::createTicket([
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'urgency_level' => 'MEDIUM',
+        'needs_triage' => true,
+        'title' => 'Kebutuhan Pengeras Suara Posko',
+        'location' => 'Samarinda Seberang',
+        'description' => 'Butuh unit komunikasi untuk informasi warga.',
+    ], UlinAuthService::formatUser($pemohon));
+
+    TicketWorkflowService::triageTicket(
+        $openTicket,
+        'MEDIUM',
+        (int) $category->default_unit_id,
+        'Triase selesai diteruskan ke unit.',
+        UlinAuthService::formatUser($verifikator)
+    );
+
+    $requesterNotif = UlinNotification::query()
+        ->where('user_id', $pemohon->id)
+        ->where('ticket_id', $openTicket->id)
+        ->latest('id')
+        ->first();
+    expect($requesterNotif)->not->toBeNull();
+    expect($requesterNotif->message)->toContain('prioritas Sedang')->not->toContain('MEDIUM');
+
+    // Legacy dirty DB rows should be sanitized cleanly by the historical migration
+    $legacyNotif = UlinNotification::query()->create([
+        'user_id' => $pemohon->id,
+        'ticket_id' => $openTicket->id,
+        'incident_id' => $incident->id,
+        'type' => 'SLA_WARNING',
+        'scope' => 'ROLE',
+        'priority' => 'HIGH',
+        'role_key' => 'verifikator',
+        'title' => 'Peringatan SLA >= 75%: ULIN-2026-9999',
+        'message' => 'Penerangan jalur evakuasi mendekati batas waktu SLA unit.',
+    ]);
+
+    $legacyAuditId = DB::table('audit_logs')->insertGetId([
+        'reference' => 'ULIN-2026-9999',
+        'activity' => 'Eskalasi SLA >= 75%',
+        'actor' => 'Sistem',
+        'note' => 'Melewati 50% batas waktu respon SLA dan menggunakan override.',
+        'category' => 'eskalasi',
+        'logged_time' => '12:00',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $migration = require database_path('migrations/2026_12_25_000009_sanitize_historical_sla_and_formula_texts.php');
+    $migration->up();
+
+    $legacyNotif->refresh();
+    expect($legacyNotif->title)->toBe('Peringatan Mendekati Batas Waktu Layanan: ULIN-2026-9999');
+    expect($legacyNotif->message)->toBe('Penerangan jalur evakuasi mendekati batas waktu penyelesaian layanan unit.');
+
+    $cleanedAudit = DB::table('audit_logs')->where('id', $legacyAuditId)->first();
+    expect($cleanedAudit->activity)->not->toContain('SLA')->not->toContain('75%');
+    expect($cleanedAudit->note)->not->toContain('50%')->not->toContain('SLA')->not->toContain('override');
 });
