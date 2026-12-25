@@ -2301,14 +2301,22 @@ test('pelacakan and audit trail preserve rejected and report outcomes with respo
         'reason' => 'Stok genset unit sedang diprioritaskan untuk posko kesehatan utama.',
     ]);
 
-    // 4. Pemohon checks Audit Trail, Pelacakan list, Pelacakan RPT-* detail, and Pelacakan ULIN-* detail
-    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
-
+    // 4. Verifikator retains Audit Trail access, while Pemohon is blocked from Audit Trail and checks Pelacakan
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
     $this->get('/panel/audit-trail')
         ->assertOk()
         ->assertSee($report->report_code)
         ->assertSee('Rina Mahendra')
         ->assertSee('Setelah dicek tim posko di lokasi, saluran sudah surut dan bukan genangan darurat.');
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertDontSee(route('panel.audit-trail'));
+
+    $this->get('/panel/audit-trail')->assertRedirect('/panel/dashboard');
+    $this->getJson('/panel/audit-trail')->assertStatus(403);
 
     $this->get('/panel/pelacakan')
         ->assertOk()
@@ -2322,7 +2330,8 @@ test('pelacakan and audit trail preserve rejected and report outcomes with respo
         ->assertOk()
         ->assertSee($report->report_code)
         ->assertSee('Rina Mahendra')
-        ->assertSee('Setelah dicek tim posko di lokasi, saluran sudah surut dan bukan genangan darurat.');
+        ->assertSee('Setelah dicek tim posko di lokasi, saluran sudah surut dan bukan genangan darurat.')
+        ->assertDontSee('Lihat di Audit Trail Sistem');
 
     $this->get("/panel/pelacakan/{$rejectedTicket->ticket_code}")
         ->assertOk()

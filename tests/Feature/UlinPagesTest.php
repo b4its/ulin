@@ -468,6 +468,10 @@ test('end-to-end real accounts workflow transitions request from pemohon to clos
         ->assertSee('Dispensasi Mahasiswa Kabut Asap');
 
     $this->get('/panel/audit-trail?q=ULIN-2026-0004')
+        ->assertRedirect('/panel/dashboard');
+
+    loginAsEmail($this, 'rina@ulin.b4its.cloud', 'UlinVerifikator2026!');
+    $this->get('/panel/audit-trail?q=ULIN-2026-0004')
         ->assertStatus(200)
         ->assertSee('Konfirmasi Selesai oleh Pemohon')
         ->assertSee('Arif Wibowo');
@@ -489,13 +493,15 @@ test('admin sistem can manage role access permissions and non-admin cannot acces
 
     $this->post('/panel/manajemen-akses', [
         'permissions' => [
-            'pemohon' => ['pengajuan', 'pelacakan'],
+            'pemohon' => ['pengajuan', 'pelacakan', 'audit'],
             'verifikator' => ['persetujuan', 'pelacakan', 'notifikasi'],
             'kepala_unit' => ['persetujuan', 'pelacakan'],
             'pimpinan' => ['persetujuan', 'pelacakan', 'laporan'],
             'petugas' => ['tindak_lanjut', 'pelacakan'],
         ],
     ])->assertRedirect('/panel/manajemen-akses');
+
+    expect(UlinAuthService::canAccess('pemohon', 'audit'))->toBeFalse();
 });
 
 test('admin sistem can manage users with deactivation and broadcast filtered notifications', function () {
@@ -1244,7 +1250,7 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('data-panduan-tab="pemohon"', false)
         ->assertSee('data-panduan-tab="pemohon_pelacakan"', false)
         ->assertSee('data-panduan-tab="operasional_peta"', false)
-        ->assertSee('data-panduan-tab="pemantauan_audit"', false)
+        ->assertDontSee('data-panduan-tab="pemantauan_audit"', false)
         ->assertSee('data-panduan-tab="pemantauan_notif"', false)
         ->assertDontSee('data-panduan-tab="posko"', false);
 
@@ -1254,7 +1260,7 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('data-panduan-tab="pemohon"', false)
         ->assertSee('data-panduan-tab="pemohon_pelacakan"', false)
         ->assertSee('data-panduan-tab="operasional_peta"', false)
-        ->assertSee('data-panduan-tab="pemantauan_audit"', false)
+        ->assertDontSee('data-panduan-tab="pemantauan_audit"', false)
         ->assertSee('data-panduan-tab="pemantauan_notif"', false)
         ->assertSee('data-panduan-tab="asisten"', false)
         ->assertDontSee('data-panduan-tab="tamu"', false)
