@@ -87,7 +87,7 @@ class AuditTrailController extends Controller
                 'activity' => $row->activity ? UlinPrdService::sanitizeInformativeText($row->activity) : '-',
                 'from_label' => '',
                 'to_label' => '',
-                'actor' => $row->actor ?: 'Sistem',
+                'actor' => $row->actor ? UlinPrdService::sanitizeInformativeText($row->actor) : 'Sistem',
                 'actor_role' => $row->actor_role ? UlinPrdService::sanitizeInformativeText($row->actor_role) : 'Operasional',
                 'note' => $row->note ? UlinPrdService::sanitizeInformativeText($row->note) : '-',
                 'reason' => $row->reason ? UlinPrdService::sanitizeInformativeText($row->reason) : null,

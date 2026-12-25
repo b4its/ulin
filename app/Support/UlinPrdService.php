@@ -126,6 +126,7 @@ class UlinPrdService
             '/\bPeringatan\s+SLA\s*:/iu' => 'Peringatan Mendekati Batas Waktu Layanan:',
             '/\bSLA\s+Terlewati\s*:/iu' => 'Batas Waktu Layanan Terlewati:',
             '/\bbatas\s+waktu\s+SLA\b/iu' => 'batas waktu penyelesaian layanan',
+            '/\bSistem\s+SLA\b/iu' => 'Sistem Pemantauan Batas Waktu Layanan',
             '/\bmelewati\s*(?:>=|≥|>)?\s*50%\s*batas\s+waktu\s+respon(?:\s+SLA)?\b/iu' => 'melewati ambang batas waktu respon cepat',
             '/(?:>=|≥|>)?\s*50%\s*(?:SLA|batas\s+waktu\s+SLA|batas\s+waktu)/iu' => 'ambang batas waktu penyelesaian layanan',
             '/(?:\b(?:SLA|Batas\s+Waktu\s+Layanan)\s+)?(?:>=|≥|>)\s*75%\s*(?:SLA|batas\s+waktu(?:\s+layanan)?)?/iu' => 'Mendekati Batas Waktu Layanan',
