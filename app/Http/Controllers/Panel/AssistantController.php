@@ -235,7 +235,7 @@ class AssistantController extends Controller
             'service_category_id' => ['required', 'integer', 'exists:service_categories,id'],
             'title' => ['required', 'string', 'max:180'],
             'description' => ['required', 'string', 'max:2000'],
-            'requester_urgency' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
+            'requester_urgency' => ['nullable', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
             'affected_location' => ['required', 'string', 'max:255'],
             'lat' => ['nullable', 'numeric', 'between:-0.68,-0.31'],
             'lng' => ['nullable', 'numeric', 'between:117.01,117.31'],
@@ -248,15 +248,18 @@ class AssistantController extends Controller
             $validated['supporting_original_name'] = $stored['original_name'];
         }
         $validated['location'] = $validated['affected_location'];
-        $validated['urgency_level'] = $validated['requester_urgency'];
+        if (! empty($validated['requester_urgency'])) {
+            $validated['urgency_level'] = $validated['requester_urgency'];
+        }
         $validated['incident_mode'] = 'existing';
         $validated['needs_triage'] = true;
 
         $ticket = TicketWorkflowService::createTicket($validated, $user);
+        $sariUrgLabel = UlinPrdService::humanUrgency((string) ($ticket->ai_suggested_urgency ?: $ticket->urgency_level));
 
         $aiSummary = $ticket->needs_consideration
-            ? "Status pemeriksaan AI Sari: **Perlu Dipertimbangkan** ({$ticket->ai_review_note})."
-            : 'Status pemeriksaan AI Sari: **Sesuai** dan dilanjutkan ke tahap berikutnya.';
+            ? "Status pemeriksaan AI Sari: **Perlu Dipertimbangkan** · Saran urgensi awal: **{$sariUrgLabel}** ({$ticket->ai_review_note})."
+            : "Status pemeriksaan AI Sari: **Sesuai** · Saran urgensi sementara: **{$sariUrgLabel}** untuk ditetapkan Operator Posko.";
 
         $msgText = "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim ke antrean **Operator Posko**. {$aiSummary}";
         $this->persistTurn((int) $user['id'], 'assistant', $msgText, [

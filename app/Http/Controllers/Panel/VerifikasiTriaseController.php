@@ -17,6 +17,7 @@ use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class VerifikasiTriaseController extends Controller
@@ -108,6 +109,7 @@ class VerifikasiTriaseController extends Controller
 
         $validated = $request->validate([
             'decision' => ['required', 'in:VALIDATE_NEW_INCIDENT,LINK_EXISTING_INCIDENT,REQUEST_INFO,MARK_INVALID'],
+            'sari_decision' => ['nullable', 'in:ACCEPT,REJECT'],
             'existing_incident_id' => ['required_if:decision,LINK_EXISTING_INCIDENT', 'nullable', 'exists:incidents,id'],
             'incident_title' => ['required_if:decision,VALIDATE_NEW_INCIDENT', 'nullable', 'string', 'max:200'],
             'severity_level' => ['nullable', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
@@ -132,6 +134,12 @@ class VerifikasiTriaseController extends Controller
         }
 
         $updated = IncidentVerificationService::verifyReport($report, $validated['decision'], $validated, $user);
+
+        $sariNote = match ($validated['sari_decision'] ?? null) {
+            'ACCEPT' => ' Saran status AI Sari disetujui dan diterapkan otomatis.',
+            'REJECT' => ' Saran AI Sari ditolak; penetapan manual Posko diterapkan.',
+            default => '',
+        };
 
         $extraMsg = '';
         if ($request->boolean('auto_create_ticket')
@@ -162,7 +170,60 @@ class VerifikasiTriaseController extends Controller
         }
 
         return redirect()->route('panel.verifikasi-triase', ['report' => $updated->report_code])
-            ->with('status', "Keputusan verifikasi laporan {$updated->report_code} berhasil disimpan.{$extraMsg}");
+            ->with('status', "Keputusan verifikasi laporan {$updated->report_code} berhasil disimpan.{$sariNote}{$extraMsg}");
+    }
+
+    public function decideSariSuggestion(Request $request): RedirectResponse
+    {
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+
+        $validated = $request->validate([
+            'target_type' => ['required', 'in:ticket,report'],
+            'code' => ['required', 'string', 'max:32'],
+            'decision' => ['required', 'in:ACCEPT,REJECT'],
+            'assigned_unit_id' => ['nullable', 'exists:units,id'],
+        ]);
+
+        $code = strtoupper(trim($validated['code']));
+        $decision = strtoupper(trim($validated['decision']));
+
+        if ($validated['target_type'] === 'ticket') {
+            $ticket = Ticket::query()->where('ticket_code', $code)->firstOrFail();
+            if ($decision === 'ACCEPT') {
+                $unitId = (int) ($validated['assigned_unit_id'] ?? $ticket->assigned_unit_id ?: Unit::query()->where('is_active', true)->value('id'));
+                $updated = TicketWorkflowService::triageTicket($ticket, null, $unitId, 'Disetujui sesuai saran AI Sari oleh Operator Posko.', $user, 'ACCEPT');
+
+                return redirect()->route('panel.verifikasi-triase', ['kode' => $updated->ticket_code])
+                    ->with('status', "Saran AI Sari untuk {$updated->ticket_code} disetujui (".UlinPrdService::humanUrgency($updated->urgency_level).') dan diteruskan.');
+            }
+
+            $ticket->update(['ai_suggestion_status' => 'REJECTED']);
+
+            return redirect()->route('panel.verifikasi-triase', ['kode' => $ticket->ticket_code])
+                ->with('status', "Saran AI Sari untuk {$ticket->ticket_code} ditolak. Silakan tentukan urgensi dan rincian secara manual.");
+        }
+
+        $report = IncidentReport::query()->where('report_code', $code)->firstOrFail();
+        if ($decision === 'ACCEPT') {
+            $updated = IncidentVerificationService::verifyReport($report, 'VALIDATE_NEW_INCIDENT', [
+                'incident_title' => $report->title,
+                'sari_decision' => 'ACCEPT',
+                'verification_method' => 'Penetapan Saran AI Sari (Posko)',
+                'verification_notes' => 'Operator Posko menyetujui dan menerapkan penilaian & tingkat keparahan dari Asisten Sari.',
+            ], $user);
+
+            return redirect()->route('panel.verifikasi-triase', ['report' => $updated->report_code])
+                ->with('status', "Saran AI Sari untuk laporan {$updated->report_code} disetujui dan ditetapkan sebagai insiden resmi.");
+        }
+
+        DB::transaction(function () use ($report): void {
+            $locked = IncidentReport::query()->lockForUpdate()->findOrFail($report->id);
+            $locked->update(['ai_suggestion_status' => 'REJECTED']);
+        });
+
+        return redirect()->route('panel.verifikasi-triase', ['report' => $report->report_code])
+            ->with('status', "Saran AI Sari untuk laporan {$report->report_code} ditolak. Silakan isi dan tetapkan rincian verifikasi secara manual.");
     }
 
     public function decideReassignment(Request $request, string $code): RedirectResponse

@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Incident;
 use App\Models\ServiceCategory;
 use App\Models\User;
+use App\Services\AiDocumentReviewService;
 use App\Services\FileStorageService;
 use App\Services\IncidentVerificationService;
 use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,7 +82,7 @@ class PublicEmergencyController extends Controller
                 'unit_measure' => ['nullable', 'string', 'max:64'],
                 'needed_at' => ['nullable', 'date'],
                 'dynamic_fields' => ['nullable', 'array'],
-                'requester_urgency' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
+                'requester_urgency' => ['nullable', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
                 'location' => ['required', 'string', 'max:255'],
                 'lat' => ['nullable', 'numeric', 'between:-90,90'],
                 'lng' => ['nullable', 'numeric', 'between:-180,180'],
@@ -197,10 +199,10 @@ class PublicEmergencyController extends Controller
             $validated['supporting_original_name'] = $stored['original_name'];
         }
         $validated['incident_mode'] = 'existing';
-        $validated['urgency_level'] = $validated['requester_urgency'];
-        if (! $request->exists('needs_triage')) {
-            $validated['needs_triage'] = true;
+        if (! empty($validated['requester_urgency'])) {
+            $validated['urgency_level'] = $validated['requester_urgency'];
         }
+        $validated['needs_triage'] = true;
 
         $ticket = TicketWorkflowService::createTicket($validated, $activeUser);
 
@@ -208,9 +210,10 @@ class PublicEmergencyController extends Controller
             ? " Akun Pemohon otomatis aktif dengan email {$createdAutoAccount->email}."
             : '';
 
+        $sariUrgLabel = UlinPrdService::humanUrgency((string) ($ticket->ai_suggested_urgency ?: $ticket->urgency_level));
         $aiNotice = $ticket->needs_consideration
-            ? ' Ditandai "Perlu Dipertimbangkan" oleh AI Sari.'
-            : ' Dokumen sesuai hasil pemeriksaan AI Sari dan dilanjutkan ke tahap berikutnya.';
+            ? " Ditandai \"Perlu Dipertimbangkan\" oleh AI Sari (saran urgensi sementara: {$sariUrgLabel})."
+            : " Dinilai sesuai oleh AI Sari (saran urgensi sementara: {$sariUrgLabel}) dan diteruskan ke Operator Posko.";
 
         $redirect = redirect()->route('panel.pelacakan.detail', $ticket->ticket_code)
             ->with('status', "Pengajuan darurat {$ticket->ticket_code} berhasil dikirim.{$aiNotice}{$accountNotice}");
@@ -257,5 +260,44 @@ class PublicEmergencyController extends Controller
             'profil_url' => route('panel.profil'),
             'created_at' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').' WIB',
         ];
+    }
+
+    /**
+     * Interactive AI Agent Sari assessment on upload, draft save, or pre-submit check.
+     */
+    public function assessDraft(Request $request): JsonResponse
+    {
+        $request->validate([
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'new_incident_title' => ['nullable', 'string', 'max:255'],
+            'category_or_type' => ['nullable', 'string', 'max:120'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $catName = trim((string) $request->input('category_or_type', ''));
+        if ($catName === '' && $request->filled('service_category_id')) {
+            $catName = (string) (ServiceCategory::query()->whereKey((int) $request->input('service_category_id'))->value('name') ?? '');
+        }
+
+        $context = [
+            'title' => trim((string) ($request->input('title') ?: $request->input('new_incident_title') ?: '')),
+            'category_or_type' => $catName ?: trim((string) $request->input('new_incident_type', 'Layanan Darurat')),
+            'location' => trim((string) ($request->input('location') ?: $request->input('new_incident_location') ?: 'Kota Samarinda')),
+            'description' => trim((string) ($request->input('description') ?: $request->input('new_incident_description') ?: '')),
+        ];
+
+        $assessment = AiDocumentReviewService::assessTemporaryUpload($context, $request->file('attachment'));
+
+        return response()->json([
+            'ok' => true,
+            'content_valid' => (bool) $assessment['content_valid'],
+            'needs_consideration' => (bool) $assessment['needs_consideration'],
+            'ai_review_status' => (string) $assessment['ai_review_status'],
+            'suggested_urgency' => (string) $assessment['suggested_urgency'],
+            'suggested_urgency_label' => (string) $assessment['suggested_urgency_label'],
+            'review_note' => (string) $assessment['ai_review_note'],
+        ]);
     }
 }

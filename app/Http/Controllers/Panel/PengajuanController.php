@@ -92,10 +92,29 @@ class PengajuanController extends Controller
             ]
         );
 
+        $p = $validated['payload'];
+        $catName = ! empty($p['service_category_id'])
+            ? (string) (ServiceCategory::query()->whereKey((int) $p['service_category_id'])->value('name') ?? '')
+            : (string) ($p['new_incident_type'] ?? 'Layanan Darurat');
+
+        $assessment = AiDocumentReviewService::assessTemporaryUpload([
+            'title' => (string) ($p['title'] ?? ($p['new_incident_title'] ?? '')),
+            'category_or_type' => $catName,
+            'location' => (string) ($p['location'] ?? ($p['new_incident_location'] ?? 'Kota Samarinda')),
+            'description' => (string) ($p['description'] ?? ($p['new_incident_description'] ?? '')),
+        ]);
+
         return response()->json([
             'ok' => true,
-            'message' => 'Draf pengajuan tersimpan otomatis.',
+            'message' => 'Draf pengajuan tersimpan otomatis dan dinilai oleh AI Sari.',
             'updated_at' => $draft->updated_at?->format('H:i:s'),
+            'sari_assessment' => [
+                'content_valid' => (bool) $assessment['content_valid'],
+                'needs_consideration' => (bool) $assessment['needs_consideration'],
+                'suggested_urgency' => (string) $assessment['suggested_urgency'],
+                'suggested_urgency_label' => (string) $assessment['suggested_urgency_label'],
+                'review_note' => (string) $assessment['ai_review_note'],
+            ],
         ]);
     }
 
@@ -187,7 +206,7 @@ class PengajuanController extends Controller
         $rules = [
             'incident_mode' => ['nullable', 'in:existing,new'],
             'service_category_id' => ['required', 'exists:service_categories,id'],
-            'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
+            'urgency_level' => ['nullable', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'title' => ['required', 'string', 'max:200'],
             'location' => ['required', 'string', 'max:255'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
@@ -251,11 +270,16 @@ class PengajuanController extends Controller
             );
         }
 
+        if (! $request->filled('urgency_level') && ! $request->exists('needs_triage')) {
+            $validated['needs_triage'] = true;
+        }
+
         $ticket = TicketWorkflowService::createTicket($validated, $user);
 
+        $sariUrgLabel = UlinPrdService::humanUrgency((string) ($ticket->ai_suggested_urgency ?: $ticket->urgency_level));
         $aiSummary = $ticket->needs_consideration
-            ? 'Ditandai "Perlu Dipertimbangkan" oleh AI Sari untuk peninjauan lebih lanjut.'
-            : 'Dokumen dinyatakan sesuai oleh AI Sari dan dilanjutkan ke tahap berikutnya.';
+            ? "Ditandai \"Perlu Dipertimbangkan\" oleh AI Sari (saran urgensi awal: {$sariUrgLabel})."
+            : "Dinilai sesuai oleh AI Sari (saran urgensi awal: {$sariUrgLabel}) untuk ditetapkan oleh Operator Posko.";
 
         $flashMsg = $isNewReport
             ? "Permohonan {$ticket->ticket_code} dan laporan kejadian baru berhasil dikirim. {$aiSummary}"
@@ -278,7 +302,7 @@ class PengajuanController extends Controller
 
         $validated = $request->validate([
             'service_category_id' => ['required', 'exists:service_categories,id'],
-            'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
+            'urgency_level' => ['nullable', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'title' => ['required', 'string', 'max:200'],
             'location' => ['required', 'string', 'max:255'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],

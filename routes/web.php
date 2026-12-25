@@ -28,6 +28,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PublicController::class, 'index'])->name('home');
 Route::get('/darurat', [PublicEmergencyController::class, 'index'])->name('public.darurat');
 Route::post('/darurat', [PublicEmergencyController::class, 'store'])->name('public.darurat.store');
+Route::post('/api/sari/assess-submission', [PublicEmergencyController::class, 'assessDraft'])
+    ->middleware('throttle:30,1')
+    ->name('api.sari.assess');
 
 // Autentikasi Panel ULin
 Route::prefix('panel')->name('panel.')->group(function (): void {
@@ -58,6 +61,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
             Route::get('/verifikasi-triase', [VerifikasiTriaseController::class, 'index'])->name('verifikasi-triase');
             Route::post('/verifikasi-triase/report/{reportCode}', [VerifikasiTriaseController::class, 'verifyReport'])->name('verifikasi-triase.verify-report');
             Route::post('/verifikasi-triase/reassignment/{code}', [VerifikasiTriaseController::class, 'decideReassignment'])->name('verifikasi-triase.reassign');
+            Route::post('/verifikasi-triase/sari-decision', [VerifikasiTriaseController::class, 'decideSariSuggestion'])->name('verifikasi-triase.sari-decision');
         });
 
         Route::middleware(EnsureUlinRoleAccess::class.':pengajuan')->group(function (): void {

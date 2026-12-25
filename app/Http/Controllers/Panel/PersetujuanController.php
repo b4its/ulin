@@ -84,13 +84,13 @@ class PersetujuanController extends Controller
 
         $validated = $request->validate([
             'ticket_code' => ['required', 'string'],
-            'triage_action' => ['nullable', 'in:APPROVE_TRIAGE,REQUEST_REVISION'],
-            'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
+            'triage_action' => ['nullable', 'in:APPROVE_TRIAGE,REQUEST_REVISION,ACCEPT_SARI,REJECT_SARI'],
+            'sari_decision' => ['nullable', 'in:ACCEPT,REJECT'],
+            'urgency_level' => ['nullable', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'assigned_unit_id' => ['required', 'exists:units,id'],
             'note' => ['required_if:triage_action,REQUEST_REVISION', 'nullable', 'string', 'max:500'],
         ], [
             'ticket_code.required' => 'Kode tiket wajib ditentukan.',
-            'urgency_level.required' => 'Tingkat urgensi wajib dipilih.',
             'assigned_unit_id.required' => 'Unit kerja tujuan wajib dipilih.',
             'note.required_if' => 'Catatan revisi wajib diisi saat mengembalikan permohonan.',
         ]);
@@ -113,27 +113,43 @@ class PersetujuanController extends Controller
                 ->with('status', "Tiket {$updated->ticket_code} dikembalikan ke Pemohon untuk revisi.");
         }
 
+        $triageAction = (string) ($validated['triage_action'] ?? 'APPROVE_TRIAGE');
+        $sariDecision = $validated['sari_decision'] ?? match ($triageAction) {
+            'ACCEPT_SARI' => 'ACCEPT',
+            'REJECT_SARI' => 'REJECT',
+            default => null,
+        };
+
         $updated = TicketWorkflowService::triageTicket(
             $ticket,
-            $validated['urgency_level'],
+            $validated['urgency_level'] ?? null,
             (int) $validated['assigned_unit_id'],
             $validated['note'] ?? null,
-            $user
+            $user,
+            $sariDecision
         );
+
+        $actionNote = match ($sariDecision) {
+            'ACCEPT' => ' Saran AI Sari disetujui dan diterapkan otomatis.',
+            'REJECT' => ' Saran AI Sari ditolak; penetapan manual Posko diterapkan.',
+            default => '',
+        };
 
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'message' => "Triase {$updated->ticket_code} berhasil diteruskan ke Persetujuan Tahap 1.",
+                'message' => "Triase {$updated->ticket_code} berhasil diteruskan ke Persetujuan Tahap 1.{$actionNote}",
                 'ticket_code' => $updated->ticket_code,
                 'status' => $updated->status,
+                'urgency_level' => $updated->urgency_level,
+                'ai_suggestion_status' => $updated->ai_suggestion_status,
             ]);
         }
 
         $urgencyLabel = UlinPrdService::humanUrgency((string) $updated->urgency_level);
 
         return redirect()->route('panel.persetujuan', ['kode' => $updated->ticket_code])
-            ->with('status', "Triase {$updated->ticket_code} diperbarui (Urgensi: {$urgencyLabel}, Unit: {$updated->assignedUnit?->name}).");
+            ->with('status', "Triase {$updated->ticket_code} diperbarui (Urgensi: {$urgencyLabel}, Unit: {$updated->assignedUnit?->name}).{$actionNote}");
     }
 
     public function decide(Request $request): RedirectResponse|JsonResponse
