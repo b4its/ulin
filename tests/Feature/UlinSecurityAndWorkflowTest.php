@@ -1262,7 +1262,9 @@ test('boot skeleton critical css and deferred ai document review execute fast an
     $this->get('/panel/dashboard')
         ->assertStatus(200)
         ->assertSee('ulin-critical-boot-css', false)
-        ->assertSee('id="ulin-boot-skeleton"', false);
+        ->assertSee('html.ulin-booting .hidden', false)
+        ->assertSee('id="ulin-boot-skeleton"', false)
+        ->assertSee('id="panel-sidebar"', false);
 
     // 2. Settings cache invalidation persists fresh global design settings right after save & reset
     UlinDesignSettings::save(['accent_color' => '#D97706']);
