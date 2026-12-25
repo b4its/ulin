@@ -219,18 +219,21 @@
              aria-modal="false"
              aria-labelledby="ulin-a11y-title"
              data-panel-mode="modal"
-             class="hidden w-[calc(100vw-2.5rem)] sm:w-[380px] max-h-[78vh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
+             class="hidden w-[calc(100vw-2rem)] sm:w-[24.5rem] max-h-[78dvh] rounded-3xl border border-ulin-border bg-ulin-card shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
         <div class="bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] px-5 py-3.5 flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-8 h-8 rounded-xl bg-[#9E5A28] flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-universal-access text-sm"></i>
                 </span>
-                <div>
-                    <h2 id="ulin-a11y-title" class="text-sm font-bold leading-tight text-[#FAF6F0]">Aksesibilitas</h2>
-                    <p class="text-[11px] text-[#D4AD7A]">4 Kategori Alat Bantu Perangkat</p>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h2 id="ulin-a11y-title" class="text-sm font-bold leading-tight text-[#FAF6F0]">Aksesibilitas</h2>
+                        <span id="ulin-a11y-active-badge" class="hidden rounded-full bg-[#9E5A28] px-2 py-0.5 text-[10px] font-bold text-[#FAF6F0]">0 Aktif</span>
+                    </div>
+                    <p class="text-[11px] text-[#D4AD7A] truncate">4 Kategori Alat Bantu Perangkat</p>
                 </div>
             </div>
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1 shrink-0">
                 <button type="button"
                         id="ulin-a11y-expand"
                         title="Layar penuh (Slide kanan)"
@@ -248,7 +251,7 @@
         </div>
 
         {{-- Category Tabs --}}
-        <div class="px-3 py-2.5 bg-ulin-sand/65 border-b border-ulin-border grid grid-cols-4 gap-1 shrink-0 text-[11px] font-semibold">
+        <div role="tablist" aria-label="Kategori Aksesibilitas" class="px-3 py-2.5 bg-ulin-sand/65 border-b border-ulin-border grid grid-cols-4 gap-1 shrink-0 text-[11px] font-semibold">
             @foreach ([
                 'visual' => ['icon' => 'fa-eye', 'label' => 'Visual'],
                 'audio' => ['icon' => 'fa-ear-listen', 'label' => 'Audio'],
@@ -256,6 +259,10 @@
                 'fokus' => ['icon' => 'fa-brain', 'label' => 'Fokus'],
             ] as $catKey => $catMeta)
                 <button type="button"
+                        role="tab"
+                        id="ulin-a11y-tab-{{ $catKey }}"
+                        aria-selected="{{ $catKey === 'visual' ? 'true' : 'false' }}"
+                        aria-controls="ulin-a11y-pane-{{ $catKey }}"
                         data-a11y-tab="{{ $catKey }}"
                         class="py-1.5 px-1.5 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors cursor-pointer {{ $catKey === 'visual' ? 'bg-ulin-amber text-[#FAF6F0]' : 'text-ulin-espresso hover:bg-ulin-card' }}">
                     <i class="fa-solid {{ $catMeta['icon'] }} text-[11px]"></i>
@@ -267,7 +274,7 @@
         {{-- Tab Contents --}}
         <div id="ulin-a11y-body" class="p-4 space-y-3 overflow-y-auto text-xs">
             {{-- 1. Penglihatan (Visual) --}}
-            <div data-a11y-pane="visual" class="space-y-2.5">
+            <div id="ulin-a11y-pane-visual" role="tabpanel" aria-labelledby="ulin-a11y-tab-visual" data-a11y-pane="visual" class="space-y-2.5">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">1. Penglihatan (Visual)</p>
 
                 <div class="space-y-1.5">
@@ -276,8 +283,23 @@
                         @foreach (['100' => '100%', '115' => '115%', '130' => '130%', '150' => '150%'] as $scale => $label)
                             <button type="button"
                                     data-a11y-scale="{{ $scale }}"
+                                    aria-pressed="{{ $scale === '100' ? 'true' : 'false' }}"
                                     class="py-1.5 px-1 rounded-xl border border-ulin-border bg-ulin-cream/60 font-semibold text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
                                 {{ $label }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <span class="block font-semibold text-ulin-espresso">Kecepatan Pembaca Suara (TTS)</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        @foreach (['0.85' => '0.85x Pelan', '1.0' => '1.0x Normal', '1.25' => '1.25x Cepat'] as $tRate => $tLabel)
+                            <button type="button"
+                                    data-a11y-tts-rate="{{ $tRate }}"
+                                    aria-pressed="{{ $tRate === '1.0' ? 'true' : 'false' }}"
+                                    class="py-1.5 px-1.5 rounded-xl border border-ulin-border bg-ulin-cream/60 font-semibold text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
+                                {{ $tLabel }}
                             </button>
                         @endforeach
                     </div>
@@ -290,14 +312,15 @@
                     ['key' => 'invert', 'icon' => 'fa-adjust', 'label' => 'Inversi Warna'],
                     ['key' => 'colorblind', 'icon' => 'fa-palette', 'label' => 'Koreksi Buta Warna & Tautan'],
                     ['key' => 'extradim', 'icon' => 'fa-sun', 'label' => 'Ekstra Redup (Extra Dim)'],
+                    ['key' => 'cursor_guide', 'icon' => 'fa-grip-lines', 'label' => 'Pemandu Kursor & Garis Baca (Cursor Guide)'],
                 ] as $opt)
                     <button type="button"
                             data-a11y-toggle="{{ $opt['key'] }}"
                             aria-pressed="false"
                             class="w-full flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/60 px-3 py-2 text-left font-medium text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
-                        <span class="flex items-center gap-2">
-                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber"></i>
-                            <span>{{ $opt['label'] }}</span>
+                        <span class="flex items-center gap-2 min-w-0">
+                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber shrink-0"></i>
+                            <span class="leading-snug">{{ $opt['label'] }}</span>
                         </span>
                         <span data-a11y-state class="px-2 py-0.5 rounded-full bg-ulin-sand text-[10px] font-bold text-ulin-muted shrink-0">Mati</span>
                     </button>
@@ -305,14 +328,15 @@
 
                 <button type="button"
                         id="ulin-a11y-speak"
+                        aria-pressed="false"
                         class="w-full py-2.5 px-3 rounded-xl bg-ulin-espresso dark:bg-ulin-amber text-[#FAF6F0] font-semibold inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer">
-                    <i class="fa-solid fa-volume-high"></i>
+                    <i id="ulin-a11y-speak-icon" class="fa-solid fa-volume-high"></i>
                     <span>Pembaca Layar (Bacakan Halaman)</span>
                 </button>
             </div>
 
             {{-- 2. Pendengaran (Audio) --}}
-            <div data-a11y-pane="audio" class="hidden space-y-2.5">
+            <div id="ulin-a11y-pane-audio" role="tabpanel" aria-labelledby="ulin-a11y-tab-audio" data-a11y-pane="audio" class="hidden space-y-2.5">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">2. Pendengaran (Audio)</p>
 
                 @foreach ([
@@ -324,21 +348,21 @@
                             data-a11y-toggle="{{ $opt['key'] }}"
                             aria-pressed="false"
                             class="w-full flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/60 px-3 py-2.5 text-left font-medium text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
-                        <span class="flex items-center gap-2">
-                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber"></i>
-                            <span>{{ $opt['label'] }}</span>
+                        <span class="flex items-center gap-2 min-w-0">
+                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber shrink-0"></i>
+                            <span class="leading-snug">{{ $opt['label'] }}</span>
                         </span>
                         <span data-a11y-state class="px-2 py-0.5 rounded-full bg-ulin-sand text-[10px] font-bold text-ulin-muted shrink-0">Mati</span>
                     </button>
                 @endforeach
 
                 <div class="rounded-xl border border-ulin-border bg-ulin-sand/50 p-3 text-[11px] text-ulin-muted leading-relaxed">
-                    Saat <strong>Teks Otomatis</strong> aktif, panel transkripsi real-time muncul di bawah layar untuk menampilkan pesan suara &amp; peringatan sistem.
+                    Saat <strong>Teks Otomatis</strong> aktif, panel transkripsi real-time muncul di bawah layar. Saat <strong>Amplifier &amp; Audio Mono</strong> aktif, suara digabung ke kanal mono tunggal yang diperkuat beserta indikator gelombang visual.
                 </div>
             </div>
 
             {{-- 3. Interaksi & Mobilitas (Fisik) --}}
-            <div data-a11y-pane="fisik" class="hidden space-y-2.5">
+            <div id="ulin-a11y-pane-fisik" role="tabpanel" aria-labelledby="ulin-a11y-tab-fisik" data-a11y-pane="fisik" class="hidden space-y-2.5">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">3. Interaksi &amp; Mobilitas (Fisik)</p>
 
                 @foreach ([
@@ -351,17 +375,21 @@
                             data-a11y-toggle="{{ $opt['key'] }}"
                             aria-pressed="false"
                             class="w-full flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/60 px-3 py-2.5 text-left font-medium text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
-                        <span class="flex items-center gap-2">
-                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber"></i>
-                            <span>{{ $opt['label'] }}</span>
+                        <span class="flex items-center gap-2 min-w-0">
+                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber shrink-0"></i>
+                            <span class="leading-snug">{{ $opt['label'] }}</span>
                         </span>
                         <span data-a11y-state class="px-2 py-0.5 rounded-full bg-ulin-sand text-[10px] font-bold text-ulin-muted shrink-0">Mati</span>
                     </button>
                 @endforeach
+
+                <div class="rounded-xl border border-ulin-border bg-ulin-sand/50 p-3 text-[11px] text-ulin-muted leading-relaxed">
+                    <strong>Akses Suara</strong> mengenali perintah seperti <em>&ldquo;Dashboard&rdquo;</em>, <em>&ldquo;Pengajuan&rdquo;</em>, <em>&ldquo;Pelacakan&rdquo;</em>, <em>&ldquo;Peta&rdquo;</em>, <em>&ldquo;Bacakan&rdquo;</em>, <em>&ldquo;Berhenti&rdquo;</em>, <em>&ldquo;Atas&rdquo;</em>, <em>&ldquo;Bawah&rdquo;</em>, atau <em>&ldquo;Mode Gelap&rdquo;</em>.
+                </div>
             </div>
 
             {{-- 4. Kognitif & Fokus --}}
-            <div data-a11y-pane="fokus" class="hidden space-y-2.5">
+            <div id="ulin-a11y-pane-fokus" role="tabpanel" aria-labelledby="ulin-a11y-tab-fokus" data-a11y-pane="fokus" class="hidden space-y-2.5">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">4. Kognitif &amp; Fokus</p>
 
                 @foreach ([
@@ -373,9 +401,9 @@
                             data-a11y-toggle="{{ $opt['key'] }}"
                             aria-pressed="false"
                             class="w-full flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/60 px-3 py-2.5 text-left font-medium text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
-                        <span class="flex items-center gap-2">
-                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber"></i>
-                            <span>{{ $opt['label'] }}</span>
+                        <span class="flex items-center gap-2 min-w-0">
+                            <i class="fa-solid {{ $opt['icon'] }} w-4 text-center text-ulin-amber shrink-0"></i>
+                            <span class="leading-snug">{{ $opt['label'] }}</span>
                         </span>
                         <span data-a11y-state class="px-2 py-0.5 rounded-full bg-ulin-sand text-[10px] font-bold text-ulin-muted shrink-0">Mati</span>
                     </button>
@@ -387,6 +415,7 @@
                         @foreach (['4000' => '4 Detik', '10000' => '10 Detik', '30000' => '30 Detik'] as $ms => $label)
                             <button type="button"
                                     data-a11y-timeout="{{ $ms }}"
+                                    aria-pressed="{{ $ms === '4000' ? 'true' : 'false' }}"
                                     class="py-1.5 px-2 rounded-xl border border-ulin-border bg-ulin-cream/60 font-semibold text-ulin-espresso hover:border-ulin-amber transition-colors cursor-pointer">
                                 {{ $label }}
                             </button>
@@ -397,10 +426,12 @@
 
             {{-- Footer Reset --}}
             <div class="pt-2 border-t border-ulin-border flex items-center justify-between gap-2">
-                <span class="text-[11px] text-ulin-muted">Tersimpan otomatis di perangkat</span>
+                <span class="text-[11px] text-ulin-muted truncate">
+                    {{ $chatActiveUser ? 'Personalisasi akun: ' . $chatActiveUser['name'] : 'Tersimpan otomatis di perangkat' }}
+                </span>
                 <button type="button"
                         id="ulin-a11y-reset"
-                        class="py-1.5 px-3 rounded-full border border-ulin-border bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                        class="py-1.5 px-3 rounded-full border border-ulin-border bg-ulin-sand hover:bg-ulin-sand-deep text-ulin-espresso font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
                     <i class="fa-solid fa-rotate-left text-[10px]"></i>
                     <span>Reset</span>
                 </button>
@@ -481,14 +512,17 @@
         <button type="button"
                 id="peralatan-open-a11y"
                 role="menuitem"
-                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand transition-colors cursor-pointer">
-            <span class="w-7 h-7 rounded-lg bg-ulin-amber/15 text-ulin-amber flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-universal-access"></i>
+                class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold text-ulin-espresso hover:bg-ulin-sand transition-colors cursor-pointer">
+            <span class="flex items-center gap-3 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-ulin-amber/15 text-ulin-amber flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-universal-access"></i>
+                </span>
+                <span class="min-w-0">
+                    <span class="block font-bold">Aksesibilitas</span>
+                    <span class="block text-[10px] text-ulin-muted font-normal truncate">Teks, kontras &amp; pembaca layar</span>
+                </span>
             </span>
-            <span>
-                <span class="block font-bold">Aksesibilitas</span>
-                <span class="block text-[10px] text-ulin-muted font-normal">Teks, kontras &amp; pembaca layar</span>
-            </span>
+            <span id="peralatan-menu-a11y-count" class="hidden rounded-full bg-ulin-amber px-2 py-0.5 text-[10px] font-bold text-[#FAF6F0] shrink-0">0</span>
         </button>
     </div>
 
@@ -497,20 +531,75 @@
             id="peralatan-ulin-toggle"
             aria-expanded="false"
             aria-controls="peralatan-ulin-menu"
-            class="inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] shadow-xl border border-white/15 hover:scale-105 transition-transform cursor-pointer">
+            class="relative inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#2E1E16] dark:bg-ulin-amber text-[#FAF6F0] shadow-xl border border-white/15 hover:scale-105 transition-transform cursor-pointer">
         <i class="fa-solid fa-toolbox text-sm shrink-0"></i>
         <span class="text-xs sm:text-sm font-semibold">Peralatan Ulin</span>
+        <span id="peralatan-a11y-pill" class="hidden rounded-full bg-amber-400 text-[#2E1E16] px-1.5 py-0.2 text-[10px] font-extrabold leading-tight">0</span>
         <i id="peralatan-ulin-chevron" class="fa-solid fa-chevron-up text-[10px] opacity-80 transition-transform duration-200"></i>
     </button>
 </div>
 
-{{-- AssistiveTouch Floating Quick-Action Bar (shown when AssistiveTouch enabled) --}}
+{{-- GPU Viewport Accessibility FX Layer (Invert, Colorblind, Extra Dim — Zero position:fixed bug) --}}
+<div id="ulin-a11y-viewport-fx" aria-hidden="true"></div>
+
+{{-- 60fps GPU Cursor & Reading Guide --}}
+<div id="ulin-a11y-cursor-guide" aria-hidden="true"></div>
+
+{{-- Draggable AssistiveTouch Floating Quick-Action Bar (shown when AssistiveTouch enabled) --}}
 <div id="ulin-assistive-touch"
-     class="hidden fixed bottom-20 left-4 z-[9988] rounded-2xl border border-ulin-border bg-[#2E1E16]/95 text-[#FAF6F0] p-2 shadow-2xl flex items-center gap-1.5 backdrop-blur-sm">
+     data-home-url="{{ $chatActiveUser ? route('panel.dashboard') : '/' }}"
+     class="hidden fixed bottom-20 left-4 z-[9988] rounded-2xl border border-white/15 bg-[#2E1E16]/95 text-[#FAF6F0] p-1.5 shadow-2xl flex items-center gap-1 backdrop-blur-sm select-none">
+    <button type="button" id="ulin-assistive-drag" title="Geser posisi AssistiveTouch" aria-label="Geser posisi AssistiveTouch" class="w-7 h-9 rounded-xl text-[#D4AD7A] hover:bg-white/10 flex items-center justify-center cursor-grab active:cursor-grabbing"><i class="fa-solid fa-grip-vertical text-xs"></i></button>
     <button type="button" data-assist-action="top" title="Gulir ke Atas" aria-label="Gulir ke Atas" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-up text-xs"></i></button>
     <button type="button" data-assist-action="bottom" title="Gulir ke Bawah" aria-label="Gulir ke Bawah" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-down text-xs"></i></button>
-    <button type="button" data-assist-action="back" title="Kembali" aria-label="Halaman Sebelumnya" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-left text-xs"></i></button>
-    <button type="button" data-assist-action="home" title="Beranda" aria-label="Ke Beranda" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-house text-xs"></i></button>
+    <button type="button" data-assist-action="back" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-left text-xs"></i></button>
+    <button type="button" data-assist-action="home" title="{{ $chatActiveUser ? 'Ke Dashboard' : 'Ke Beranda' }}" aria-label="{{ $chatActiveUser ? 'Ke Dashboard' : 'Ke Beranda' }}" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-house text-xs"></i></button>
+    <button type="button" data-assist-action="speak" title="Bacakan / Hentikan Suara Halaman" aria-label="Bacakan atau hentikan suara halaman" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-volume-high text-xs"></i></button>
+    <button type="button" data-assist-action="a11y" title="Buka Panel Aksesibilitas" aria-label="Buka Panel Aksesibilitas" class="w-9 h-9 rounded-xl bg-[#9E5A28] hover:bg-[#B96C34] flex items-center justify-center cursor-pointer"><i class="fa-solid fa-universal-access text-xs"></i></button>
+</div>
+
+{{-- Voice Access Floating Command Bar (shown when Voice Access enabled) --}}
+<div id="ulin-voice-access-bar"
+     role="region"
+     aria-label="Kontrol Akses Suara"
+     class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[9991] w-[calc(100vw-1.5rem)] max-w-lg rounded-2xl bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-3.5 py-2.5 shadow-2xl text-xs space-y-2 backdrop-blur-sm">
+    <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <button type="button" id="ulin-voice-mic-btn" title="Aktifkan / jeda mikrofon perintah suara" aria-label="Aktifkan atau jeda mikrofon perintah suara"
+                    class="w-7 h-7 rounded-full bg-[#9E5A28] text-[#FAF6F0] flex items-center justify-center shrink-0 cursor-pointer">
+                <i id="ulin-voice-mic-icon" class="fa-solid fa-microphone text-[11px]"></i>
+            </button>
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#D4AD7A]">Akses Suara Navigasi</p>
+                <p id="ulin-voice-status" class="text-[11px] text-[#FAF6F0]/90 truncate">Siap menerima perintah suara atau ketik perintah di bawah.</p>
+            </div>
+        </div>
+        <button type="button" id="ulin-voice-close-btn" title="Matikan Akses Suara" aria-label="Matikan Akses Suara"
+                class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0]/75 hover:text-[#FAF6F0] shrink-0 cursor-pointer">
+            <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+    </div>
+    <form id="ulin-voice-cmd-form" class="flex items-center gap-1.5">
+        <input type="text" id="ulin-voice-cmd-input"
+               placeholder="Ucapkan atau ketik perintah: Dashboard, Pengajuan, Pelacakan, Peta, Bacakan..."
+               class="flex-1 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-[11px] text-[#FAF6F0] placeholder:text-[#FAF6F0]/50 focus:border-[#D4AD7A] focus:outline-none">
+        <button type="submit" class="rounded-xl bg-[#9E5A28] hover:bg-[#B96C34] px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] shrink-0 cursor-pointer">
+            Jalankan
+        </button>
+    </form>
+</div>
+
+{{-- Audio Mono & Amplifier Visual Indicator (shown when Audio Mono enabled) --}}
+<div id="ulin-audio-mono-indicator"
+     role="status"
+     aria-live="off"
+     class="hidden fixed bottom-5 left-4 z-[9987] rounded-full bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-3 py-1.5 shadow-xl text-[11px] font-semibold items-center gap-2">
+    <span id="ulin-audio-mono-waves" class="inline-flex items-end gap-0.5 h-3 opacity-45">
+        <span class="ulin-audio-wave-bar"></span>
+        <span class="ulin-audio-wave-bar"></span>
+        <span class="ulin-audio-wave-bar"></span>
+    </span>
+    <span id="ulin-audio-mono-label">Mono + Amplifier Siaga</span>
 </div>
 
 <script src="{{ asset('js/ulin-avatar.js') }}?v={{ filemtime(public_path('js/ulin-avatar.js')) }}" defer></script>
@@ -518,7 +607,11 @@
 {{-- Live Caption / Transcribe Banner (shown when Live Caption enabled) --}}
 <div id="ulin-live-caption-bar"
      aria-live="polite"
-     class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[9987] w-[calc(100vw-2rem)] max-w-md rounded-2xl bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-4 py-2.5 shadow-2xl text-xs flex items-center gap-2.5">
-    <i class="fa-solid fa-closed-captioning text-[#D4AD7A] shrink-0"></i>
-    <span id="ulin-live-caption-text" class="truncate">Teks otomatis aktif · Siap menampilkan transkripsi &amp; pesan sistem.</span>
+     class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[9987] w-[calc(100vw-2rem)] max-w-lg rounded-2xl bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-4 py-2.5 shadow-2xl text-xs flex items-start gap-2.5">
+    <i class="fa-solid fa-closed-captioning text-[#D4AD7A] mt-0.5 shrink-0"></i>
+    <p id="ulin-live-caption-text" class="flex-1 max-h-20 overflow-y-auto leading-relaxed break-words">Teks otomatis aktif · Siap menampilkan transkripsi suara &amp; pesan sistem secara utuh.</p>
+    <button type="button" id="ulin-live-caption-clear" title="Bersihkan teks transkripsi" aria-label="Bersihkan teks transkripsi"
+            class="text-[#FAF6F0]/70 hover:text-[#FAF6F0] px-1 shrink-0 cursor-pointer">
+        <i class="fa-solid fa-eraser text-[11px]"></i>
+    </button>
 </div>

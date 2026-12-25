@@ -543,7 +543,16 @@ input[type="password"]::-ms-clear {
     }
 }
 
-/* Global Accessibility (A11y) Modes */
+/* Global Accessibility (A11y) Modes — Zero Fixed-Containment Bug & GPU Composited */
+:root {
+    --a11y-invert-amt: 0;
+    --a11y-hue-amt: 0deg;
+    --a11y-sat-amt: 1;
+    --a11y-con-amt: 1;
+    --a11y-dim-bg: transparent;
+    --a11y-guide-y: -120px;
+}
+
 :focus-visible {
     outline: 2px solid var(--color-ulin-amber);
     outline-offset: 2px;
@@ -552,38 +561,68 @@ input[type="password"]::-ms-clear {
 .a11y-high-contrast {
     --color-ulin-cream: #FFFFFF;
     --color-ulin-card: #FFFFFF;
-    --color-ulin-sand: #F3F4F6;
+    --color-ulin-sand: #E5E7EB;
     --color-ulin-espresso: #000000;
-    --color-ulin-muted: #1F2937;
-    --color-ulin-border: #111827;
+    --color-ulin-muted: #111827;
+    --color-ulin-border: #000000;
+    --color-ulin-amber: #9A3412;
+    --color-ulin-amber-hover: #7C2D12;
+}
+
+.a11y-high-contrast body {
+    color: #000000 !important;
 }
 
 .dark.a11y-high-contrast {
     --color-ulin-cream: #000000;
-    --color-ulin-card: #0A0A0A;
-    --color-ulin-sand: #171717;
+    --color-ulin-card: #09090B;
+    --color-ulin-sand: #18181B;
     --color-ulin-espresso: #FFFFFF;
-    --color-ulin-muted: #E5E7EB;
-    --color-ulin-border: #FDE047;
+    --color-ulin-muted: #F3F4F6;
+    --color-ulin-border: #FACC15;
+    --color-ulin-amber: #D97706;
+    --color-ulin-amber-hover: #B45309;
 }
 
-.a11y-readable-spacing body,
+.dark.a11y-high-contrast body {
+    color: #FFFFFF !important;
+}
+
+.a11y-high-contrast input,
+.a11y-high-contrast select,
+.a11y-high-contrast textarea {
+    border-width: 2px !important;
+}
+
 .a11y-readable-spacing p,
 .a11y-readable-spacing li,
-.a11y-readable-spacing a,
-.a11y-readable-spacing button {
-    letter-spacing: 0.04em;
+.a11y-readable-spacing td,
+.a11y-readable-spacing dd,
+.a11y-readable-spacing blockquote,
+.a11y-readable-spacing label {
+    letter-spacing: 0.038em;
     word-spacing: 0.12em;
     line-height: 1.75 !important;
+}
+
+.a11y-readable-spacing a,
+.a11y-readable-spacing button,
+.a11y-readable-spacing h1,
+.a11y-readable-spacing h2,
+.a11y-readable-spacing h3 {
+    letter-spacing: 0.025em;
+    word-spacing: 0.08em;
 }
 
 .a11y-focus-highlight *:focus,
 .a11y-focus-highlight *:focus-visible {
     outline: 3px solid #F59E0B !important;
     outline-offset: 3px !important;
+    box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.28) !important;
 }
 
-.a11y-underline-links a {
+.a11y-underline-links a,
+.a11y-colorblind #main-content a:not([class*="rounded-full"]):not([class*="bg-ulin-"]) {
     text-decoration: underline !important;
     text-underline-offset: 3px;
 }
@@ -592,57 +631,122 @@ input[type="password"]::-ms-clear {
 .a11y-reduce-motion *::before,
 .a11y-reduce-motion *::after {
     animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
 }
 
-.a11y-invert {
-    filter: invert(1) hue-rotate(180deg);
+/* Viewport FX Layer: applies invert, colorblind, and extra-dim WITHOUT setting `filter` on <html>/<body> (preserving all position:fixed elements) */
+html.a11y-invert {
+    --a11y-invert-amt: 1;
+    --a11y-hue-amt: 180deg;
 }
 
-.a11y-invert img,
-.a11y-invert .ulin-leaflet-map,
-.a11y-invert .ulin-leaflet-modal-map {
-    filter: invert(1) hue-rotate(180deg);
+html.a11y-colorblind {
+    --a11y-sat-amt: 1.42;
+    --a11y-con-amt: 1.08;
 }
 
-.a11y-colorblind {
-    filter: saturate(1.45) contrast(1.08);
+html.a11y-extra-dim {
+    --a11y-dim-bg: rgba(15, 10, 8, 0.38);
 }
 
-.a11y-colorblind a {
-    text-decoration: underline !important;
-    text-underline-offset: 3px;
-}
-
-.a11y-extra-dim body::after {
-    content: '';
+#ulin-a11y-viewport-fx {
+    display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 10, 8, 0.36);
     pointer-events: none;
-    z-index: 9980;
+    z-index: 2147482000;
+    background: var(--a11y-dim-bg, transparent);
 }
 
-.a11y-guided-access #panel-sidebar {
-    opacity: 0.28;
-    filter: blur(1px);
+html.a11y-extra-dim #ulin-a11y-viewport-fx,
+html.a11y-invert #ulin-a11y-viewport-fx,
+html.a11y-colorblind #ulin-a11y-viewport-fx {
+    display: block;
+}
+
+html.a11y-invert #ulin-a11y-viewport-fx,
+html.a11y-colorblind #ulin-a11y-viewport-fx {
+    -webkit-backdrop-filter: invert(var(--a11y-invert-amt, 0)) hue-rotate(var(--a11y-hue-amt, 0deg)) saturate(var(--a11y-sat-amt, 1)) contrast(var(--a11y-con-amt, 1));
+    backdrop-filter: invert(var(--a11y-invert-amt, 0)) hue-rotate(var(--a11y-hue-amt, 0deg)) saturate(var(--a11y-sat-amt, 1)) contrast(var(--a11y-con-amt, 1));
+}
+
+/* Preserve natural photo, video, and map colors during Color Inversion */
+html.a11y-invert img,
+html.a11y-invert video,
+html.a11y-invert .ulin-leaflet-map,
+html.a11y-invert .ulin-leaflet-modal-map,
+html.a11y-invert .leaflet-container,
+html.a11y-invert .gm-style {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+/* GPU-Accelerated 60fps Cursor & Reading Guide */
+#ulin-a11y-cursor-guide {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 38px;
+    pointer-events: none;
+    z-index: 2147481900;
+    background: rgba(245, 158, 11, 0.12);
+    border-top: 1.5px solid rgba(217, 119, 6, 0.6);
+    border-bottom: 2.5px solid #D97706;
+    transform: translate3d(0, var(--a11y-guide-y, -120px), 0);
+    will-change: transform;
+}
+
+html.dark #ulin-a11y-cursor-guide {
+    background: rgba(251, 191, 36, 0.14);
+    border-top-color: rgba(251, 191, 36, 0.55);
+    border-bottom-color: #FBBF24;
+}
+
+html.a11y-cursor-guide #ulin-a11y-cursor-guide {
+    display: block;
+}
+
+.a11y-guided-access #panel-sidebar,
+.a11y-guided-access footer {
+    opacity: 0.24;
     transition: opacity 0.2s ease;
 }
 
-.a11y-guided-access #panel-sidebar:hover {
+.a11y-guided-access #panel-sidebar:hover,
+.a11y-guided-access #panel-sidebar:focus-within,
+.a11y-guided-access footer:hover,
+.a11y-guided-access footer:focus-within {
     opacity: 1;
-    filter: none;
 }
 
 @keyframes ulin-flash-pulse {
     0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
-    50% { box-shadow: inset 0 0 0 8px rgba(245, 158, 11, 0.85); }
+    50% { box-shadow: inset 0 0 0 10px rgba(245, 158, 11, 0.9); }
 }
 
 .a11y-flash-active {
     animation: ulin-flash-pulse 0.45s ease-in-out 2;
 }
+
+@keyframes ulin-audio-bar {
+    0%, 100% { transform: scaleY(0.35); }
+    50% { transform: scaleY(1); }
+}
+
+.ulin-audio-wave-bar {
+    display: inline-block;
+    width: 3px;
+    height: 12px;
+    border-radius: 9999px;
+    background: #F59E0B;
+    transform-origin: bottom;
+    animation: ulin-audio-bar 0.65s ease-in-out infinite;
+}
+.ulin-audio-wave-bar:nth-child(2) { animation-delay: 0.15s; }
+.ulin-audio-wave-bar:nth-child(3) { animation-delay: 0.3s; }
 
 /* ============================================================
    Cara Kerja ULin di Samarinda — Workflow Scene Player (.wf-*)

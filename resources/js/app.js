@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const CHAT_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[370px]', 'max-h-[84dvh]', 'rounded-3xl', 'border'];
     const PANDUAN_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[440px]', 'max-h-[80dvh]', 'rounded-3xl', 'border'];
-    const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2.5rem)]', 'sm:w-[380px]', 'max-h-[78dvh]', 'rounded-3xl', 'border'];
+    const A11Y_MODAL_CLASSES = ['w-[calc(100vw-2rem)]', 'sm:w-[24.5rem]', 'max-h-[78dvh]', 'rounded-3xl', 'border'];
     const CHAT_SLIDE_PANEL_CLASSES = ['fixed', 'inset-y-0', 'right-0', 'z-[9995]', 'w-full', 'sm:w-[490px]', 'max-w-full', 'h-dvh', 'max-h-dvh', 'rounded-none', 'border-l'];
 
     const setPanelSlideMode = (panel, modeAttr, bodyEl, expandBtn, mode, modalClasses, modalBodyClasses = []) => {
@@ -2998,25 +2998,65 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 8. Full 4-Category Accessibility (A11y) Controls
+    // 8. Full 4-Category Accessibility (A11y) Controls — Per-Account Synced, GPU-Composited & Zero-Bug
     const a11yReset = document.getElementById('ulin-a11y-reset');
     const a11ySpeak = document.getElementById('ulin-a11y-speak');
+    const a11ySpeakIcon = document.getElementById('ulin-a11y-speak-icon');
+    const a11yActiveBadge = document.getElementById('ulin-a11y-active-badge');
+    const menuA11yCount = document.getElementById('peralatan-menu-a11y-count');
+    const triggerA11yPill = document.getElementById('peralatan-a11y-pill');
     const assistiveBar = document.getElementById('ulin-assistive-touch');
+    const assistiveDragBtn = document.getElementById('ulin-assistive-drag');
     const captionBar = document.getElementById('ulin-live-caption-bar');
     const captionText = document.getElementById('ulin-live-caption-text');
+    const captionClearBtn = document.getElementById('ulin-live-caption-clear');
+    const voiceBar = document.getElementById('ulin-voice-access-bar');
+    const voiceMicBtn = document.getElementById('ulin-voice-mic-btn');
+    const voiceMicIcon = document.getElementById('ulin-voice-mic-icon');
+    const voiceStatusEl = document.getElementById('ulin-voice-status');
+    const voiceCloseBtn = document.getElementById('ulin-voice-close-btn');
+    const voiceCmdForm = document.getElementById('ulin-voice-cmd-form');
+    const voiceCmdInput = document.getElementById('ulin-voice-cmd-input');
+    const audioMonoIndicator = document.getElementById('ulin-audio-mono-indicator');
+    const audioMonoWaves = document.getElementById('ulin-audio-mono-waves');
+    const audioMonoLabel = document.getElementById('ulin-audio-mono-label');
 
-    const accountScope = window.ULIN_ACCOUNT_SCOPE || 'guest';
+    const accountScope = (window.ULIN_ACCOUNT_SCOPE && String(window.ULIN_ACCOUNT_SCOPE).trim()) || 'guest';
+    const isAuthenticatedScope = accountScope.startsWith('user_');
     const a11yKey = `ulin-a11y-prefs:${accountScope}`;
     const a11yTimeoutStorageKey = `ulin-a11y-timeout:${accountScope}`;
+
+    const A11Y_BOOL_KEYS = [
+        'tts_enabled',
+        'select_speak',
+        'contrast',
+        'invert',
+        'colorblind',
+        'extradim',
+        'cursor_guide',
+        'live_caption',
+        'flash_notif',
+        'audio_mono',
+        'assistive_touch',
+        'voice_access',
+        'focus',
+        'quick_tap',
+        'guided_access',
+        'spacing',
+        'motion',
+    ];
+
     const defaultA11y = {
-        scale: null,
+        scale: '100',
         timeout: '4000',
+        tts_rate: '1.0',
         tts_enabled: false,
         select_speak: false,
         contrast: false,
         invert: false,
         colorblind: false,
         extradim: false,
+        cursor_guide: false,
         live_caption: false,
         flash_notif: false,
         audio_mono: false,
@@ -3027,15 +3067,73 @@ document.addEventListener('DOMContentLoaded', () => {
         guided_access: false,
         spacing: false,
         motion: false,
+        assist_x: null,
+        assist_y: null,
+    };
+
+    const normalizeA11yPrefs = (raw) => {
+        const merged = { ...defaultA11y, ...(raw || {}) };
+        merged.scale = ['100', '115', '130', '150'].includes(String(merged.scale || '')) ? String(merged.scale) : '100';
+        merged.timeout = ['4000', '10000', '30000'].includes(String(merged.timeout || '')) ? String(merged.timeout) : '4000';
+        merged.tts_rate = ['0.85', '1.0', '1.25'].includes(String(merged.tts_rate || '')) ? String(merged.tts_rate) : '1.0';
+        A11Y_BOOL_KEYS.forEach((k) => {
+            merged[k] = Boolean(merged[k]);
+        });
+        merged.assist_x = Number.isFinite(Number(merged.assist_x)) && merged.assist_x !== null ? Math.max(0, Math.round(Number(merged.assist_x))) : null;
+        merged.assist_y = Number.isFinite(Number(merged.assist_y)) && merged.assist_y !== null ? Math.max(0, Math.round(Number(merged.assist_y))) : null;
+        return merged;
     };
 
     let a11yPrefs = { ...defaultA11y };
     try {
-        const stored = JSON.parse(localStorage.getItem(a11yKey) || '{}');
-        a11yPrefs = { ...defaultA11y, ...stored };
+        const serverPrefs = (window.ULIN_USER_A11Y_PREFS && typeof window.ULIN_USER_A11Y_PREFS === 'object')
+            ? window.ULIN_USER_A11Y_PREFS
+            : {};
+        const localRaw = localStorage.getItem(a11yKey);
+        const stored = localRaw ? JSON.parse(localRaw) : {};
+        a11yPrefs = normalizeA11yPrefs({ ...serverPrefs, ...stored });
+        if (!localRaw && Object.keys(serverPrefs).length > 0) {
+            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+        }
     } catch {
         a11yPrefs = { ...defaultA11y };
     }
+
+    let a11ySyncTimer = null;
+    const syncA11yToServer = (isReset = false) => {
+        if (!isAuthenticatedScope) return;
+        if (a11ySyncTimer) {
+            clearTimeout(a11ySyncTimer);
+            a11ySyncTimer = null;
+        }
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const runSync = () => {
+            fetch('/panel/api/a11y-preferences', {
+                method: isReset ? 'DELETE' : 'POST',
+                keepalive: true,
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+                },
+                body: isReset ? undefined : JSON.stringify({ preferences: a11yPrefs }),
+            }).catch(() => {});
+        };
+        if (isReset) {
+            runSync();
+        } else {
+            a11ySyncTimer = setTimeout(runSync, 350);
+        }
+    };
+
+    const saveA11yPrefs = () => {
+        a11yPrefs = normalizeA11yPrefs(a11yPrefs);
+        try {
+            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+            localStorage.setItem(a11yTimeoutStorageKey, String(a11yPrefs.timeout));
+        } catch { /* ignore storage quota errors */ }
+        syncA11yToServer(false);
+    };
 
     let cachedVoices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices?.() || []) : [];
     if ('speechSynthesis' in window) {
@@ -3058,13 +3156,93 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastSpokenText = '';
     let lastSpokenAt = 0;
 
-    // Tiny silent 1-frame PCM WAV used synchronously on click to unlock browser autoplay for async Edge TTS fetches
+    // Client-side in-memory LRU cache for instant 0ms replay of repeated TTS labels/chunks
+    const ttsClientBlobCache = new Map();
+    const MAX_TTS_BLOB_CACHE = 48;
+
+    // Web Audio API Mono Downmix & Safe Amplifier graph (lazily attached only when audio_mono is enabled)
+    let ttsAudioCtx = null;
+    let ttsMediaSource = null;
+    let ttsMonoGain = null;
+    let ttsCompressor = null;
+    let ttsPassthroughGain = null;
+    let ttsMonoGraphMode = null;
+
     const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     const sharedTtsAudio = typeof Audio !== 'undefined' ? new Audio() : null;
     let sharedUnlockPrimer = null;
     if (sharedTtsAudio) {
         sharedTtsAudio.preload = 'auto';
     }
+
+    const setAudioMonoSpeakingState = (speaking) => {
+        if (!audioMonoIndicator) return;
+        if (audioMonoWaves) {
+            audioMonoWaves.classList.toggle('opacity-100', Boolean(speaking));
+            audioMonoWaves.classList.toggle('opacity-45', !speaking);
+        }
+        if (audioMonoLabel) {
+            audioMonoLabel.textContent = speaking
+                ? 'Mono + Amplifier · Sedang Berbicara'
+                : 'Mono + Amplifier Siaga';
+        }
+    };
+
+    const syncWebAudioMonoGraph = () => {
+        if (!sharedTtsAudio) return;
+        const wantMono = Boolean(a11yPrefs.audio_mono);
+        if (!wantMono && !ttsAudioCtx) return;
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        try {
+            if (!ttsAudioCtx) {
+                ttsAudioCtx = new AudioCtx();
+                ttsMediaSource = ttsAudioCtx.createMediaElementSource(sharedTtsAudio);
+
+                ttsMonoGain = ttsAudioCtx.createGain();
+                ttsMonoGain.channelCount = 1;
+                ttsMonoGain.channelCountMode = 'explicit';
+                ttsMonoGain.channelInterpretation = 'speakers';
+                ttsMonoGain.gain.value = 1.38;
+
+                ttsCompressor = ttsAudioCtx.createDynamicsCompressor();
+                ttsCompressor.threshold.value = -16;
+                ttsCompressor.knee.value = 18;
+                ttsCompressor.ratio.value = 4;
+                ttsCompressor.attack.value = 0.003;
+                ttsCompressor.release.value = 0.2;
+
+                ttsPassthroughGain = ttsAudioCtx.createGain();
+                ttsPassthroughGain.gain.value = 1.0;
+            }
+
+            if (ttsAudioCtx.state === 'suspended') {
+                ttsAudioCtx.resume().catch(() => {});
+            }
+
+            const targetMode = wantMono ? 'mono' : 'stereo';
+            if (ttsMonoGraphMode === targetMode) return;
+
+            try { ttsMediaSource.disconnect(); } catch { /* ignore */ }
+            try { ttsMonoGain.disconnect(); } catch { /* ignore */ }
+            try { ttsCompressor.disconnect(); } catch { /* ignore */ }
+            try { ttsPassthroughGain.disconnect(); } catch { /* ignore */ }
+
+            if (wantMono) {
+                ttsMediaSource.connect(ttsMonoGain);
+                ttsMonoGain.connect(ttsCompressor);
+                ttsCompressor.connect(ttsAudioCtx.destination);
+            } else {
+                ttsMediaSource.connect(ttsPassthroughGain);
+                ttsPassthroughGain.connect(ttsAudioCtx.destination);
+            }
+            ttsMonoGraphMode = targetMode;
+        } catch {
+            // Leave native audio playback untouched if Web Audio graph is unavailable
+        }
+    };
 
     const unlockSharedTtsAudio = () => {
         if (!sharedTtsAudio) return;
@@ -3074,6 +3252,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 sharedUnlockPrimer.muted = true;
             }
             sharedUnlockPrimer.play().catch(() => {});
+            if (ttsAudioCtx && ttsAudioCtx.state === 'suspended') {
+                ttsAudioCtx.resume().catch(() => {});
+            }
         } catch { /* ignore */ }
     };
     window.ulinUnlockTtsAudio = unlockSharedTtsAudio;
@@ -3139,7 +3320,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const startChromeKeepAlive = () => {
         stopChromeKeepAlive();
         if (!('speechSynthesis' in window)) return;
-        // Prevents Chromium's ~15s native speechSynthesis timeout freeze during long utterances
         chromeKeepAliveTimer = setInterval(() => {
             try {
                 if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
@@ -3154,12 +3334,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const syncSpeakButton = (reading) => {
         isPageReading = Boolean(reading);
-        if (!a11ySpeak) return;
-        const labelSpan = a11ySpeak.querySelector('span');
-        if (labelSpan) {
-            labelSpan.textContent = isPageReading ? 'Hentikan Bacaan' : 'Pembaca Layar (Bacakan Halaman)';
+        if (a11ySpeak) {
+            const labelSpan = a11ySpeak.querySelector('span');
+            if (labelSpan) {
+                labelSpan.textContent = isPageReading ? 'Hentikan Bacaan Halaman' : 'Pembaca Layar (Bacakan Halaman)';
+            }
+            a11ySpeak.setAttribute('aria-pressed', isPageReading ? 'true' : 'false');
+            a11ySpeak.classList.toggle('ring-2', isPageReading);
+            a11ySpeak.classList.toggle('ring-amber-400', isPageReading);
         }
-        a11ySpeak.setAttribute('aria-pressed', isPageReading ? 'true' : 'false');
+        if (a11ySpeakIcon) {
+            a11ySpeakIcon.className = isPageReading ? 'fa-solid fa-stop' : 'fa-solid fa-volume-high';
+        }
+        const assistSpeakIcon = assistiveBar?.querySelector('[data-assist-action="speak"] i');
+        if (assistSpeakIcon) {
+            assistSpeakIcon.className = isPageReading ? 'fa-solid fa-stop text-xs text-amber-300' : 'fa-solid fa-volume-high text-xs';
+        }
     };
 
     window.ulinSetPriorityTts = (active) => {
@@ -3207,6 +3397,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!opts?.keepAvatar) {
             window.UlinAvatar?.stopSpeech?.({ skipGlobalStop: true });
         }
+        setAudioMonoSpeakingState(false);
         syncSpeakButton(false);
     };
     window.ulinStopTts = stopAllTts;
@@ -3263,13 +3454,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const chunkText = chunks[idx++];
+            if (captionText && a11yPrefs.live_caption) {
+                captionText.textContent = chunkText;
+            }
             const utt = new SpeechSynthesisUtterance(chunkText);
             utt.lang = cfg.lang || 'id-ID';
             utt.pitch = Number(cfg.pitch || 1.0);
-            utt.rate = Number(cfg.rate || 1.0);
+            utt.rate = Math.max(0.55, Math.min(1.8, Number(cfg.effectiveRate || cfg.rate || 1.0)));
+            utt.volume = a11yPrefs.audio_mono ? 1.0 : 0.95;
             pickBrowserVoice(utt, cfg);
 
-            // Keep strong reference so V8 GC never kills the utterance mid-playback
             activeUtterances.push(utt);
             let settled = false;
             let hasStarted = false;
@@ -3288,7 +3482,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 const elapsed = Date.now() - queuedAt;
-                // Allow a 3s startup grace window before checking !speaking && !pending
                 if ((hasStarted || elapsed > 3000) && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
                     clearInterval(stallCheck);
                     clearTimeout(hardTimer);
@@ -3302,6 +3495,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             utt.onstart = () => {
                 hasStarted = true;
+                setAudioMonoSpeakingState(true);
                 if (!startedNotified && expectedGen === ttsGenId) {
                     startedNotified = true;
                     onStarted?.();
@@ -3335,11 +3529,20 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const fetchTtsAudioBlob = async (chunk, cfg, parentSignal) => {
+        const rateNum = Math.max(0.5, Math.min(2.0, Number(cfg.effectiveRate || cfg.userRate || cfg.rate || 1.0)));
+        const cacheKey = `${cfg.profile || 'ramah_jelas'}|${cfg.speaker || 'sari_wanita_id'}|${rateNum.toFixed(2)}|${chunk}`;
+        if (ttsClientBlobCache.has(cacheKey)) {
+            const hit = ttsClientBlobCache.get(cacheKey);
+            ttsClientBlobCache.delete(cacheKey);
+            ttsClientBlobCache.set(cacheKey, hit);
+            return hit;
+        }
+
         const pageCsrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const timeoutCtrl = new AbortController();
         const abortFromParent = () => timeoutCtrl.abort();
         parentSignal?.addEventListener('abort', abortFromParent, { once: true });
-        const timer = setTimeout(() => timeoutCtrl.abort(), 16000);
+        const timer = setTimeout(() => timeoutCtrl.abort(), 14000);
         try {
             const res = await fetch('/panel/api/tts', {
                 method: 'POST',
@@ -3352,7 +3555,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     text: chunk,
                     profile: cfg.profile || 'ramah_jelas',
                     speaker: cfg.speaker || 'sari_wanita_id',
-                    rate: Number(cfg.userRate || cfg.rate || 1.0),
+                    rate: rateNum,
                 }),
                 signal: timeoutCtrl.signal,
             });
@@ -3360,7 +3563,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const ctype = (res.headers.get('content-type') || '').toLowerCase();
             if (!ctype.startsWith('audio/')) return null;
             const blob = await res.blob();
-            return blob && blob.size > 256 ? blob : null;
+            if (!blob || blob.size <= 256) return null;
+
+            if (ttsClientBlobCache.size >= MAX_TTS_BLOB_CACHE) {
+                const oldestKey = ttsClientBlobCache.keys().next().value;
+                if (oldestKey !== undefined) ttsClientBlobCache.delete(oldestKey);
+            }
+            ttsClientBlobCache.set(cacheKey, blob);
+            return blob;
         } finally {
             clearTimeout(timer);
             parentSignal?.removeEventListener('abort', abortFromParent);
@@ -3378,9 +3588,16 @@ document.addEventListener('DOMContentLoaded', () => {
         lastSpokenText = cleanText;
         lastSpokenAt = now;
 
-        const cfg = customCfg || window.ULIN_TTS_CONFIG || { profile: 'ramah_jelas', speaker: 'sari_wanita_id', lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
+        const baseCfg = customCfg || window.ULIN_TTS_CONFIG || { profile: 'ramah_jelas', speaker: 'sari_wanita_id', lang: 'id-ID', pitch: 1.0, rate: 1.0, gender: 'female' };
+        const personalRate = customCfg && customCfg.userRate !== undefined ? 1.0 : Number(a11yPrefs.tts_rate || 1.0);
+        const cfg = {
+            ...baseCfg,
+            effectiveRate: Math.max(0.55, Math.min(1.8, Number(baseCfg.userRate || baseCfg.rate || 1.0) * personalRate)),
+        };
+
         stopAllTts();
         unlockSharedTtsAudio();
+        syncWebAudioMonoGraph();
         const myGen = ttsGenId;
 
         const readingPage = Boolean(options.pageReading);
@@ -3392,11 +3609,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const onDone = () => {
             if (myGen !== ttsGenId) return;
             isPriorityTts = false;
+            setAudioMonoSpeakingState(false);
             if (readingPage) syncSpeakButton(false);
             if (typeof options.onEnd === 'function') options.onEnd();
         };
         const onStart = () => {
             if (myGen !== ttsGenId) return;
+            setAudioMonoSpeakingState(true);
             if (typeof options.onStart === 'function') options.onStart();
         };
 
@@ -3405,7 +3624,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (!cfg.speakerName && sharedTtsAudio) {
-            const chunks = splitTtsChunks(cleanText.slice(0, 2400), 280, 90);
+            const chunks = splitTtsChunks(cleanText.slice(0, 2400), 280, 95);
             const ctrl = new AbortController();
             activeTtsAbort = ctrl;
 
@@ -3433,6 +3652,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         const remaining = chunks.slice(i).join(' ');
                         speakBrowserFallback(remaining, cfg, onDone, myGen, startedOnce ? null : onStart);
                         return;
+                    }
+
+                    if (captionText && a11yPrefs.live_caption && chunks.length > 1) {
+                        captionText.textContent = chunks[i];
                     }
 
                     const played = await new Promise((resolve) => {
@@ -3484,6 +3707,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 clearTimeout(startupTimer);
                                 startupTimer = null;
                             }
+                            setAudioMonoSpeakingState(true);
                             if (!startedOnce && myGen === ttsGenId) {
                                 startedOnce = true;
                                 onStart();
@@ -3506,6 +3730,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         }, 4500);
 
                         audio.muted = false;
+                        audio.volume = 1.0;
                         audio.src = blobUrl;
                         audio.play().catch(() => finishChunk(false));
                     });
@@ -3527,28 +3752,414 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     window.ulinSpeakText = speakText;
 
+    // 60fps GPU Cursor Guide listener (attached ONLY when cursor_guide is active => 0% idle overhead)
+    let cursorGuideListening = false;
+    let cursorGuideRaf = 0;
+    let pendingGuideY = -120;
+
+    const flushCursorGuideY = () => {
+        cursorGuideRaf = 0;
+        document.documentElement.style.setProperty('--a11y-guide-y', `${Math.max(0, pendingGuideY - 19)}px`);
+    };
+
+    const handleCursorGuidePointer = (e) => {
+        pendingGuideY = e.clientY;
+        if (!cursorGuideRaf) {
+            cursorGuideRaf = requestAnimationFrame(flushCursorGuideY);
+        }
+    };
+
+    const handleCursorGuideFocus = (e) => {
+        if (!(e.target instanceof HTMLElement)) return;
+        const rect = e.target.getBoundingClientRect();
+        if (rect.height > 0 && rect.top >= 0 && rect.top <= window.innerHeight) {
+            pendingGuideY = Math.round(rect.top + Math.min(rect.height / 2, 24));
+            if (!cursorGuideRaf) {
+                cursorGuideRaf = requestAnimationFrame(flushCursorGuideY);
+            }
+        }
+    };
+
+    const syncCursorGuideListener = (enabled) => {
+        if (enabled && !cursorGuideListening) {
+            cursorGuideListening = true;
+            window.addEventListener('pointermove', handleCursorGuidePointer, { passive: true });
+            document.addEventListener('focusin', handleCursorGuideFocus, { passive: true });
+        } else if (!enabled && cursorGuideListening) {
+            cursorGuideListening = false;
+            window.removeEventListener('pointermove', handleCursorGuidePointer);
+            document.removeEventListener('focusin', handleCursorGuideFocus);
+            if (cursorGuideRaf) {
+                cancelAnimationFrame(cursorGuideRaf);
+                cursorGuideRaf = 0;
+            }
+            document.documentElement.style.setProperty('--a11y-guide-y', '-120px');
+        }
+    };
+
+    // Voice Access (Web Speech API + text command fallback)
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    let voiceRecognition = null;
+    let voiceMicPaused = false;
+
+    const updateVoiceUiState = (statusMsg, listening = false) => {
+        if (voiceStatusEl && statusMsg) {
+            voiceStatusEl.textContent = statusMsg;
+        }
+        if (voiceMicBtn) {
+            voiceMicBtn.classList.toggle('bg-emerald-600', listening);
+            voiceMicBtn.classList.toggle('animate-pulse', listening);
+            voiceMicBtn.classList.toggle('bg-[#9E5A28]', !listening);
+        }
+        if (voiceMicIcon) {
+            voiceMicIcon.className = listening ? 'fa-solid fa-microphone-lines text-[11px]' : 'fa-solid fa-microphone-slash text-[11px]';
+        }
+    };
+
+    const executeVoiceCommand = (rawInput) => {
+        const cmd = String(rawInput || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+        if (!cmd) return false;
+
+        const notifyCmd = (msg) => {
+            updateVoiceUiState(`Perintah dijalankan: "${rawInput.trim()}"`, Boolean(voiceRecognition && !voiceMicPaused));
+            window.ulinToast?.(msg);
+        };
+
+        if (/\b(berhenti|stop|diam|hening)\b/.test(cmd)) {
+            stopAllTts();
+            notifyCmd('Pembacaan suara dihentikan.');
+            return true;
+        }
+        if (/\b(bacakan|baca halaman|pembaca layar)\b/.test(cmd)) {
+            notifyCmd('Membacakan ringkasan halaman.');
+            a11ySpeak?.click();
+            return true;
+        }
+        if (/\b(atas|ke atas|gulir atas)\b/.test(cmd)) {
+            window.scrollTo({ top: 0, behavior: a11yPrefs.motion ? 'auto' : 'smooth' });
+            notifyCmd('Menggulir ke bagian atas halaman.');
+            return true;
+        }
+        if (/\b(bawah|ke bawah|gulir bawah)\b/.test(cmd)) {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: a11yPrefs.motion ? 'auto' : 'smooth' });
+            notifyCmd('Menggulir ke bagian bawah halaman.');
+            return true;
+        }
+        if (/\b(kembali|mundur|sebelumnya)\b/.test(cmd)) {
+            notifyCmd('Kembali ke halaman sebelumnya.');
+            window.history.back();
+            return true;
+        }
+        if (/\b(mode gelap|tema gelap|gelap)\b/.test(cmd)) {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('ulin-theme', 'dark');
+            syncThemeIcon(true);
+            notifyCmd('Mode Gelap diaktifkan.');
+            return true;
+        }
+        if (/\b(mode terang|tema terang|terang)\b/.test(cmd)) {
+            document.documentElement.classList.remove('dark');
+            localStorage.setItem('ulin-theme', 'light');
+            syncThemeIcon(false);
+            notifyCmd('Mode Terang diaktifkan.');
+            return true;
+        }
+        if (/\b(kontras)\b/.test(cmd)) {
+            a11yPrefs.contrast = !a11yPrefs.contrast;
+            saveA11yPrefs();
+            applyA11y();
+            notifyCmd(`Teks Kontras Tinggi ${a11yPrefs.contrast ? 'diaktifkan' : 'dimatikan'}.`);
+            return true;
+        }
+        if (/\b(asisten|chat sari|buka sari)\b/.test(cmd)) {
+            setChatOpen(true);
+            notifyCmd('Membuka Asisten Sari.');
+            return true;
+        }
+        if (/\b(panduan|tutorial)\b/.test(cmd)) {
+            setPanduanOpen(true);
+            notifyCmd('Membuka Panduan Sistem.');
+            return true;
+        }
+        if (/\b(aksesibilitas)\b/.test(cmd)) {
+            setA11yOpen(true);
+            notifyCmd('Membuka panel Aksesibilitas.');
+            return true;
+        }
+        if (/\b(tutup)\b/.test(cmd)) {
+            setMenuOpen(false);
+            setChatOpen(false);
+            setPanduanOpen(false);
+            setA11yOpen(false);
+            notifyCmd('Menutup panel mengambang.');
+            return true;
+        }
+
+        const navRoutes = [
+            { pattern: /\b(dashboard|dasbor)\b/, url: isAuthenticatedScope ? '/panel/dashboard' : '/' },
+            { pattern: /\b(beranda|halaman utama)\b/, url: '/' },
+            { pattern: /\b(pengajuan|ajukan|laporkan)\b/, url: isAuthenticatedScope ? '/panel/pengajuan' : '/darurat' },
+            { pattern: /\b(pelacakan|lacak)\b/, url: '/panel/pelacakan' },
+            { pattern: /\b(verifikasi|triase)\b/, url: '/panel/verifikasi-triase' },
+            { pattern: /\b(persetujuan)\b/, url: '/panel/persetujuan' },
+            { pattern: /\b(tindak lanjut|kanban)\b/, url: '/panel/tindak-lanjut' },
+            { pattern: /\b(peta|map)\b/, url: '/panel/peta-respons' },
+            { pattern: /\b(audit)\b/, url: '/panel/audit-trail' },
+            { pattern: /\b(laporan)\b/, url: '/panel/laporan' },
+            { pattern: /\b(notifikasi)\b/, url: '/panel/notifikasi/riwayat' },
+            { pattern: /\b(pengaturan)\b/, url: '/panel/pengaturan' },
+            { pattern: /\b(profil)\b/, url: '/panel/profil' },
+            { pattern: /\b(login|masuk)\b/, url: '/panel/login' },
+        ];
+
+        for (const item of navRoutes) {
+            if (item.pattern.test(cmd)) {
+                if (item.url === '/darurat') {
+                    const laporkanBtn = document.querySelector('[data-open-laporkan]');
+                    if (laporkanBtn instanceof HTMLElement) {
+                        laporkanBtn.click();
+                        notifyCmd('Membuka formulir Laporkan.');
+                        return true;
+                    }
+                }
+                notifyCmd(`Menavigasi ke ${item.url}...`);
+                window.location.href = item.url;
+                return true;
+            }
+        }
+
+        updateVoiceUiState(`Perintah "${rawInput.trim()}" belum dikenali. Coba: Dashboard, Pengajuan, Pelacakan, Peta, Bacakan, Atas, Bawah.`, Boolean(voiceRecognition && !voiceMicPaused));
+        return false;
+    };
+
+    const stopVoiceAccessEngine = () => {
+        if (voiceRecognition) {
+            const rec = voiceRecognition;
+            voiceRecognition = null;
+            rec.onend = null;
+            rec.onerror = null;
+            rec.onresult = null;
+            try { rec.stop(); } catch { /* ignore */ }
+        }
+        updateVoiceUiState('Mikrofon dijeda. Ketik perintah atau klik ikon mikrofon.', false);
+    };
+
+    const startVoiceAccessEngine = () => {
+        if (!a11yPrefs.voice_access) return;
+        if (!SpeechRec) {
+            updateVoiceUiState('Browser ini tidak mendukung mikrofon Web Speech. Gunakan kotak perintah cepat di bawah.', false);
+            return;
+        }
+        if (voiceRecognition || voiceMicPaused) return;
+
+        try {
+            const rec = new SpeechRec();
+            rec.lang = 'id-ID';
+            rec.continuous = true;
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+
+            rec.onstart = () => {
+                updateVoiceUiState('Mendengarkan perintah suara bahasa Indonesia...', true);
+            };
+            rec.onresult = (event) => {
+                const last = event.results?.[event.results.length - 1];
+                const transcript = last?.[0]?.transcript?.trim() || '';
+                if (transcript) {
+                    executeVoiceCommand(transcript);
+                }
+            };
+            rec.onerror = (ev) => {
+                if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+                    voiceMicPaused = true;
+                    voiceRecognition = null;
+                    updateVoiceUiState('Izin mikrofon ditolak browser. Gunakan kotak perintah cepat di bawah.', false);
+                }
+            };
+            rec.onend = () => {
+                voiceRecognition = null;
+                if (a11yPrefs.voice_access && !voiceMicPaused && document.visibilityState === 'visible') {
+                    setTimeout(() => {
+                        if (a11yPrefs.voice_access && !voiceMicPaused) startVoiceAccessEngine();
+                    }, 450);
+                } else {
+                    updateVoiceUiState('Mikrofon siaga. Klik ikon mikrofon untuk mulai bicara.', false);
+                }
+            };
+
+            voiceRecognition = rec;
+            rec.start();
+        } catch {
+            voiceRecognition = null;
+            updateVoiceUiState('Gunakan kotak perintah cepat di bawah untuk navigasi.', false);
+        }
+    };
+
+    voiceMicBtn?.addEventListener('click', () => {
+        if (!SpeechRec) {
+            voiceCmdInput?.focus();
+            return;
+        }
+        if (voiceRecognition) {
+            voiceMicPaused = true;
+            stopVoiceAccessEngine();
+        } else {
+            voiceMicPaused = false;
+            startVoiceAccessEngine();
+        }
+    });
+
+    voiceCloseBtn?.addEventListener('click', () => {
+        a11yPrefs.voice_access = false;
+        voiceMicPaused = false;
+        stopVoiceAccessEngine();
+        saveA11yPrefs();
+        applyA11y();
+    });
+
+    voiceCmdForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = voiceCmdInput?.value?.trim() || '';
+        if (!val) return;
+        if (executeVoiceCommand(val) && voiceCmdInput) {
+            voiceCmdInput.value = '';
+        }
+    });
+
+    captionClearBtn?.addEventListener('click', () => {
+        if (captionText) {
+            captionText.textContent = 'Teks otomatis aktif · Siap menampilkan transkripsi suara & pesan sistem secara utuh.';
+        }
+    });
+
+    // Position & Draggable AssistiveTouch Bar
+    const applyAssistivePosition = () => {
+        if (!assistiveBar || assistiveBar.classList.contains('hidden')) return;
+        if (a11yPrefs.assist_x === null || a11yPrefs.assist_y === null) {
+            assistiveBar.style.left = '';
+            assistiveBar.style.top = '';
+            assistiveBar.style.bottom = '';
+            return;
+        }
+        const rect = assistiveBar.getBoundingClientRect();
+        const w = rect.width || 240;
+        const h = rect.height || 48;
+        const clampedX = Math.max(8, Math.min(window.innerWidth - w - 8, a11yPrefs.assist_x));
+        const clampedY = Math.max(8, Math.min(window.innerHeight - h - 8, a11yPrefs.assist_y));
+        assistiveBar.style.bottom = 'auto';
+        assistiveBar.style.left = `${clampedX}px`;
+        assistiveBar.style.top = `${clampedY}px`;
+    };
+
+    if (assistiveBar && assistiveDragBtn) {
+        let draggingAssist = false;
+        let startPtrX = 0;
+        let startPtrY = 0;
+        let startBarX = 0;
+        let startBarY = 0;
+
+        assistiveDragBtn.addEventListener('pointerdown', (e) => {
+            draggingAssist = true;
+            const rect = assistiveBar.getBoundingClientRect();
+            startPtrX = e.clientX;
+            startPtrY = e.clientY;
+            startBarX = rect.left;
+            startBarY = rect.top;
+            assistiveDragBtn.setPointerCapture?.(e.pointerId);
+            e.preventDefault();
+        });
+
+        assistiveDragBtn.addEventListener('pointermove', (e) => {
+            if (!draggingAssist) return;
+            const rect = assistiveBar.getBoundingClientRect();
+            const nextX = Math.max(8, Math.min(window.innerWidth - rect.width - 8, Math.round(startBarX + (e.clientX - startPtrX))));
+            const nextY = Math.max(8, Math.min(window.innerHeight - rect.height - 8, Math.round(startBarY + (e.clientY - startPtrY))));
+            assistiveBar.style.bottom = 'auto';
+            assistiveBar.style.left = `${nextX}px`;
+            assistiveBar.style.top = `${nextY}px`;
+            a11yPrefs.assist_x = nextX;
+            a11yPrefs.assist_y = nextY;
+        });
+
+        const endAssistDrag = () => {
+            if (!draggingAssist) return;
+            draggingAssist = false;
+            saveA11yPrefs();
+        };
+        assistiveDragBtn.addEventListener('pointerup', endAssistDrag);
+        assistiveDragBtn.addEventListener('pointercancel', endAssistDrag);
+        window.addEventListener('resize', applyAssistivePosition, { passive: true });
+    }
+
+    const computeActiveA11yCount = () => {
+        let count = 0;
+        A11Y_BOOL_KEYS.forEach((k) => {
+            if (a11yPrefs[k]) count += 1;
+        });
+        if (a11yPrefs.scale && a11yPrefs.scale !== '100') count += 1;
+        if (a11yPrefs.timeout && a11yPrefs.timeout !== '4000') count += 1;
+        if (a11yPrefs.tts_rate && a11yPrefs.tts_rate !== '1.0') count += 1;
+        return count;
+    };
+
     const applyA11y = () => {
+        a11yPrefs = normalizeA11yPrefs(a11yPrefs);
         const root = document.documentElement;
         root.classList.toggle('a11y-high-contrast', Boolean(a11yPrefs.contrast));
         root.classList.toggle('a11y-invert', Boolean(a11yPrefs.invert));
         root.classList.toggle('a11y-colorblind', Boolean(a11yPrefs.colorblind));
         root.classList.toggle('a11y-extra-dim', Boolean(a11yPrefs.extradim));
+        root.classList.toggle('a11y-cursor-guide', Boolean(a11yPrefs.cursor_guide));
         root.classList.toggle('a11y-readable-spacing', Boolean(a11yPrefs.spacing));
         root.classList.toggle('a11y-focus-highlight', Boolean(a11yPrefs.focus));
         root.classList.toggle('a11y-reduce-motion', Boolean(a11yPrefs.motion));
         root.classList.toggle('a11y-guided-access', Boolean(a11yPrefs.guided_access));
         root.classList.toggle('a11y-live-caption', Boolean(a11yPrefs.live_caption));
         root.classList.toggle('a11y-flash-notif', Boolean(a11yPrefs.flash_notif));
+        root.classList.toggle('a11y-audio-mono', Boolean(a11yPrefs.audio_mono));
         root.classList.toggle('a11y-tts-active', Boolean(a11yPrefs.tts_enabled));
 
+        syncCursorGuideListener(Boolean(a11yPrefs.cursor_guide));
+        syncWebAudioMonoGraph();
+
         assistiveBar?.classList.toggle('hidden', !a11yPrefs.assistive_touch);
+        if (a11yPrefs.assistive_touch) {
+            requestAnimationFrame(applyAssistivePosition);
+        }
+
         captionBar?.classList.toggle('hidden', !a11yPrefs.live_caption);
 
-        if (a11yPrefs.scale) {
-            root.style.fontSize = `${a11yPrefs.scale}%`;
+        if (audioMonoIndicator) {
+            audioMonoIndicator.classList.toggle('hidden', !a11yPrefs.audio_mono);
+            audioMonoIndicator.classList.toggle('inline-flex', Boolean(a11yPrefs.audio_mono));
         }
-        if (a11yPrefs.timeout) {
-            localStorage.setItem(a11yTimeoutStorageKey, String(a11yPrefs.timeout));
+
+        if (voiceBar) {
+            voiceBar.classList.toggle('hidden', !a11yPrefs.voice_access);
+            if (a11yPrefs.voice_access) {
+                startVoiceAccessEngine();
+            } else {
+                stopVoiceAccessEngine();
+            }
+        }
+
+        root.style.fontSize = a11yPrefs.scale && a11yPrefs.scale !== '100' ? `${a11yPrefs.scale}%` : '';
+        try {
+            localStorage.setItem(a11yTimeoutStorageKey, String(a11yPrefs.timeout || '4000'));
+        } catch { /* ignore */ }
+
+        const activeCount = computeActiveA11yCount();
+        if (a11yActiveBadge) {
+            a11yActiveBadge.textContent = `${activeCount} Aktif`;
+            a11yActiveBadge.classList.toggle('hidden', activeCount === 0);
+        }
+        if (menuA11yCount) {
+            menuA11yCount.textContent = String(activeCount);
+            menuA11yCount.classList.toggle('hidden', activeCount === 0);
+        }
+        if (triggerA11yPill) {
+            triggerA11yPill.textContent = String(activeCount);
+            triggerA11yPill.classList.toggle('hidden', activeCount === 0);
         }
 
         document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
@@ -3556,6 +4167,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const active = Boolean(a11yPrefs[key]);
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             btn.classList.toggle('border-ulin-amber', active);
+            btn.classList.toggle('ring-1', active);
+            btn.classList.toggle('ring-ulin-amber/40', active);
             const badge = btn.querySelector('[data-a11y-state]');
             if (badge) {
                 badge.textContent = active ? 'Aktif' : 'Mati';
@@ -3567,14 +4180,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         document.querySelectorAll('[data-a11y-scale]').forEach((btn) => {
-            const active = a11yPrefs.scale === btn.getAttribute('data-a11y-scale');
+            const active = String(a11yPrefs.scale || '100') === btn.getAttribute('data-a11y-scale');
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.classList.toggle('border-ulin-amber', active);
+            btn.classList.toggle('bg-ulin-amber', active);
+            btn.classList.toggle('text-[#FAF6F0]', active);
+        });
+
+        document.querySelectorAll('[data-a11y-tts-rate]').forEach((btn) => {
+            const active = String(a11yPrefs.tts_rate || '1.0') === btn.getAttribute('data-a11y-tts-rate');
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             btn.classList.toggle('border-ulin-amber', active);
             btn.classList.toggle('bg-ulin-amber', active);
             btn.classList.toggle('text-[#FAF6F0]', active);
         });
 
         document.querySelectorAll('[data-a11y-timeout]').forEach((btn) => {
-            const active = a11yPrefs.timeout === btn.getAttribute('data-a11y-timeout');
+            const active = String(a11yPrefs.timeout || '4000') === btn.getAttribute('data-a11y-timeout');
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             btn.classList.toggle('border-ulin-amber', active);
             btn.classList.toggle('bg-ulin-amber', active);
             btn.classList.toggle('text-[#FAF6F0]', active);
@@ -3583,62 +4206,101 @@ document.addEventListener('DOMContentLoaded', () => {
 
     applyA11y();
 
-    // Category Tabs (Visual / Audio / Fisik / Fokus)
-    document.querySelectorAll('[data-a11y-tab]').forEach((tab) => {
+    // Category Tabs (Visual / Audio / Fisik / Fokus) + Keyboard Arrow Navigation
+    const a11yTabs = Array.from(document.querySelectorAll('[data-a11y-tab]'));
+    const activateA11yTab = (target, focusTab = false) => {
+        a11yTabs.forEach((t) => {
+            const active = t.getAttribute('data-a11y-tab') === target;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('bg-ulin-amber', active);
+            t.classList.toggle('text-[#FAF6F0]', active);
+            t.classList.toggle('text-ulin-espresso', !active);
+            if (active && focusTab) t.focus();
+        });
+        document.querySelectorAll('[data-a11y-pane]').forEach((pane) => {
+            pane.classList.toggle('hidden', pane.getAttribute('data-a11y-pane') !== target);
+        });
+    };
+
+    a11yTabs.forEach((tab, idx) => {
         tab.addEventListener('click', () => {
-            const target = tab.getAttribute('data-a11y-tab');
-            document.querySelectorAll('[data-a11y-tab]').forEach((t) => {
-                const active = t.getAttribute('data-a11y-tab') === target;
-                t.classList.toggle('bg-ulin-amber', active);
-                t.classList.toggle('text-[#FAF6F0]', active);
-                t.classList.toggle('text-ulin-espresso', !active);
-            });
-            document.querySelectorAll('[data-a11y-pane]').forEach((pane) => {
-                pane.classList.toggle('hidden', pane.getAttribute('data-a11y-pane') !== target);
-            });
+            activateA11yTab(tab.getAttribute('data-a11y-tab'));
+        });
+        tab.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + a11yTabs.length) % a11yTabs.length;
+                activateA11yTab(a11yTabs[nextIdx].getAttribute('data-a11y-tab'), true);
+            }
         });
     });
 
     document.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const key = btn.getAttribute('data-a11y-toggle');
+            if (!key) return;
             a11yPrefs[key] = !a11yPrefs[key];
-            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+            if (key === 'voice_access') {
+                voiceMicPaused = false;
+            }
+            saveA11yPrefs();
             applyA11y();
             if (key === 'tts_enabled' && !a11yPrefs.tts_enabled) {
                 stopAllTts();
+            } else if (key === 'tts_enabled' && a11yPrefs.tts_enabled) {
+                speakText('Suara otomatis halaman aktif.', null, { force: true });
             }
         });
     });
 
     document.querySelectorAll('[data-a11y-scale]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            a11yPrefs.scale = btn.getAttribute('data-a11y-scale');
-            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+            a11yPrefs.scale = btn.getAttribute('data-a11y-scale') || '100';
+            saveA11yPrefs();
+            applyA11y();
+        });
+    });
+
+    document.querySelectorAll('[data-a11y-tts-rate]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            a11yPrefs.tts_rate = btn.getAttribute('data-a11y-tts-rate') || '1.0';
+            saveA11yPrefs();
             applyA11y();
         });
     });
 
     document.querySelectorAll('[data-a11y-timeout]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            a11yPrefs.timeout = btn.getAttribute('data-a11y-timeout');
-            localStorage.setItem(a11yKey, JSON.stringify(a11yPrefs));
+            a11yPrefs.timeout = btn.getAttribute('data-a11y-timeout') || '4000';
+            saveA11yPrefs();
             applyA11y();
         });
     });
 
-    // Select-to-Speak on mouseup (ignore simple clicks on interactive controls so buttons/links never need double-click)
-    document.addEventListener('mouseup', (e) => {
-        if (!a11yPrefs.select_speak && !a11yPrefs.tts_enabled) return;
-        const target = e.target;
-        if (target instanceof HTMLElement && target.closest('button, a, select, input, textarea, summary, [role="button"], #peralatan-ulin-root')) {
+    // Clean Select-to-Speak (strictly tied to select_speak toggle, works on desktop & mobile touch, even inside linked cards)
+    let lastSpokenSelection = '';
+    const handleSelectionSpeak = (e) => {
+        if (!a11yPrefs.select_speak) return;
+        const target = e?.target;
+        if (target instanceof HTMLElement && target.closest('#peralatan-ulin-root, #ulin-assistive-touch, #ulin-voice-access-bar, input, textarea, select')) {
             return;
         }
-        const selected = window.getSelection()?.toString().replace(/\s+/g, ' ').trim();
-        if (selected && selected.length > 2) {
-            speakText(selected);
-        }
-    });
+        setTimeout(() => {
+            if (!a11yPrefs.select_speak) return;
+            const sel = window.getSelection?.();
+            if (!sel || sel.isCollapsed) {
+                lastSpokenSelection = '';
+                return;
+            }
+            const selected = sel.toString().replace(/\s+/g, ' ').trim();
+            if (selected.length > 2 && selected !== lastSpokenSelection) {
+                lastSpokenSelection = selected;
+                speakText(selected.slice(0, 1600), null, { force: true });
+            }
+        }, 45);
+    };
+    document.addEventListener('mouseup', handleSelectionSpeak, { passive: true });
+    document.addEventListener('touchend', handleSelectionSpeak, { passive: true });
 
     const extractInteractiveLabel = (el) => {
         const aria = el.getAttribute('aria-label');
@@ -3655,56 +4317,157 @@ document.addEventListener('DOMContentLoaded', () => {
             return fieldLabel || el.placeholder || el.value || '';
         }
 
-        return el.textContent || '';
+        return el.getAttribute('title') || el.textContent || '';
     };
 
-    // Auto Text-to-Speech on interactive elements when tts_enabled is active (debounced so clicks never stall)
+    // Auto Text-to-Speech on interactive elements when tts_enabled is active (debounced & cancelled on fast Tab)
     document.addEventListener('focusin', (e) => {
         if (!a11yPrefs.tts_enabled) return;
         if (isPriorityTts || isPageReading || window.UlinAvatar?.getState?.() === 'speaking') return;
         const target = e.target;
         if (!(target instanceof HTMLElement)) return;
-        if (target.closest('#peralatan-ulin-root, #ulin-assistive-touch')) return;
+        if (target.closest('#peralatan-ulin-root, #ulin-assistive-touch, #ulin-voice-access-bar')) return;
         if (!target.matches('a, button, input, select, textarea, summary, [role="button"], [role="menuitem"], [role="tab"], [tabindex]')) return;
 
         const label = extractInteractiveLabel(target).replace(/\s+/g, ' ').trim();
-        if (label && label.length > 1 && label.length < 180) {
+        if (label && label.length > 1 && label.length < 200) {
             if (focusTtsTimer) clearTimeout(focusTtsTimer);
             focusTtsTimer = setTimeout(() => {
                 focusTtsTimer = null;
-                speakText(label);
-            }, 80);
+                if (document.activeElement === target && a11yPrefs.tts_enabled && !isPageReading) {
+                    speakText(label);
+                }
+            }, 170);
         }
     });
+
+    document.addEventListener('focusout', () => {
+        if (focusTtsTimer) {
+            clearTimeout(focusTtsTimer);
+            focusTtsTimer = null;
+        }
+    }, { passive: true });
 
     // AssistiveTouch quick actions
     document.querySelectorAll('[data-assist-action]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const act = btn.getAttribute('data-assist-action');
-            if (act === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
-            if (act === 'bottom') window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-            if (act === 'back') window.history.back();
-            if (act === 'home') window.location.href = '/';
+            const behavior = a11yPrefs.motion ? 'auto' : 'smooth';
+            if (act === 'top') window.scrollTo({ top: 0, behavior });
+            else if (act === 'bottom') window.scrollTo({ top: document.body.scrollHeight, behavior });
+            else if (act === 'back') window.history.back();
+            else if (act === 'home') window.location.href = assistiveBar?.getAttribute('data-home-url') || '/';
+            else if (act === 'speak') a11ySpeak?.click();
+            else if (act === 'a11y') {
+                const isHidden = a11yPanel?.classList.contains('hidden');
+                setA11yOpen(Boolean(isHidden));
+            }
         });
     });
 
-    // Quick Tap shortcut (Alt + U)
+    // Quick Tap shortcut: Alt + U (cross-OS via e.code === 'KeyU') + 2x Tap on background
     document.addEventListener('keydown', (e) => {
-        if (a11yPrefs.quick_tap && e.altKey && e.key.toLowerCase() === 'u') {
+        if (a11yPrefs.quick_tap && e.altKey && (e.code === 'KeyU' || e.key?.toLowerCase() === 'u')) {
             e.preventDefault();
-            setMenuOpen(true);
+            const anyOpen = !a11yPanel?.classList.contains('hidden') || !toolsMenu?.classList.contains('hidden');
+            if (anyOpen) {
+                setA11yOpen(false);
+                setMenuOpen(false);
+            } else {
+                setA11yOpen(true);
+            }
         }
     });
 
+    let lastBgTapAt = 0;
+    let lastBgTapX = 0;
+    let lastBgTapY = 0;
+    document.addEventListener('pointerup', (e) => {
+        if (!a11yPrefs.quick_tap) return;
+        if (e.button && e.button !== 0) return;
+        const target = e.target;
+        if (!(target instanceof HTMLElement)) return;
+        if (target.closest('a, button, input, select, textarea, label, summary, [role="button"], [role="tab"], [role="menuitem"], #peralatan-ulin-root, #ulin-assistive-touch, #ulin-voice-access-bar, .leaflet-container, .gm-style')) {
+            lastBgTapAt = 0;
+            return;
+        }
+        const now = Date.now();
+        const dist = Math.hypot(e.clientX - lastBgTapX, e.clientY - lastBgTapY);
+        if (now - lastBgTapAt <= 320 && dist <= 32) {
+            lastBgTapAt = 0;
+            const isHidden = a11yPanel?.classList.contains('hidden');
+            setA11yOpen(Boolean(isHidden));
+        } else {
+            lastBgTapAt = now;
+            lastBgTapX = e.clientX;
+            lastBgTapY = e.clientY;
+        }
+    }, { passive: true });
+
     a11yReset?.addEventListener('click', () => {
         stopAllTts();
+        voiceMicPaused = false;
+        stopVoiceAccessEngine();
         a11yPrefs = { ...defaultA11y };
-        localStorage.removeItem(a11yKey);
-        localStorage.removeItem(a11yTimeoutStorageKey);
+        try {
+            localStorage.removeItem(a11yKey);
+            localStorage.removeItem(a11yTimeoutStorageKey);
+        } catch { /* ignore */ }
+        syncA11yToServer(true);
         document.documentElement.style.fontSize = '';
+        if (assistiveBar) {
+            assistiveBar.style.left = '';
+            assistiveBar.style.top = '';
+            assistiveBar.style.bottom = '';
+        }
         applyA11y();
         window.ulinToast?.('Pengaturan aksesibilitas dikembalikan ke awal.');
     });
+
+    const isElementVisiblyRendered = (el) => {
+        if (!(el instanceof HTMLElement)) return false;
+        if (el.closest('.hidden, [aria-hidden="true"], #peralatan-ulin-root, #ulin-assistive-touch, #ulin-voice-access-bar, #ulin-live-caption-bar, #ulin-audio-mono-indicator, #ulin-boot-skeleton, #ulin-page-skeleton, nav, aside, script, style, template, noscript')) {
+            return false;
+        }
+        const st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') {
+            return false;
+        }
+        return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0;
+    };
+
+    const buildReadablePageSummary = () => {
+        const mainEl = document.getElementById('main-content') || document.body;
+        const segments = [];
+        const seen = new Set();
+
+        const pushSegment = (raw) => {
+            const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+            if (clean.length < 4 || seen.has(clean.toLowerCase())) return;
+            seen.add(clean.toLowerCase());
+            segments.push(clean);
+        };
+
+        const visibleH1 = Array.from(mainEl.querySelectorAll('h1')).find(isElementVisiblyRendered);
+        pushSegment(visibleH1 ? visibleH1.textContent : document.title);
+
+        const incidentBar = document.getElementById('persistent-incident-bar');
+        if (incidentBar && isElementVisiblyRendered(incidentBar)) {
+            pushSegment(incidentBar.textContent);
+        }
+
+        const candidates = Array.from(mainEl.querySelectorAll('h2, h3, p, [role="alert"], [data-ulin-item] h3'));
+        for (const el of candidates) {
+            if (segments.length >= 14) break;
+            if (!isElementVisiblyRendered(el)) continue;
+            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (txt.length >= 8 && txt.length <= 360) {
+                pushSegment(txt);
+            }
+        }
+
+        return segments.join('. ').slice(0, 2200);
+    };
 
     a11ySpeak?.addEventListener('click', () => {
         if (isPageReading) {
@@ -3712,14 +4475,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const mainEl = document.getElementById('main-content') || document.body;
-        const heading = mainEl?.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim() || document.title;
-        const paragraphs = Array.from(mainEl?.querySelectorAll('h2, p') || [])
-            .map((el) => el.textContent?.replace(/\s+/g, ' ').trim())
-            .filter((t) => t && t.length > 8)
-            .slice(0, 6);
-        const summary = [heading, ...paragraphs].filter(Boolean).join('. ').slice(0, 2200);
-
+        const summary = buildReadablePageSummary();
         if (!summary) {
             window.ulinToast?.('Tidak ada teks utama yang dapat dibacakan pada halaman ini.');
             return;
