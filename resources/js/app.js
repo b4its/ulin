@@ -994,6 +994,97 @@ document.addEventListener('DOMContentLoaded', () => {
         return window.openUlinDocPreview;
     };
 
+    const sanitizeChatHtmlFragment = (rawHtml) => {
+        const str = String(rawHtml ?? '');
+        if (typeof DOMParser === 'undefined') {
+            return escapeChatHtml(str);
+        }
+        const doc = new DOMParser().parseFromString(`<div>${str}</div>`, 'text/html');
+        const root = doc.body?.firstElementChild;
+        if (!root) return escapeChatHtml(str);
+
+        const ALLOWED_TAGS = new Set([
+            'div', 'p', 'br', 'hr', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
+            'small', 'mark', 'code', 'pre', 'h1', 'h2', 'h3', 'h4',
+            'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+            'a', 'span',
+        ]);
+        const BLOCK_STRIP_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'textarea', 'select', 'button', 'svg', 'math']);
+
+        const cleanNode = (node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                return doc.createTextNode(node.textContent || '');
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) {
+                return null;
+            }
+            const tag = node.tagName.toLowerCase();
+            if (BLOCK_STRIP_TAGS.has(tag)) {
+                return null;
+            }
+            if (!ALLOWED_TAGS.has(tag)) {
+                const frag = doc.createDocumentFragment();
+                Array.from(node.childNodes).forEach((child) => {
+                    const cleanedChild = cleanNode(child);
+                    if (cleanedChild) frag.appendChild(cleanedChild);
+                });
+                return frag;
+            }
+
+            const el = doc.createElement(tag);
+            const cls = node.getAttribute('class') || '';
+            if (cls && /^[a-zA-Z0-9\s\-:/_.\[\]]+$/.test(cls)) {
+                el.setAttribute('class', cls);
+            }
+
+            if (tag === 'a') {
+                const href = node.getAttribute('href') || '';
+                if (isSafeChatUrl(href)) {
+                    el.setAttribute('href', href);
+                    if (href.startsWith('/')) {
+                        el.setAttribute('data-chat-inline-link', '1');
+                        el.setAttribute('data-link-label', (node.textContent || '').trim() || 'Halaman Tujuan');
+                    } else {
+                        el.setAttribute('target', '_blank');
+                        el.setAttribute('rel', 'noopener noreferrer');
+                    }
+                    if (!el.getAttribute('class')) {
+                        el.setAttribute('class', 'inline-flex items-center gap-1 font-semibold text-ulin-amber underline underline-offset-2 hover:text-ulin-amber-hover');
+                    }
+                }
+            } else if (tag === 'table' && !el.getAttribute('class')) {
+                el.setAttribute('class', 'w-full text-[11px] border-collapse my-1.5 rounded-xl border border-ulin-border overflow-hidden');
+            } else if (tag === 'th' && !el.getAttribute('class')) {
+                el.setAttribute('class', 'px-2.5 py-1.5 font-bold text-ulin-espresso bg-ulin-sand/85 border-b border-ulin-border text-left');
+            } else if (tag === 'td' && !el.getAttribute('class')) {
+                el.setAttribute('class', 'px-2.5 py-1.5 text-ulin-espresso/90 border-b border-ulin-border/50 align-top');
+            } else if (tag === 'ul' && !el.getAttribute('class')) {
+                el.setAttribute('class', 'list-disc pl-4 space-y-0.5 my-1');
+            } else if (tag === 'ol' && !el.getAttribute('class')) {
+                el.setAttribute('class', 'list-decimal pl-4 space-y-0.5 my-1');
+            } else if (tag === 'blockquote' && !el.getAttribute('class')) {
+                el.setAttribute('class', 'my-1.5 border-l-2 border-ulin-amber pl-3 text-[11px] text-ulin-muted italic space-y-0.5');
+            } else if (tag === 'strong' || tag === 'b') {
+                if (!el.getAttribute('class')) el.setAttribute('class', 'font-bold text-ulin-espresso');
+            } else if (tag === 'code' && !el.getAttribute('class')) {
+                el.setAttribute('class', 'rounded bg-ulin-sand px-1.5 py-0.5 font-mono text-[11px] text-ulin-espresso');
+            }
+
+            Array.from(node.childNodes).forEach((child) => {
+                const cleanedChild = cleanNode(child);
+                if (cleanedChild) el.appendChild(cleanedChild);
+            });
+            return el;
+        };
+
+        const outWrap = doc.createElement('div');
+        Array.from(root.childNodes).forEach((child) => {
+            const cleanedChild = cleanNode(child);
+            if (cleanedChild) outWrap.appendChild(cleanedChild);
+        });
+        return outWrap.innerHTML;
+    };
+
     const renderChatMarkdown = (md) => {
         const raw = String(md ?? '')
             // Strip complete or in-flight interactive UI directive blocks so raw JSON never flickers during SSE streaming
@@ -1006,7 +1097,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return `@@ULIN_BLOCK_${idx}@@`;
         };
 
-        const withCodePlaceholders = raw.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        let workText = raw.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
             const trimmedCode = code.trim();
             const langLabel = (lang || 'teks').toUpperCase();
             return stashBlock(
@@ -1020,6 +1111,14 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         });
 
+        // Stash safe multi-line HTML container blocks (<table..>...</table>, <ul..>...</ul>, <ol..>...</ol>, <div..>...</div>, <p..>...</p>, <blockquote..>...</blockquote>)
+        workText = workText.replace(
+            /(?:^|\n)[ \t]*(<(table|ul|ol|div|blockquote|pre|h[1-4]|p)(?:\s[^>]*)?>[\s\S]*?<\/\2>)(?=[ \t]*(?:\n|$))/gi,
+            (_, htmlBlock) => `\n${stashBlock(`<div class="space-y-1">${sanitizeChatHtmlFragment(htmlBlock)}</div>`)}\n`
+        );
+
+        const withCodePlaceholders = workText;
+
         const inlineFormat = (line) => {
             const inlineTokens = [];
             const stashInline = (htmlStr) => {
@@ -1028,8 +1127,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 return `@@ULIN_INL_${idx}@@`;
             };
 
+            let work = String(line ?? '')
+                // Normalize explicit <br> / <br/> / escaped &lt;br&gt; into real line breaks
+                .replace(/(?:<br\s*\/?>|&lt;br\s*\/?&gt;)/gi, () => stashInline('<br>'))
+                // Support safe inline <a> links written directly in HTML
+                .replace(/<a\b[^>]*href=(["'])([^"']+)\1[^>]*>([\s\S]*?)<\/a>/gi, (_, _q, href, label) => {
+                    if (!isSafeChatUrl(href)) return escapeChatHtml(label);
+                    const safeUrl = escapeChatHtml(href);
+                    const safeLabel = escapeChatHtml(label.replace(/<[^>]+>/g, ''));
+                    return stashInline(
+                        `<a href="${safeUrl}" data-chat-inline-link="1" data-link-label="${safeLabel}" class="inline-flex items-center gap-1 font-semibold text-ulin-amber underline underline-offset-2 hover:text-ulin-amber-hover">${safeLabel}<i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>`
+                    );
+                })
+                // Stash safe inline semantic tags (<strong>, <b>, <em>, <i>, <u>, <s>, <del>, <small>, <mark>, <code>, <span>)
+                .replace(/<span(?:\s+class=(["'])([a-zA-Z0-9\s\-:/_.\[\]]+)\1)?[^>]*>/gi, (_, _q, cls) =>
+                    stashInline(cls ? `<span class="${escapeChatHtml(cls)}">` : '<span>')
+                )
+                .replace(/<\/span>/gi, () => stashInline('</span>'))
+                .replace(/<(strong|b|em|i|u|s|del|small|mark|code)\b[^>]*>/gi, (_, tag) => {
+                    const t = tag.toLowerCase();
+                    if (t === 'strong' || t === 'b') return stashInline(`<${t} class="font-bold text-ulin-espresso">`);
+                    if (t === 'code') return stashInline('<code class="rounded bg-ulin-sand px-1.5 py-0.5 font-mono text-[11px] text-ulin-espresso">');
+                    return stashInline(`<${t}>`);
+                })
+                .replace(/<\/(strong|b|em|i|u|s|del|small|mark|code)>/gi, (_, tag) => stashInline(`</${tag.toLowerCase()}>`));
+
             // Markdown images ![alt](url)
-            let work = String(line ?? '').replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, rawUrl) => {
+            work = work.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, rawUrl) => {
                 if (!isSafeChatUrl(rawUrl)) return escapeChatHtml(alt || 'Gambar');
                 const safeUrl = escapeChatHtml(rawUrl);
                 const safeAlt = escapeChatHtml(alt || 'Pratinjau Gambar');
@@ -1244,11 +1368,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return html.join('') || `<p>${escapeChatHtml(raw)}</p>`;
     };
+    window.ulinRenderChatHtml = renderChatMarkdown;
 
     const stripMarkdownForSpeech = (md) =>
         String(md ?? '')
             .replace(/```ulin-ui[\s\S]*?(?:```|$)/gi, ' ')
             .replace(/```[\s\S]*?```/g, ' ')
+            .replace(/(?:<br\s*\/?>|&lt;br\s*\/?&gt;)/gi, '. ')
+            .replace(/<[^>]+>/g, ' ')
             .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
             .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
             .replace(/^\|?[\s:-]+\|[\s|:-]*$/gm, ' ')
