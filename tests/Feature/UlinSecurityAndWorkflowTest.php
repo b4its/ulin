@@ -8,6 +8,7 @@ use App\Models\UlinNotification;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\IncidentService;
+use App\Services\IncidentVerificationService;
 use App\Support\EdgeTtsService;
 use App\Support\UlinAuthService;
 use App\Support\UlinDesignSettings;
@@ -1123,4 +1124,124 @@ test('incomplete form submissions do not persist partial data and redirect with 
         ->assertSessionHasErrors(['new_incident_location', 'new_incident_description']);
 
     expect(IncidentReport::query()->where('title', 'Laporan Tanpa Lokasi Dan Deskripsi')->exists())->toBeFalse();
+});
+
+test('all panel operational and admin forms reject incomplete submissions without saving partial state', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    // 1. /panel/pengajuan Mode A (explicit incident_mode=existing) must NOT silently fallback defaults when fields missing
+    $beforeTickets = Ticket::query()->count();
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->from('/panel/pengajuan')
+        ->post('/panel/pengajuan', [
+            'incident_mode' => 'existing',
+            'incident_id' => '',
+            'service_category_id' => '',
+            'urgency_level' => 'HIGH',
+            'title' => 'Pengajuan Tanpa Insiden Dan Kategori',
+            'location' => '',
+            'description' => '',
+        ])
+        ->assertRedirect('/panel/pengajuan')
+        ->assertSessionHasErrors(['incident_id', 'service_category_id', 'location', 'description']);
+    expect(Ticket::query()->count())->toBe($beforeTickets);
+
+    // 2. /panel/pelacakan/{code}/confirm REQUEST_REOPEN without note must NOT reopen ticket
+    $verifTicket = Ticket::query()->where('status', 'VERIFICATION')->first();
+    if ($verifTicket) {
+        $reqUser = User::query()->find($verifTicket->requester_id);
+        $this->post('/panel/login', ['email' => $reqUser->email, 'password' => 'UlinPemohon2026!']);
+        $this->from("/panel/pelacakan/{$verifTicket->ticket_code}")
+            ->post("/panel/pelacakan/{$verifTicket->ticket_code}/confirm", [
+                'action' => 'REQUEST_REOPEN',
+                'note' => '',
+            ])
+            ->assertRedirect("/panel/pelacakan/{$verifTicket->ticket_code}")
+            ->assertSessionHasErrors(['note']);
+        expect($verifTicket->fresh()->status)->toBe('VERIFICATION');
+    }
+
+    // 3. /panel/verifikasi-triase missing conditional fields (incident_title / verification_notes)
+    $dinaUser = UlinAuthService::formatUser(User::query()->where('email', 'dina@ulin.b4its.cloud')->firstOrFail());
+    $pendingReport = IncidentVerificationService::createReport([
+        'title' => 'Laporan Uji Kelengkapan Verifikasi',
+        'incident_type' => 'Banjir / Genangan',
+        'affected_location' => 'Samarinda Ulu',
+        'description' => 'Air mulai naik di simpang utama.',
+    ], $dinaUser);
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!'])
+        ->assertRedirect('/panel/dashboard');
+    $beforeIncidents = Incident::query()->count();
+    $origStatus = $pendingReport->status;
+    $this->from('/panel/verifikasi-triase')
+        ->post("/panel/verifikasi-triase/report/{$pendingReport->report_code}", [
+            'decision' => 'VALIDATE_NEW_INCIDENT',
+            'incident_title' => '',
+            'verification_method' => 'Pengecekan Lapangan',
+        ])
+        ->assertRedirect('/panel/verifikasi-triase')
+        ->assertSessionHasErrors(['incident_title']);
+
+    $this->from('/panel/verifikasi-triase')
+        ->post("/panel/verifikasi-triase/report/{$pendingReport->report_code}", [
+            'decision' => 'REQUEST_INFO',
+            'verification_method' => 'Pengecekan Lapangan',
+            'verification_notes' => '',
+        ])
+        ->assertRedirect('/panel/verifikasi-triase')
+        ->assertSessionHasErrors(['verification_notes']);
+
+    expect(Incident::query()->count())->toBe($beforeIncidents)
+        ->and($pendingReport->fresh()->status)->toBe($origStatus);
+
+    // 4. /panel/tindak-lanjut/complete missing proof_files and notes must NOT save evidence or advance status
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!'])
+        ->assertRedirect('/panel/dashboard');
+    $inProgressTicket = Ticket::query()->where('status', 'IN_PROGRESS')->firstOrFail();
+    $beforeEvidenceCount = $inProgressTicket->evidences()->count();
+    $this->from('/panel/tindak-lanjut')
+        ->post('/panel/tindak-lanjut/complete', [
+            'ticket_code' => $inProgressTicket->ticket_code,
+            'notes' => '',
+        ])
+        ->assertRedirect('/panel/tindak-lanjut')
+        ->assertSessionHasErrors(['proof_file', 'notes']);
+
+    expect($inProgressTicket->evidences()->count())->toBe($beforeEvidenceCount)
+        ->and($inProgressTicket->fresh()->status)->toBe('IN_PROGRESS');
+
+    // 5. Admin /panel/notifikasi without target_roles & /panel/pengaturan reject-consideration without reason & /panel/users missing fields
+    $this->post('/panel/login', ['email' => 'admin@ulin.b4its.cloud', 'password' => 'UlinAdmin2026!']);
+    $beforeNotifCount = UlinNotification::query()->count();
+    $this->from('/panel/notifikasi/riwayat')
+        ->post('/panel/notifikasi', [
+            'title' => 'Notif Tanpa Role',
+            'detail' => 'Pesan uji tanpa target role',
+            'target_roles' => [],
+        ])
+        ->assertRedirect('/panel/notifikasi/riwayat')
+        ->assertSessionHasErrors(['target_roles']);
+    expect(UlinNotification::query()->count())->toBe($beforeNotifCount);
+
+    $beforeConsideration = Ticket::query()->where('needs_consideration', true)->count();
+    $this->from('/panel/pengaturan?tab=pertimbangan')
+        ->post(route('panel.pengaturan.reject-consideration'), [
+            'rejection_reason' => '',
+        ])
+        ->assertRedirect('/panel/pengaturan?tab=pertimbangan')
+        ->assertSessionHasErrors(['rejection_reason']);
+    expect(Ticket::query()->where('needs_consideration', true)->count())->toBe($beforeConsideration);
+
+    $beforeUsersCount = User::withTrashed()->count();
+    $this->from('/panel/users')
+        ->post('/panel/users', [
+            'name' => '',
+            'email' => 'not-an-email',
+            'unit' => '',
+            'role_key' => 'pemohon',
+            'password' => '123',
+        ])
+        ->assertRedirect('/panel/users')
+        ->assertSessionHasErrors(['name', 'email', 'unit', 'password']);
+    expect(User::withTrashed()->count())->toBe($beforeUsersCount);
 });
