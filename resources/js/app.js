@@ -1346,6 +1346,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isUser) {
             const toolsRow = document.createElement('div');
             toolsRow.className = 'flex items-center justify-end gap-2 pt-1 border-t border-ulin-border/40';
+            const speakBtn = document.createElement('button');
+            speakBtn.type = 'button';
+            speakBtn.setAttribute('data-asisten-speak-btn', '1');
+            speakBtn.className = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold text-ulin-muted hover:text-ulin-amber hover:bg-ulin-sand/60 transition cursor-pointer';
+            speakBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i><span>Bacakan</span>';
+            speakBtn.addEventListener('click', () => {
+                const spoken = stripMarkdownForSpeech(rawText);
+                if (!spoken) return;
+                window.UlinAvatar?.unlockAudio?.();
+                window.ulinUnlockTtsAudio?.();
+                if (window.UlinAvatar?.speak) {
+                    window.UlinAvatar.speak(spoken, { force: true });
+                } else {
+                    window.ulinSpeakText?.(spoken, null, { force: true, priority: true });
+                }
+            });
+            toolsRow.appendChild(speakBtn);
+
             copyBtn = document.createElement('button');
             copyBtn.type = 'button';
             copyBtn.setAttribute('data-asisten-copy-btn', '1');
@@ -2352,7 +2370,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const replyAsistenUlin = async (query, botBubble) => {
+    const replyAsistenUlin = async (query, botBubble, streamSpeechToken = null) => {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const payload = JSON.stringify({
             message: query,
@@ -2380,12 +2398,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 const decoder = new TextDecoder();
                 let sseBuffer = '';
                 let fullReply = '';
+                let spokenPrefixLen = 0;
                 let cleanedReply = null;
                 let finalLinks = [];
                 let finalActions = [];
                 let finalItems = [];
                 let finalPreviews = [];
                 let finalTool = null;
+
+                const flushIncrementalSpeech = () => {
+                    if (streamSpeechToken === null || !window.UlinAvatar?.pushStreamSentence) return;
+                    const fenceCount = (fullReply.match(/```/g) || []).length;
+                    if (fenceCount % 2 === 1) return;
+                    const tail = fullReply.slice(spokenPrefixLen);
+                    const match = tail.match(/^([\s\S]{24,}?[.!?\n]+)\s+/);
+                    if (match) {
+                        const plainChunk = stripMarkdownForSpeech(match[1]).trim();
+                        if (plainChunk.length >= 16) {
+                            window.UlinAvatar.pushStreamSentence(plainChunk, streamSpeechToken);
+                        }
+                        spokenPrefixLen += match[0].length;
+                    }
+                };
 
                 while (true) {
                     const { value, done } = await reader.read();
@@ -2403,6 +2437,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (typeof evt.delta === 'string' && evt.delta.length > 0) {
                                 fullReply += evt.delta;
                                 botBubble?.setText(fullReply);
+                                flushIncrementalSpeech();
                             }
                             if (evt.done) {
                                 if (typeof evt.cleaned_reply === 'string' && evt.cleaned_reply.trim() !== '') {
@@ -2423,6 +2458,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (resolvedReply !== '') {
                     return {
                         reply: resolvedReply,
+                        spoken_prefix_len: spokenPrefixLen,
+                        unspoken_tail: fullReply.slice(spokenPrefixLen),
                         links: finalLinks,
                         actions: finalActions,
                         items: finalItems,
@@ -2466,6 +2503,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const handleChatSend = async (text) => {
         const trimmed = text.trim();
         if (!trimmed) return;
+        window.UlinAvatar?.unlockAudio?.();
+        window.ulinUnlockTtsAudio?.();
         chatUserHasSentLocally = true;
         if (chatPanel && !chatPanel.classList.contains('hidden')) {
             setChatMode('slide');
@@ -2500,7 +2539,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const botBubble = appendChatMessage('Sedang mengetik...', false);
         window.UlinAvatar?.setState('thinking');
-        const data = await replyAsistenUlin(trimmed, botBubble);
+        const streamSpeechToken = window.UlinAvatar?.beginStreamSpeech ? window.UlinAvatar.beginStreamSpeech() : null;
+        const data = await replyAsistenUlin(trimmed, botBubble, streamSpeechToken);
         const replyText = data?.reply || '-';
         botBubble?.setText(replyText);
         botBubble?.setPreviews?.(data?.previews || []);
@@ -2519,7 +2559,14 @@ document.addEventListener('DOMContentLoaded', () => {
             previews: data?.previews || [],
         });
         persistLocalChatSession();
-        window.UlinAvatar?.speak(stripMarkdownForSpeech(replyText));
+        if (streamSpeechToken !== null && window.UlinAvatar?.finishStreamSpeech) {
+            const tailText = (data?.spoken_prefix_len ?? 0) > 0
+                ? stripMarkdownForSpeech(data?.unspoken_tail || '')
+                : stripMarkdownForSpeech(replyText);
+            window.UlinAvatar.finishStreamSpeech(tailText, streamSpeechToken);
+        } else {
+            window.UlinAvatar?.speak(stripMarkdownForSpeech(replyText));
+        }
 
         if (data?.tool?.type === 'navigate' && data.tool.url) {
             try {
@@ -2613,6 +2660,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('asisten-ulin-reset')?.addEventListener('click', resetSariSession);
     document.getElementById('asisten-page-reset')?.addEventListener('click', resetSariSession);
+
+    const pageVoiceBtn = document.getElementById('asisten-page-voice-toggle');
+    const syncPageVoiceBtn = () => {
+        if (!pageVoiceBtn || !window.UlinAvatar) return;
+        const on = Boolean(window.UlinAvatar.isVoiceEnabled?.());
+        const span = pageVoiceBtn.querySelector('span');
+        if (span) span.textContent = on ? 'Suara Aktif' : 'Suara Mati';
+        pageVoiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    if (pageVoiceBtn) {
+        syncPageVoiceBtn();
+        window.addEventListener('ulin:avatar-voice-change', syncPageVoiceBtn);
+        pageVoiceBtn.addEventListener('click', () => {
+            window.UlinAvatar?.unlockAudio?.();
+            window.UlinAvatar?.toggleVoice?.();
+            syncPageVoiceBtn();
+        });
+    }
+    document.getElementById('asisten-page-stop-voice')?.addEventListener('click', () => {
+        window.ulinStopTts?.();
+    });
 
     chatForm?.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -2821,6 +2889,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Tiny silent 1-frame PCM WAV used synchronously on click to unlock browser autoplay for async Edge TTS fetches
     const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     const sharedTtsAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+    let sharedUnlockPrimer = null;
     if (sharedTtsAudio) {
         sharedTtsAudio.preload = 'auto';
     }
@@ -2828,27 +2897,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const unlockSharedTtsAudio = () => {
         if (!sharedTtsAudio) return;
         try {
-            if (!sharedTtsAudio.src || sharedTtsAudio.paused) {
-                sharedTtsAudio.muted = true;
-                sharedTtsAudio.src = SILENT_WAV_URI;
-                const p = sharedTtsAudio.play();
-                if (p && typeof p.then === 'function') {
-                    p.then(() => {
-                        if (sharedTtsAudio.src === SILENT_WAV_URI) {
-                            sharedTtsAudio.pause();
-                            sharedTtsAudio.muted = false;
-                        }
-                    }).catch(() => {
-                        sharedTtsAudio.muted = false;
-                    });
-                } else {
-                    sharedTtsAudio.muted = false;
-                }
+            if (!sharedUnlockPrimer) {
+                sharedUnlockPrimer = new Audio(SILENT_WAV_URI);
+                sharedUnlockPrimer.muted = true;
             }
-        } catch {
-            sharedTtsAudio.muted = false;
-        }
+            sharedUnlockPrimer.play().catch(() => {});
+        } catch { /* ignore */ }
     };
+    window.ulinUnlockTtsAudio = unlockSharedTtsAudio;
 
     const splitTtsChunks = (text, maxChars = 400, firstMaxChars = 0) => {
         const clean = String(text || '').replace(/\s+/g, ' ').trim();
@@ -3111,7 +3167,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const timeoutCtrl = new AbortController();
         const abortFromParent = () => timeoutCtrl.abort();
         parentSignal?.addEventListener('abort', abortFromParent, { once: true });
-        const timer = setTimeout(() => timeoutCtrl.abort(), 10000);
+        const timer = setTimeout(() => timeoutCtrl.abort(), 16000);
         try {
             const res = await fetch('/panel/api/tts', {
                 method: 'POST',
@@ -3177,23 +3233,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (!cfg.speakerName && sharedTtsAudio) {
-            const chunks = splitTtsChunks(cleanText.slice(0, 2400), 380, 180);
+            const chunks = splitTtsChunks(cleanText.slice(0, 2400), 280, 90);
             const ctrl = new AbortController();
             activeTtsAbort = ctrl;
 
             (async () => {
                 let startedOnce = false;
-                let nextPromise = fetchTtsAudioBlob(chunks[0], cfg, ctrl.signal).catch(() => null);
+                const prefetchMap = new Map();
+                const schedulePrefetch = (index) => {
+                    if (index < chunks.length && !prefetchMap.has(index)) {
+                        prefetchMap.set(index, fetchTtsAudioBlob(chunks[index], cfg, ctrl.signal).catch(() => null));
+                    }
+                };
+                schedulePrefetch(0);
+                schedulePrefetch(1);
 
                 for (let i = 0; i < chunks.length; i++) {
                     if (myGen !== ttsGenId) return;
+                    schedulePrefetch(i + 1);
+                    schedulePrefetch(i + 2);
 
-                    const blobPromise = nextPromise;
-                    nextPromise = (i + 1 < chunks.length)
-                        ? fetchTtsAudioBlob(chunks[i + 1], cfg, ctrl.signal).catch(() => null)
-                        : null;
-
-                    const blob = await blobPromise;
+                    const blob = await prefetchMap.get(i);
+                    prefetchMap.delete(i);
                     if (myGen !== ttsGenId) return;
 
                     if (!blob) {
@@ -3213,17 +3274,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         activeTtsAudio = audio;
 
                         let chunkSettled = false;
+                        let startedChunk = false;
                         let maxTimer = null;
-                        let stallCheckTimer = null;
-                        let lastProgressAt = Date.now();
+                        let startupTimer = null;
 
                         const finishChunk = (ok) => {
                             if (chunkSettled) return;
                             chunkSettled = true;
                             if (maxTimer) clearTimeout(maxTimer);
-                            if (stallCheckTimer) clearInterval(stallCheckTimer);
+                            if (startupTimer) clearTimeout(startupTimer);
+                            audio.removeEventListener('loadedmetadata', handleMeta);
                             audio.removeEventListener('playing', handlePlaying);
-                            audio.removeEventListener('timeupdate', handleTimeUpdate);
                             audio.removeEventListener('ended', handleEnded);
                             audio.removeEventListener('error', handleError);
                             if (activeAudioSettle === finishChunk) activeAudioSettle = null;
@@ -3235,40 +3296,45 @@ document.addEventListener('DOMContentLoaded', () => {
                             resolve(ok);
                         };
 
+                        const scheduleMax = (ms) => {
+                            if (maxTimer) clearTimeout(maxTimer);
+                            maxTimer = setTimeout(() => finishChunk(true), ms);
+                        };
+
+                        const handleMeta = () => {
+                            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+                                scheduleMax(Math.ceil(audio.duration * 1000) + 4500);
+                            }
+                        };
                         const handlePlaying = () => {
-                            lastProgressAt = Date.now();
+                            startedChunk = true;
+                            if (startupTimer) {
+                                clearTimeout(startupTimer);
+                                startupTimer = null;
+                            }
                             if (!startedOnce && myGen === ttsGenId) {
                                 startedOnce = true;
                                 onStart();
                             }
                         };
-                        const handleTimeUpdate = () => {
-                            lastProgressAt = Date.now();
-                        };
                         const handleEnded = () => finishChunk(true);
                         const handleError = () => finishChunk(false);
 
                         activeAudioSettle = finishChunk;
+                        audio.addEventListener('loadedmetadata', handleMeta);
                         audio.addEventListener('playing', handlePlaying);
-                        audio.addEventListener('timeupdate', handleTimeUpdate);
                         audio.addEventListener('ended', handleEnded, { once: true });
                         audio.addEventListener('error', handleError, { once: true });
 
-                        const expectedMaxMs = Math.max(15000, chunks[i].length * 165);
-                        maxTimer = setTimeout(() => finishChunk(true), expectedMaxMs);
-                        stallCheckTimer = setInterval(() => {
-                            if (myGen !== ttsGenId) {
-                                finishChunk(false);
-                                return;
-                            }
-                            if (!audio.paused && Date.now() - lastProgressAt > 4500 && audio.readyState < 3) {
+                        scheduleMax(Math.max(22000, chunks[i].length * 240));
+                        startupTimer = setTimeout(() => {
+                            if (!startedChunk && myGen === ttsGenId) {
                                 finishChunk(false);
                             }
-                        }, 1500);
+                        }, 4500);
 
                         audio.muted = false;
                         audio.src = blobUrl;
-                        audio.currentTime = 0;
                         audio.play().catch(() => finishChunk(false));
                     });
 

@@ -137,7 +137,17 @@
                             </p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" id="asisten-page-voice-toggle"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] transition cursor-pointer">
+                            <i class="fa-solid fa-volume-high text-[11px] text-[#D4AD7A]"></i>
+                            <span>Suara Aktif</span>
+                        </button>
+                        <button type="button" id="asisten-page-stop-voice"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/15 px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] transition cursor-pointer">
+                            <i class="fa-solid fa-stop text-[11px]"></i>
+                            <span>Hentikan</span>
+                        </button>
                         <button type="button" id="asisten-page-reset"
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/15 px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] transition cursor-pointer">
                             <i class="fa-solid fa-rotate-right text-[11px]"></i>
