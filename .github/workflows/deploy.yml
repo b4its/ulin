@@ -13,10 +13,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: 'npm'
@@ -44,6 +44,16 @@ jobs:
             -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT} -o StrictHostKeyChecking=no" \
             --exclude='.git/' \
             --exclude='.github/' \
+            --exclude='.claude/' \
+            --exclude='.mcp.json' \
+            --exclude='AGENTS.md' \
+            --exclude='CLAUDE.md' \
+            --exclude='boost.json' \
+            --exclude='Makefile' \
+            --exclude='Dockerfile' \
+            --exclude='.dockerignore' \
+            --exclude='docker-compose.yml' \
+            --exclude='docker/' \
             --exclude='.env' \
             --exclude='.htaccess' \
             --exclude='public/.htaccess' \
