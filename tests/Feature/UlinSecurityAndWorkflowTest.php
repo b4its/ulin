@@ -1315,3 +1315,20 @@ test('boot skeleton critical css and deferred ai document review execute fast an
         ->and($fresh->ai_review_status)->toBe('SESUAI')
         ->and($fresh->ai_review_note)->toContain('Lolos pemeriksaan AI Sari');
 });
+
+test('admin dashboard and operational settings use plain language without exposing internal artisan commands', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $this->post('/panel/login', ['email' => 'admin@ulin.b4its.cloud', 'password' => 'UlinAdmin2026!']);
+
+    $this->get('/panel/dashboard')
+        ->assertStatus(200)
+        ->assertSee('Otomasi Batas Waktu Layanan')
+        ->assertDontSee('ulin:process-sla');
+
+    $this->get('/panel/pengaturan?tab=operasional')
+        ->assertStatus(200)
+        ->assertSee('Otomasi Pemantauan Berkala')
+        ->assertDontSee('ulin:process-sla')
+        ->assertDontSee('schedule:run');
+});
