@@ -112,7 +112,10 @@ class PelacakanController extends Controller
 
         $validated = $request->validate([
             'action' => ['required', 'in:CONFIRM_CLOSE,REQUEST_REOPEN,REOPEN_CLOSED'],
-            'note' => ['nullable', 'string', 'max:800'],
+            'note' => ['required_if:action,REQUEST_REOPEN,REOPEN_CLOSED', 'nullable', 'string', 'max:800'],
+        ], [
+            'action.required' => 'Pilih tindakan konfirmasi terlebih dahulu.',
+            'note.required_if' => 'Alasan wajib diisi saat menyatakan hasil belum sesuai atau membuka kembali tiket.',
         ]);
 
         if ($validated['action'] === 'REOPEN_CLOSED') {
@@ -143,6 +146,8 @@ class PelacakanController extends Controller
 
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:800'],
+        ], [
+            'message.required' => 'Pesan komunikasi wajib diisi sebelum dikirim.',
         ]);
 
         TicketLog::query()->create([
@@ -194,6 +199,10 @@ class PelacakanController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'location' => ['required', 'string', 'max:200'],
             'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
+        ], [
+            'title.required' => 'Judul tiket wajib diisi.',
+            'location.required' => 'Lokasi kejadian wajib diisi.',
+            'urgency_level.required' => 'Tingkat urgensi wajib dipilih.',
         ]);
 
         $before = $ticket->only(['title', 'location', 'urgency_level']);

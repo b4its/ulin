@@ -28,6 +28,13 @@ class ProfilController extends Controller
             'unit' => ['required', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:32'],
             'password' => ['nullable', 'string', 'min:6'],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email belum valid.',
+            'email.unique' => 'Email tersebut sudah digunakan oleh akun lain.',
+            'unit.required' => 'Label unit / bagian wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 6 karakter.',
         ]);
 
         UlinAuthService::updateProfile($activeUser['id'], $validated);

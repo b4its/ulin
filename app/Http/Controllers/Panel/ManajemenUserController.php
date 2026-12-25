@@ -53,7 +53,14 @@ class ManajemenUserController extends Controller
             'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas,super_admin'],
             'password' => ['required', 'string', 'min:6'],
         ], [
+            'name.required' => 'Nama lengkap pengguna wajib diisi.',
+            'email.required' => 'Email pengguna wajib diisi.',
+            'email.email' => 'Format email pengguna belum valid.',
             'email.unique' => 'Email tersebut sudah terdaftar pada akun lain.',
+            'unit.required' => 'Label unit / bagian wajib diisi.',
+            'role_key.required' => 'Peran pengguna wajib dipilih.',
+            'password.required' => 'Kata sandi wajib diisi minimal 6 karakter.',
+            'password.min' => 'Kata sandi minimal terdiri dari 6 karakter.',
         ]);
 
         $created = UlinAuthService::addUser($validated);
@@ -113,6 +120,14 @@ class ManajemenUserController extends Controller
             'unit_id' => ['nullable', 'exists:units,id'],
             'role_key' => ['required', 'in:pemohon,verifikator,kepala_unit,pimpinan,petugas,super_admin'],
             'password' => ['nullable', 'string', 'min:6'],
+        ], [
+            'name.required' => 'Nama lengkap pengguna wajib diisi.',
+            'email.required' => 'Email pengguna wajib diisi.',
+            'email.email' => 'Format email pengguna belum valid.',
+            'email.unique' => 'Email tersebut sudah terdaftar pada akun lain.',
+            'unit.required' => 'Label unit / bagian wajib diisi.',
+            'role_key.required' => 'Peran pengguna wajib dipilih.',
+            'password.min' => 'Kata sandi minimal terdiri dari 6 karakter.',
         ]);
 
         UlinAuthService::updateUser($id, $validated);

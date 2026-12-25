@@ -166,10 +166,10 @@ class PengajuanController extends Controller
                 ->with('status', "Laporan kejadian baru ({$report->report_code}) berhasil dikirim. {$aiSummary}");
         }
 
-        if (! $isNewReport && ! $request->filled('incident_id') && $defaultIncident) {
+        if (! $isNewReport && ! $request->exists('incident_id') && $defaultIncident) {
             $request->merge(['incident_id' => $defaultIncident->id]);
         }
-        if (! $request->filled('service_category_id') && $defaultCategory) {
+        if (! $request->exists('service_category_id') && $defaultCategory) {
             $request->merge(['service_category_id' => $defaultCategory->id]);
         }
         if (! $request->filled('urgency_level') && $request->filled('priority')) {
@@ -211,6 +211,15 @@ class PengajuanController extends Controller
         }
 
         $validated = $request->validate($rules, [
+            'incident_id.required' => 'Insiden yang sedang terjadi wajib dipilih.',
+            'incident_id.exists' => 'Insiden yang dipilih tidak valid atau sudah tidak aktif.',
+            'service_category_id.required' => 'Kategori layanan wajib dipilih.',
+            'service_category_id.exists' => 'Kategori layanan yang dipilih tidak ditemukan.',
+            'urgency_level.required' => 'Tingkat urgensi wajib dipilih.',
+            'title.required' => 'Judul / ringkasan kebutuhan wajib diisi.',
+            'location.required' => 'Daerah terdampak / titik lokasi peta wajib dipilih.',
+            'description.required' => 'Deskripsi kebutuhan / kronologi wajib diisi.',
+            'new_incident_title.required' => 'Nama kejadian baru wajib diisi.',
             'supporting_attachment.mimes' => 'Format file yang diperbolehkan hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
             'report_attachment.mimes' => 'Format bukti kejadian hanya Gambar (JPG, PNG, WEBP) atau Dokumen PDF.',
         ]);

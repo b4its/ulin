@@ -155,6 +155,11 @@ class NotifikasiController extends Controller
             'priority' => ['nullable', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'target_roles' => ['required', 'array', 'min:1'],
             'target_roles.*' => ['in:pemohon,verifikator,kepala_unit,pimpinan,petugas'],
+        ], [
+            'title.required' => 'Judul pemberitahuan wajib diisi.',
+            'detail.required' => 'Isi pesan notifikasi wajib diisi.',
+            'target_roles.required' => 'Pilih minimal satu role penerima notifikasi.',
+            'target_roles.min' => 'Pilih minimal satu role penerima notifikasi.',
         ]);
 
         $actor = UlinAuthService::activeUser();
@@ -194,6 +199,9 @@ class NotifikasiController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'detail' => ['required', 'string', 'max:400'],
+        ], [
+            'title.required' => 'Judul notifikasi wajib diisi.',
+            'detail.required' => 'Isi pesan notifikasi wajib diisi.',
         ]);
 
         if ($ulinNotif = UlinNotification::query()->find($id)) {

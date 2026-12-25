@@ -106,13 +106,19 @@ class VerifikasiTriaseController extends Controller
         $validated = $request->validate([
             'decision' => ['required', 'in:VALIDATE_NEW_INCIDENT,LINK_EXISTING_INCIDENT,REQUEST_INFO,MARK_INVALID'],
             'existing_incident_id' => ['required_if:decision,LINK_EXISTING_INCIDENT', 'nullable', 'exists:incidents,id'],
-            'incident_title' => ['nullable', 'string', 'max:200'],
+            'incident_title' => ['required_if:decision,VALIDATE_NEW_INCIDENT', 'nullable', 'string', 'max:200'],
             'severity_level' => ['nullable', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'incident_description' => ['nullable', 'string', 'max:1500'],
             'verification_method' => ['required', 'string', 'max:64'],
-            'verification_notes' => ['nullable', 'string', 'max:1000'],
+            'verification_notes' => ['required_if:decision,REQUEST_INFO,MARK_INVALID', 'nullable', 'string', 'max:1000'],
             'broadcast_incident' => ['nullable', 'boolean'],
             'verification_evidence' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ], [
+            'decision.required' => 'Keputusan verifikasi wajib dipilih.',
+            'existing_incident_id.required_if' => 'Pilih insiden aktif tujuan saat menghubungkan laporan.',
+            'incident_title.required_if' => 'Nama insiden resmi wajib diisi saat memvalidasi insiden baru.',
+            'verification_method.required' => 'Metode pemeriksaan wajib dipilih.',
+            'verification_notes.required_if' => 'Catatan atau alasan pemeriksaan wajib diisi untuk keputusan ini.',
         ]);
 
         if ($request->hasFile('verification_evidence')) {

@@ -84,7 +84,12 @@ class PersetujuanController extends Controller
             'triage_action' => ['nullable', 'in:APPROVE_TRIAGE,REQUEST_REVISION'],
             'urgency_level' => ['required', 'in:CRITICAL,HIGH,MEDIUM,LOW'],
             'assigned_unit_id' => ['required', 'exists:units,id'],
-            'note' => ['nullable', 'string', 'max:500'],
+            'note' => ['required_if:triage_action,REQUEST_REVISION', 'nullable', 'string', 'max:500'],
+        ], [
+            'ticket_code.required' => 'Kode tiket wajib ditentukan.',
+            'urgency_level.required' => 'Tingkat urgensi wajib dipilih.',
+            'assigned_unit_id.required' => 'Unit kerja tujuan wajib dipilih.',
+            'note.required_if' => 'Catatan revisi wajib diisi saat mengembalikan permohonan.',
         ]);
 
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
@@ -133,7 +138,9 @@ class PersetujuanController extends Controller
         $validated = $request->validate([
             'ticket_code' => ['required', 'string'],
             'action' => ['required', 'in:APPROVE,REQUEST_REVISION,REJECT,ESCALATION_OVERRIDE'],
-            'note' => ['nullable', 'string', 'max:800'],
+            'note' => ['required_if:action,REQUEST_REVISION,REJECT,ESCALATION_OVERRIDE', 'nullable', 'string', 'max:800'],
+        ], [
+            'note.required_if' => 'Catatan atau alasan wajib diisi untuk aksi permintaan revisi, penolakan, atau eskalasi.',
         ]);
 
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();
@@ -164,6 +171,8 @@ class PersetujuanController extends Controller
             'ticket_code' => ['required', 'string'],
             'executor_id' => ['required', 'exists:users,id'],
             'note' => ['nullable', 'string', 'max:400'],
+        ], [
+            'executor_id.required' => 'Petugas lapangan wajib dipilih sebelum menugaskan.',
         ]);
 
         $ticket = Ticket::query()->where('ticket_code', strtoupper(trim($validated['ticket_code'])))->firstOrFail();

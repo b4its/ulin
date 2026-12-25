@@ -116,6 +116,10 @@ class PengaturanController extends Controller
             'timezone' => ['required', 'timezone'],
             'auto_close_enabled' => ['nullable', 'boolean'],
             'auto_close_hours' => ['required', 'integer', 'min:12', 'max:336'],
+        ], [
+            'timezone.required' => 'Zona waktu sistem wajib dipilih.',
+            'auto_close_hours.required' => 'Batas waktu auto-close (jam) wajib diisi.',
+            'auto_close_hours.min' => 'Batas waktu auto-close minimal 12 jam.',
         ]);
 
         UlinDesignSettings::save([
@@ -168,7 +172,9 @@ class PengaturanController extends Controller
     {
         UlinPrdService::ensureSeeded();
         $validated = $request->validate([
-            'rejection_reason' => ['nullable', 'string', 'max:500'],
+            'rejection_reason' => ['required', 'string', 'max:500'],
+        ], [
+            'rejection_reason.required' => 'Alasan penolakan massal wajib diisi.',
         ]);
 
         $actor = UlinAuthService::activeUser();
@@ -189,6 +195,9 @@ class PengaturanController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'default_unit_id' => ['required', 'exists:units,id'],
             'description' => ['nullable', 'string', 'max:400'],
+        ], [
+            'name.required' => 'Nama kategori layanan wajib diisi.',
+            'default_unit_id.required' => 'Unit penanggung jawab kategori wajib dipilih.',
         ]);
 
         $cat = ServiceCategory::query()->create([
@@ -216,6 +225,9 @@ class PengaturanController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'default_unit_id' => ['required', 'exists:units,id'],
             'description' => ['nullable', 'string', 'max:400'],
+        ], [
+            'name.required' => 'Nama kategori layanan wajib diisi.',
+            'default_unit_id.required' => 'Unit penanggung jawab kategori wajib dipilih.',
         ]);
 
         $cat->update([
@@ -250,6 +262,10 @@ class PengaturanController extends Controller
             'code' => ['required', 'string', 'max:16', Rule::unique('units', 'code')],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:400'],
+        ], [
+            'code.required' => 'Kode unit wajib diisi.',
+            'code.unique' => 'Kode unit tersebut sudah terdaftar.',
+            'name.required' => 'Nama unit organisasi wajib diisi.',
         ]);
 
         $unit = Unit::query()->create([
@@ -270,6 +286,10 @@ class PengaturanController extends Controller
             'code' => ['required', 'string', 'max:16', Rule::unique('units', 'code')->ignore($unit->id)],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:400'],
+        ], [
+            'code.required' => 'Kode unit wajib diisi.',
+            'code.unique' => 'Kode unit tersebut sudah terdaftar.',
+            'name.required' => 'Nama unit organisasi wajib diisi.',
         ]);
 
         $unit->update([
