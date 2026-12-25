@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\IncidentReport;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Support\UlinAuthService;
@@ -118,5 +119,37 @@ class AuditService
                 }
             })
             ->pluck('ticket_code');
+    }
+
+    /**
+     * Scope IncidentReport codes for audit trail visibility by role & unit.
+     *
+     * @param  array<string, string>  $user
+     * @return Collection<int, string>|null
+     */
+    public static function visibleReportCodesForUser(array $user): ?Collection
+    {
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
+
+        if (in_array($canonical, ['dispatcher', 'approver_l2', 'super_admin'], true)) {
+            return null;
+        }
+
+        if ($canonical === 'requester') {
+            return IncidentReport::query()
+                ->where('reporter_id', (int) $user['id'])
+                ->pluck('report_code');
+        }
+
+        $unitId = (int) ($user['unit_id'] ?? 0);
+
+        return IncidentReport::query()
+            ->where(function ($q) use ($user, $unitId): void {
+                $q->where('reporter_id', (int) $user['id']);
+                if ($unitId > 0) {
+                    $q->orWhereHas('tickets', fn ($t) => $t->where('assigned_unit_id', $unitId));
+                }
+            })
+            ->pluck('report_code');
     }
 }

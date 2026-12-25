@@ -26,6 +26,7 @@ class AuditTrailController extends Controller
         $tz = UlinDesignSettings::timezone();
 
         $visibleCodes = AuditService::visibleTicketCodesForUser($user);
+        $visibleReportCodes = AuditService::visibleReportCodesForUser($user);
 
         $ticketLogsQuery = TicketLog::query()
             ->with(['ticket.assignedUnit', 'ticket.incident', 'actor'])
@@ -47,6 +48,7 @@ class AuditTrailController extends Controller
             $unitName = $log->ticket?->assignedUnit?->name ?? 'Pusat Kendali';
 
             return [
+                'sort_ts' => $dt ? $dt->timestamp : 0,
                 'date' => $dt ? $dt->translatedFormat('d M Y') : now($tz)->locale('id')->translatedFormat('d M Y'),
                 'clock' => $dt ? $dt->format('H.i').' WIB' : now($tz)->format('H.i').' WIB',
                 'reference' => $log->ticket?->ticket_code ?? '-',
@@ -67,8 +69,9 @@ class AuditTrailController extends Controller
 
         $auditQuery = AuditLog::query()->orderByDesc('id');
         if ($visibleCodes !== null) {
-            $auditQuery->where(function ($q) use ($visibleCodes, $user): void {
-                $q->whereIn('reference', $visibleCodes)
+            $visibleRefs = $visibleCodes->merge($visibleReportCodes ?? collect())->unique()->values();
+            $auditQuery->where(function ($q) use ($visibleRefs, $user): void {
+                $q->whereIn('reference', $visibleRefs)
                     ->orWhere('actor_id', (int) $user['id']);
             });
         }
@@ -77,6 +80,7 @@ class AuditTrailController extends Controller
             $dt = ($row->occurred_at ?? $row->created_at)?->copy()->timezone($tz)->locale('id');
 
             return [
+                'sort_ts' => $dt ? $dt->timestamp : 0,
                 'date' => $dt ? $dt->translatedFormat('d M Y') : now($tz)->locale('id')->translatedFormat('d M Y'),
                 'clock' => $row->logged_time ? $row->logged_time.' WIB' : ($dt ? $dt->format('H.i').' WIB' : '-'),
                 'reference' => $row->reference ?: '-',
@@ -96,6 +100,7 @@ class AuditTrailController extends Controller
         })->all();
 
         $logs = array_merge($ticketLogs, $systemAudits);
+        usort($logs, static fn (array $a, array $b): int => ($b['sort_ts'] ?? 0) <=> ($a['sort_ts'] ?? 0));
 
         if ($query !== '') {
             $normalized = strtoupper($query);
