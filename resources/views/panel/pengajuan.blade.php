@@ -122,11 +122,17 @@
                                     </div>
                                     <div>
                                         <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Jenis Kejadian *</label>
-                                        <select name="new_incident_type" class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                            @foreach (['Kabut Asap', 'Banjir', 'Gempa Bumi', 'Kebakaran', 'Gangguan Operasional'] as $it)
+                                        <select name="new_incident_type" id="pengajuan-new-incident-type" data-searchable-select="Cari jenis kejadian..." class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                            @foreach (\App\Support\UlinPrdService::incidentTypes() as $it)
                                                 <option value="{{ $it }}" @selected(old('new_incident_type', $draftPayload['new_incident_type'] ?? '') === $it)>{{ $it }}</option>
                                             @endforeach
                                         </select>
+                                        <div id="pengajuan-new-type-custom-wrap" class="mt-2 {{ old('new_incident_type', $draftPayload['new_incident_type'] ?? '') === 'Lainnya' ? '' : 'hidden' }}">
+                                            <input type="text" name="new_incident_type_custom" id="pengajuan-new-type-custom"
+                                                   value="{{ old('new_incident_type_custom', $draftPayload['new_incident_type_custom'] ?? '') }}"
+                                                   placeholder="Sebutkan jenis kejadian lainnya..."
+                                                   class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
+                                        </div>
                                     </div>
                                     <div>
                                         <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Waktu Kejadian</label>
@@ -744,7 +750,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (descLabelEl) descLabelEl.textContent = 'Deskripsi Kejadian';
 
             const newTitle = document.getElementById('new-incident-title-input')?.value?.trim() || 'Kejadian Baru';
-            const newType = form.querySelector('[name="new_incident_type"]')?.value || '-';
+            const rawNewType = form.querySelector('[name="new_incident_type"]')?.value || '-';
+            const customNewType = document.getElementById('pengajuan-new-type-custom')?.value?.trim() || '';
+            const newType = rawNewType === 'Lainnya' && customNewType ? `Lainnya (${customNewType})` : rawNewType;
             const newAt = form.querySelector('[name="new_incident_occurred_at"]')?.value?.trim() || '';
             const newLoc = form.querySelector('[name="new_incident_location"]')?.value?.trim() || 'Area Kampus';
             const scope = form.querySelector('[name="impact_scope"]')?.value?.trim() || '';
@@ -1086,6 +1094,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const nextStep2Btn = document.getElementById('pengajuan-next-step2-btn');
     const submitNewIncBtn = document.getElementById('pengajuan-submit-new-incident-btn');
     const serviceReqIds = ['service-category-select', 'pengajuan-urgency', 'pengajuan-title', 'pengajuan-location-input', 'pengajuan-description'];
+
+    const newIncTypeSel = document.getElementById('pengajuan-new-incident-type');
+    const newIncTypeCustomWrap = document.getElementById('pengajuan-new-type-custom-wrap');
+    const syncPengajuanNewTypeCustom = () => {
+        if (!newIncTypeSel || !newIncTypeCustomWrap) return;
+        newIncTypeCustomWrap.classList.toggle('hidden', newIncTypeSel.value !== 'Lainnya');
+    };
+    newIncTypeSel?.addEventListener('change', syncPengajuanNewTypeCustom);
+    syncPengajuanNewTypeCustom();
 
     const syncIncidentMode = () => {
         const checked = document.querySelector('input[name="incident_mode"]:checked');

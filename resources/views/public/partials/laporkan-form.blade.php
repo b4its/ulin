@@ -107,9 +107,12 @@
         </div>
 
         <div id="darurat-new-wrap" class="hidden space-y-3">
+            <div class="rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <i class="fa-solid fa-shield-halved mr-1"></i> Kejadian baru yang Anda laporkan berstatus <strong>Menunggu Verifikasi</strong> dan tidak langsung disiarkan hingga Operator Posko memvalidasinya.
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="space-y-1">
-                    <label for="darurat-new-title" class="block text-xs font-semibold text-ulin-espresso">Judul Kejadian Baru *</label>
+                    <label for="darurat-new-title" class="block text-xs font-semibold text-ulin-espresso">Nama Kejadian Baru *</label>
                     <input id="darurat-new-title" type="text" name="new_incident_title" value="{{ old('new_incident_title') }}" placeholder="Contoh: Banjir Jl. Antasari Samarinda"
                            class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
                 </div>
@@ -117,29 +120,46 @@
                     <label for="darurat-new-type" class="block text-xs font-semibold text-ulin-espresso">Jenis Kejadian *</label>
                     <select id="darurat-new-type" name="new_incident_type" data-searchable-select="Cari jenis kejadian..."
                             class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
-                        <option value="Banjir / Genangan">Banjir / Genangan</option>
-                        <option value="Kebakaran / Asap">Kebakaran / Asap</option>
-                        <option value="Angin Kencang / Pohon Tumbang">Angin Kencang / Pohon Tumbang</option>
-                        <option value="Gangguan Infrastruktur / Listrik">Gangguan Infrastruktur / Listrik</option>
-                        <option value="Keadaan Darurat Medis">Keadaan Darurat Medis</option>
-                        <option value="Lainnya">Lainnya</option>
+                        @foreach (\App\Support\UlinPrdService::incidentTypes() as $it)
+                            <option value="{{ $it }}" @selected(old('new_incident_type') === $it)>{{ $it }}</option>
+                        @endforeach
                     </select>
+                    <div id="darurat-new-type-custom-wrap" class="pt-1 {{ old('new_incident_type') === 'Lainnya' ? '' : 'hidden' }}">
+                        <input id="darurat-new-type-custom" type="text" name="new_incident_type_custom" value="{{ old('new_incident_type_custom') }}"
+                               placeholder="Sebutkan jenis kejadian lainnya..."
+                               class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label for="darurat-new-occurred-at" class="block text-xs font-semibold text-ulin-espresso">Waktu Kejadian</label>
+                    <input id="darurat-new-occurred-at" type="datetime-local" name="new_incident_occurred_at" value="{{ old('new_incident_occurred_at') }}"
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                </div>
+                <div class="space-y-1">
+                    <label for="darurat-new-scope" class="block text-xs font-semibold text-ulin-espresso">Cakupan Dampak</label>
+                    <input id="darurat-new-scope" type="text" name="impact_scope" value="{{ old('impact_scope') }}" placeholder="Mis. 1 Gedung / 1 Fakultas / Lintas Area"
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+                </div>
+                <div class="space-y-1 sm:col-span-2">
+                    <label for="darurat-new-count" class="block text-xs font-semibold text-ulin-espresso">Perkiraan Jumlah Terdampak</label>
+                    <input id="darurat-new-count" type="number" min="1" name="estimated_affected_count" value="{{ old('estimated_affected_count') }}" placeholder="Opsional (angka)"
+                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
                 </div>
             </div>
             <div class="space-y-1">
-                <label for="darurat-new-desc" class="block text-xs font-semibold text-ulin-espresso">Kronologi Kejadian *</label>
-                <textarea id="darurat-new-desc" name="new_incident_description" rows="2" placeholder="Jelaskan kronologi dan kondisi terdampak di lokasi..."
+                <label for="darurat-new-desc" class="block text-xs font-semibold text-ulin-espresso">Deskripsi &amp; Kronologi Kejadian *</label>
+                <textarea id="darurat-new-desc" name="new_incident_description" rows="2" placeholder="Ceritakan kronologi singkat kejadian yang terjadi..."
                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">{{ old('new_incident_description') }}</textarea>
             </div>
             <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <label for="darurat-new-location" class="text-xs font-semibold text-ulin-espresso">Daerah Terdampak (Samarinda) *</label>
+                    <label for="darurat-new-location" class="text-xs font-semibold text-ulin-espresso">Daerah yang Terdampak (Samarinda) *</label>
                     <button type="button" id="darurat-new-gps-btn" class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
-                        <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> GPS
+                        <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> Gunakan Lokasi Saya
                     </button>
                 </div>
                 <div class="flex gap-2">
-                    <input id="darurat-new-map-search" type="text" placeholder="Cari jalan/kelurahan di Samarinda..."
+                    <input id="darurat-new-map-search" type="text" placeholder="Cari lokasi di Kota Samarinda, Kalimantan Timur..."
                            class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs text-ulin-espresso">
                     <button type="button" id="darurat-new-map-search-btn" class="rounded-xl bg-ulin-sand px-3 py-1.5 text-xs font-semibold text-ulin-espresso cursor-pointer">Cari</button>
                 </div>
@@ -155,6 +175,20 @@
             <div class="space-y-1">
                 <label for="darurat-new-file" class="block text-xs font-semibold text-ulin-espresso">Bukti Pendukung Kejadian (Opsional · JPG/PNG/WEBP/PDF maks 5MB)</label>
                 <input id="darurat-new-file" type="file" name="report_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+                <div id="darurat-new-file-preview" style="display: none;" class="mt-2 flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs">
+                    <span id="darurat-new-file-name" class="truncate font-semibold text-ulin-espresso min-w-0 flex-1"></span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="darurat-new-file-preview-btn" class="rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer">
+                            <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                        </button>
+                        <button type="button" id="darurat-new-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti
+                        </button>
+                        <button type="button" id="darurat-new-file-remove-btn" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Hapus
+                        </button>
+                    </div>
+                </div>
             </div>
             <div class="flex justify-end pt-2 border-t border-ulin-border">
                 <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-5 py-2.5 text-xs font-semibold text-[#FAF6F0] shadow-sm cursor-pointer">
@@ -173,15 +207,15 @@
                 <select id="darurat-category-id" name="service_category_id" data-searchable-select="Cari kategori layanan..."
                         class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
                     @foreach ($categories as $cat)
-                        <option value="{{ $cat->id }}" @selected(old('service_category_id') == $cat->id)>{{ $cat->name }}</option>
+                        <option value="{{ $cat->id }}" data-name="{{ strtolower($cat->name) }}" @selected(old('service_category_id') == $cat->id)>{{ $cat->name }} · {{ $cat->defaultUnit?->name }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="space-y-1">
-                <label for="darurat-urgency" class="block text-xs font-semibold text-ulin-espresso">Tingkat Urgensi *</label>
+                <label for="darurat-urgency" class="block text-xs font-semibold text-ulin-espresso">Urgensi yang Diusulkan Pemohon *</label>
                 <select id="darurat-urgency" name="requester_urgency" data-searchable-select="Pilih tingkat urgensi..."
                         class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
-                    <option value="CRITICAL" @selected(old('requester_urgency') === 'CRITICAL')>Kritis (Butuh Penanganan Segera)</option>
+                    <option value="CRITICAL" @selected(old('requester_urgency') === 'CRITICAL')>Kritis (Darurat Segera)</option>
                     <option value="HIGH" @selected(old('requester_urgency', 'HIGH') === 'HIGH')>Tinggi</option>
                     <option value="MEDIUM" @selected(old('requester_urgency') === 'MEDIUM')>Sedang</option>
                     <option value="LOW" @selected(old('requester_urgency') === 'LOW')>Rendah</option>
@@ -189,14 +223,80 @@
             </div>
         </div>
         <div class="space-y-1">
-            <label for="darurat-title" class="block text-xs font-semibold text-ulin-espresso">Judul Kebutuhan Bantuan *</label>
-            <input id="darurat-title" type="text" name="title" required value="{{ old('title') }}" placeholder="Contoh: Butuh evakuasi & masker N95"
+            <label for="darurat-title" class="block text-xs font-semibold text-ulin-espresso">Judul Permohonan *</label>
+            <input id="darurat-title" type="text" name="title" required value="{{ old('title') }}" placeholder="Contoh: Dispensasi Kuliah Terdampak Kabut Asap"
                    class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
         </div>
-        <div class="space-y-1">
-            <label for="darurat-desc" class="block text-xs font-semibold text-ulin-espresso">Detail Kondisi &amp; Kebutuhan *</label>
-            <textarea id="darurat-desc" name="description" rows="3" required placeholder="Jelaskan kondisi di lokasi dan bantuan yang dibutuhkan..."
-                      class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">{{ old('description') }}</textarea>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="space-y-1">
+                <label for="darurat-quantity" class="block text-xs font-semibold text-ulin-espresso">Jumlah Kebutuhan</label>
+                <input id="darurat-quantity" type="text" name="quantity" value="{{ old('quantity') }}" placeholder="Mis. 150 / 1 ruang"
+                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+            </div>
+            <div class="space-y-1">
+                <label for="darurat-unit-measure" class="block text-xs font-semibold text-ulin-espresso">Satuan</label>
+                <input id="darurat-unit-measure" type="text" name="unit_measure" value="{{ old('unit_measure') }}" placeholder="Pcs / Orang / Ruang / Hari"
+                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+            </div>
+            <div class="space-y-1">
+                <label for="darurat-needed-at" class="block text-xs font-semibold text-ulin-espresso">Waktu Dibutuhkan</label>
+                <input id="darurat-needed-at" type="datetime-local" name="needed_at" value="{{ old('needed_at') }}"
+                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
+            </div>
+        </div>
+        {{-- Dynamic Category-Specific Fields --}}
+        <div class="rounded-xl border border-ulin-border bg-ulin-sand/45 p-3.5 space-y-2.5 text-xs">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Informasi Tambahan Kategori</p>
+            <div data-darurat-dyn="dispensasi" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                    <label class="mb-1 block font-semibold">NIM / NIP / Identitas Akademik</label>
+                    <input type="text" name="dynamic_fields[academic_id]" value="{{ old('dynamic_fields.academic_id') }}" placeholder="Contoh: 13522001 / Fakultas" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+                <div>
+                    <label class="mb-1 block font-semibold">Periode Dispensasi</label>
+                    <input type="text" name="dynamic_fields[dispensation_period]" value="{{ old('dynamic_fields.dispensation_period') }}" placeholder="Mis. 24–28 Des 2026" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="mb-1 block font-semibold">Kegiatan / Mata Kuliah Terdampak</label>
+                    <input type="text" name="dynamic_fields[affected_activity]" value="{{ old('dynamic_fields.affected_activity') }}" placeholder="Contoh: Praktikum & Kuliah Luring" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+            </div>
+            <div data-darurat-dyn="logistik" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                    <label class="mb-1 block font-semibold">Jenis Barang / Logistik</label>
+                    <input type="text" name="dynamic_fields[item_type]" value="{{ old('dynamic_fields.item_type') }}" placeholder="Contoh: Masker N95, Tabung Oksigen" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+                <div>
+                    <label class="mb-1 block font-semibold">Titik Distribusi / Penerima</label>
+                    <input type="text" name="dynamic_fields[distribution_point]" value="{{ old('dynamic_fields.distribution_point') }}" placeholder="Contoh: Posko Kesehatan Gedung B" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+            </div>
+            <div data-darurat-dyn="fasilitas" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                    <label class="mb-1 block font-semibold">Jenis Fasilitas</label>
+                    <input type="text" name="dynamic_fields[facility_type]" value="{{ old('dynamic_fields.facility_type') }}" placeholder="Contoh: Ruang Aman Berfilter" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+                <div>
+                    <label class="mb-1 block font-semibold">Kapasitas Dibutuhkan</label>
+                    <input type="text" name="dynamic_fields[capacity]" value="{{ old('dynamic_fields.capacity') }}" placeholder="Mis. 50 orang" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+                <div>
+                    <label class="mb-1 block font-semibold">Durasi Penggunaan</label>
+                    <input type="text" name="dynamic_fields[duration]" value="{{ old('dynamic_fields.duration') }}" placeholder="Mis. 3 hari" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                </div>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="space-y-1">
+                <label for="darurat-reason" class="block text-xs font-semibold text-ulin-espresso">Alasan Kebutuhan</label>
+                <textarea id="darurat-reason" name="reason" rows="2" placeholder="Jelaskan dampak langsung yang mendasari kebutuhan layanan..."
+                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">{{ old('reason') }}</textarea>
+            </div>
+            <div class="space-y-1">
+                <label for="darurat-desc" class="block text-xs font-semibold text-ulin-espresso">Rincian Kebutuhan &amp; Kondisi *</label>
+                <textarea id="darurat-desc" name="description" rows="2" required placeholder="Jelaskan spesifikasi, kondisi di lokasi, dan bantuan yang dibutuhkan..."
+                          class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">{{ old('description') }}</textarea>
+            </div>
         </div>
         <div class="flex items-center justify-between pt-2">
             <button type="button" data-laporkan-goto="1" class="rounded-full border border-ulin-border px-4 py-2 text-xs font-semibold text-ulin-espresso cursor-pointer">
@@ -212,13 +312,13 @@
     <div data-laporkan-step-panel="3" class="hidden space-y-3">
         <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-                <label for="darurat-location" class="text-xs font-semibold text-ulin-espresso">Lokasi Kejadian (Samarinda) *</label>
+                <label for="darurat-location" class="text-xs font-semibold text-ulin-espresso">Lokasi Layanan (Samarinda) *</label>
                 <button type="button" id="darurat-gps-btn" class="inline-flex items-center gap-1 rounded-lg border border-ulin-border bg-ulin-cream px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
-                    <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> GPS
+                    <i class="fa-solid fa-location-crosshairs text-ulin-amber"></i> Gunakan Lokasi Saya
                 </button>
             </div>
             <div class="flex gap-2">
-                <input id="darurat-map-search" type="text" placeholder="Cari jalan/kelurahan di Samarinda..."
+                <input id="darurat-map-search" type="text" placeholder="Cari lokasi di Kota Samarinda, Kalimantan Timur..."
                        class="flex-1 rounded-xl border border-ulin-border bg-ulin-cream px-3 py-1.5 text-xs text-ulin-espresso">
                 <button type="button" id="darurat-map-search-btn" class="rounded-xl bg-ulin-sand px-3 py-1.5 text-xs font-semibold text-ulin-espresso cursor-pointer">Cari</button>
             </div>
@@ -235,6 +335,20 @@
         <div class="space-y-1">
             <label for="darurat-file" class="block text-xs font-semibold text-ulin-espresso">Lampiran Bukti (Opsional · JPG/PNG/WEBP/PDF maks 5MB)</label>
             <input id="darurat-file" type="file" name="supporting_attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full text-xs text-ulin-muted">
+            <div id="darurat-file-preview" style="display: none;" class="mt-2 flex-wrap items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-xs">
+                <span id="darurat-file-name" class="truncate font-semibold text-ulin-espresso min-w-0 flex-1"></span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="darurat-file-preview-btn" class="rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer">
+                        <i class="fa-solid fa-eye mr-1"></i> Pratinjau
+                    </button>
+                    <button type="button" id="darurat-file-change-btn" class="rounded-lg border border-ulin-border bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso cursor-pointer">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti
+                    </button>
+                    <button type="button" id="darurat-file-remove-btn" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Hapus
+                    </button>
+                </div>
+            </div>
         </div>
 
         <label class="flex items-start gap-2 text-xs text-ulin-espresso cursor-pointer">
@@ -295,6 +409,10 @@
             <div id="lp-row-title" class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
                 <span class="font-semibold text-ulin-muted">Judul</span>
                 <span id="lp-val-title" class="font-semibold text-ulin-espresso text-right">-</span>
+            </div>
+            <div id="lp-row-extra" class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
+                <span id="lp-val-extra-label" class="font-semibold text-ulin-muted">Jumlah / Target Waktu</span>
+                <span id="lp-val-extra" class="font-semibold text-ulin-espresso text-right">-</span>
             </div>
             <div class="space-y-1 border-b border-ulin-border/60 pb-2">
                 <span class="font-semibold text-ulin-muted block">Deskripsi / Kronologi</span>
@@ -405,6 +523,62 @@ document.addEventListener('DOMContentLoaded', () => {
 
     modeRadios.forEach((r) => r.addEventListener('change', syncMode));
     syncMode();
+
+    const dNewTypeSel = document.getElementById('darurat-new-type');
+    const dNewTypeCustomWrap = document.getElementById('darurat-new-type-custom-wrap');
+    const syncDaruratNewType = () => {
+        if (!dNewTypeSel || !dNewTypeCustomWrap) return;
+        dNewTypeCustomWrap.classList.toggle('hidden', dNewTypeSel.value !== 'Lainnya');
+    };
+    dNewTypeSel?.addEventListener('change', syncDaruratNewType);
+    syncDaruratNewType();
+
+    const dCatSel = document.getElementById('darurat-category-id');
+    const syncDaruratDyn = () => {
+        const opt = dCatSel?.selectedOptions?.[0];
+        const name = (opt?.dataset?.name || opt?.textContent || '').toLowerCase();
+        document.querySelectorAll('[data-darurat-dyn]').forEach((g) => g.classList.add('hidden'));
+        let activeKey = 'fasilitas';
+        if (name.includes('dispensasi') || name.includes('akademik')) activeKey = 'dispensasi';
+        else if (name.includes('logistik') || name.includes('kesehatan') || name.includes('masker')) activeKey = 'logistik';
+        document.querySelector(`[data-darurat-dyn="${activeKey}"]`)?.classList.remove('hidden');
+    };
+    dCatSel?.addEventListener('change', syncDaruratDyn);
+    syncDaruratDyn();
+
+    const bindDaruratFilePreview = (inputId, boxId, nameId, previewBtnId, changeBtnId, removeBtnId) => {
+        const fileInput = document.getElementById(inputId);
+        const fileBox = document.getElementById(boxId);
+        const fileName = document.getElementById(nameId);
+        const previewBtn = document.getElementById(previewBtnId);
+        const changeBtn = document.getElementById(changeBtnId);
+        const removeBtn = document.getElementById(removeBtnId);
+        let objUrl = null;
+        const clearFile = () => {
+            if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+            if (fileInput) fileInput.value = '';
+            if (fileName) fileName.textContent = '';
+            if (fileBox) { fileBox.style.display = 'none'; fileBox.classList.add('hidden'); }
+        };
+        fileInput?.addEventListener('change', () => {
+            const file = fileInput.files?.[0];
+            if (!file) { clearFile(); return; }
+            if (!/\.(jpe?g|png|webp|pdf)$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
+                clearFile();
+                window.ulinToast?.('File harus JPG/PNG/WEBP/PDF maksimal 5 MB.');
+                return;
+            }
+            if (objUrl) URL.revokeObjectURL(objUrl);
+            objUrl = URL.createObjectURL(file);
+            if (fileName) fileName.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+            if (fileBox) { fileBox.style.display = 'flex'; fileBox.classList.remove('hidden'); }
+        });
+        previewBtn?.addEventListener('click', () => { if (objUrl) window.openUlinDocPreview?.(objUrl, fileName?.textContent || ''); });
+        changeBtn?.addEventListener('click', () => fileInput?.click());
+        removeBtn?.addEventListener('click', () => { clearFile(); window.ulinToast?.('Lampiran file dihapus.'); });
+    };
+    bindDaruratFilePreview('darurat-file', 'darurat-file-preview', 'darurat-file-name', 'darurat-file-preview-btn', 'darurat-file-change-btn', 'darurat-file-remove-btn');
+    bindDaruratFilePreview('darurat-new-file', 'darurat-new-file-preview', 'darurat-new-file-name', 'darurat-new-file-preview-btn', 'darurat-new-file-change-btn', 'darurat-new-file-remove-btn');
 
     const incSelect = document.getElementById('darurat-incident-id');
     const syncIncMeta = () => {
@@ -568,7 +742,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const nTitle = document.getElementById('darurat-new-title')?.value?.trim() || '';
             const nDesc = document.getElementById('darurat-new-desc')?.value?.trim() || '';
             const nLoc = document.getElementById('darurat-new-location')?.value?.trim() || '';
-            const nType = document.getElementById('darurat-new-type')?.value || 'Lainnya';
+            const rawType = document.getElementById('darurat-new-type')?.value || 'Lainnya';
+            const customType = document.getElementById('darurat-new-type-custom')?.value?.trim() || '';
+            const nType = rawType === 'Lainnya' && customType ? `Lainnya (${customType})` : rawType;
+            const nAt = document.getElementById('darurat-new-occurred-at')?.value?.trim() || '';
+            const nScope = document.getElementById('darurat-new-scope')?.value?.trim() || '';
+            const nCount = document.getElementById('darurat-new-count')?.value?.trim() || '';
             if (!nTitle || !nDesc || !nLoc) {
                 const missingEl = !nTitle
                     ? document.getElementById('darurat-new-title')
@@ -585,6 +764,12 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('lp-row-type').classList.remove('hidden');
             document.getElementById('lp-val-type').textContent = nType;
             document.getElementById('lp-val-title').textContent = nTitle;
+            document.getElementById('lp-val-extra-label').textContent = 'Waktu & Dampak Kejadian';
+            document.getElementById('lp-val-extra').textContent = [
+                nAt ? nAt.replace('T', ' ') : null,
+                nScope || null,
+                nCount ? `${nCount} orang` : null,
+            ].filter(Boolean).join(' · ') || '-';
             document.getElementById('lp-val-desc').textContent = nDesc;
             document.getElementById('lp-val-location').textContent = nLoc;
             selectedFile = document.getElementById('darurat-new-file')?.files?.[0] || null;
@@ -592,6 +777,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const titleVal = document.getElementById('darurat-title')?.value?.trim() || '';
             const descVal = document.getElementById('darurat-desc')?.value?.trim() || '';
             const locVal = document.getElementById('darurat-location')?.value?.trim() || '';
+            const qtyVal = document.getElementById('darurat-quantity')?.value?.trim() || '';
+            const unitVal = document.getElementById('darurat-unit-measure')?.value?.trim() || '';
+            const neededVal = document.getElementById('darurat-needed-at')?.value?.trim() || '';
             if (!titleVal || !descVal || !locVal) {
                 const missingEl = !titleVal
                     ? document.getElementById('darurat-title')
@@ -613,6 +801,11 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('lp-val-incident').textContent = incText;
             document.getElementById('lp-val-category').textContent = `${catText} · ${urgText}`;
             document.getElementById('lp-val-title').textContent = titleVal;
+            document.getElementById('lp-val-extra-label').textContent = 'Jumlah & Target Waktu';
+            document.getElementById('lp-val-extra').textContent = [
+                qtyVal ? `${qtyVal}${unitVal ? ` ${unitVal}` : ''}` : null,
+                neededVal ? `Target: ${neededVal.replace('T', ' ')}` : null,
+            ].filter(Boolean).join(' · ') || 'Tidak ditentukan';
             document.getElementById('lp-val-desc').textContent = descVal;
             document.getElementById('lp-val-location').textContent = locVal;
             selectedFile = document.getElementById('darurat-file')?.files?.[0] || null;
