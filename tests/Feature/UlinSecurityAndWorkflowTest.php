@@ -1605,3 +1605,81 @@ test('unregistered guest darurat submission flashes and renders interactive acco
         ->assertSee($cardB['email'])
         ->assertSee($cardB['password']);
 });
+
+test('public laporkan and panel pengajuan share identical fields incident types and Lainnya custom option', function () {
+    UlinPrdService::ensureSeeded();
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+
+    // 1. Both public /darurat and panel /pengajuan render canonical incident types including Lainnya & full parity inputs
+    $publicHtml = $this->get('/darurat')->assertStatus(200);
+    foreach (UlinPrdService::incidentTypes() as $typeLabel) {
+        $publicHtml->assertSee($typeLabel);
+    }
+    $publicHtml->assertSee('name="new_incident_type_custom"', false)
+        ->assertSee('name="quantity"', false)
+        ->assertSee('name="impact_scope"', false)
+        ->assertSee('name="reason"', false);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $panelHtml = $this->get('/panel/pengajuan')->assertStatus(200);
+    foreach (UlinPrdService::incidentTypes() as $typeLabel) {
+        $panelHtml->assertSee($typeLabel);
+    }
+    $panelHtml->assertSee('name="new_incident_type_custom"', false)
+        ->assertSee('name="quantity"', false)
+        ->assertSee('name="impact_scope"', false);
+
+    // 2. Panel Mode B with Lainnya + custom type saves resolved custom incident type
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Longsor Tebing Samarinda Seberang',
+        'new_incident_type' => 'Lainnya',
+        'new_incident_type_custom' => 'Tanah Longsor',
+        'new_incident_location' => 'Jl. Cipto Mangunkusumo Samarinda',
+        'impact_scope' => '1 RT / 12 Rumah',
+        'estimated_affected_count' => 35,
+        'new_incident_description' => 'Tebing longsor menutup sebagian akses jalan.',
+    ])->assertRedirect(route('panel.pengajuan'));
+
+    $panelReport = IncidentReport::query()->where('title', 'Longsor Tebing Samarinda Seberang')->latest('id')->firstOrFail();
+    expect($panelReport->incident_type)->toBe('Tanah Longsor');
+    expect($panelReport->impact_scope)->toBe('1 RT / 12 Rumah');
+
+    // 3. Public Mode B & Mode A save identical parity fields and custom Lainnya type
+    $this->post('/panel/logout');
+    $this->post('/darurat', [
+        'incident_mode' => 'new',
+        'guest_name' => 'Warga Parity Uji',
+        'new_incident_title' => 'Pohon Besar Tumbang Khusus',
+        'new_incident_type' => 'Lainnya',
+        'new_incident_type_custom' => 'Tumpahan Minyak Jalan',
+        'new_incident_location' => 'Jl. Slamet Riyadi Samarinda',
+        'impact_scope' => 'Ruas Jalan Utama',
+        'estimated_affected_count' => 20,
+        'new_incident_description' => 'Jalan licin membahayakan pengendara.',
+    ])->assertRedirect(route('panel.pengajuan'));
+
+    $guestReport = IncidentReport::query()->where('title', 'Pohon Besar Tumbang Khusus')->latest('id')->firstOrFail();
+    expect($guestReport->incident_type)->toBe('Tumpahan Minyak Jalan');
+    expect($guestReport->impact_scope)->toBe('Ruas Jalan Utama');
+
+    $this->post('/darurat', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'title' => 'Kebutuhan Parity Tamu Mode A',
+        'description' => 'Pengajuan lengkap lewat halaman darurat.',
+        'reason' => 'Mendukung kelancaran evakuasi.',
+        'quantity' => '120',
+        'unit_measure' => 'Paket',
+        'requester_urgency' => 'HIGH',
+        'location' => 'Jl. Kesuma Bangsa Samarinda',
+        'dynamic_fields' => ['academic_id' => '2109106001'],
+    ])->assertRedirect();
+
+    $guestTicket = Ticket::query()->where('title', 'Kebutuhan Parity Tamu Mode A')->latest('id')->firstOrFail();
+    expect($guestTicket->quantity)->toBe('120');
+    expect($guestTicket->unit_measure)->toBe('Paket');
+    expect($guestTicket->reason)->toBe('Mendukung kelancaran evakuasi.');
+});
