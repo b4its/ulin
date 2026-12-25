@@ -353,9 +353,14 @@
         <div id="darurat-sari-box" class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3 text-xs space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian Asisten Sari</span>
-                <button type="button" id="darurat-sari-assess-btn" class="rounded-lg border border-ulin-amber/50 bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-amber hover:bg-ulin-amber hover:text-white cursor-pointer">
-                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Nilai Isi &amp; Berkas
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="darurat-sari-preview-btn" class="hidden rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pratinjau Audit Sari
+                    </button>
+                    <button type="button" id="darurat-sari-assess-btn" class="rounded-lg border border-ulin-amber/50 bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-amber hover:bg-ulin-amber hover:text-white cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Nilai Isi &amp; Berkas
+                    </button>
+                </div>
             </div>
             <p id="darurat-sari-note" class="text-[11px] text-ulin-muted">Saat Anda mengunggah bukti atau menekan tombol nilai, Asisten Sari memeriksa kesesuaian isi dan memberi saran urgensi awal bagi Operator Posko.</p>
         </div>
@@ -443,6 +448,15 @@
                 <div id="laporkan-preview-doc-wrap" style="display: none;" class="pt-1">
                     <div id="laporkan-preview-doc-body" class="rounded-lg border border-ulin-border bg-ulin-cream/40 overflow-hidden"></div>
                 </div>
+            </div>
+            <div id="lp-row-sari-audit" class="hidden rounded-xl border border-ulin-border bg-ulin-cream/65 p-3 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Transparansi Hasil Cek AI Sari</span>
+                    <button type="button" id="lp-open-sari-audit-btn" class="rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pratinjau Audit Sari
+                    </button>
+                </div>
+                <p id="lp-val-sari-note" class="text-[11px] text-ulin-muted leading-relaxed">-</p>
             </div>
         </div>
         <div class="px-5 py-3.5 border-t border-ulin-border bg-ulin-cream/60 flex items-center justify-end gap-2.5 shrink-0">
@@ -836,6 +850,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderPreviewAttachment(selectedFile);
 
+        const lpSariRow = document.getElementById('lp-row-sari-audit');
+        const lpSariNote = document.getElementById('lp-val-sari-note');
+        if (window.__daruratSariAudit && lpSariRow && lpSariNote) {
+            lpSariNote.textContent = window.__daruratSariAudit.summary || '-';
+            lpSariRow.classList.remove('hidden');
+        } else {
+            lpSariRow?.classList.add('hidden');
+        }
+
         const pMapWrap = document.getElementById('laporkan-preview-map-wrap');
         const pMapEl = document.getElementById('laporkan-preview-map');
         const pLat = parseFloat(latVal);
@@ -855,10 +878,24 @@ document.addEventListener('DOMContentLoaded', () => {
         previewModal?.classList.add('flex');
     });
 
+    let daruratBlobUrl = null;
+    const openDaruratAuditDrawer = () => {
+        if (window.__daruratSariAudit) {
+            window.openUlinSariAuditPreview?.(window.__daruratSariAudit, daruratBlobUrl);
+        }
+    };
+    document.getElementById('darurat-sari-preview-btn')?.addEventListener('click', openDaruratAuditDrawer);
+    document.getElementById('lp-open-sari-audit-btn')?.addEventListener('click', openDaruratAuditDrawer);
+
     const runDaruratSariAssessment = async (fileObj = null) => {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const isNew = document.querySelector('input[name="incident_mode"]:checked')?.value === 'new';
         const fd = new FormData();
+        if (!isNew) {
+            fd.append('incident_id', document.getElementById('darurat-incident-id')?.value || '');
+        } else {
+            fd.append('new_incident_title', document.getElementById('darurat-new-title')?.value || '');
+        }
         fd.append('title', isNew
             ? (document.getElementById('darurat-new-title')?.value || '')
             : (document.getElementById('darurat-title')?.value || ''));
@@ -867,13 +904,27 @@ document.addEventListener('DOMContentLoaded', () => {
         fd.append('location', isNew
             ? (document.getElementById('darurat-new-location')?.value || '')
             : (document.getElementById('darurat-location')?.value || ''));
+        fd.append('lat', isNew
+            ? (document.getElementById('darurat-new-lat')?.value || '')
+            : (document.getElementById('darurat-lat')?.value || ''));
+        fd.append('lng', isNew
+            ? (document.getElementById('darurat-new-lng')?.value || '')
+            : (document.getElementById('darurat-lng')?.value || ''));
+        fd.append('reason', document.getElementById('darurat-reason')?.value || '');
         fd.append('description', isNew
             ? (document.getElementById('darurat-new-desc')?.value || '')
             : (document.getElementById('darurat-desc')?.value || ''));
         const activeFile = fileObj || (isNew
             ? document.getElementById('darurat-new-file')?.files?.[0]
             : document.getElementById('darurat-file')?.files?.[0]);
-        if (activeFile) fd.append('attachment', activeFile);
+        if (daruratBlobUrl) {
+            URL.revokeObjectURL(daruratBlobUrl);
+            daruratBlobUrl = null;
+        }
+        if (activeFile) {
+            fd.append('attachment', activeFile);
+            daruratBlobUrl = URL.createObjectURL(activeFile);
+        }
 
         try {
             const res = await fetch('{{ route('api.sari.assess') }}', {
@@ -884,12 +935,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!res.ok) return;
             const json = await res.json();
             window.__daruratSariLabel = json.suggested_urgency_label || null;
+            window.__daruratSariAudit = json.audit_preview || null;
             const msg = `Saran Awal AI Sari: ${json.suggested_urgency_label || 'Sedang'} · ${json.review_note || ''}`;
             const noteEl = document.getElementById('darurat-sari-note');
             if (noteEl) noteEl.textContent = msg;
+            document.getElementById('darurat-sari-preview-btn')?.classList.toggle('hidden', !window.__daruratSariAudit);
             const slot = document.getElementById('darurat-new-sari-slot');
             if (isNew && slot) {
-                slot.innerHTML = `<div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3 text-xs"><p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian AI Sari</p><p class="mt-0.5 text-[11px] text-ulin-muted">${msg}</p></div>`;
+                slot.innerHTML = `<div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3 text-xs space-y-1.5"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian AI Sari</p><button type="button" id="darurat-new-sari-preview-btn" class="rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pratinjau Audit Sari</button></div><p class="text-[11px] text-ulin-muted"></p></div>`;
+                slot.querySelector('p.text-ulin-muted').textContent = msg;
+                document.getElementById('darurat-new-sari-preview-btn')?.addEventListener('click', openDaruratAuditDrawer);
             }
         } catch {
             // ignore transient network errors

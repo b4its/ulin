@@ -419,6 +419,7 @@
         })();
     </script>
     @include('panel.partials.inspection-drawer')
+    @include('partials.sari-audit-preview-modal')
     @includeWhen(session()->has('guest_account_card'), 'panel.partials.guest-account-modal')
     <script>
         (function () {

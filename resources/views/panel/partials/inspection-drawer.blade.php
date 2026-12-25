@@ -84,9 +84,15 @@
                 <p id="drawer-revision-note" class="mt-0.5"></p>
             </div>
 
-            <div id="drawer-consideration-banner" class="hidden rounded-lg border border-orange-300 bg-orange-50 p-3 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200">
-                <p class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Pemeriksaan AI Sari · Perlu Dipertimbangkan</p>
-                <p id="drawer-consideration-note" class="mt-0.5 text-[11px]"></p>
+            <div id="drawer-consideration-banner" class="hidden rounded-lg border p-3 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p id="drawer-consideration-heading" class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Pemeriksaan AI Sari</p>
+                    <button type="button" id="drawer-open-sari-audit-btn"
+                            class="inline-flex items-center gap-1 rounded-md bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[10px] font-bold text-[#FAF6F0] hover:bg-ulin-amber cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i> Pratinjau Audit Sari
+                    </button>
+                </div>
+                <p id="drawer-consideration-note" class="text-[11px] leading-relaxed"></p>
             </div>
 
             {{-- Inline Action Area --}}
@@ -392,10 +398,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const consBanner = document.getElementById('drawer-consideration-banner');
         if (consBanner) {
-            const showCons = Boolean(ticket.needs_consideration) && !['CLOSED', 'REJECTED'].includes(String(ticket.status || '').toUpperCase());
-            consBanner.classList.toggle('hidden', !showCons);
+            const isCons = Boolean(ticket.needs_consideration);
+            consBanner.className = isCons
+                ? 'rounded-lg border border-orange-300 bg-orange-50 p-3 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200 space-y-1.5'
+                : 'rounded-lg border border-emerald-300/80 bg-emerald-50/80 p-3 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 space-y-1.5';
+            const headingEl = document.getElementById('drawer-consideration-heading');
+            if (headingEl) {
+                headingEl.innerHTML = `<i class="fa-solid fa-robot mr-1"></i> Pemeriksaan AI Sari · ${isCons ? 'Perlu Dipertimbangkan' : 'Lolos Pemeriksaan'}`;
+            }
             const consNoteEl = document.getElementById('drawer-consideration-note');
-            if (consNoteEl) consNoteEl.textContent = ticket.ai_review_note || 'Ditandai Perlu Dipertimbangkan sesuai kebijakan AI Sari.';
+            if (consNoteEl) {
+                consNoteEl.textContent = ticket.ai_review_note || `Saran prioritas awal Sari: ${ticket.ai_suggested_urgency_label || ticket.urgency_label || '-'}.`;
+            }
+            const auditBtn = document.getElementById('drawer-open-sari-audit-btn');
+            if (auditBtn) {
+                auditBtn.onclick = () => {
+                    if (ticket.sari_audit) {
+                        window.openUlinSariAuditPreview?.(ticket.sari_audit);
+                    } else {
+                        window.fetchUlinSariAuditPreview?.('ticket', ticket.ticket_code);
+                    }
+                };
+            }
         }
 
         // Action buttons based on status & canonical role

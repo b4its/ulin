@@ -63,6 +63,12 @@
                         <i class="fa-solid fa-circle-info"></i>
                         <span>Lihat Data Lengkap</span>
                     </button>
+                    <button type="button"
+                            data-sari-audit-fetch="{{ $cItem['entity_type'] }}:{{ $cItem['code'] }}"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-ulin-espresso dark:bg-ulin-amber/85 px-3 py-1.5 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber transition-colors cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        <span>Pratinjau Audit Sari</span>
+                    </button>
                     @if (! empty($cItem['attachment_url']))
                         <button type="button"
                                 onclick="window.openUlinDocPreview?.('{{ $cItem['attachment_url'] }}', '{{ addslashes((string) ($cItem['attachment_name'] ?? 'Lampiran')) }}')"
@@ -115,10 +121,16 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
-            <div class="rounded-xl border border-orange-300/80 bg-orange-50/80 dark:border-orange-500/40 dark:bg-orange-500/15 p-3.5 space-y-1 text-orange-900 dark:text-orange-200">
+            <div class="rounded-xl border border-orange-300/80 bg-orange-50/80 dark:border-orange-500/40 dark:bg-orange-500/15 p-3.5 space-y-1.5 text-orange-900 dark:text-orange-200">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-bold"><i class="fa-solid fa-robot mr-1"></i>Hasil Pemeriksaan AI Sari</span>
-                    <span id="cd-ai-reviewed-at" class="text-[11px] opacity-85">-</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="cd-ai-reviewed-at" class="text-[11px] opacity-85">-</span>
+                        <button type="button" id="cd-open-sari-audit-btn"
+                                class="rounded-md bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[10px] font-bold text-[#FAF6F0] hover:bg-ulin-amber cursor-pointer">
+                            <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pratinjau Audit Sari
+                        </button>
+                    </div>
                 </div>
                 <p id="cd-ai-note" class="leading-relaxed">-</p>
             </div>
@@ -219,6 +231,16 @@
             document.getElementById('cd-title').textContent = item.title || '-';
             document.getElementById('cd-ai-reviewed-at').textContent = item.ai_reviewed_at && item.ai_reviewed_at !== '-' ? `Diperiksa: ${item.ai_reviewed_at}` : '';
             document.getElementById('cd-ai-note').textContent = item.note || '-';
+            const cdAuditBtn = document.getElementById('cd-open-sari-audit-btn');
+            if (cdAuditBtn) {
+                cdAuditBtn.onclick = () => {
+                    if (item.sari_audit) {
+                        window.openUlinSariAuditPreview?.(item.sari_audit);
+                    } else if (item.entity_type && item.code) {
+                        window.fetchUlinSariAuditPreview?.(item.entity_type, item.code);
+                    }
+                };
+            }
 
             document.getElementById('cd-actor').textContent = item.actor || '-';
             document.getElementById('cd-actor-meta').textContent = [item.actor_unit, item.actor_email].filter((v) => v && v !== '-').join(' · ') || '-';

@@ -41,6 +41,7 @@
     <main id="main-content" tabindex="-1" class="outline-none">
         @yield('content')
     </main>
+    @include('partials.sari-audit-preview-modal')
     <x-peralatan-ulin />
     @stack('scripts')
 </body>

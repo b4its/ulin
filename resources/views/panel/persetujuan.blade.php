@@ -80,6 +80,8 @@
                                         'aiReviewStatus' => $item->ai_review_status,
                                         'aiReviewNote' => $item->ai_review_note,
                                         'workflowStatus' => $item->status,
+                                        'entityType' => 'ticket',
+                                        'entityCode' => $item->ticket_code,
                                     ])
                                 </div>
                             </td>

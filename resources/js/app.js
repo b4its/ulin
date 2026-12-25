@@ -2492,6 +2492,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             return;
         }
+        if (act.id === 'open_sari_audit' && act.entity_type && act.code) {
+            window.fetchUlinSariAuditPreview?.(act.entity_type, act.code);
+            return;
+        }
         if (act.id === 'submit_wizard') {
             await submitWizard();
         }

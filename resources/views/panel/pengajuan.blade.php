@@ -445,6 +445,10 @@
                                 <p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Partisipasi Penilaian Asisten Sari</p>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span id="pengajuan-sari-badge" class="hidden rounded px-2 py-0.5 text-[10px] font-bold"></span>
+                                    <button type="button" id="pengajuan-sari-preview-btn"
+                                            class="hidden rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber cursor-pointer">
+                                        <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pratinjau Audit Sari
+                                    </button>
                                     <button type="button" id="pengajuan-sari-assess-btn"
                                             class="rounded-lg border border-ulin-amber/50 bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-amber hover:bg-ulin-amber hover:text-white cursor-pointer">
                                         <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Nilai Isi &amp; Berkas
@@ -572,6 +576,8 @@
                                         'aiReviewStatus' => $rep->ai_review_status,
                                         'aiReviewNote' => $rep->ai_review_note,
                                         'workflowStatus' => $rep->status,
+                                        'entityType' => 'report',
+                                        'entityCode' => $rep->report_code,
                                     ])
                                     <span class="rounded-md px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::incidentStatusBadgeClass($rep->status) }}">
                                         {{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}
@@ -579,9 +585,15 @@
                                 </div>
                             </div>
                             @if ($rep->ai_review_note)
-                                <p class="text-[11px] {{ $rep->needs_consideration ? 'text-orange-800 dark:text-orange-300' : 'text-emerald-700 dark:text-emerald-300' }}">
-                                    <i class="fa-solid fa-robot mr-1"></i>{{ $rep->ai_review_note }}
-                                </p>
+                                <div class="flex flex-wrap items-start justify-between gap-1.5">
+                                    <p class="text-[11px] flex-1 {{ $rep->needs_consideration ? 'text-orange-800 dark:text-orange-300' : 'text-emerald-700 dark:text-emerald-300' }}">
+                                        <i class="fa-solid fa-robot mr-1"></i>{{ $rep->ai_review_note }}
+                                    </p>
+                                    <button type="button" data-sari-audit-fetch="report:{{ $rep->report_code }}"
+                                            class="shrink-0 text-[11px] font-semibold text-ulin-amber hover:underline cursor-pointer">
+                                        Pratinjau Audit →
+                                    </button>
+                                </div>
                             @endif
                             <p class="font-semibold text-ulin-espresso">{{ $rep->title }}</p>
                             <p class="text-[11px] text-ulin-muted">{{ $rep->incident_type }} · {{ $rep->affected_location }}</p>
@@ -693,6 +705,16 @@
                 </div>
                 <div id="pengajuan-preview-doc-wrap" style="display: none;" class="border-t border-ulin-border/60 pt-2.5">
                     <div id="pengajuan-preview-doc-body" class="rounded-lg border border-ulin-border bg-ulin-card overflow-hidden"></div>
+                </div>
+                <div id="pengajuan-preview-sari-wrap" style="display: none;" class="border-t border-ulin-border/60 pt-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Transparansi Hasil Cek AI Sari</span>
+                        <button type="button" id="pengajuan-preview-sari-btn"
+                                class="rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber-hover cursor-pointer">
+                            <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pratinjau Audit Sari
+                        </button>
+                    </div>
+                    <p id="pengajuan-preview-sari-note" class="mt-1 text-[11px] text-ulin-muted leading-relaxed">-</p>
                 </div>
             </div>
 
@@ -886,6 +908,15 @@ document.addEventListener('DOMContentLoaded', () => {
         ].filter(Boolean).join(' · ') || 'Tidak ditentukan';
         document.getElementById('preview-val-location').textContent = locVal;
 
+        const pSariWrap = document.getElementById('pengajuan-preview-sari-wrap');
+        const pSariNote = document.getElementById('pengajuan-preview-sari-note');
+        if (window.__ulinLastSariAudit && pSariWrap && pSariNote) {
+            pSariNote.textContent = window.__ulinLastSariAudit.summary || '-';
+            pSariWrap.style.display = 'block';
+        } else if (pSariWrap) {
+            pSariWrap.style.display = 'none';
+        }
+
         previewModal.style.display = 'flex';
         document.body.classList.add('overflow-hidden');
 
@@ -1062,6 +1093,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const actions = document.getElementById('pengajuan-sari-actions');
         const decLabel = document.getElementById('pengajuan-sari-decision-label');
         window.__ulinLastSariLabel = data.suggested_urgency_label || null;
+        if (data.audit_preview) {
+            window.__ulinLastSariAudit = data.audit_preview;
+        }
+        document.getElementById('pengajuan-sari-preview-btn')?.classList.toggle('hidden', !window.__ulinLastSariAudit);
 
         if (badge) {
             badge.classList.remove('hidden', 'bg-emerald-500/15', 'text-emerald-800', 'bg-amber-500/15', 'text-amber-800');
@@ -1069,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 data.content_valid && !data.needs_consideration ? 'bg-emerald-500/15' : 'bg-amber-500/15',
                 data.content_valid && !data.needs_consideration ? 'text-emerald-800' : 'text-amber-800'
             );
-            badge.textContent = `Saran Awal: ${data.suggested_urgency_label || 'Sedang'} · ${data.content_valid ? 'Isi Sesuai' : 'Perlu Perbaikan'}`;
+            badge.textContent = `Saran Awal: ${data.suggested_urgency_label || 'Sedang'} · ${data.content_valid && !data.needs_consideration ? 'Bukti & Isi Sesuai' : 'Perlu Pertimbangan'}`;
         }
         if (noteEl) noteEl.textContent = data.review_note || 'Penilaian selesai.';
         if (actions) {
@@ -1081,15 +1116,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const incMode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
         const reportSlot = document.getElementById('pengajuan-report-sari-slot');
         if (incMode === 'new' && reportSlot) {
-            reportSlot.innerHTML = `<div class="rounded-xl border border-ulin-border bg-ulin-card p-3 text-xs space-y-1"><p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian AI Sari (Saran Status: ${data.suggested_urgency_label || 'Sedang'})</p><p class="text-ulin-muted">${data.review_note || ''}</p></div>`;
+            reportSlot.innerHTML = `<div class="rounded-xl border border-ulin-border bg-ulin-card p-3 text-xs space-y-1.5"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian AI Sari (Saran Status: ${data.suggested_urgency_label || 'Sedang'})</p><button type="button" id="pengajuan-report-sari-preview-btn" class="rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] cursor-pointer"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pratinjau Audit Sari</button></div><p class="text-ulin-muted"></p></div>`;
+            reportSlot.querySelector('p.text-ulin-muted').textContent = data.review_note || '';
+            document.getElementById('pengajuan-report-sari-preview-btn')?.addEventListener('click', openPengajuanSariDrawer);
         }
-        window.ulinToast?.(`AI Sari: ${data.content_valid ? 'Isi sesuai' : 'Perlu perbaikan'} · Saran urgensi: ${data.suggested_urgency_label || 'Sedang'}`);
+        window.ulinToast?.(`AI Sari: ${data.content_valid && !data.needs_consideration ? 'Sesuai' : 'Perlu pertimbangan'} · Saran urgensi: ${data.suggested_urgency_label || 'Sedang'}`);
         refreshStep3Summary();
     };
+
+    let pengajuanSariBlobUrl = null;
+    const openPengajuanSariDrawer = () => {
+        if (window.__ulinLastSariAudit) {
+            window.openUlinSariAuditPreview?.(window.__ulinLastSariAudit, pengajuanSariBlobUrl);
+        }
+    };
+    document.getElementById('pengajuan-sari-preview-btn')?.addEventListener('click', openPengajuanSariDrawer);
+    document.getElementById('pengajuan-preview-sari-btn')?.addEventListener('click', openPengajuanSariDrawer);
 
     const runLiveSariAssessment = async (fileObj = null) => {
         const incMode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
         const fd = new FormData();
+        if (incMode !== 'new') {
+            fd.append('incident_id', document.getElementById('pengajuan-incident-id')?.value || '');
+        } else {
+            fd.append('new_incident_title', document.getElementById('new-incident-title-input')?.value || '');
+        }
         fd.append('title', incMode === 'new'
             ? (document.getElementById('new-incident-title-input')?.value || '')
             : (document.getElementById('pengajuan-title')?.value || ''));
@@ -1098,13 +1149,26 @@ document.addEventListener('DOMContentLoaded', () => {
         fd.append('location', incMode === 'new'
             ? (document.getElementById('new-incident-location-input')?.value || '')
             : (document.getElementById('pengajuan-location-input')?.value || ''));
+        fd.append('lat', incMode === 'new'
+            ? (document.getElementById('pengajuan-new-lat')?.value || '')
+            : (document.getElementById('pengajuan-lat')?.value || ''));
+        fd.append('lng', incMode === 'new'
+            ? (document.getElementById('pengajuan-new-lng')?.value || '')
+            : (document.getElementById('pengajuan-lng')?.value || ''));
         fd.append('description', incMode === 'new'
             ? (document.getElementById('new-incident-desc-input')?.value || '')
             : (document.getElementById('pengajuan-description')?.value || ''));
         const activeFile = fileObj || (incMode === 'new'
             ? document.getElementById('pengajuan-report-file-input')?.files?.[0]
             : document.getElementById('pengajuan-file-input')?.files?.[0]);
-        if (activeFile) fd.append('attachment', activeFile);
+        if (pengajuanSariBlobUrl) {
+            URL.revokeObjectURL(pengajuanSariBlobUrl);
+            pengajuanSariBlobUrl = null;
+        }
+        if (activeFile) {
+            fd.append('attachment', activeFile);
+            pengajuanSariBlobUrl = URL.createObjectURL(activeFile);
+        }
 
         try {
             const res = await fetch('{{ route('api.sari.assess') }}', {
@@ -1202,7 +1266,15 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if (res.ok) {
                 const data = await res.json();
-                if (data.sari_assessment) renderSariAssessment(data.sari_assessment);
+                const hasSelectedFile = Boolean(
+                    document.getElementById('pengajuan-file-input')?.files?.length ||
+                    document.getElementById('pengajuan-report-file-input')?.files?.length
+                );
+                if (hasSelectedFile) {
+                    await runLiveSariAssessment();
+                } else if (data.sari_assessment) {
+                    renderSariAssessment(data.sari_assessment);
+                }
                 window.ulinToast?.(data.message || 'Draf pengajuan tersimpan.');
             }
         });

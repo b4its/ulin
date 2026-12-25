@@ -62,16 +62,24 @@
                         'aiReviewStatus' => $ticket->ai_review_status,
                         'aiReviewNote' => $ticket->ai_review_note,
                         'workflowStatus' => $ticket->status,
+                        'entityType' => 'ticket',
+                        'entityCode' => $ticket->ticket_code,
                     ])
                 </div>
                 <p class="text-xs text-ulin-muted">
                     Insiden: <strong class="text-ulin-espresso">{{ $ticket->incident?->title ?? ($ticket->incidentReport ? "Laporan {$ticket->incidentReport->report_code} ({$ticket->incidentReport->status})" : '-') }}</strong>
                     · Diperbarui: {{ $ticket->updated_at?->diffForHumans() }}
                 </p>
-                @if ($ticket->ai_review_note)
-                    <div class="mt-2 rounded-xl border {{ $ticket->needs_consideration ? 'border-orange-300/80 bg-orange-50/80 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200' : 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200' }} px-3 py-2 text-xs">
-                        <span class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Pemeriksaan AI Sari:</span>
-                        <span>{{ $ticket->ai_review_note }}</span>
+                @if ($ticket->ai_review_note || $ticket->ai_suggested_urgency)
+                    <div class="mt-2 rounded-xl border {{ $ticket->needs_consideration ? 'border-orange-300/80 bg-orange-50/80 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200' : 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200' }} px-3 py-2.5 text-xs space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Pemeriksaan AI Sari</span>
+                            <button type="button" data-sari-audit-fetch="ticket:{{ $ticket->ticket_code }}"
+                                    class="inline-flex items-center gap-1 rounded-lg bg-ulin-espresso dark:bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-[#FAF6F0] hover:bg-ulin-amber cursor-pointer">
+                                <i class="fa-solid fa-magnifying-glass-chart"></i> Pratinjau Audit Sari
+                            </button>
+                        </div>
+                        <p class="leading-relaxed">{{ $ticket->ai_review_note ?: 'Pemeriksaan awal AI Sari tersedia untuk ditinjau.' }}</p>
                     </div>
                 @endif
             </div>

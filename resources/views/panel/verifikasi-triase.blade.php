@@ -98,6 +98,8 @@
                                     'aiReviewStatus' => $selectedReport->ai_review_status,
                                     'aiReviewNote' => $selectedReport->ai_review_note,
                                     'workflowStatus' => $selectedReport->status,
+                                    'entityType' => 'report',
+                                    'entityCode' => $selectedReport->report_code,
                                 ])
                             </div>
                             <h3 class="mt-1 text-base font-bold text-ulin-espresso">{{ $selectedReport->title }}</h3>
@@ -156,6 +158,10 @@
                                     @elseif ($repSariStatus === 'REJECTED')
                                         <span class="rounded bg-rose-600/20 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">Ditolak Posko</span>
                                     @endif
+                                    <button type="button" data-sari-audit-fetch="report:{{ $selectedReport->report_code }}"
+                                            class="inline-flex items-center gap-1 rounded-md bg-ulin-espresso dark:bg-ulin-amber px-2 py-0.5 text-[10px] font-bold text-[#FAF6F0] hover:bg-ulin-amber cursor-pointer">
+                                        <i class="fa-solid fa-magnifying-glass-chart"></i> Pratinjau Audit Sari
+                                    </button>
                                 </div>
                             </div>
                             <p>{{ $selectedReport->ai_review_note }}</p>
@@ -352,7 +358,13 @@
                                         'aiReviewStatus' => $ot->ai_review_status,
                                         'aiReviewNote' => $ot->ai_review_note,
                                         'workflowStatus' => $ot->status,
+                                        'entityType' => 'ticket',
+                                        'entityCode' => $ot->ticket_code,
                                     ])
+                                    <button type="button" data-sari-audit-fetch="ticket:{{ $ot->ticket_code }}"
+                                            class="inline-flex items-center gap-1 rounded border border-ulin-border bg-ulin-cream px-2 py-0.5 text-[10px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                        <i class="fa-solid fa-magnifying-glass-chart text-ulin-amber"></i> Rincian Audit
+                                    </button>
                                 </div>
                             </td>
                             <td class="px-3 py-3">

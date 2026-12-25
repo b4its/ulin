@@ -56,6 +56,14 @@
                                     {{ \App\Support\UlinPrdService::incidentStatusLabel($rep->status) }}
                                 </span>
                                 <span class="rounded-md bg-ulin-sand px-2 py-0.5 text-[10px] font-semibold text-ulin-espresso">{{ $rep->incident_type }}</span>
+                                @include('panel.partials.consideration-badge', [
+                                    'needsConsideration' => $rep->needs_consideration,
+                                    'aiReviewStatus' => $rep->ai_review_status,
+                                    'aiReviewNote' => $rep->ai_review_note,
+                                    'workflowStatus' => $rep->status,
+                                    'entityType' => 'report',
+                                    'entityCode' => $rep->report_code,
+                                ])
                                 <span class="text-[11px] tabular-nums text-ulin-muted">
                                     {{ ($rep->occurred_at ?? $rep->created_at)?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') }} WIB
                                 </span>
@@ -87,6 +95,11 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button"
+                                    data-sari-audit-fetch="report:{{ $rep->report_code }}"
+                                    class="inline-flex items-center gap-1.5 rounded-xl border border-ulin-border bg-ulin-card px-3 py-2 text-xs font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                <i class="fa-solid fa-robot text-ulin-amber"></i> Audit AI Sari
+                            </button>
                             @if ($rep->supporting_attachment)
                                 <button type="button"
                                         onclick="window.openUlinDocPreview?.('{{ route('panel.files.report-attachment', $rep->report_code) }}', '{{ addslashes($rep->supporting_original_name ?? 'Bukti Kejadian') }}')"
