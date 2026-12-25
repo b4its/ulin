@@ -2011,3 +2011,31 @@ test('dedicated panel asisten sari page renders chat and pertimbangan tabs with 
     expect($rejected->status)->toBe('REJECTED')
         ->and($rejected->needs_consideration)->toBeFalse();
 });
+
+test('tts per-chunk cache streaming helpers and asisten page voice controls work cleanly', function () {
+    UlinPrdService::ensureSeeded();
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $this->get('/panel/asisten-sari')
+        ->assertStatus(200)
+        ->assertSee('asisten-page-voice-toggle', false)
+        ->assertSee('asisten-page-stop-voice', false);
+
+    // Pre-populated chunk cache should serve EdgeTtsService::synthesize without external network delay
+    $voice = 'id-ID-GadisNeural';
+    $rate = '+0%';
+    $pitch = '+0Hz';
+    $sentenceA = 'Selamat datang di Asisten Sari ULin Kota Samarinda. '.str_repeat('Pantau kondisi lapangan dan laporan warga setiap hari. ', 6).'Selesai kalimat pertama.';
+    $sentenceB = 'Silakan sampaikan keluhan atau kebutuhan bantuan Anda di Samarinda.';
+    $sentenceA = trim($sentenceA);
+    $fakeAudioA = 'ID3'.str_repeat("\x00", 7).'AUDIO_A_PAYLOAD';
+    $fakeAudioB = 'ID3'.str_repeat("\x00", 7).'AUDIO_B_PAYLOAD';
+
+    $chunks = EdgeTtsService::splitTextChunks("{$sentenceA} {$sentenceB}", 420);
+    expect(count($chunks))->toBeGreaterThanOrEqual(2);
+    Cache::put('ulin_edge_tts_chunk_v1_'.md5("{$voice}|{$rate}|{$pitch}|{$chunks[0]}"), $fakeAudioA, now()->addMinutes(5));
+    Cache::put('ulin_edge_tts_chunk_v1_'.md5("{$voice}|{$rate}|{$pitch}|{$chunks[1]}"), $fakeAudioB, now()->addMinutes(5));
+
+    $combined = EdgeTtsService::synthesize("{$sentenceA} {$sentenceB}", $voice, $rate, $pitch);
+    expect($combined)->toBe($fakeAudioA.'AUDIO_B_PAYLOAD');
+});
