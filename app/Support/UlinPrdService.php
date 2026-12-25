@@ -16,6 +16,7 @@ use App\Services\NotificationService;
 use App\Services\SlaService;
 use App\Services\TicketWorkflowService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class UlinPrdService
 {
@@ -202,6 +203,23 @@ class UlinPrdService
      */
     public static function ensureSeeded(bool $force = false): void
     {
+        if ($force) {
+            try {
+                Cache::forget('ulin:prd_seeded:v1');
+                Cache::forget('ulin:auth_seeded:v1');
+            } catch (\Throwable) {
+                // ignore cache clear failure
+            }
+        } elseif (! app()->runningUnitTests()) {
+            try {
+                if (Cache::get('ulin:prd_seeded:v1') === true) {
+                    return;
+                }
+            } catch (\Throwable) {
+                // fallback to DB check
+            }
+        }
+
         UlinAuthService::ensureSeeded($force);
 
         if (Unit::query()->count() === 0) {
@@ -269,6 +287,14 @@ class UlinPrdService
         }
 
         if (! $force && ! config('ulin.auto_seed', false)) {
+            if (! app()->runningUnitTests()) {
+                try {
+                    Cache::put('ulin:prd_seeded:v1', true, 300);
+                } catch (\Throwable) {
+                    // ignore cache write failure
+                }
+            }
+
             return;
         }
 
@@ -486,6 +512,14 @@ class UlinPrdService
             'action' => 'CONFIRM_CLOSE',
             'note' => 'Pemohon mengonfirmasi layanan selesai dengan baik.',
         ]);
+
+        if (! app()->runningUnitTests()) {
+            try {
+                Cache::put('ulin:prd_seeded:v1', true, 300);
+            } catch (\Throwable) {
+                // ignore cache write failure
+            }
+        }
     }
 
     public static function nextTicketCode(): string

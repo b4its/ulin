@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\RolePermission;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 class UlinAuthService
@@ -144,6 +145,16 @@ class UlinAuthService
 
     public static function ensureSeeded(bool $force = false): void
     {
+        if (! $force && ! app()->runningUnitTests()) {
+            try {
+                if (Cache::get('ulin:auth_seeded:v1') === true) {
+                    return;
+                }
+            } catch (\Throwable) {
+                // fallback to DB check
+            }
+        }
+
         if (RolePermission::query()->count() === 0) {
             foreach (self::defaultPermissionsMatrix() as $roleKey => $modules) {
                 RolePermission::query()->create([
@@ -183,6 +194,14 @@ class UlinAuthService
                     'initials' => $adminAcc['initials'],
                     'is_active' => true,
                 ]);
+            }
+        }
+
+        if (! app()->runningUnitTests()) {
+            try {
+                Cache::put('ulin:auth_seeded:v1', true, 300);
+            } catch (\Throwable) {
+                // ignore cache write failure
             }
         }
     }

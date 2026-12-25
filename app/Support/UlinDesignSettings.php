@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\SiteSetting;
+use Illuminate\Support\Facades\Cache;
 
 class UlinDesignSettings
 {
@@ -288,6 +289,16 @@ class UlinDesignSettings
     {
         $defaults = self::defaults();
 
+        if (! app()->runningUnitTests()) {
+            try {
+                $rows = Cache::remember('ulin:design_settings:v1', 300, static fn (): array => SiteSetting::query()->pluck('value', 'key')->all());
+
+                return array_merge($defaults, array_filter($rows, fn ($v): bool => $v !== null && $v !== ''));
+            } catch (\Throwable) {
+                return $defaults;
+            }
+        }
+
         try {
             $rows = SiteSetting::query()->pluck('value', 'key')->all();
         } catch (\Throwable) {
@@ -312,11 +323,21 @@ class UlinDesignSettings
                 );
             }
         }
+        try {
+            Cache::forget('ulin:design_settings:v1');
+        } catch (\Throwable) {
+            // ignore cache clear failure
+        }
     }
 
     public static function reset(): void
     {
         SiteSetting::query()->delete();
+        try {
+            Cache::forget('ulin:design_settings:v1');
+        } catch (\Throwable) {
+            // ignore cache clear failure
+        }
     }
 
     /**
