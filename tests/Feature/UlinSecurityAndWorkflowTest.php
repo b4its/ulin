@@ -60,6 +60,9 @@ test('p0 security: unauthenticated requests to all private pages and internal ap
 test('p0 security: unauthenticated api calls return 401 json', function () {
     $this->getJson('/panel/api/notifications')->assertStatus(401);
     $this->getJson('/panel/api/tickets/ULIN-2026-0001')->assertStatus(401);
+    $this->getJson('/panel/api/a11y-preferences')->assertStatus(401);
+    $this->getJson('/panel/api/panduan-preferences')->assertStatus(401);
+    $this->postJson('/panel/api/panduan-preferences', ['auto_enabled' => false])->assertStatus(401);
     $this->postJson('/panel/api/assistant', ['message' => 'ULIN-2026-0001'])->assertStatus(401);
 });
 
@@ -2501,4 +2504,87 @@ test('pengajuan my incident reports cards link directly to pelacakan detail with
         ->assertSee('REP-2026-0099')
         ->assertSee('Panel listrik cadangan mengeluarkan bau hangus')
         ->assertSee('Diverifikasi dan ditautkan ke insiden resmi.');
+});
+
+test('panduan sistem auto-starts role practice per account and role until skipped or disabled', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    // 1. Guest landing page auto-starts tamu tour; login page stays unobstructed
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('window.ULIN_PANDUAN_PREF =', false)
+        ->assertSee('"scopeKey":"guest:tamu"', false)
+        ->assertSee('"autoEnabled":true', false)
+        ->assertSee('"shouldAutoRunPage":true', false)
+        ->assertSee('id="ulin-role-full-tour-data"', false)
+        ->assertSee('data-panduan-auto-toggle', false)
+        ->assertSee('data-panduan-start-all', false);
+
+    $this->get('/panel/login')
+        ->assertOk()
+        ->assertSee('"shouldAutoRunPage":false', false);
+
+    // 2. Dina (Pemohon) logs in -> defaults to autoEnabled true for Dina:pemohon
+    $dina = User::query()->where('email', 'dina@ulin.b4its.cloud')->firstOrFail();
+    $dina->update(['panduan_preferences' => null]);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!'])
+        ->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('"scopeKey":"user_'.$dina->id.':pemohon"', false)
+        ->assertSee('"autoEnabled":true', false)
+        ->assertSee('"shouldAutoRunPage":true', false)
+        ->assertSee('Selamat Datang, Dina Pratiwi (Pemohon)');
+
+    // 3. Dina clicks Lewati / disables auto guide -> persists strictly to Dina's pemohon entry
+    $this->postJson('/panel/api/panduan-preferences', [
+        'auto_enabled' => false,
+        'dismissed_reason' => 'skipped',
+    ])->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('role_key', 'pemohon')
+        ->assertJsonPath('auto_enabled', false);
+
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('"autoEnabled":false', false);
+
+    // Re-login as Dina still remembers disabled preference from DB
+    $this->post('/panel/logout');
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('"autoEnabled":false', false);
+
+    // 4. Rina (Verifikator) logs in -> isolated account & role still auto-enables Verifikator tour
+    $this->post('/panel/logout');
+    $rina = User::query()->where('email', 'rina@ulin.b4its.cloud')->firstOrFail();
+    $rina->update(['panduan_preferences' => null]);
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('"scopeKey":"user_'.$rina->id.':verifikator"', false)
+        ->assertSee('"autoEnabled":true', false)
+        ->assertSee('Selamat Datang, Rina Mahendra (Operator Posko');
+
+    // 5. Switching Dina to kepala_unit preserves per-role isolation (new role starts enabled)
+    $this->post('/panel/logout');
+    $dina->update(['role_key' => 'kepala_unit']);
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('"scopeKey":"user_'.$dina->id.':kepala_unit"', false)
+        ->assertSee('"autoEnabled":true', false);
+
+    $dina->update(['role_key' => 'pemohon']);
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->postJson('/panel/api/panduan-preferences', ['auto_enabled' => true, 'dismissed_reason' => 'enabled'])
+        ->assertOk()
+        ->assertJsonPath('auto_enabled', true);
+
+    expect($dina->fresh()->panduan_preferences['roles']['pemohon']['auto_enabled'])->toBeTrue();
 });
