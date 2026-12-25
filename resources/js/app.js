@@ -4508,8 +4508,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (dest) window.location.href = dest;
     });
 
-    document.querySelectorAll('[data-ulin-list]').forEach((container) => {
+    const bindUlinPagination = (container, { resetPage = false } = {}) => {
+        if (!(container instanceof HTMLElement)) return;
         const listId = container.getAttribute('data-ulin-list');
+        if (!listId) return;
+
         const perPage = Math.max(1, Number(container.getAttribute('data-per-page') || 4));
         const searchInput = Array.from(document.querySelectorAll('[data-ulin-search]')).find((el) =>
             (el.getAttribute('data-ulin-search') || '')
@@ -4522,7 +4525,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!pagerEl) {
             pagerEl = document.createElement('div');
             pagerEl.setAttribute('data-ulin-pager', listId);
-            pagerEl.className = 'mt-4 w-full border-t border-ulin-border/70 pt-3 px-0.5 text-xs';
+            pagerEl.className = 'ulin-pagination-bar mt-5 mb-1.5 w-full rounded-xl border border-ulin-border/80 bg-ulin-cream/65 px-3.5 py-3 sm:px-5 sm:py-3.5 text-xs shadow-2xs';
             if (container.classList.contains('sm:hidden')) {
                 pagerEl.classList.add('sm:hidden');
             }
@@ -4536,12 +4539,17 @@ document.addEventListener('DOMContentLoaded', () => {
             anchor.insertAdjacentElement('afterend', pagerEl);
         }
 
-        let currentPage = 1;
-        let lastWideState = null;
+        if (!container._ulinPagerState) {
+            container._ulinPagerState = { currentPage: 1, lastMode: null, bound: false };
+        }
+        const state = container._ulinPagerState;
+        if (resetPage) state.currentPage = 1;
 
-        const isWideLayout = () => {
+        const resolveLayoutMode = () => {
             const w = pagerEl.clientWidth || container.clientWidth || window.innerWidth;
-            return w >= 520;
+            if (w >= 540) return 'wide';
+            if (w >= 340) return 'compact';
+            return 'ultra';
         };
 
         const buildPageNumbers = (totalPages, current, ultraCompact = false) => {
@@ -4572,9 +4580,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const total = matched.length;
             const totalPages = Math.max(1, Math.ceil(total / perPage));
-            if (currentPage > totalPages) currentPage = totalPages;
+            if (state.currentPage > totalPages) state.currentPage = totalPages;
+            if (state.currentPage < 1) state.currentPage = 1;
 
-            const start = (currentPage - 1) * perPage;
+            const start = (state.currentPage - 1) * perPage;
             const end = start + perPage;
 
             items.forEach((el) => el.classList.add('ulin-pg-hidden'));
@@ -4589,15 +4598,19 @@ document.addEventListener('DOMContentLoaded', () => {
             pagerEl.classList.remove('hidden');
             const showFrom = start + 1;
             const showTo = Math.min(end, total);
-            const containerW = pagerEl.clientWidth || container.clientWidth || window.innerWidth;
-            const wide = containerW >= 520;
-            const ultraCompact = containerW < 360;
-            lastWideState = wide;
+            const mode = resolveLayoutMode();
+            const wide = mode === 'wide';
+            const ultraCompact = mode === 'ultra';
+            state.lastMode = mode;
 
             pagerEl.innerHTML = '';
-            pagerEl.className = wide
-                ? 'mt-4 w-full flex flex-row items-center justify-between gap-3 border-t border-ulin-border/70 pt-3 px-0.5 text-xs'
-                : 'mt-4 w-full flex flex-col items-stretch gap-2.5 border-t border-ulin-border/70 pt-3 px-0.5 text-xs';
+            if (wide) {
+                pagerEl.className = 'ulin-pagination-bar mt-5 mb-1.5 w-full rounded-xl border border-ulin-border/80 bg-ulin-cream/65 px-4 py-3 sm:px-5 sm:py-3.5 flex flex-row items-center justify-between gap-4 text-xs shadow-2xs';
+            } else if (ultraCompact) {
+                pagerEl.className = 'ulin-pagination-bar mt-4 mb-1 w-full rounded-xl border border-ulin-border/80 bg-ulin-card/90 px-2.5 py-2.5 flex flex-col items-stretch gap-2 text-xs shadow-2xs';
+            } else {
+                pagerEl.className = 'ulin-pagination-bar mt-5 mb-1.5 w-full rounded-xl border border-ulin-border/80 bg-ulin-cream/65 px-3.5 py-3 flex flex-col items-stretch gap-2.5 text-xs shadow-2xs';
+            }
             if (container.classList.contains('sm:hidden')) {
                 pagerEl.classList.add('sm:hidden');
             }
@@ -4608,23 +4621,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 : 'flex items-center justify-between gap-2 text-[11px] text-ulin-muted tabular-nums';
 
             const info = document.createElement('span');
-            info.textContent = `Menampilkan ${showFrom}–${showTo} dari ${total} data`;
+            info.textContent = ultraCompact
+                ? `${showFrom}–${showTo} dari ${total} data`
+                : `Menampilkan ${showFrom}–${showTo} dari ${total} data`;
             metaRow.appendChild(info);
 
             if (!wide) {
                 const pageStat = document.createElement('span');
                 pageStat.className = 'font-semibold text-ulin-espresso/80 whitespace-nowrap';
-                pageStat.textContent = `Hal. ${currentPage} / ${totalPages}`;
+                pageStat.textContent = ultraCompact ? `${state.currentPage}/${totalPages}` : `Hal. ${state.currentPage} / ${totalPages}`;
                 metaRow.appendChild(pageStat);
             }
 
             const controls = document.createElement('div');
             controls.className = wide
                 ? 'flex items-center justify-end gap-1.5 flex-nowrap shrink-0'
-                : 'flex items-center justify-between gap-1.5 w-full flex-nowrap';
+                : 'flex flex-wrap items-center justify-between gap-1.5 w-full';
 
             const pageStrip = document.createElement('div');
-            pageStrip.className = 'flex items-center justify-center gap-1 flex-nowrap';
+            pageStrip.className = 'flex items-center justify-center gap-1 flex-wrap';
 
             const makeBtn = (label, page, disabled, active, isNav = false, ariaLabel = null) => {
                 const btn = document.createElement('button');
@@ -4635,62 +4650,77 @@ document.addEventListener('DOMContentLoaded', () => {
                     btn.setAttribute('title', ariaLabel);
                 }
                 btn.disabled = disabled;
-                const padCls = isNav ? 'h-7 px-2.5 text-[11px] font-medium' : 'min-w-[28px] h-7 px-2 text-[11px]';
+                const padCls = ultraCompact
+                    ? (isNav ? 'min-w-[26px] h-7 px-2 text-[11px] font-semibold' : 'min-w-[26px] h-7 px-1.5 text-[11px]')
+                    : (isNav ? 'h-8 px-3 text-[11px] font-medium' : 'min-w-[30px] h-8 px-2.5 text-[11px]');
                 btn.className = active
                     ? `${padCls} inline-flex items-center justify-center rounded-lg bg-ulin-amber text-[#FAF6F0] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors`
                     : disabled
-                        ? `${padCls} inline-flex items-center justify-center rounded-lg border border-ulin-border text-ulin-muted/50 whitespace-nowrap shrink-0 cursor-not-allowed`
+                        ? `${padCls} inline-flex items-center justify-center rounded-lg border border-ulin-border/60 text-ulin-muted/45 whitespace-nowrap shrink-0 cursor-not-allowed`
                         : `${padCls} inline-flex items-center justify-center rounded-lg border border-ulin-border bg-ulin-card text-ulin-espresso hover:border-ulin-amber whitespace-nowrap shrink-0 cursor-pointer transition-colors`;
                 if (!disabled) {
                     btn.addEventListener('click', () => {
-                        currentPage = page;
+                        state.currentPage = page;
                         render();
                     });
                 }
                 return btn;
             };
 
-            const prevLabel = ultraCompact ? '‹ Sblm' : '‹ Sebelumnya';
-            const nextLabel = ultraCompact ? 'Brkt ›' : 'Berikutnya ›';
-            controls.appendChild(makeBtn(prevLabel, currentPage - 1, currentPage <= 1, false, true, 'Halaman sebelumnya'));
+            const prevLabel = ultraCompact ? '‹' : '‹ Sebelumnya';
+            const nextLabel = ultraCompact ? '›' : 'Berikutnya ›';
+            controls.appendChild(makeBtn(prevLabel, state.currentPage - 1, state.currentPage <= 1, false, true, 'Halaman sebelumnya'));
 
-            for (const p of buildPageNumbers(totalPages, currentPage, ultraCompact)) {
+            for (const p of buildPageNumbers(totalPages, state.currentPage, ultraCompact)) {
                 if (p === '…') {
                     const dots = document.createElement('span');
                     dots.className = 'px-1 text-ulin-muted select-none';
                     dots.textContent = '…';
                     pageStrip.appendChild(dots);
                 } else {
-                    pageStrip.appendChild(makeBtn(String(p), p, false, p === currentPage, false, `Halaman ${p}`));
+                    pageStrip.appendChild(makeBtn(String(p), p, false, p === state.currentPage, false, `Halaman ${p}`));
                 }
             }
 
             controls.appendChild(pageStrip);
-            controls.appendChild(makeBtn(nextLabel, currentPage + 1, currentPage >= totalPages, false, true, 'Halaman berikutnya'));
+            controls.appendChild(makeBtn(nextLabel, state.currentPage + 1, state.currentPage >= totalPages, false, true, 'Halaman berikutnya'));
 
             pagerEl.appendChild(metaRow);
             pagerEl.appendChild(controls);
         };
 
-        if (typeof ResizeObserver !== 'undefined') {
-            new ResizeObserver(() => {
-                if (!pagerEl.classList.contains('hidden') && isWideLayout() !== lastWideState) {
-                    render();
+        container._ulinRenderPagination = render;
+
+        if (!state.bound) {
+            state.bound = true;
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => {
+                    if (!pagerEl.classList.contains('hidden') && resolveLayoutMode() !== state.lastMode) {
+                        render();
+                    }
+                }).observe(pagerEl);
+            }
+
+            searchInput?.addEventListener('input', () => {
+                state.currentPage = 1;
+                render();
+            });
+
+            container.addEventListener('ulin:list-refresh', (e) => {
+                if (!e?.detail?.keepPage) {
+                    state.currentPage = 1;
                 }
-            }).observe(pagerEl);
+                render();
+            });
         }
 
-        searchInput?.addEventListener('input', () => {
-            currentPage = 1;
-            render();
-        });
-
-        container.addEventListener('ulin:list-refresh', () => {
-            currentPage = 1;
-            render();
-        });
-
         render();
+    };
+
+    window.ulinBindPagination = bindUlinPagination;
+
+    document.querySelectorAll('[data-ulin-list]').forEach((container) => {
+        bindUlinPagination(container);
     });
 
     // 8. Universal Searchable <select> Enhancer (all selects unless [data-no-search])

@@ -32,8 +32,8 @@
         </div>
     </div>
 
-    <div class="rounded-xl border border-ulin-border bg-ulin-card shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="rounded-xl border border-ulin-border bg-ulin-card p-4 sm:p-5 shadow-2xs space-y-3">
+        <div class="overflow-x-auto rounded-lg border border-ulin-border/60">
             <table class="min-w-full divide-y divide-ulin-border text-left text-xs">
                 <thead class="bg-ulin-cream/80 text-[11px] font-bold uppercase tracking-wider text-ulin-muted">
                     <tr>
