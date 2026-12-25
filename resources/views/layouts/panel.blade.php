@@ -419,6 +419,7 @@
         })();
     </script>
     @include('panel.partials.inspection-drawer')
+    @includeWhen(session()->has('guest_account_card'), 'panel.partials.guest-account-modal')
     <script>
         (function () {
             function revealPage() {
