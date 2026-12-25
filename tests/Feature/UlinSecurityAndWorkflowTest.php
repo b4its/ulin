@@ -2342,3 +2342,94 @@ test('pelacakan and audit trail preserve rejected and report outcomes with respo
     $this->post('/panel/login', ['email' => $otherRequester->email, 'password' => 'Secret123!']);
     $this->get("/panel/pelacakan/{$report->report_code}")->assertStatus(403);
 });
+
+test('accessibility preferences persist strictly per account with zero-fouc head boot and full 4-category overlays', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    // 1. Unauthenticated API calls to /panel/api/a11y-preferences return 401 JSON
+    $this->getJson('/panel/api/a11y-preferences')->assertStatus(401);
+    $this->postJson('/panel/api/a11y-preferences', ['preferences' => ['contrast' => true]])->assertStatus(401);
+    $this->deleteJson('/panel/api/a11y-preferences')->assertStatus(401);
+
+    // 2. Guest landing page renders all upgraded accessibility overlays & controls under guest scope
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('window.ULIN_ACCOUNT_SCOPE = "guest"', false)
+        ->assertSee('window.ULIN_USER_A11Y_PREFS = null', false)
+        ->assertSee('id="ulin-a11y-viewport-fx"', false)
+        ->assertSee('id="ulin-a11y-cursor-guide"', false)
+        ->assertSee('id="ulin-voice-access-bar"', false)
+        ->assertSee('id="ulin-audio-mono-indicator"', false)
+        ->assertSee('id="ulin-assistive-touch"', false)
+        ->assertSee('id="ulin-live-caption-bar"', false)
+        ->assertSee('data-a11y-toggle="cursor_guide"', false)
+        ->assertSee('data-a11y-toggle="voice_access"', false)
+        ->assertSee('data-a11y-toggle="audio_mono"', false)
+        ->assertSee('data-a11y-tts-rate="1.25"', false);
+
+    // 3. Dina saves personalized accessibility preferences
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $dina = User::query()->where('email', 'dina@ulin.b4its.cloud')->firstOrFail();
+
+    $this->postJson('/panel/api/a11y-preferences', [
+        'preferences' => [
+            'scale' => '999', // invalid scale must be rejected
+        ],
+    ])->assertStatus(422);
+
+    $saveRes = $this->postJson('/panel/api/a11y-preferences', [
+        'preferences' => [
+            'scale' => '130',
+            'timeout' => '10000',
+            'tts_rate' => '1.25',
+            'contrast' => true,
+            'invert' => true,
+            'cursor_guide' => true,
+            'audio_mono' => true,
+            'voice_access' => true,
+            'assistive_touch' => true,
+            'assist_x' => 32,
+            'assist_y' => 160,
+            'injected_unknown_key' => 'blocked',
+        ],
+    ]);
+
+    $saveRes->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('scope', 'user_'.$dina->id)
+        ->assertJsonPath('preferences.scale', '130')
+        ->assertJsonPath('preferences.tts_rate', '1.25')
+        ->assertJsonPath('preferences.contrast', true)
+        ->assertJsonPath('preferences.cursor_guide', true)
+        ->assertJsonPath('preferences.audio_mono', true)
+        ->assertJsonMissingPath('preferences.injected_unknown_key');
+
+    // Dina's dashboard and public home inject her server-persisted preferences for zero-FOUC boot
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('window.ULIN_ACCOUNT_SCOPE = "user_'.$dina->id.'"', false)
+        ->assertSee('"scale":"130"', false)
+        ->assertSee('"cursor_guide":true', false)
+        ->assertSee('Personalisasi akun: Dina Pratiwi');
+
+    // 4. Rina logs in: completely isolated from Dina's accessibility settings
+    $this->post('/panel/logout');
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $rina = User::query()->where('email', 'rina@ulin.b4its.cloud')->firstOrFail();
+
+    expect($rina->a11y_preferences)->toBeNull();
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('window.ULIN_ACCOUNT_SCOPE = "user_'.$rina->id.'"', false)
+        ->assertSee('window.ULIN_USER_A11Y_PREFS = null', false);
+
+    // 5. Dina can reset her accessibility preferences cleanly
+    $this->post('/panel/logout');
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->deleteJson('/panel/api/a11y-preferences')
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('preferences', null);
+
+    expect($dina->fresh()->a11y_preferences)->toBeNull();
+});
