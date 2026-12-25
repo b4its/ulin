@@ -168,9 +168,11 @@
             <h3 class="text-xs font-bold uppercase tracking-wider text-ulin-amber">
                 <i class="fa-solid fa-timeline mr-1"></i> Riwayat Keputusan &amp; Audit Role Penanggung Jawab
             </h3>
-            <a href="{{ route('panel.audit-trail', ['q' => $report->report_code]) }}" class="font-semibold text-ulin-amber hover:underline">
-                Lihat di Audit Trail Sistem →
-            </a>
+            @if (\App\Support\UlinAuthService::canAccess(\App\Support\UlinAuthService::activeUser()['role_key'] ?? 'pemohon', 'audit'))
+                <a href="{{ route('panel.audit-trail', ['q' => $report->report_code]) }}" class="font-semibold text-ulin-amber hover:underline">
+                    Lihat di Audit Trail Sistem →
+                </a>
+            @endif
         </div>
 
         @forelse ($auditLogs as $log)

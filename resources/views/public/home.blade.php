@@ -424,7 +424,10 @@
                     <li><a href="{{ route('panel.dashboard') }}" class="hover:text-[#D4AD7A] transition-colors">Dashboard Pimpinan</a></li>
                     <li><a href="{{ route('panel.pengajuan') }}" class="hover:text-[#D4AD7A] transition-colors">Buat Pengajuan Darurat</a></li>
                     <li><a href="{{ route('panel.pelacakan') }}" class="hover:text-[#D4AD7A] transition-colors">Pelacakan Permohonan</a></li>
-                    <li><a href="{{ route('panel.audit-trail') }}" class="hover:text-[#D4AD7A] transition-colors">Audit Trail</a></li>
+                    @php $footerUser = \App\Support\UlinAuthService::activeUser(); @endphp
+                    @if (! $footerUser || \App\Support\UlinAuthService::canAccess($footerUser['role_key'], 'audit'))
+                        <li><a href="{{ route('panel.audit-trail') }}" class="hover:text-[#D4AD7A] transition-colors">Audit Trail</a></li>
+                    @endif
                 </ul>
             </div>
         </div>

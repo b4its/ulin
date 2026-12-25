@@ -43,6 +43,9 @@ class ManajemenAksesController extends Controller
 
         foreach (['pemohon', 'verifikator', 'kepala_unit', 'pimpinan', 'petugas'] as $role) {
             $roleModules = is_array($input[$role] ?? null) ? $input[$role] : [];
+            if ($role === 'pemohon') {
+                $roleModules = array_values(array_diff($roleModules, ['audit']));
+            }
             $sanitized[$role] = array_values(array_intersect($roleModules, $allowedModules));
         }
 

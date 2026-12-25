@@ -741,7 +741,7 @@ class UlinAuthService
     public static function defaultPermissionsMatrix(): array
     {
         return [
-            'pemohon' => ['dashboard', 'pengajuan', 'pelacakan', 'peta', 'audit'],
+            'pemohon' => ['dashboard', 'pengajuan', 'pelacakan', 'peta'],
             'verifikator' => ['dashboard', 'verifikasi_triase', 'persetujuan', 'peta', 'pelacakan', 'laporan', 'audit'],
             'kepala_unit' => ['dashboard', 'pengajuan', 'persetujuan', 'peta', 'pelacakan', 'laporan', 'audit'],
             'pimpinan' => ['dashboard', 'persetujuan', 'peta', 'tindak_lanjut', 'pelacakan', 'laporan', 'audit'],
@@ -761,7 +761,11 @@ class UlinAuthService
         $defaults = self::defaultPermissionsMatrix();
 
         $rows = RolePermission::query()->get()->mapWithKeys(
-            fn (RolePermission $row): array => [$row->role_key => $row->modules]
+            fn (RolePermission $row): array => [
+                $row->role_key => $row->role_key === 'pemohon'
+                    ? array_values(array_diff($row->modules ?? [], ['audit']))
+                    : $row->modules,
+            ]
         )->all();
 
         return array_merge($defaults, $rows);
@@ -779,6 +783,9 @@ class UlinAuthService
         foreach (['pemohon', 'verifikator', 'kepala_unit', 'pimpinan', 'petugas'] as $role) {
             if (array_key_exists($role, $newPermissions)) {
                 $modules = array_values(array_unique(array_merge(['dashboard'], $newPermissions[$role])));
+                if ($role === 'pemohon') {
+                    $modules = array_values(array_diff($modules, ['audit']));
+                }
                 RolePermission::query()->updateOrCreate(
                     ['role_key' => $role],
                     ['modules' => $modules]

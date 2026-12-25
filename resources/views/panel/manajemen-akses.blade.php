@@ -50,10 +50,17 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                             @foreach ($modules as $modKey => $modLabel)
-                                @php $checked = in_array($modKey, $matrix[$roleKey] ?? [], true); @endphp
-                                <label class="flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2.5 text-xs font-medium text-ulin-espresso cursor-pointer hover:border-ulin-amber transition-colors">
+                                @php
+                                    $isBlockedForRole = $roleKey === 'pemohon' && $modKey === 'audit';
+                                    $checked = ! $isBlockedForRole && in_array($modKey, $matrix[$roleKey] ?? [], true);
+                                @endphp
+                                <label class="flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2.5 text-xs font-medium {{ $isBlockedForRole ? 'opacity-55 cursor-not-allowed text-ulin-muted' : 'text-ulin-espresso cursor-pointer hover:border-ulin-amber' }} transition-colors">
                                     <span>{{ $modLabel }}</span>
-                                    <input type="checkbox" name="permissions[{{ $roleKey }}][]" value="{{ $modKey }}" @checked($checked) class="w-4 h-4 rounded border-ulin-border text-ulin-amber">
+                                    @if ($isBlockedForRole)
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-ulin-muted">Dinonaktifkan</span>
+                                    @else
+                                        <input type="checkbox" name="permissions[{{ $roleKey }}][]" value="{{ $modKey }}" @checked($checked) class="w-4 h-4 rounded border-ulin-border text-ulin-amber">
+                                    @endif
                                 </label>
                             @endforeach
                         </div>
@@ -87,14 +94,21 @@
                                         </div>
                                     </td>
                                     @foreach ($modules as $modKey => $modLabel)
-                                        @php $checked = in_array($modKey, $matrix[$roleKey] ?? [], true); @endphp
+                                        @php
+                                            $isBlockedForRole = $roleKey === 'pemohon' && $modKey === 'audit';
+                                            $checked = ! $isBlockedForRole && in_array($modKey, $matrix[$roleKey] ?? [], true);
+                                        @endphp
                                         <td class="py-4 px-2.5 text-center">
-                                            <input type="checkbox"
-                                                   name="permissions[{{ $roleKey }}][]"
-                                                   value="{{ $modKey }}"
-                                                   aria-label="{{ $roleMeta['label'] }} - {{ $modLabel }}"
-                                                   @checked($checked)
-                                                   class="w-4 h-4 rounded border-ulin-border text-ulin-amber cursor-pointer">
+                                            @if ($isBlockedForRole)
+                                                <span class="inline-block text-[11px] font-semibold text-ulin-muted" title="Menu Audit Trail tidak tersedia untuk Pemohon">—</span>
+                                            @else
+                                                <input type="checkbox"
+                                                       name="permissions[{{ $roleKey }}][]"
+                                                       value="{{ $modKey }}"
+                                                       aria-label="{{ $roleMeta['label'] }} - {{ $modLabel }}"
+                                                       @checked($checked)
+                                                       class="w-4 h-4 rounded border-ulin-border text-ulin-amber cursor-pointer">
+                                            @endif
                                         </td>
                                     @endforeach
                                 </tr>
