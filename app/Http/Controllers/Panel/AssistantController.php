@@ -8,6 +8,7 @@ use App\Models\Incident;
 use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
+use App\Models\User;
 use App\Services\FileStorageService;
 use App\Services\IncidentVerificationService;
 use App\Services\SlaService;
@@ -254,7 +255,9 @@ class AssistantController extends Controller
             $validated['supporting_original_name'] = $stored['original_name'];
         }
         $validated['location'] = $validated['affected_location'];
+        $validated['urgency_level'] = $validated['requester_urgency'];
         $validated['incident_mode'] = 'existing';
+        $validated['needs_triage'] = true;
 
         $ticket = TicketWorkflowService::createTicket($validated, $user);
 
@@ -262,7 +265,7 @@ class AssistantController extends Controller
             ? "Status pemeriksaan AI Sari: **Perlu Dipertimbangkan** ({$ticket->ai_review_note})."
             : 'Status pemeriksaan AI Sari: **Sesuai** dan dilanjutkan ke tahap berikutnya.';
 
-        $msgText = "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim. {$aiSummary}";
+        $msgText = "Permohonan layanan darurat **{$ticket->ticket_code}** (**{$ticket->title}**) berhasil dikirim ke antrean **Operator Posko**. {$aiSummary}";
         $this->persistTurn((int) $user['id'], 'assistant', $msgText, [
             'links' => [['label' => 'Lacak Tiket '.$ticket->ticket_code, 'url' => route('panel.pelacakan.detail', $ticket->ticket_code)]],
         ]);
@@ -275,6 +278,104 @@ class AssistantController extends Controller
             'message' => $msgText,
             'detail_url' => route('panel.pelacakan.detail', $ticket->ticket_code),
         ]);
+    }
+
+    public function workflowAction(Request $request): JsonResponse
+    {
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+        $canonical = UlinAuthService::canonicalRole($user['role_key']);
+
+        $validated = $request->validate([
+            'kind' => ['required', 'in:verify_report,triage_to_l1,approve_stage,claim_task'],
+            'code' => ['required', 'string', 'max:32'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $kind = $validated['kind'];
+        $code = strtoupper(trim($validated['code']));
+        $note = trim((string) ($validated['note'] ?? ''));
+
+        if ($kind === 'verify_report') {
+            abort_unless(in_array($canonical, ['dispatcher', 'approver_l2', 'super_admin'], true), 403, 'Hanya Operator Posko yang dapat memverifikasi laporan.');
+            $report = IncidentReport::query()->where('report_code', $code)->firstOrFail();
+            $updated = IncidentVerificationService::verifyReport($report, 'VALIDATE_NEW_INCIDENT', [
+                'incident_title' => $report->title,
+                'severity_level' => 'HIGH',
+                'verification_method' => 'Verifikasi Asisten Chat Posko',
+                'verification_notes' => $note ?: 'Laporan divalidasi menjadi insiden aktif melalui Asisten ULin.',
+            ], $user);
+
+            $extraTicketNote = '';
+            if ($updated->incident_id && $updated->tickets()->count() === 0) {
+                $cat = ServiceCategory::query()->where('is_active', true)->orderBy('id')->first();
+                $repUser = $updated->reporter ?? User::query()->find($updated->reporter_id);
+                if ($cat && $repUser) {
+                    $ticket = TicketWorkflowService::createTicket([
+                        'incident_mode' => 'existing',
+                        'incident_id' => $updated->incident_id,
+                        'service_category_id' => $cat->id,
+                        'urgency_level' => 'HIGH',
+                        'title' => $updated->title,
+                        'location' => $updated->affected_location ?: 'Kota Samarinda',
+                        'lat' => $updated->lat,
+                        'lng' => $updated->lng,
+                        'description' => $updated->description ?: $updated->title,
+                        'supporting_attachment' => $updated->supporting_attachment,
+                        'supporting_original_name' => $updated->supporting_original_name,
+                    ], UlinAuthService::formatUser($repUser));
+                    $ticket->update(['incident_report_id' => $updated->id]);
+                    $extraTicketNote = " Tiket permohonan **{$ticket->ticket_code}** otomatis dibuat dan diteruskan ke **Persetujuan Tahap 1**.";
+                }
+            }
+
+            $reply = "Laporan **{$updated->report_code}** berhasil divalidasi Posko menjadi insiden resmi aktif.{$extraTicketNote}";
+            $this->persistTurn((int) $user['id'], 'assistant', $reply);
+
+            return response()->json(['ok' => true, 'message' => $reply]);
+        }
+
+        $ticket = Ticket::query()->where('ticket_code', $code)->firstOrFail();
+
+        if ($kind === 'triage_to_l1') {
+            $updated = TicketWorkflowService::triageTicket(
+                $ticket,
+                $ticket->urgency_level ?: 'HIGH',
+                (int) ($ticket->assigned_unit_id ?: ($ticket->serviceCategory?->default_unit_id ?? 1)),
+                $note ?: 'Diteruskan Posko ke Persetujuan Tahap 1 via Asisten ULin.',
+                $user
+            );
+            $statusHuman = UlinPrdService::humanStatus($updated->status, (int) $updated->approval_step, (bool) $updated->needs_revision, $updated->sub_status);
+            $reply = "Triase Posko tersimpan! Tiket **{$updated->ticket_code}** kini berstatus **{$statusHuman}** (Unit: **{$updated->assignedUnit?->name}**).";
+            $this->persistTurn((int) $user['id'], 'assistant', $reply);
+
+            return response()->json(['ok' => true, 'message' => $reply, 'status' => $updated->status]);
+        }
+
+        if ($kind === 'approve_stage') {
+            $updated = TicketWorkflowService::decideApproval(
+                $ticket,
+                'APPROVE',
+                $note ?: 'Disetujui melalui Asisten ULin.',
+                $user
+            );
+            $statusHuman = UlinPrdService::humanStatus($updated->status, (int) $updated->approval_step, (bool) $updated->needs_revision, $updated->sub_status);
+            $reply = "Persetujuan tercatat! Tiket **{$updated->ticket_code}** berlanjut ke status **{$statusHuman}**.";
+            $this->persistTurn((int) $user['id'], 'assistant', $reply);
+
+            return response()->json(['ok' => true, 'message' => $reply, 'status' => $updated->status]);
+        }
+
+        $updated = TicketWorkflowService::startExecution(
+            $ticket,
+            $note ?: 'Diklaim Petugas Lapangan melalui Asisten ULin.',
+            $user
+        );
+        $statusHuman = UlinPrdService::humanStatus($updated->status, (int) $updated->approval_step, (bool) $updated->needs_revision, $updated->sub_status);
+        $reply = "Tugas **{$updated->ticket_code}** berhasil Anda klaim! Status saat ini: **{$statusHuman}**.";
+        $this->persistTurn((int) $user['id'], 'assistant', $reply);
+
+        return response()->json(['ok' => true, 'message' => $reply, 'status' => $updated->status]);
     }
 
     public function stream(Request $request): StreamedResponse
@@ -737,7 +838,8 @@ class AssistantController extends Controller
         }
 
         if ($canonical === 'approver_l1') {
-            $count = Ticket::query()->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0))->count();
+            $unitIds = UlinAuthService::accessibleUnitIds($user, 'kepala_unit');
+            $count = Ticket::query()->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0])->count();
 
             return "{$count} permohonan pada unit menunggu persetujuan Kepala Unit.";
         }
@@ -749,7 +851,8 @@ class AssistantController extends Controller
         }
 
         if ($canonical === 'executor') {
-            $queued = Ticket::query()->where('status', 'QUEUED')->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0))->count();
+            $unitIds = UlinAuthService::accessibleUnitIds($user, 'petugas');
+            $queued = Ticket::query()->where('status', 'QUEUED')->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0])->count();
             $inProg = Ticket::query()->where('status', 'IN_PROGRESS')->where('assigned_executor_id', (int) $user['id'])->count();
 
             return "{$queued} tugas siap diambil di unit, {$inProg} tugas sedang dikerjakan.";
@@ -873,12 +976,14 @@ class AssistantController extends Controller
             } elseif ($canonical === 'dispatcher') {
                 $query->where('status', 'OPEN');
             } elseif ($canonical === 'approver_l1') {
-                $query->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0));
+                $unitIds = UlinAuthService::accessibleUnitIds($user, 'kepala_unit');
+                $query->where('status', 'IN_APPROVAL')->where('approval_step', 1)->where('needs_revision', false)->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0]);
             } elseif ($canonical === 'approver_l2') {
                 $query->where('status', 'IN_APPROVAL')->where('approval_step', 2)->where('needs_revision', false);
             } elseif ($canonical === 'executor') {
-                $query->where(function ($q) use ($user): void {
-                    $q->where(fn ($sub) => $sub->where('status', 'QUEUED')->where('assigned_unit_id', (int) ($user['unit_id'] ?: 0)))
+                $unitIds = UlinAuthService::accessibleUnitIds($user, 'petugas');
+                $query->where(function ($q) use ($user, $unitIds): void {
+                    $q->where(fn ($sub) => $sub->where('status', 'QUEUED')->whereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0]))
                         ->orWhere(fn ($sub) => $sub->where('status', 'IN_PROGRESS')->where('assigned_executor_id', (int) $user['id']));
                 });
             } else {
@@ -1473,13 +1578,49 @@ class AssistantController extends Controller
      */
     private function buildEntityActionsForTicket(Ticket $ticket, array $previews): array
     {
-        $actions = [[
+        $user = UlinAuthService::activeUser();
+        $canonical = $user ? UlinAuthService::canonicalRole($user['role_key']) : 'requester';
+        $actions = [];
+
+        if ($ticket->status === 'OPEN' && in_array($canonical, ['dispatcher', 'approver_l2', 'super_admin'], true)) {
+            $actions[] = [
+                'id' => 'workflow_action',
+                'kind' => 'triage_to_l1',
+                'code' => $ticket->ticket_code,
+                'label' => 'Teruskan Posko → Tahap 1',
+            ];
+        } elseif ($ticket->status === 'IN_APPROVAL' && ! $ticket->needs_revision && (int) $ticket->requester_id !== (int) ($user['id'] ?? 0)) {
+            if ((int) $ticket->approval_step === 1 && ($canonical === 'approver_l1' && UlinAuthService::canAccessTicketUnit($user, $ticket->assigned_unit_id ? (int) $ticket->assigned_unit_id : null, 'kepala_unit') || in_array($canonical, ['approver_l2', 'super_admin'], true))) {
+                $actions[] = [
+                    'id' => 'workflow_action',
+                    'kind' => 'approve_stage',
+                    'code' => $ticket->ticket_code,
+                    'label' => 'Setujui Tahap 1 → Tahap 2',
+                ];
+            } elseif ((int) $ticket->approval_step === 2 && in_array($canonical, ['approver_l2', 'super_admin'], true)) {
+                $actions[] = [
+                    'id' => 'workflow_action',
+                    'kind' => 'approve_stage',
+                    'code' => $ticket->ticket_code,
+                    'label' => 'Setujui Tahap 2 → Petugas',
+                ];
+            }
+        } elseif ($ticket->status === 'QUEUED' && ($canonical === 'executor' && UlinAuthService::canAccessTicketUnit($user, $ticket->assigned_unit_id ? (int) $ticket->assigned_unit_id : null, 'petugas') || in_array($canonical, ['approver_l2', 'super_admin'], true))) {
+            $actions[] = [
+                'id' => 'workflow_action',
+                'kind' => 'claim_task',
+                'code' => $ticket->ticket_code,
+                'label' => 'Klaim & Kerjakan Tugas',
+            ];
+        }
+
+        $actions[] = [
             'id' => 'navigate_tool',
             'label' => "Buka Detail {$ticket->ticket_code}",
             'url' => route('panel.pelacakan.detail', $ticket->ticket_code),
             'page_title' => "Detail {$ticket->ticket_code}",
             'intro' => "**Menampilkan {$ticket->ticket_code} ({$ticket->title})**.",
-        ]];
+        ];
 
         foreach ($previews as $pv) {
             if (($pv['type'] ?? '') === 'document' && ! empty($pv['url'])) {
@@ -1502,13 +1643,27 @@ class AssistantController extends Controller
      */
     private function buildEntityActionsForReport(IncidentReport $report, array $previews): array
     {
-        $actions = [[
+        $user = UlinAuthService::activeUser();
+        $canonical = $user ? UlinAuthService::canonicalRole($user['role_key']) : 'requester';
+        $actions = [];
+
+        if (in_array($report->status, ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'], true)
+            && in_array($canonical, ['dispatcher', 'approver_l2', 'super_admin'], true)) {
+            $actions[] = [
+                'id' => 'workflow_action',
+                'kind' => 'verify_report',
+                'code' => $report->report_code,
+                'label' => 'Validasi & Teruskan ke Tahap 1',
+            ];
+        }
+
+        $actions[] = [
             'id' => 'navigate_tool',
             'label' => 'Buka Riwayat Laporan',
             'url' => route('panel.pengajuan'),
             'page_title' => 'Pengajuan & Riwayat Laporan',
             'intro' => "**Laporan Kejadian {$report->report_code}** dapat ditinjau pada panel Riwayat Laporan.",
-        ]];
+        ];
 
         foreach ($previews as $pv) {
             if (($pv['type'] ?? '') === 'document' && ! empty($pv['url'])) {

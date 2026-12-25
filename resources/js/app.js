@@ -2312,6 +2312,40 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = act.url;
             return;
         }
+        if (act.id === 'workflow_action' && act.kind && act.code) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            appendChatMessage(act.label || `Proses ${act.code}`, true);
+            const botBubble = appendChatMessage(`Memproses ${act.code}...`, false);
+            try {
+                const res = await fetch('/panel/api/assistant/workflow-action', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        kind: act.kind,
+                        code: act.code,
+                        note: act.note || '',
+                    }),
+                });
+                const json = await res.json();
+                if (res.ok && json.ok) {
+                    botBubble?.setText(json.message || `${act.code} berhasil diperbarui.`);
+                    chatSessionTurns.push({ role: 'user', content: act.label || `Proses ${act.code}` });
+                    chatSessionTurns.push({ role: 'assistant', content: json.message || `${act.code} berhasil diperbarui.` });
+                    persistLocalChatSession();
+                    window.UlinAvatar?.speak(stripMarkdownForSpeech(json.message || 'Berhasil diperbarui.'));
+                    window.ulinToast?.(json.message || 'Status berhasil diperbarui.');
+                } else {
+                    botBubble?.setText(json.message || 'Tidak dapat memproses tindakan tersebut.');
+                }
+            } catch {
+                botBubble?.setText('Terjadi kesalahan jaringan saat menyimpan pembaruan workflow.');
+            }
+            return;
+        }
         if (act.id === 'submit_wizard') {
             await submitWizard();
         }

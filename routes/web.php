@@ -116,6 +116,7 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::post('/api/assistant/stream', [AssistantController::class, 'stream'])->name('api.assistant.stream');
         Route::get('/api/assistant/pengajuan-options', [AssistantController::class, 'pengajuanOptions'])->name('api.assistant.pengajuan-options');
         Route::post('/api/assistant/submit-pengajuan', [AssistantController::class, 'submitPengajuan'])->name('api.assistant.submit-pengajuan');
+        Route::post('/api/assistant/workflow-action', [AssistantController::class, 'workflowAction'])->name('api.assistant.workflow-action');
 
         // Streaming File Privat terotorisasi
         Route::get('/files/ticket/{code}/attachment', [PrivateFileController::class, 'ticketAttachment'])->name('files.ticket-attachment');
