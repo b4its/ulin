@@ -93,14 +93,15 @@ class TicketWorkflowService
             $responseHours = $matrix?->sla_response_hours ?? 12;
             $resolutionHours = $matrix?->sla_resolution_hours ?? 48;
 
-            $aiReview = AiDocumentReviewService::reviewSubmission([
+            $aiContext = [
                 'title' => trim((string) $data['title']),
                 'category_or_type' => $category->name,
                 'location' => trim((string) $data['location']),
                 'description' => trim((string) $data['description']),
                 'attachment_path' => $data['supporting_attachment'] ?? null,
                 'original_name' => $data['supporting_original_name'] ?? null,
-            ]);
+            ];
+            $aiReview = AiDocumentReviewService::reviewSubmission($aiContext, allowDeferred: true);
 
             // Hold for Posko triage if AI Sari explicitly reviewed a submitted document and found it unsuitable
             $documentRejectedByAi = $aiReview['checked_by_ai'] && $aiReview['needs_consideration'];
@@ -239,6 +240,10 @@ class TicketWorkflowService
 
             // Clear user's saved draft once successfully submitted
             TicketDraft::query()->where('user_id', (int) $actor['id'])->delete();
+
+            if (! empty($aiReview['needs_deferred_ai'])) {
+                AiDocumentReviewService::scheduleModelReview(Ticket::class, $ticket->id, $aiContext);
+            }
 
             return $ticket->fresh();
         });
@@ -422,19 +427,24 @@ class TicketWorkflowService
                 'supporting_original_name' => $data['supporting_original_name'] ?? $locked->supporting_original_name,
             ];
 
+            $deferredResubmitAiContext = null;
             if (! empty($data['supporting_attachment'])) {
-                $aiReview = AiDocumentReviewService::reviewSubmission([
+                $deferredResubmitAiContext = [
                     'title' => trim((string) $data['title']),
                     'category_or_type' => $category->name,
                     'location' => trim((string) $data['location']),
                     'description' => trim((string) $data['description']),
                     'attachment_path' => $data['supporting_attachment'],
                     'original_name' => $data['supporting_original_name'] ?? null,
-                ]);
+                ];
+                $aiReview = AiDocumentReviewService::reviewSubmission($deferredResubmitAiContext, allowDeferred: true);
                 $updatePayload['needs_consideration'] = $aiReview['needs_consideration'];
                 $updatePayload['ai_review_status'] = $aiReview['ai_review_status'];
                 $updatePayload['ai_review_note'] = $aiReview['ai_review_note'];
                 $updatePayload['ai_reviewed_at'] = $aiReview['ai_reviewed_at'];
+                if (empty($aiReview['needs_deferred_ai'])) {
+                    $deferredResubmitAiContext = null;
+                }
             }
 
             // Re-evaluate SLA if critical attributes changed
@@ -502,6 +512,10 @@ class TicketWorkflowService
                 'ticket',
                 $locked->id
             );
+
+            if ($deferredResubmitAiContext !== null) {
+                AiDocumentReviewService::scheduleModelReview(Ticket::class, $locked->id, $deferredResubmitAiContext);
+            }
 
             return $locked->fresh();
         });

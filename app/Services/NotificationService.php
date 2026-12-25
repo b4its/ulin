@@ -68,29 +68,49 @@ class NotificationService
             $query->where('unit_id', $unitId);
         }
 
-        $users = $query->get();
+        $userIds = $query->pluck('id')->all();
         $scope = ($unitId !== null && in_array($roleKey, ['kepala_unit', 'petugas'], true)) ? 'UNIT' : 'ROLE';
         $sent = 0;
 
-        foreach ($users as $user) {
-            if ($dedupKey && UlinNotification::query()->where('user_id', $user->id)->where('dedup_key', $dedupKey)->exists()) {
-                continue;
+        if ($userIds !== []) {
+            $alreadySentIds = $dedupKey
+                ? UlinNotification::query()
+                    ->whereIn('user_id', $userIds)
+                    ->where('dedup_key', $dedupKey)
+                    ->pluck('user_id')
+                    ->flip()
+                    ->all()
+                : [];
+
+            $now = now();
+            $upperPriority = strtoupper($priority);
+            $rows = [];
+            foreach ($userIds as $uid) {
+                if (isset($alreadySentIds[$uid])) {
+                    continue;
+                }
+                $rows[] = [
+                    'user_id' => $uid,
+                    'ticket_id' => $ticketId,
+                    'incident_id' => $incidentId,
+                    'type' => $type,
+                    'scope' => $scope,
+                    'priority' => $upperPriority,
+                    'role_key' => $roleKey,
+                    'unit_id' => $unitId,
+                    'title' => $title,
+                    'message' => $message,
+                    'action_url' => $actionUrl,
+                    'dedup_key' => $dedupKey,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
-            UlinNotification::query()->create([
-                'user_id' => $user->id,
-                'ticket_id' => $ticketId,
-                'incident_id' => $incidentId,
-                'type' => $type,
-                'scope' => $scope,
-                'priority' => strtoupper($priority),
-                'role_key' => $roleKey,
-                'unit_id' => $unitId,
-                'title' => $title,
-                'message' => $message,
-                'action_url' => $actionUrl,
-                'dedup_key' => $dedupKey,
-            ]);
-            $sent++;
+
+            if ($rows !== []) {
+                UlinNotification::query()->insert($rows);
+                $sent = count($rows);
+            }
         }
 
         RoleNotification::query()->create([
@@ -112,29 +132,53 @@ class NotificationService
         $message = "{$incident->type} — {$incident->description}";
         $url = route('panel.pengajuan');
 
-        foreach (User::query()->where('is_active', true)->get() as $user) {
-            if (UlinNotification::query()->where('user_id', $user->id)->where('dedup_key', $dedup)->exists()) {
-                continue;
+        $userIds = User::query()->where('is_active', true)->pluck('id')->all();
+        $now = now();
+        if ($userIds !== []) {
+            $alreadySentIds = UlinNotification::query()
+                ->whereIn('user_id', $userIds)
+                ->where('dedup_key', $dedup)
+                ->pluck('user_id')
+                ->flip()
+                ->all();
+
+            $rows = [];
+            $upperSev = strtoupper($incident->severity_level);
+            foreach ($userIds as $uid) {
+                if (isset($alreadySentIds[$uid])) {
+                    continue;
+                }
+                $rows[] = [
+                    'user_id' => $uid,
+                    'incident_id' => $incident->id,
+                    'type' => 'INCIDENT_BROADCAST',
+                    'scope' => 'BROADCAST',
+                    'priority' => $upperSev,
+                    'title' => $title,
+                    'message' => $message,
+                    'action_url' => $url,
+                    'dedup_key' => $dedup,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
-            UlinNotification::query()->create([
-                'user_id' => $user->id,
-                'incident_id' => $incident->id,
-                'type' => 'INCIDENT_BROADCAST',
-                'scope' => 'BROADCAST',
-                'priority' => strtoupper($incident->severity_level),
-                'title' => $title,
-                'message' => $message,
-                'action_url' => $url,
-                'dedup_key' => $dedup,
-            ]);
+            if ($rows !== []) {
+                UlinNotification::query()->insert($rows);
+            }
         }
 
+        $roleRows = [];
         foreach (array_keys(UlinAuthService::roleDefinitions()) as $roleKey) {
-            RoleNotification::query()->create([
+            $roleRows[] = [
                 'role_key' => $roleKey,
                 'title' => $title,
                 'detail' => $message,
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        if ($roleRows !== []) {
+            RoleNotification::query()->insert($roleRows);
         }
     }
 

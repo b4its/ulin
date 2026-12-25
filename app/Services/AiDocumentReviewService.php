@@ -21,7 +21,7 @@ class AiDocumentReviewService
      * @param  array<string, mixed>  $context
      * @return array{needs_consideration: bool, ai_review_status: string, ai_review_note: string, ai_reviewed_at: Carbon, checked_by_ai: bool}
      */
-    public static function reviewSubmission(array $context): array
+    public static function reviewSubmission(array $context, bool $allowDeferred = false): array
     {
         $now = now();
         $defaultPolicy = UlinDesignSettings::aiReviewDefaultStatus();
@@ -40,6 +40,7 @@ class AiDocumentReviewService
                     : 'Diteruskan tanpa lampiran bukti sesuai kebijakan sistem.',
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => false,
+                'needs_deferred_ai' => false,
             ];
         }
 
@@ -51,6 +52,7 @@ class AiDocumentReviewService
                 'ai_review_note' => 'AI Sari menandai Perlu Dipertimbangkan: File lampiran tidak ditemukan di penyimpanan privat.',
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => true,
+                'needs_deferred_ai' => false,
             ];
         }
 
@@ -68,10 +70,40 @@ class AiDocumentReviewService
                 'ai_review_note' => 'AI Sari menandai Perlu Dipertimbangkan: File bukti kosong atau rusak.',
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => true,
+                'needs_deferred_ai' => false,
             ];
         }
 
-        // Try live or faked Holver AI (agnes-3.0-flash) analysis
+        // Instant deterministic filename precheck (<1ms)
+        $lowerName = strtolower($originalName);
+        foreach (['tidak-sesuai', 'tidak_sesuai', 'invalid', 'mismatch', 'palsu', 'kosong', 'salah', 'unrelated'] as $bad) {
+            if (str_contains($lowerName, $bad)) {
+                return [
+                    'needs_consideration' => true,
+                    'ai_review_status' => 'PERLU_DIPERTIMBANGKAN',
+                    'ai_review_note' => "AI Sari menandai Perlu Dipertimbangkan: Nama/konten berkas \"{$originalName}\" terindikasi tidak sesuai dengan pengajuan.",
+                    'ai_reviewed_at' => $now,
+                    'checked_by_ai' => true,
+                    'needs_deferred_ai' => false,
+                ];
+            }
+        }
+
+        $apiKey = trim((string) config('services.holver_ai.api_key', ''));
+        if ($allowDeferred && ! app()->runningUnitTests() && $apiKey !== '') {
+            $defaultNeeds = $defaultPolicy === 'PERLU_DIPERTIMBANGKAN';
+
+            return [
+                'needs_consideration' => $defaultNeeds,
+                'ai_review_status' => 'MEMERIKSA_AI',
+                'ai_review_note' => 'Dokumen valid dan sedang diverifikasi otomatis oleh AI Sari di latar belakang.',
+                'ai_reviewed_at' => $now,
+                'checked_by_ai' => false,
+                'needs_deferred_ai' => true,
+            ];
+        }
+
+        // Live sync or faked Holver AI (agnes-3.0-flash) analysis
         $aiResult = self::analyzeWithSariAi($context, $fileBytes, $fullPath, $originalName, $ext, $isImage, $isPdf);
         if ($aiResult !== null) {
             $sesuai = (bool) $aiResult['sesuai'];
@@ -85,6 +117,7 @@ class AiDocumentReviewService
                     : "AI Sari menandai Perlu Dipertimbangkan: {$alasan}",
                 'ai_reviewed_at' => $now,
                 'checked_by_ai' => true,
+                'needs_deferred_ai' => false,
             ];
         }
 
@@ -97,7 +130,47 @@ class AiDocumentReviewService
             'ai_review_note' => $fallback['note'],
             'ai_reviewed_at' => $now,
             'checked_by_ai' => true,
+            'needs_deferred_ai' => false,
         ];
+    }
+
+    /**
+     * Dispatch non-blocking AI document review after the HTTP response is sent to the client.
+     *
+     * @param  class-string<Ticket|IncidentReport>  $modelClass
+     * @param  array<string, mixed>  $context
+     */
+    public static function scheduleModelReview(string $modelClass, int $recordId, array $context): void
+    {
+        dispatch(function () use ($modelClass, $recordId, $context): void {
+            self::completeDeferredModelReview($modelClass, $recordId, $context);
+        })->afterResponse();
+    }
+
+    /**
+     * Execute deferred AI vision/text review and update Ticket or IncidentReport.
+     *
+     * @param  class-string<Ticket|IncidentReport>  $modelClass
+     * @param  array<string, mixed>  $context
+     */
+    public static function completeDeferredModelReview(string $modelClass, int $recordId, array $context): void
+    {
+        try {
+            $review = self::reviewSubmission($context, allowDeferred: false);
+            $record = $modelClass::query()->find($recordId);
+            if (! $record) {
+                return;
+            }
+
+            $record->update([
+                'needs_consideration' => (bool) $review['needs_consideration'],
+                'ai_review_status' => (string) $review['ai_review_status'],
+                'ai_review_note' => (string) $review['ai_review_note'],
+                'ai_reviewed_at' => $review['ai_reviewed_at'],
+            ]);
+        } catch (\Throwable) {
+            // Leave deterministic baseline state intact on external API errors
+        }
     }
 
     /**
@@ -302,15 +375,10 @@ PROMPT;
         $content = [['type' => 'text', 'text' => $promptText]];
 
         if ($isImage) {
-            $mime = match ($ext) {
-                'jpg', 'jpeg' => 'image/jpeg',
-                'webp' => 'image/webp',
-                default => 'image/png',
-            };
-            $b64 = base64_encode($fileBytes);
+            $optimized = self::downscaleImageForAi($fileBytes, $ext);
             $content[] = [
                 'type' => 'image_url',
-                'image_url' => ['url' => "data:{$mime};base64,{$b64}"],
+                'image_url' => ['url' => "data:{$optimized['mime']};base64,".base64_encode($optimized['bytes'])],
             ];
         } elseif ($isPdf) {
             $extracted = self::extractPdfText($fullPath);
@@ -321,7 +389,8 @@ PROMPT;
         try {
             $response = Http::withToken($apiKey)
                 ->acceptJson()
-                ->timeout(15)
+                ->connectTimeout(2)
+                ->timeout(6)
                 ->post("{$baseUrl}/chat/completions", [
                     'model' => $model,
                     'messages' => [
@@ -455,6 +524,52 @@ PROMPT;
         $output = @shell_exec("{$pdftotext} -q {$escaped} - 2>/dev/null");
 
         return is_string($output) ? trim($output) : '';
+    }
+
+    /**
+     * Downscale oversized photos to <= 512px JPEG so AI vision review transfers kilobytes instead of megabytes.
+     *
+     * @return array{bytes: string, mime: string}
+     */
+    private static function downscaleImageForAi(string $bytes, string $ext): array
+    {
+        $origMime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            default => 'image/png',
+        };
+        if (! function_exists('imagecreatefromstring') || strlen($bytes) <= 65536) {
+            return ['bytes' => $bytes, 'mime' => $origMime];
+        }
+
+        $src = @imagecreatefromstring($bytes);
+        if ($src === false) {
+            return ['bytes' => $bytes, 'mime' => $origMime];
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $maxDim = 512;
+        if ($w > $maxDim || $h > $maxDim) {
+            $scale = $maxDim / max($w, $h);
+            $nw = max(1, (int) round($w * $scale));
+            $nh = max(1, (int) round($h * $scale));
+            $dst = imagecreatetruecolor($nw, $nh);
+            if ($dst !== false) {
+                imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                imagedestroy($src);
+                $src = $dst;
+            }
+        }
+
+        ob_start();
+        imagejpeg($src, null, 75);
+        $jpegBytes = ob_get_clean();
+        imagedestroy($src);
+
+        return is_string($jpegBytes) && strlen($jpegBytes) > 0
+            ? ['bytes' => $jpegBytes, 'mime' => 'image/jpeg']
+            : ['bytes' => $bytes, 'mime' => $origMime];
     }
 
     private static function isHttpFaked(): bool

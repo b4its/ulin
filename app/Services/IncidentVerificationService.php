@@ -43,14 +43,15 @@ class IncidentVerificationService
         $attachmentPath = $data['supporting_attachment'] ?? null;
         $attachmentName = $data['supporting_original_name'] ?? null;
 
-        $aiReview = AiDocumentReviewService::reviewSubmission([
+        $aiContext = [
             'title' => $title,
             'category_or_type' => $incidentType,
             'location' => $affectedLocation,
             'description' => $description,
             'attachment_path' => $attachmentPath,
             'original_name' => $attachmentName,
-        ]);
+        ];
+        $aiReview = AiDocumentReviewService::reviewSubmission($aiContext, allowDeferred: true);
 
         $report = IncidentReport::query()->create([
             'report_code' => self::nextReportCode(),
@@ -99,6 +100,10 @@ class IncidentVerificationService
             route('panel.verifikasi-triase', ['tab' => 'laporan', 'report' => $report->report_code]),
             "report-pending-{$report->id}"
         );
+
+        if (! empty($aiReview['needs_deferred_ai'])) {
+            AiDocumentReviewService::scheduleModelReview(IncidentReport::class, $report->id, $aiContext);
+        }
 
         return $report;
     }
