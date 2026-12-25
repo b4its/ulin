@@ -101,10 +101,17 @@ class PengajuanController extends Controller
             ? (string) (ServiceCategory::query()->whereKey((int) $p['service_category_id'])->value('name') ?? '')
             : (string) ($p['new_incident_type'] ?? 'Layanan Darurat');
 
+        $incObj = ! empty($p['incident_id']) ? Incident::query()->find((int) $p['incident_id']) : null;
+
         $assessment = AiDocumentReviewService::assessTemporaryUpload([
+            'incident_title' => $incObj?->title ?? (string) ($p['new_incident_title'] ?? ''),
+            'incident_type' => $incObj?->type ?? (string) ($p['new_incident_type'] ?? ''),
             'title' => (string) ($p['title'] ?? ($p['new_incident_title'] ?? '')),
             'category_or_type' => $catName,
             'location' => (string) ($p['location'] ?? ($p['new_incident_location'] ?? 'Kota Samarinda')),
+            'lat' => $p['lat'] ?? ($p['new_incident_lat'] ?? null),
+            'lng' => $p['lng'] ?? ($p['new_incident_lng'] ?? null),
+            'reason' => (string) ($p['reason'] ?? ''),
             'description' => (string) ($p['description'] ?? ($p['new_incident_description'] ?? '')),
         ]);
 
@@ -113,11 +120,13 @@ class PengajuanController extends Controller
             'message' => 'Draf pengajuan tersimpan otomatis dan dinilai oleh AI Sari.',
             'updated_at' => $draft->updated_at?->format('H:i:s'),
             'sari_assessment' => [
+                'has_attachment' => false,
                 'content_valid' => (bool) $assessment['content_valid'],
                 'needs_consideration' => (bool) $assessment['needs_consideration'],
                 'suggested_urgency' => (string) $assessment['suggested_urgency'],
                 'suggested_urgency_label' => (string) $assessment['suggested_urgency_label'],
                 'review_note' => (string) $assessment['ai_review_note'],
+                'audit_preview' => $assessment['ai_review_meta'] ?? null,
             ],
         ]);
     }

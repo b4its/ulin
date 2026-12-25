@@ -128,6 +128,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::get('/api/assistant/pengajuan-options', [AssistantController::class, 'pengajuanOptions'])->name('api.assistant.pengajuan-options');
         Route::post('/api/assistant/submit-pengajuan', [AssistantController::class, 'submitPengajuan'])->name('api.assistant.submit-pengajuan');
         Route::post('/api/assistant/workflow-action', [AssistantController::class, 'workflowAction'])->name('api.assistant.workflow-action');
+        Route::get('/api/sari/audit-preview', [AssistantController::class, 'sariAuditPreview'])->name('api.sari.audit-preview');
+        Route::post('/api/sari/reaudit', [AssistantController::class, 'sariReaudit'])->name('api.sari.reaudit');
 
         // Streaming File Privat terotorisasi
         Route::get('/files/ticket/{code}/attachment', [PrivateFileController::class, 'ticketAttachment'])->name('files.ticket-attachment');

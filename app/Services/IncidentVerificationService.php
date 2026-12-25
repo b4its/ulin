@@ -44,9 +44,13 @@ class IncidentVerificationService
         $attachmentName = $data['supporting_original_name'] ?? null;
 
         $aiContext = [
+            'incident_title' => $title,
+            'incident_type' => $incidentType,
             'title' => $title,
             'category_or_type' => $incidentType,
             'location' => $affectedLocation,
+            'lat' => $data['lat'] ?? null,
+            'lng' => $data['lng'] ?? null,
             'description' => $description,
             'attachment_path' => $attachmentPath,
             'original_name' => $attachmentName,
@@ -74,6 +78,7 @@ class IncidentVerificationService
             'ai_content_valid' => (bool) ($aiReview['content_valid'] ?? true),
             'ai_review_status' => $aiReview['ai_review_status'],
             'ai_review_note' => $aiReview['ai_review_note'],
+            'ai_review_meta' => $aiReview['ai_review_meta'] ?? null,
             'ai_reviewed_at' => $aiReview['ai_reviewed_at'],
         ]);
 

@@ -105,6 +105,117 @@ class AssistantController extends Controller
             ->with('status', "{$total} item berstatus \"Perlu Dipertimbangkan\" ditolak ({$counts['tickets']} tiket, {$counts['reports']} laporan kejadian).");
     }
 
+    public function sariAuditPreview(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'entity_type' => ['required', 'in:ticket,report'],
+            'code' => ['required', 'string', 'max:32'],
+        ]);
+
+        $user = UlinAuthService::activeUser();
+        $canReviewer = AiDocumentReviewService::canAccessConsiderationTab($user);
+        $code = strtoupper(trim($validated['code']));
+
+        if ($validated['entity_type'] === 'ticket') {
+            $ticket = Ticket::query()
+                ->with(['incident', 'incidentReport', 'serviceCategory', 'assignedUnit'])
+                ->where('ticket_code', $code)
+                ->firstOrFail();
+
+            abort_unless(Gate::allows('view', $ticket) || $canReviewer, 403, 'Anda tidak memiliki hak akses untuk meninjau audit tiket ini.');
+            $canReaudit = $canReviewer || ((int) $ticket->requester_id === (int) $user['id'] && $ticket->status === 'OPEN');
+
+            return response()->json([
+                'ok' => true,
+                'audit' => AiDocumentReviewService::auditPayloadForTicket($ticket, $canReaudit),
+            ]);
+        }
+
+        $report = IncidentReport::query()
+            ->with(['incident'])
+            ->where('report_code', $code)
+            ->firstOrFail();
+
+        $canViewReport = Gate::allows('view', $report)
+            || $canReviewer
+            || UlinAuthService::canAccess($user['role_key'], 'tindak_lanjut');
+        abort_unless($canViewReport, 403, 'Anda tidak memiliki hak akses untuk meninjau audit laporan ini.');
+        $canReaudit = $canReviewer
+            || UlinAuthService::canAccess($user['role_key'], 'tindak_lanjut')
+            || ((int) $report->reporter_id === (int) $user['id'] && $report->status === 'PENDING_VERIFICATION');
+
+        return response()->json([
+            'ok' => true,
+            'audit' => AiDocumentReviewService::auditPayloadForReport($report, $canReaudit),
+        ]);
+    }
+
+    public function sariReaudit(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'entity_type' => ['required', 'in:ticket,report'],
+            'code' => ['required', 'string', 'max:32'],
+        ]);
+
+        $user = UlinAuthService::activeUser();
+        $canReviewer = AiDocumentReviewService::canAccessConsiderationTab($user);
+        $code = strtoupper(trim($validated['code']));
+
+        if ($validated['entity_type'] === 'ticket') {
+            $ticket = Ticket::query()->where('ticket_code', $code)->firstOrFail();
+            $allowed = $canReviewer || ((int) $ticket->requester_id === (int) $user['id'] && $ticket->status === 'OPEN');
+            abort_unless($allowed, 403, 'Anda tidak memiliki izin untuk menjalankan audit ulang AI Sari pada tiket ini.');
+
+            $audit = AiDocumentReviewService::reAuditModel($ticket, forceFresh: true);
+            $audit['can_reaudit'] = true;
+
+            AuditService::record(
+                $ticket->ticket_code,
+                'Audit Ulang AI Sari Dijalankan',
+                "Pemeriksaan ulang transparan AI Sari dijalankan oleh {$user['name']}: {$audit['summary']}",
+                'verifikasi',
+                (int) $user['id'],
+                $user['name'],
+                $user['role'],
+                'ticket',
+                $ticket->id
+            );
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Audit ulang AI Sari untuk {$ticket->ticket_code} selesai diperbarui.",
+                'audit' => $audit,
+            ]);
+        }
+
+        $report = IncidentReport::query()->where('report_code', $code)->firstOrFail();
+        $allowed = $canReviewer
+            || UlinAuthService::canAccess($user['role_key'], 'tindak_lanjut')
+            || ((int) $report->reporter_id === (int) $user['id'] && $report->status === 'PENDING_VERIFICATION');
+        abort_unless($allowed, 403, 'Anda tidak memiliki izin untuk menjalankan audit ulang AI Sari pada laporan ini.');
+
+        $audit = AiDocumentReviewService::reAuditModel($report, forceFresh: true);
+        $audit['can_reaudit'] = true;
+
+        AuditService::record(
+            $report->report_code,
+            'Audit Ulang AI Sari Dijalankan',
+            "Pemeriksaan ulang transparan AI Sari dijalankan oleh {$user['name']}: {$audit['summary']}",
+            'verifikasi',
+            (int) $user['id'],
+            $user['name'],
+            $user['role'],
+            'incident_report',
+            $report->id
+        );
+
+        return response()->json([
+            'ok' => true,
+            'message' => "Audit ulang AI Sari untuk {$report->report_code} selesai diperbarui.",
+            'audit' => $audit,
+        ]);
+    }
+
     public function session(): JsonResponse
     {
         $user = UlinAuthService::activeUser();
@@ -583,6 +694,14 @@ class AssistantController extends Controller
             $pic = $ticket->assignedExecutor?->name ?: ($ticket->assignedUnit?->name ?? 'Pusat Kendali');
             $previews = $this->buildTicketPreviews($ticket);
             $actions = $this->buildEntityActionsForTicket($ticket, $previews);
+            $actions[] = [
+                'id' => 'open_sari_audit',
+                'entity_type' => 'ticket',
+                'code' => $ticket->ticket_code,
+                'label' => 'Pratinjau Audit AI Sari',
+            ];
+            $sariStatusLabel = $ticket->needs_consideration ? 'Perlu Dipertimbangkan' : 'Lolos Pemeriksaan';
+            $sariShortNote = str_replace('|', '/', mb_strimwidth((string) ($ticket->ai_review_note ?: '-'), 0, 140, '…'));
 
             $tableRows = [
                 '| Bidang | Informasi Aktual |',
@@ -593,6 +712,7 @@ class AssistantController extends Controller
                 "| **Unit / PIC** | {$pic} |",
                 '| **Wilayah** | '.($ticket->location ?: 'Kota Samarinda').' |',
                 "| **Batas Waktu Layanan** | {$sla['label']} |",
+                "| **Audit AI Sari** | **{$sariStatusLabel}** — {$sariShortNote} |",
             ];
 
             $replyText = "Tiket {$ticket->ticket_code} ({$ticket->title}): status saat ini \"{$statusLabel}\", penanggung jawab {$pic}, batas waktu layanan: {$sla['label']}.\n\n"
@@ -622,6 +742,14 @@ class AssistantController extends Controller
             $statusLabel = UlinPrdService::incidentStatusLabel($report->status);
             $previews = $this->buildReportPreviews($report);
             $actions = $this->buildEntityActionsForReport($report, $previews);
+            $actions[] = [
+                'id' => 'open_sari_audit',
+                'entity_type' => 'report',
+                'code' => $report->report_code,
+                'label' => 'Pratinjau Audit AI Sari',
+            ];
+            $repSariStatus = $report->needs_consideration ? 'Perlu Dipertimbangkan' : 'Lolos Pemeriksaan';
+            $repSariShort = str_replace('|', '/', mb_strimwidth((string) ($report->ai_review_note ?: '-'), 0, 140, '…'));
 
             $tableRows = [
                 '| Bidang | Rincian Laporan |',
@@ -630,6 +758,7 @@ class AssistantController extends Controller
                 "| **Status Audit** | {$statusLabel} |",
                 '| **Jenis Kejadian** | '.($report->incident_type ?: 'Lainnya').' |',
                 '| **Wilayah** | '.($report->affected_location ?: 'Kota Samarinda').' |',
+                "| **Audit AI Sari** | **{$repSariStatus}** — {$repSariShort} |",
             ];
 
             return [

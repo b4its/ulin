@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
+use App\Services\AiDocumentReviewService;
 use App\Services\FileStorageService;
 use App\Services\SlaService;
+use App\Support\UlinAuthService;
 use App\Support\UlinPrdService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -52,6 +54,13 @@ class TicketApiController extends Controller
                 'needs_consideration' => (bool) $ticket->needs_consideration,
                 'ai_review_status' => $ticket->ai_review_status,
                 'ai_review_note' => $ticket->ai_review_note,
+                'ai_suggested_urgency' => $ticket->ai_suggested_urgency ?: $ticket->urgency_level,
+                'ai_suggested_urgency_label' => UlinPrdService::humanUrgency((string) ($ticket->ai_suggested_urgency ?: $ticket->urgency_level)),
+                'ai_suggestion_status' => $ticket->ai_suggestion_status ?: 'PENDING',
+                'sari_audit' => AiDocumentReviewService::auditPayloadForTicket(
+                    $ticket,
+                    AiDocumentReviewService::canAccessConsiderationTab(UlinAuthService::activeUser() ?? [])
+                ),
                 'is_escalated' => (bool) $ticket->is_escalated,
                 'incident' => $ticket->incident?->title ?? ($ticket->incidentReport ? "Laporan {$ticket->incidentReport->report_code} (Menunggu Verifikasi)" : '-'),
                 'incident_audit' => [

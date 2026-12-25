@@ -269,10 +269,15 @@ class PublicEmergencyController extends Controller
     {
         $request->validate([
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'incident_id' => ['nullable', 'integer'],
             'title' => ['nullable', 'string', 'max:255'],
             'new_incident_title' => ['nullable', 'string', 'max:255'],
+            'new_incident_type' => ['nullable', 'string', 'max:120'],
             'category_or_type' => ['nullable', 'string', 'max:120'],
             'location' => ['nullable', 'string', 'max:255'],
+            'lat' => ['nullable', 'numeric'],
+            'lng' => ['nullable', 'numeric'],
+            'reason' => ['nullable', 'string', 'max:1000'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -281,10 +286,27 @@ class PublicEmergencyController extends Controller
             $catName = (string) (ServiceCategory::query()->whereKey((int) $request->input('service_category_id'))->value('name') ?? '');
         }
 
+        $incTitle = '';
+        $incType = trim((string) $request->input('new_incident_type', ''));
+        if ($request->filled('incident_id')) {
+            $inc = Incident::query()->find((int) $request->input('incident_id'));
+            if ($inc) {
+                $incTitle = (string) $inc->title;
+                $incType = (string) ($inc->type ?: $incType);
+            }
+        } elseif ($request->filled('new_incident_title')) {
+            $incTitle = trim((string) $request->input('new_incident_title'));
+        }
+
         $context = [
+            'incident_title' => $incTitle,
+            'incident_type' => $incType,
             'title' => trim((string) ($request->input('title') ?: $request->input('new_incident_title') ?: '')),
-            'category_or_type' => $catName ?: trim((string) $request->input('new_incident_type', 'Layanan Darurat')),
+            'category_or_type' => $catName ?: ($incType !== '' ? $incType : 'Layanan Darurat'),
             'location' => trim((string) ($request->input('location') ?: $request->input('new_incident_location') ?: 'Kota Samarinda')),
+            'lat' => $request->input('lat', $request->input('new_incident_lat')),
+            'lng' => $request->input('lng', $request->input('new_incident_lng')),
+            'reason' => trim((string) $request->input('reason', '')),
             'description' => trim((string) ($request->input('description') ?: $request->input('new_incident_description') ?: '')),
         ];
 
@@ -292,12 +314,14 @@ class PublicEmergencyController extends Controller
 
         return response()->json([
             'ok' => true,
+            'has_attachment' => $request->hasFile('attachment'),
             'content_valid' => (bool) $assessment['content_valid'],
             'needs_consideration' => (bool) $assessment['needs_consideration'],
             'ai_review_status' => (string) $assessment['ai_review_status'],
             'suggested_urgency' => (string) $assessment['suggested_urgency'],
             'suggested_urgency_label' => (string) $assessment['suggested_urgency_label'],
             'review_note' => (string) $assessment['ai_review_note'],
+            'audit_preview' => $assessment['ai_review_meta'] ?? null,
         ]);
     }
 }

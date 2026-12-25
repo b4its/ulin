@@ -91,10 +91,15 @@ class TicketWorkflowService
             $hasExplicitUrgency = in_array($rawProvidedUrgency, ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], true);
 
             $aiContext = [
+                'incident_title' => $incident?->title ?? ($report?->title ?? ''),
+                'incident_type' => $incident?->type ?? ($report?->incident_type ?? ''),
                 'title' => trim((string) $data['title']),
                 'category_or_type' => $category->name,
                 'location' => trim((string) $data['location']),
+                'lat' => $data['lat'] ?? null,
+                'lng' => $data['lng'] ?? null,
                 'description' => trim((string) $data['description']),
+                'reason' => isset($data['reason']) ? trim((string) $data['reason']) : '',
                 'attachment_path' => $data['supporting_attachment'] ?? null,
                 'original_name' => $data['supporting_original_name'] ?? null,
             ];
@@ -149,6 +154,7 @@ class TicketWorkflowService
                 'needs_consideration' => $aiReview['needs_consideration'],
                 'ai_review_status' => $aiReview['ai_review_status'],
                 'ai_review_note' => $aiReview['ai_review_note'],
+                'ai_review_meta' => $aiReview['ai_review_meta'] ?? null,
                 'ai_reviewed_at' => $aiReview['ai_reviewed_at'],
                 'supporting_attachment' => $data['supporting_attachment'] ?? null,
                 'supporting_original_name' => $data['supporting_original_name'] ?? null,
@@ -461,10 +467,15 @@ class TicketWorkflowService
             ];
 
             $deferredResubmitAiContext = [
+                'incident_title' => $locked->incident?->title ?? ($locked->incidentReport?->title ?? ''),
+                'incident_type' => $locked->incident?->type ?? ($locked->incidentReport?->incident_type ?? ''),
                 'title' => trim((string) $data['title']),
                 'category_or_type' => $category->name,
                 'location' => trim((string) $data['location']),
+                'lat' => $data['lat'] ?? $locked->lat,
+                'lng' => $data['lng'] ?? $locked->lng,
                 'description' => trim((string) $data['description']),
+                'reason' => isset($data['reason']) ? trim((string) $data['reason']) : (string) ($locked->reason ?? ''),
                 'attachment_path' => $updatePayload['supporting_attachment'],
                 'original_name' => $updatePayload['supporting_original_name'],
             ];
@@ -472,6 +483,7 @@ class TicketWorkflowService
             $updatePayload['needs_consideration'] = $aiReview['needs_consideration'];
             $updatePayload['ai_review_status'] = $aiReview['ai_review_status'];
             $updatePayload['ai_review_note'] = $aiReview['ai_review_note'];
+            $updatePayload['ai_review_meta'] = $aiReview['ai_review_meta'] ?? null;
             $updatePayload['ai_reviewed_at'] = $aiReview['ai_reviewed_at'];
             $updatePayload['ai_suggested_urgency'] = $aiReview['suggested_urgency'];
             $updatePayload['ai_suggestion_status'] = 'PENDING';
