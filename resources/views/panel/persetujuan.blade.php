@@ -27,7 +27,7 @@
         </div>
         <div class="relative w-full lg:w-64">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
-            <input type="text" id="priority-instant-search" placeholder="Cari kode, judul, atau lokasi..."
+            <input type="text" id="priority-instant-search" data-ulin-search="persetujuan-queue" placeholder="Cari kode, judul, atau lokasi..."
                    class="w-full rounded-lg border border-ulin-border bg-ulin-cream/80 pl-8 pr-3 py-1.5 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
         </div>
     </div>
@@ -154,8 +154,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 || (activeChip === 'revision' && row.dataset.revision === '1')
                 || (activeChip === 'escalated' && row.dataset.escalated === '1');
             const matchesQuery = q === '' || (row.dataset.search || '').includes(q);
-            row.classList.toggle('hidden', !(matchesChip && matchesQuery));
+            const show = matchesChip && matchesQuery;
+            row.classList.toggle('hidden', !show);
+            row.setAttribute('data-ulin-filtered-out', show ? '0' : '1');
         });
+        document.querySelector('[data-ulin-list="persetujuan-queue"]')?.dispatchEvent(new CustomEvent('ulin:list-refresh'));
     }
 
     chips.forEach((chip) => {
@@ -173,6 +176,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     searchInput?.addEventListener('input', applyFilters);
     document.addEventListener('ulin:ticket-updated', () => window.location.reload());
+    @if (request()->filled('kode') && $selected)
+        if (typeof window.openUlinDrawer === 'function') {
+            window.openUlinDrawer(@json($selected->ticket_code));
+        }
+    @endif
 });
 </script>
 @endpush
