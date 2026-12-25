@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Panel\A11yPreferenceController;
 use App\Http\Controllers\Panel\AssistantController;
 use App\Http\Controllers\Panel\AuditTrailController;
 use App\Http\Controllers\Panel\DashboardController;
@@ -130,6 +131,9 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
         Route::post('/api/assistant/workflow-action', [AssistantController::class, 'workflowAction'])->name('api.assistant.workflow-action');
         Route::get('/api/sari/audit-preview', [AssistantController::class, 'sariAuditPreview'])->name('api.sari.audit-preview');
         Route::post('/api/sari/reaudit', [AssistantController::class, 'sariReaudit'])->name('api.sari.reaudit');
+        Route::get('/api/a11y-preferences', [A11yPreferenceController::class, 'show'])->name('api.a11y.show');
+        Route::post('/api/a11y-preferences', [A11yPreferenceController::class, 'update'])->name('api.a11y.update');
+        Route::delete('/api/a11y-preferences', [A11yPreferenceController::class, 'reset'])->name('api.a11y.reset');
 
         // Streaming File Privat terotorisasi
         Route::get('/files/ticket/{code}/attachment', [PrivateFileController::class, 'ticketAttachment'])->name('files.ticket-attachment');

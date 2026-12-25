@@ -554,6 +554,7 @@ class UlinAuthService
             'phone' => (string) ($user->phone ?? ''),
             'email' => $user->email,
             'initials' => $user->initials ?: $roleMeta['initials'],
+            'a11y_preferences' => is_array($user->a11y_preferences) ? $user->a11y_preferences : null,
             'scope' => $roleMeta['description'],
             'is_active' => (bool) $user->is_active && ! $user->trashed(),
         ];

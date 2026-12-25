@@ -15,6 +15,8 @@
     @include('partials.boot-skeleton-head', [
         'defaultTheme' => $globalDesign['default_theme'],
         'fontsHref' => \App\Support\UlinDesignSettings::googleFontsHref(),
+        'accountScope' => $publicActiveUser ? ('user_' . $publicActiveUser['id']) : 'guest',
+        'userA11yPrefs' => $publicActiveUser['a11y_preferences'] ?? null,
     ])
     <style>{!! \App\Support\UlinDesignSettings::cssVariables() !!}</style>
     <script>

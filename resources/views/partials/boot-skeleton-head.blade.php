@@ -1,8 +1,12 @@
 @php
     $bootDefaultTheme = $defaultTheme ?? 'system';
     $bootFontsHref = $fontsHref ?? \App\Support\UlinDesignSettings::googleFontsHref();
+    $bootAccountScope = $accountScope ?? 'guest';
+    $bootUserA11yPrefs = $userA11yPrefs ?? null;
 @endphp
 <script>
+    window.ULIN_ACCOUNT_SCOPE = @json($bootAccountScope);
+    window.ULIN_USER_A11Y_PREFS = @json($bootUserA11yPrefs);
     (function () {
         var saved = localStorage.getItem('ulin-theme');
         var def = @json($bootDefaultTheme);
@@ -11,6 +15,40 @@
             root.classList.add('dark');
         }
         root.classList.add('ulin-booting');
+
+        try {
+            var scope = window.ULIN_ACCOUNT_SCOPE || 'guest';
+            var serverPrefs = (window.ULIN_USER_A11Y_PREFS && typeof window.ULIN_USER_A11Y_PREFS === 'object')
+                ? window.ULIN_USER_A11Y_PREFS
+                : null;
+            var localRaw = localStorage.getItem('ulin-a11y-prefs:' + scope);
+            var localPrefs = localRaw ? JSON.parse(localRaw) : null;
+            var prefs = Object.assign({}, serverPrefs || {}, localPrefs || {});
+            if (serverPrefs && !localRaw) {
+                localStorage.setItem('ulin-a11y-prefs:' + scope, JSON.stringify(serverPrefs));
+            }
+            var map = {
+                contrast: 'a11y-high-contrast',
+                invert: 'a11y-invert',
+                colorblind: 'a11y-colorblind',
+                extradim: 'a11y-extra-dim',
+                cursor_guide: 'a11y-cursor-guide',
+                spacing: 'a11y-readable-spacing',
+                focus: 'a11y-focus-highlight',
+                motion: 'a11y-reduce-motion',
+                guided_access: 'a11y-guided-access',
+                live_caption: 'a11y-live-caption',
+                flash_notif: 'a11y-flash-notif',
+                audio_mono: 'a11y-audio-mono',
+                tts_enabled: 'a11y-tts-active'
+            };
+            for (var k in map) {
+                if (prefs[k]) root.classList.add(map[k]);
+            }
+            if (prefs.scale && ['100', '115', '130', '150'].indexOf(String(prefs.scale)) !== -1 && String(prefs.scale) !== '100') {
+                root.style.fontSize = String(prefs.scale) + '%';
+            }
+        } catch (e) {}
     })();
 </script>
 <style id="ulin-critical-boot-css">
