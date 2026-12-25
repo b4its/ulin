@@ -311,7 +311,8 @@ class AiDocumentReviewService
                 $isPdf,
                 $urgAnalysis,
                 $contentCheck,
-                $now
+                $now,
+                timeoutSeconds: 14
             );
 
             return [
@@ -562,7 +563,7 @@ class AiDocumentReviewService
                 $urgAnalysis,
                 $contentCheck,
                 $now,
-                timeoutSeconds: 4,
+                timeoutSeconds: 10,
                 allowFallbackOnAiNull: false
             );
 
@@ -614,7 +615,7 @@ class AiDocumentReviewService
             $urgAnalysis,
             $contentCheck,
             $now,
-            timeoutSeconds: 7,
+            timeoutSeconds: 15,
             allowFallbackOnAiNull: true,
             forceFresh: $forceFresh
         );
@@ -731,14 +732,31 @@ class AiDocumentReviewService
 
         if ($aiResult !== null) {
             $visualSummary = trim((string) ($aiResult['temuan_visual'] ?? ''));
+            $rawAlasan = trim((string) ($aiResult['alasan'] ?? ''));
             $semanticCheck = self::detectSemanticMismatch(
                 $context,
                 $originalName,
-                $visualSummary !== '' ? $visualSummary : (string) ($aiResult['alasan'] ?? '')
+                $visualSummary !== '' ? $visualSummary : $rawAlasan
             );
 
-            $sesuai = (bool) $aiResult['sesuai']
-                && (bool) ($aiResult['isi_benar'] ?? $contentCheck['valid'])
+            // Prevent unprovable forensic/stock-photo/architecture speculation when the visual object DOES match the claimed disaster
+            $aiSesuai = (bool) $aiResult['sesuai'];
+            $aiIsiBenar = (bool) ($aiResult['isi_benar'] ?? $contentCheck['valid']);
+            $customRec = trim((string) ($aiResult['saran_tindak_lanjut'] ?? ''));
+            $speculativeForensic = ! $aiSesuai
+                && ! $semanticCheck['mismatch']
+                && preg_match('/(stok\s+foto|stock\s+photo|arsitektur.*berbeda|secara\s+forensik|bukan\s+foto\s+asli\s+dari\s+lokasi|ilustrasi\s+umum)/iu', $rawAlasan.' '.$visualSummary.' '.$customRec)
+                && self::visualPositivelyMatchesClaim($context, $visualSummary.' '.$rawAlasan);
+
+            if ($speculativeForensic) {
+                $aiSesuai = true;
+                $aiIsiBenar = $contentCheck['valid'];
+                $rawAlasan = 'Objek visual pada berkas memperlihatkan kondisi yang relevan dengan klaim kejadian. Konfirmasi alamat fisik di lapangan dilakukan oleh Operator Posko.';
+                $customRec = 'Verifikasi alamat fisik di lapangan dilakukan oleh Operator Posko saat triase.';
+            }
+
+            $sesuai = $aiSesuai
+                && $aiIsiBenar
                 && $contentCheck['valid']
                 && ! $semanticCheck['mismatch'];
 
@@ -746,7 +764,7 @@ class AiDocumentReviewService
                 ? $semanticCheck['reason']
                 : (! $contentCheck['valid'] && $contentCheck['reason']
                     ? $contentCheck['reason']
-                    : trim((string) $aiResult['alasan']));
+                    : $rawAlasan);
 
             // Keep emergency urgency faithful to real impact: do not downgrade a CRITICAL/HIGH emergency to LOW solely because evidence mismatched
             $aiUrg = in_array($aiResult['saran_urgensi'] ?? '', ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], true)
@@ -771,8 +789,6 @@ class AiDocumentReviewService
             $confidence = isset($aiResult['keyakinan']) && is_numeric($aiResult['keyakinan'])
                 ? max(55, min(99, (int) $aiResult['keyakinan']))
                 : ($sesuai ? 90 : 92);
-
-            $customRec = trim((string) ($aiResult['saran_tindak_lanjut'] ?? ''));
 
             $meta = self::buildTransparentAuditMeta($context, [
                 'verdict' => $sesuai ? 'SESUAI' : 'PERLU_DIPERTIMBANGKAN',
@@ -1292,10 +1308,10 @@ DATA KLAIM PENGAJUAN:
 
 ATURAN AUDIT KETAT (ANTI-SESAT & ANTI-HALUSINASI):
 1. Deskripsikan secara JUJUR dan FAKTUAL apa yang benar-benar terlihat di gambar atau tertulis di PDF pada kolom "temuan_visual". JANGAN PERNAH mengarang objek yang tidak terlihat di gambar.
-2. Uji KESESUAIAN SPESIFIK antara objek bukti dengan jenis kejadian/kebutuhan yang diklaim:
-   - DILARANG menyamakan dua jenis bencana yang berbeda! Contoh: jika klaim melaporkan BANJIR atau meminta KAPAL/PERAHU/POMPA AIR, tetapi foto justru memperlihatkan POHON TUMBANG di jalan tanpa banjir, KEBAKARAN, ruangan biasa, selfie, makanan, meme, atau gambar warna polos/bingkai kosong, maka WAJIB `"sesuai": false`!
+2. Uji KESESUAIAN OBJEK VISUAL dengan jenis kejadian/kebutuhan yang diklaim:
+   - DILARANG menyamakan dua jenis bencana yang berbeda! Contoh: jika klaim melaporkan BANJIR atau meminta KAPAL/PERAHU/POMPA AIR, tetapi foto justru memperlihatkan POHON TUMBANG di jalan kering tanpa banjir, KEBAKARAN, ruangan biasa, selfie, makanan, meme, atau gambar warna polos/bingkai kosong, maka WAJIB `"sesuai": false`!
    - Sebaliknya, jika klaim melaporkan KEBAKARAN tetapi foto memperlihatkan banjir/pohon tumbang, WAJIB `"sesuai": false`!
-   - Tandai `"sesuai": true` HANYA jika objek visual pada foto atau isi teks PDF benar-benar membuktikan/mendukung secara langsung kejadian atau kebutuhan spesifik yang tertulis pada klaim.
+   - DILARANG KERAS berspekulasi atau menuduh tanpa bukti tentang "stok foto internet", "arsitektur bangunan bukan di Samarinda", atau "keaslian forensik alamat" yang mustahil dibuktikan dari piksel foto semata! Apabila klaim melaporkan KEBAKARAN dan gambar jelas memperlihatkan KEBAKARAN bangunan/api/asap, atau klaim melaporkan BANJIR dan gambar jelas memperlihatkan BANJIR/genangan air, maka WAJIB tandai `"sesuai": true` (verifikasi lokasi fisik adalah wewenang Operator Posko).
 3. Nilai `"saran_urgensi"` ("CRITICAL", "HIGH", "MEDIUM", atau "LOW") berdasarkan tingkat bahaya/dampak nyata dari kejadian pada uraian teks (mis. kebakaran/sesak napas/terisolasi/listrik padam vital = CRITICAL; banjir/butuh kapal/posko/longsor/pohon tumbang = HIGH; kebutuhan operasional standar = MEDIUM; dispensasi/administrasi ringan = LOW), TERPISAH dari apakah berkas bukti cocok atau tidak.
 
 Balas HANYA JSON valid tanpa markdown tambahan dengan skema persis berikut:
@@ -1355,8 +1371,9 @@ PROMPT;
         try {
             $response = Http::withToken($apiKey)
                 ->acceptJson()
-                ->connectTimeout(2)
-                ->timeout(max(3, $timeoutSeconds))
+                ->connectTimeout(3)
+                ->timeout(max(4, $timeoutSeconds))
+                ->retry(2, 200, throw: false)
                 ->post("{$baseUrl}/chat/completions", [
                     'model' => $model,
                     'messages' => [
@@ -1860,7 +1877,38 @@ PROMPT;
     }
 
     /**
-     * Downscale oversized photos to <= 640px JPEG so AI vision review is fast AND preserves fine visual cues.
+     * Check if AI's factual visual description positively matches the claimed disaster domain.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private static function visualPositivelyMatchesClaim(array $context, string $visualText): bool
+    {
+        $claim = mb_strtolower(implode(' ', [
+            (string) ($context['incident_title'] ?? ''),
+            (string) ($context['incident_type'] ?? ''),
+            (string) ($context['title'] ?? ''),
+            (string) ($context['description'] ?? ''),
+        ]));
+        $vis = mb_strtolower($visualText);
+
+        $pairs = [
+            ['/\b(kebakaran|terbakar|api)\b/iu', '/\b(kebakaran|terbakar|kobaran\s+api|api\s+membakar|asap\s+hitam)\b/iu'],
+            ['/\b(banjir|genangan|kapal|perahu)\b/iu', '/\b(banjir|genangan|terendam|air\s+merendam|perahu|kapal)\b/iu'],
+            ['/\b(pohon\s*tumbang)\b/iu', '/\b(pohon\s+tumbang|batang\s+pohon|pohon\s+roboh)\b/iu'],
+            ['/\b(longsor)\b/iu', '/\b(longsor|tebing\s+runtuh|ambles)\b/iu'],
+        ];
+
+        foreach ($pairs as [$claimRe, $visRe]) {
+            if (preg_match($claimRe, $claim) && preg_match($visRe, $vis)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Downscale photos to <= 512px JPEG so AI vision review finishes in 1-2s instead of timing out on high-res JPEGs.
      *
      * @return array{bytes: string, mime: string}
      */
@@ -1871,7 +1919,7 @@ PROMPT;
             'webp' => 'image/webp',
             default => 'image/png',
         };
-        if (! function_exists('imagecreatefromstring') || strlen($bytes) <= 98304) {
+        if (! function_exists('imagecreatefromstring')) {
             return ['bytes' => $bytes, 'mime' => $origMime];
         }
 
@@ -1882,7 +1930,13 @@ PROMPT;
 
         $w = imagesx($src);
         $h = imagesy($src);
-        $maxDim = 640;
+        $maxDim = 512;
+        if ($w <= $maxDim && $h <= $maxDim && strlen($bytes) <= 49152) {
+            imagedestroy($src);
+
+            return ['bytes' => $bytes, 'mime' => $origMime];
+        }
+
         if ($w > $maxDim || $h > $maxDim) {
             $scale = $maxDim / max($w, $h);
             $nw = max(1, (int) round($w * $scale));
@@ -1896,7 +1950,7 @@ PROMPT;
         }
 
         ob_start();
-        imagejpeg($src, null, 80);
+        imagejpeg($src, null, 76);
         $jpegBytes = ob_get_clean();
         imagedestroy($src);
 
