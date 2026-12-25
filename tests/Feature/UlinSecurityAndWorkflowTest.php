@@ -1332,3 +1332,99 @@ test('admin dashboard and operational settings use plain language without exposi
         ->assertDontSee('ulin:process-sla')
         ->assertDontSee('schedule:run');
 });
+
+test('full end-to-end workflow across unassigned units works in both web pages and asisten chat', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $akdUnit = Unit::query()->where('code', 'AKD')->firstOrFail();
+    $akdCategory = ServiceCategory::query()->where('default_unit_id', $akdUnit->id)->firstOrFail();
+
+    // 1. Web workflow: Pemohon (needs_triage=1) -> Posko -> Tahap 1 (Satria) -> Tahap 2 (Ratna) -> Petugas (Arif)
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $akdCategory->id,
+        'urgency_level' => 'CRITICAL',
+        'title' => 'Dispensasi Ujian Lintas Unit Web',
+        'location' => 'Samarinda Ulu',
+        'description' => 'Butuh dispensasi dan tindak lanjut AKD.',
+        'needs_triage' => '1',
+    ])->assertRedirect();
+
+    $webTicket = Ticket::query()->where('title', 'Dispensasi Ujian Lintas Unit Web')->firstOrFail();
+    expect($webTicket->status)->toBe('OPEN')
+        ->and((int) $webTicket->assigned_unit_id)->toBe((int) $akdUnit->id);
+
+    // Operator Posko sees ticket & forwards Posko -> Tahap 1
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->get('/panel/verifikasi-triase')->assertStatus(200)->assertSee($webTicket->ticket_code);
+    $this->post('/panel/persetujuan/triage', [
+        'ticket_code' => $webTicket->ticket_code,
+        'triage_action' => 'APPROVE_TRIAGE',
+        'urgency_level' => 'CRITICAL',
+        'assigned_unit_id' => $akdUnit->id,
+    ])->assertRedirect();
+    expect($webTicket->fresh()->status)->toBe('IN_APPROVAL')
+        ->and((int) $webTicket->fresh()->approval_step)->toBe(1);
+
+    // Kepala Unit Satria (SAR coordinator) sees unassigned AKD ticket & approves Tahap 1 -> Tahap 2
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->get('/panel/persetujuan')->assertStatus(200)->assertSee($webTicket->ticket_code);
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => $webTicket->ticket_code,
+        'action' => 'APPROVE',
+        'note' => 'Disetujui Tahap 1.',
+    ])->assertRedirect();
+    expect($webTicket->fresh()->status)->toBe('IN_APPROVAL')
+        ->and((int) $webTicket->fresh()->approval_step)->toBe(2);
+
+    // Pimpinan Ratna approves Tahap 2 -> Petugas Lapangan (QUEUED)
+    $this->post('/panel/login', ['email' => 'ratna@ulin.b4its.cloud', 'password' => 'UlinPimpinan2026!']);
+    $this->get('/panel/persetujuan')->assertStatus(200)->assertSee($webTicket->ticket_code);
+    $this->post('/panel/persetujuan', [
+        'ticket_code' => $webTicket->ticket_code,
+        'action' => 'APPROVE',
+        'note' => 'Disetujui Tahap 2.',
+    ])->assertRedirect();
+    expect($webTicket->fresh()->status)->toBe('QUEUED');
+
+    // Petugas Arif sees QUEUED AKD ticket & claims it
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!']);
+    $this->get('/panel/tindak-lanjut')->assertStatus(200)->assertSee($webTicket->ticket_code);
+    $this->post('/panel/tindak-lanjut/start', ['ticket_code' => $webTicket->ticket_code])->assertRedirect();
+    expect($webTicket->fresh()->status)->toBe('IN_PROGRESS');
+
+    // 2. Asisten Chat full workflow: submitPengajuan -> triage_to_l1 -> approve_stage L1 -> approve_stage L2 -> claim_task
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $chatRes = $this->postJson('/panel/api/assistant/submit-pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $akdCategory->id,
+        'requester_urgency' => 'HIGH',
+        'title' => 'Pengajuan Asisten Chat Ke Posko',
+        'description' => 'Butuh proses via Posko hingga Petugas.',
+        'affected_location' => 'Samarinda Kota',
+    ])->assertStatus(200)->json();
+
+    $chatTicket = Ticket::query()->where('ticket_code', $chatRes['code'])->firstOrFail();
+    expect($chatTicket->status)->toBe('OPEN');
+
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->postJson('/panel/api/assistant/workflow-action', ['kind' => 'triage_to_l1', 'code' => $chatTicket->ticket_code])
+        ->assertStatus(200)->assertJsonPath('status', 'IN_APPROVAL');
+
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->postJson('/panel/api/assistant/workflow-action', ['kind' => 'approve_stage', 'code' => $chatTicket->ticket_code])
+        ->assertStatus(200)->assertJsonPath('status', 'IN_APPROVAL');
+    expect((int) $chatTicket->fresh()->approval_step)->toBe(2);
+
+    $this->post('/panel/login', ['email' => 'ratna@ulin.b4its.cloud', 'password' => 'UlinPimpinan2026!']);
+    $this->postJson('/panel/api/assistant/workflow-action', ['kind' => 'approve_stage', 'code' => $chatTicket->ticket_code])
+        ->assertStatus(200)->assertJsonPath('status', 'QUEUED');
+
+    $this->post('/panel/login', ['email' => 'arif@ulin.b4its.cloud', 'password' => 'UlinPetugas2026!']);
+    $this->postJson('/panel/api/assistant/workflow-action', ['kind' => 'claim_task', 'code' => $chatTicket->ticket_code])
+        ->assertStatus(200)->assertJsonPath('status', 'IN_PROGRESS');
+});
