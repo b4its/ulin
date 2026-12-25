@@ -88,31 +88,115 @@ Dokumentasi teknis tambahan tersedia di:
 ## 6. Menjalankan Karya Secara Lokal
 
 ### Prasyarat
-- **PHP:** `^8.3` (disarankan PHP `8.4`) + Composer
-- **Node.js & npm:** untuk build aset Vite & Tailwind CSS 4
-- **Database:** MySQL & Redis (atau Docker & Docker Compose)
+- **Docker & Docker Compose** + **GNU Make** *(disarankan; sudah mencakup Nginx, PHP 8.4-FPM, MySQL 8.4, Redis, phpMyAdmin, dan Node/NPM sesuai [Makefile](Makefile))*
+- Atau secara manual tanpa Docker: **PHP `^8.3`** (disarankan `8.4`), **Composer**, **Node.js & npm**, serta **MySQL/Redis**
 
-### A. Menggunakan Docker Compose (Disarankan)
+### A. Menggunakan `Makefile` & Docker (Disarankan)
 
-1. Kloning repository dan salin konfigurasi environment:
+Repository ini menyediakan [Makefile](Makefile) lengkap untuk mengotomatisasi siklus hidup container, dependensi, database, Vite HMR, hingga monitoring log:
+
+1. **Kloning repository dan siapkan `.env`:**
    ```sh
    git clone https://github.com/b4its/ulin.git
    cd ulin
-   cp .env.example .env
+   make env
    ```
-2. Lengkapi kunci environment pada `.env` (jangan pernah meng-commit `.env`):
-   - `APP_KEY` (`php artisan key:generate`)
-   - `GOOGLE_MAPS_API_KEY` *(opsional; bila kosong atau tidak merespons, peta otomatis memakai Leaflet + OpenStreetMap)*
-   - `HOLVERAI_API_KEY` & `HOLVERAI_MODEL=agnes-3.0-flash` *(opsional; bila kosong, Asisten ULin memakai respons deterministik berbasis database)*
-3. Jalankan container, migrasi, dan build aset:
+   *(Opsional)* Isi `GOOGLE_MAPS_API_KEY` dan `HOLVERAI_API_KEY` di `.env` (jangan pernah meng-commit `.env`). Jika kosong, peta memakai Leaflet + OpenStreetMap dan Asisten ULin memakai respons deterministik database.
+2. **Nyalakan seluruh stack Docker dan pasang dependensi awal:**
    ```sh
-   docker compose up -d
-   docker exec -u root ulin-app composer install
-   docker exec -u root ulin-app php artisan key:generate
-   docker exec -u root ulin-app php artisan migrate --seed
-   npm install && npm run build
+   make up
+   make composer cmd="install"
+   make npm cmd="install"
+   make key
+   make migrate
+   make seed
+   make build-assets
    ```
-4. Akses aplikasi lokal sesuai `APP_PORT` pada `.env` (default `.env.example`: `http://localhost:46636`).
+   *(Jika butuh reset database penuh beserta data awal: `make migrate-fresh`.)*
+3. **Jalankan mode pengembangan (Vite HMR) atau cek informasi port:**
+   ```sh
+   make dev       # Jalankan Vite dev server (HMR)
+   make info      # Lihat seluruh URL lokal, port, kredensial DB, dan versi runtime
+   ```
+4. **Akses layanan lokal** *(port default sesuai `.env.example` / `Makefile`, dapat diubah lewat `.env`)*:
+   - **Web App:** `http://localhost:46636` (`APP_PORT`)
+   - **phpMyAdmin:** `http://localhost:46487` (`PMA_PORT`)
+   - **Vite Dev Server:** `http://localhost:33888` (`VITE_PORT`)
+   - **MySQL Host:** `127.0.0.1:23135` (`DB_PORT`)
+   - **Redis Cache:** `127.0.0.1:39475` (`REDIS_PORT`)
+
+#### Referensi Lengkap Perintah `Makefile`
+
+Jalankan `make` atau `make help` untuk melihat daftar perintah interaktif di terminal.
+
+<details>
+<summary><strong>1. Lifecycle & Manajemen Container</strong></summary>
+
+| Perintah | Fungsi |
+| --- | --- |
+| `make help` | Tampilkan daftar lengkap seluruh perintah `Makefile` |
+| `make env` | Salin `.env.example` menjadi `.env` bila belum ada |
+| `make up` | Bangun & jalankan seluruh stack Docker (`Nginx`, `PHP 8.4`, `MySQL 8.4`, `Redis`, `phpMyAdmin`) di background |
+| `make down` | Hentikan seluruh container (volume data MySQL & Redis tetap aman) |
+| `make down-v` | Hentikan container **dan hapus seluruh volume database** *(destruktif)* |
+| `make restart` | Restart seluruh service container |
+| `make build` / `make rebuild` | Build ulang image container (`rebuild` tanpa cache) |
+| `make status` / `make ps` | Tampilkan status container, healthcheck, dan port mapping |
+| `make info` | Tampilkan ringkasan URL, port, kredensial database, dan versi software di container |
+
+</details>
+
+<details>
+<summary><strong>2. Akses Shell & Database CLI</strong></summary>
+
+| Perintah | Fungsi |
+| --- | --- |
+| `make shell-php` / `make shell` | Buka bash di container PHP sebagai developer (menyalakan stack otomatis bila mati) |
+| `make shell-php-root` / `make root` | Buka bash di container PHP sebagai `root` |
+| `make shell-db` | Buka bash di container MySQL |
+| `make mysql` / `make db-cli` | Masuk langsung ke interactive MySQL CLI |
+| `make shell-nginx` | Buka shell (`sh`) di container Nginx |
+| `make shell-redis` / `make redis-cli` | Buka `redis-cli` di container Redis |
+
+</details>
+
+<details>
+<summary><strong>3. Laravel, Composer, Database & NPM CLI</strong></summary>
+
+| Perintah | Fungsi |
+| --- | --- |
+| `make artisan cmd="..."` / `make art cmd="..."` | Jalankan perintah `php artisan` di container *(contoh: `make art cmd="ulin:process-sla"`)* |
+| `make composer cmd="..."` | Jalankan perintah Composer *(contoh: `make composer cmd="install"`)* |
+| `make npm cmd="..."` | Jalankan perintah NPM *(contoh: `make npm cmd="install"`)* |
+| `make dev` | Jalankan Vite development server (HMR) |
+| `make build-assets` | Build aset frontend produksi (`npm run build`) |
+| `make tinker` | Buka Laravel Interactive Tinker Shell |
+| `make test` | Jalankan seluruh test suite (`php artisan test`) |
+| `make migrate` | Jalankan migrasi database (`php artisan migrate`) |
+| `make migrate-fresh` | Reset database dan jalankan ulang migrasi + seeder (`migrate:fresh --seed`) |
+| `make migrate-rollback` | Rollback batch migrasi terakhir |
+| `make seed` | Jalankan database seeder (`php artisan db:seed`) |
+| `make key` | Generate application key (`php artisan key:generate`) |
+| `make storage-link` | Buat symbolic link `public/storage` (`php artisan storage:link`) |
+| `make clear` | Bersihkan seluruh cache Laravel (`php artisan optimize:clear`) |
+| `make optimize` | Cache config, route, dan view untuk performa maksimal |
+| `make perm` | Perbaiki permission direktori `storage` dan `bootstrap/cache` |
+
+</details>
+
+<details>
+<summary><strong>4. Logs & Monitoring</strong></summary>
+
+| Perintah | Fungsi |
+| --- | --- |
+| `make logs` | Pantau log realtime seluruh container |
+| `make logs-php` / `make logs-app` | Pantau log container PHP-FPM |
+| `make logs-nginx` | Pantau log container Nginx |
+| `make logs-db` | Pantau log container MySQL |
+| `make logs-redis` | Pantau log container Redis |
+| `make logs-pma` | Pantau log container phpMyAdmin |
+
+</details>
 
 ### B. Tanpa Docker (PHP Lokal)
 
@@ -132,6 +216,8 @@ php artisan serve
 Untuk menjalankan evaluasi SLA secara manual di lokal:
 ```sh
 php artisan ulin:process-sla
+# Atau via Makefile (Docker):
+make art cmd="ulin:process-sla"
 ```
 
 ---
@@ -141,13 +227,14 @@ php artisan ulin:process-sla
 Jalankan pemeriksaan gaya kode dan seluruh suite pengujian otomatis:
 
 ```sh
-# Format & lint kode PHP (Laravel Pint)
+# Via Makefile (Docker):
+make test
+make build-assets
+make art cmd="optimize:clear"
+
+# Format & lint kode PHP (Laravel Pint) & build/test langsung:
 ./vendor/bin/pint --test
-
-# Build aset frontend produksi
 npm run build
-
-# Seluruh feature & unit test (Pest)
 APP_ENV=testing php artisan test
 ```
 
