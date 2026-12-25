@@ -1815,3 +1815,137 @@ test('historical sla abbreviations formulas and raw triage priorities are saniti
     expect($cleanedAudit->activity)->not->toContain('SLA')->not->toContain('75%');
     expect($cleanedAudit->note)->not->toContain('50%')->not->toContain('SLA')->not->toContain('override');
 });
+
+test('pemohon and public laporkan omit manual urgency while ai sari assesses upload/save and posko accepts or rejects suggestion', function () {
+    UlinPrdService::ensureSeeded();
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+    $unitId = (int) $category->default_unit_id;
+
+    // 1. Public /darurat and Panel /panel/pengajuan do NOT expose manual status/urgency picker to Pemohon
+    $this->get('/darurat')
+        ->assertStatus(200)
+        ->assertDontSee('name="requester_urgency"', false)
+        ->assertSee('Disarankan Asisten Sari');
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->get('/panel/pengajuan')
+        ->assertStatus(200)
+        ->assertDontSee('name="urgency_level"', false)
+        ->assertSee('Disarankan Asisten Sari')
+        ->assertSee('Partisipasi Penilaian Asisten Sari');
+
+    // 2. Live AI Sari participates on upload (valid vs mismatched) and draft save
+    $badFile = UploadedFile::fake()->image('tidak_sesuai_meme.jpg', 120, 120);
+    $this->postJson('/api/sari/assess-submission', [
+        'title' => 'Evakuasi kebakaran panel listrik',
+        'location' => 'Samarinda Seberang',
+        'description' => 'Api membesar dan korban sesak membutuhkan oksigen dan evakuasi segera.',
+        'attachment' => $badFile,
+    ])->assertStatus(200)
+        ->assertJson([
+            'ok' => true,
+            'content_valid' => false,
+            'needs_consideration' => true,
+            'suggested_urgency' => 'CRITICAL',
+        ]);
+
+    $this->postJson('/panel/pengajuan/draft', [
+        'step' => 2,
+        'payload' => [
+            'title' => 'Bantuan pompa banjir Sempaja',
+            'location' => 'Sempaja Selatan, Samarinda',
+            'description' => 'Genangan banjir masuk ruang kelas sejak subuh.',
+            'service_category_id' => $category->id,
+        ],
+    ])->assertStatus(200)
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('sari_assessment.content_valid', true)
+        ->assertJsonPath('sari_assessment.suggested_urgency', 'HIGH');
+
+    // 3. Submit without manual urgency -> AI Sari sets provisional CRITICAL & routes to Operator Posko
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'title' => 'Evakuasi korban sesak napas & oksigen',
+        'location' => 'Samarinda Ulu',
+        'description' => 'Terdapat warga sesak napas dan butuh tabung oksigen darurat segera.',
+    ])->assertRedirect();
+
+    $ticketAccept = Ticket::query()->where('title', 'Evakuasi korban sesak napas & oksigen')->latest('id')->firstOrFail();
+    expect($ticketAccept->status)->toBe('OPEN')
+        ->and($ticketAccept->ai_suggested_urgency)->toBe('CRITICAL')
+        ->and($ticketAccept->ai_suggestion_status)->toBe('PENDING')
+        ->and($ticketAccept->urgency_level)->toBe('CRITICAL');
+
+    // Submit a second ticket for Posko rejection & manual override
+    $this->post('/darurat', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'title' => 'Dispensasi jadwal praktik ringan',
+        'location' => 'Samarinda Ilir',
+        'description' => 'Permohonan izin penyesuaian jadwal administrasi akademik.',
+    ])->assertRedirect();
+
+    $ticketReject = Ticket::query()->where('title', 'Dispensasi jadwal praktik ringan')->latest('id')->firstOrFail();
+    expect($ticketReject->status)->toBe('OPEN')
+        ->and($ticketReject->ai_suggested_urgency)->toBe('LOW')
+        ->and($ticketReject->ai_suggestion_status)->toBe('PENDING');
+
+    // Submit a new incident report without status -> AI Sari suggests severity, Posko accepts/rejects
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'new',
+        'new_incident_title' => 'Kebakaran Gudang Logistik Sungai Kunjang',
+        'new_incident_type' => 'Kebakaran / Kabut Asap',
+        'new_incident_location' => 'Sungai Kunjang, Samarinda',
+        'new_incident_description' => 'Api dan asap tebal di sekitar gudang membutuhkan evakuasi dan oksigen.',
+    ])->assertRedirect(route('panel.pengajuan'));
+
+    $reportAccept = IncidentReport::query()->where('title', 'Kebakaran Gudang Logistik Sungai Kunjang')->latest('id')->firstOrFail();
+    expect($reportAccept->ai_suggested_severity)->toBe('CRITICAL')
+        ->and($reportAccept->ai_suggestion_status)->toBe('PENDING');
+
+    // 4. Operator Posko ACCEPTS Sari's suggestion on ticket -> auto-applies AI suggested urgency (CRITICAL)
+    $this->post('/panel/login', ['email' => 'rina@ulin.b4its.cloud', 'password' => 'UlinVerifikator2026!']);
+    $this->post('/panel/persetujuan/triage', [
+        'ticket_code' => $ticketAccept->ticket_code,
+        'triage_action' => 'ACCEPT_SARI',
+        'urgency_level' => 'LOW', // Even if dropdown had another value, ACCEPT_SARI forces AI Sari's CRITICAL!
+        'assigned_unit_id' => $unitId,
+        'note' => 'Setuju dengan penilaian cepat Asisten Sari.',
+    ])->assertRedirect();
+
+    $ticketAccept->refresh();
+    expect($ticketAccept->urgency_level)->toBe('CRITICAL')
+        ->and($ticketAccept->ai_suggestion_status)->toBe('ACCEPTED')
+        ->and($ticketAccept->needs_consideration)->toBeFalse()
+        ->and($ticketAccept->status)->toBe('IN_APPROVAL');
+
+    // 5. Operator Posko REJECTS Sari's suggestion on ticket -> applies Posko manual urgency (HIGH instead of LOW)
+    $this->post('/panel/persetujuan/triage', [
+        'ticket_code' => $ticketReject->ticket_code,
+        'triage_action' => 'REJECT_SARI',
+        'urgency_level' => 'HIGH',
+        'assigned_unit_id' => $unitId,
+        'note' => 'Kondisi lapangan membutuhkan respons tinggi.',
+    ])->assertRedirect();
+
+    $ticketReject->refresh();
+    expect($ticketReject->urgency_level)->toBe('HIGH')
+        ->and($ticketReject->ai_suggestion_status)->toBe('REJECTED')
+        ->and($ticketReject->status)->toBe('IN_APPROVAL');
+
+    // 6. Operator Posko ACCEPTS Sari's suggestion on incident report -> creates official incident with AI Sari severity
+    $this->post('/panel/verifikasi-triase/sari-decision', [
+        'target_type' => 'report',
+        'code' => $reportAccept->report_code,
+        'decision' => 'ACCEPT',
+    ])->assertRedirect();
+
+    $reportAccept->refresh();
+    expect($reportAccept->ai_suggestion_status)->toBe('ACCEPTED')
+        ->and($reportAccept->status)->toBe('VERIFIED')
+        ->and($reportAccept->incident?->severity_level)->toBe('CRITICAL');
+});
