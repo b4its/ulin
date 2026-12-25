@@ -125,9 +125,9 @@
         0% { background-position: 200% 0; }
         100% { background-position: -200% 0; }
     }
-    /* Prevent unstyled flash of drawers/icons while external bundle parses */
-    .hidden { display: none; }
-    svg { max-width: 100%; height: auto; }
+    /* Prevent unstyled flash of drawers/icons while external bundle parses without overriding Tailwind @layer utilities */
+    html.ulin-booting .hidden { display: none; }
+    html.ulin-booting svg { max-width: 100%; height: auto; }
 </style>
 {{-- Prioritize CSS bundle first, defer external Google Fonts so custom fonts never block first paint --}}
 @vite(['resources/css/app.css'])
