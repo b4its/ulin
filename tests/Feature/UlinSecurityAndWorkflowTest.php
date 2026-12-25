@@ -2433,3 +2433,27 @@ test('accessibility preferences persist strictly per account with zero-fouc head
 
     expect($dina->fresh()->a11y_preferences)->toBeNull();
 });
+
+test('sonner notification toaster renders across public and panel layouts with plain non-technical messaging', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('data-sonner-toaster', false)
+        ->assertSee('data-position="top-right"', false)
+        ->assertSee('id="ulin-toast-container"', false);
+
+    $this->get('/panel/login')
+        ->assertOk()
+        ->assertSee('data-sonner-toaster', false);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!'])
+        ->assertRedirect('/panel/dashboard');
+
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('data-sonner-toaster', false)
+        ->assertSee('data-rich-colors="true"', false)
+        ->assertSee('id="ulin-flash-message"', false)
+        ->assertSee('Masuk sebagai Dina Pratiwi');
+});
