@@ -1314,3 +1314,54 @@ test('step-by-step panduan tutorial renders per section on landing page and pane
         ->assertSee('Tolak Semua yang Perlu Pertimbangan')
         ->assertDontSee('data-panduan-tab="tamu"', false);
 });
+
+test('all data lists enforce 4-record pagination and unified ulin pagination component', function () {
+    UlinPrdService::ensureSeeded(force: true);
+
+    loginAsEmail($this, 'dina@ulin.b4its.cloud', 'UlinPemohon2026!');
+
+    $this->get('/panel/pelacakan')
+        ->assertOk()
+        ->assertSee('data-ulin-list="pelacakan-grid" data-per-page="4"', false)
+        ->assertDontSee('data-per-page="6"', false);
+
+    $this->get('/panel/pelacakan/ULIN-2026-0001')
+        ->assertOk()
+        ->assertSee('data-ulin-list="detail-logs" data-per-page="4"', false)
+        ->assertSee('data-ulin-list="detail-approvals" data-per-page="4"', false)
+        ->assertSee('data-ulin-list="detail-evidences" data-per-page="4"', false)
+        ->assertSee('data-ulin-list="detail-comms" data-per-page="4"', false)
+        ->assertSee('data-ulin-list="drawer-evidences" data-per-page="4"', false)
+        ->assertSee('data-ulin-list="drawer-timeline" data-per-page="4"', false);
+
+    // Ensure Dina has >= 5 notifications so server-side Laravel paginator renders unified ULin template
+    $dina = User::query()->where('email', 'dina@ulin.b4its.cloud')->firstOrFail();
+    for ($i = 1; $i <= 5; $i++) {
+        UlinNotification::query()->create([
+            'user_id' => $dina->id,
+            'role_key' => 'pemohon',
+            'scope' => 'PERSONAL',
+            'type' => 'STATUS_CHANGED',
+            'priority' => 'MEDIUM',
+            'title' => "Uji Paginasi Notifikasi #{$i}",
+            'message' => "Pesan pengujian paginasi {$i}",
+        ]);
+    }
+
+    $this->get('/panel/notifikasi/riwayat')
+        ->assertOk()
+        ->assertSee('ulin-pagination-bar', false)
+        ->assertSee('Menampilkan', false)
+        ->assertSee('Berikutnya', false);
+
+    loginAsEmail($this, 'ratna@ulin.b4its.cloud', 'UlinPimpinan2026!');
+
+    $this->get('/panel/dashboard')
+        ->assertOk()
+        ->assertSee('data-ulin-list="dashboard-unit-workload" data-per-page="4"', false)
+        ->assertSee('data-ulin-list="dashboard-pq" data-per-page="4"', false);
+
+    $this->get('/panel/persetujuan')
+        ->assertOk()
+        ->assertSee('data-ulin-list="persetujuan-queue" data-per-page="4"', false);
+});
