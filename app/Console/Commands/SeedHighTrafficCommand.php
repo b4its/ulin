@@ -639,7 +639,7 @@ class SeedHighTrafficCommand extends Command
                 'scope' => 'ROLE',
                 'priority' => 'CRITICAL',
                 'title' => 'Eskalasi Darurat: ULIN-2026-0004',
-                'message' => 'Permohonan masker & nebulizer Posko Air Putih Samarinda Ulu melewati 50% batas waktu respon dan dieskalasikan ke Pimpinan.',
+                'message' => 'Permohonan masker & nebulizer Posko Air Putih Samarinda Ulu melewati ambang batas waktu respon cepat dan dieskalasikan ke Pimpinan.',
                 'action_url' => '/panel/persetujuan',
             ],
             [

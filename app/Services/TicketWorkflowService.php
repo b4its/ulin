@@ -342,6 +342,8 @@ class TicketWorkflowService
                 $note
             );
 
+            $urgencyLabel = UlinPrdService::humanUrgency($urgency);
+
             if ($toStatus === TicketStatus::InApproval->value) {
                 $currentRound = (int) ($locked->approvals()->max('round') ?? 0) + 1;
                 self::initializeApprovalRecords($locked, $matrix, $currentRound);
@@ -350,7 +352,7 @@ class TicketWorkflowService
                     $step === 2 ? 'pimpinan' : 'kepala_unit',
                     'APPROVAL_QUEUE',
                     "Tiket {$locked->ticket_code} menunggu Persetujuan Tahap {$step}",
-                    "{$locked->title} ({$urgency}) diteruskan dari Posko.",
+                    "{$locked->title} ({$urgencyLabel}) diteruskan dari Posko.",
                     $locked->id,
                     $locked->incident_id,
                     $step === 1 ? $unitId : null,
@@ -363,7 +365,7 @@ class TicketWorkflowService
                 $locked->requester_id,
                 'STATUS_CHANGED',
                 "Triase selesai untuk {$locked->ticket_code}",
-                "Dialihkan ke {$unitName} dengan prioritas {$urgency}.",
+                "Dialihkan ke {$unitName} dengan prioritas {$urgencyLabel}.",
                 $locked->id,
                 $locked->incident_id,
                 'MEDIUM',
@@ -659,7 +661,8 @@ class TicketWorkflowService
                     self::logTicket($locked, (int) $actor['id'], $actor['role'], 'IN_APPROVAL', 'IN_APPROVAL', 'APPROVE_L1', $cleanNote ?: "Disetujui Kepala Unit ({$actor['name']}), diteruskan ke Persetujuan Tahap 2.");
                     AuditService::record($locked->ticket_code, 'Persetujuan Tahap 1', $cleanNote ?: "Disetujui Kepala Unit {$actor['name']}.", 'keputusan', (int) $actor['id'], $actor['name'], $actor['role'], 'ticket', $locked->id, ['approval_step' => 1], ['approval_step' => 2]);
 
-                    NotificationService::sendToRole('pimpinan', 'APPROVAL_QUEUE', "{$locked->ticket_code} menunggu Persetujuan Tahap 2", "{$locked->title} ({$locked->urgency_level}).", $locked->id, $locked->incident_id, null, $locked->urgency_level, route('panel.persetujuan', ['kode' => $locked->ticket_code]));
+                    $urgencyLabel = UlinPrdService::humanUrgency((string) $locked->urgency_level);
+                    NotificationService::sendToRole('pimpinan', 'APPROVAL_QUEUE', "{$locked->ticket_code} menunggu Persetujuan Tahap 2", "{$locked->title} ({$urgencyLabel}).", $locked->id, $locked->incident_id, null, $locked->urgency_level, route('panel.persetujuan', ['kode' => $locked->ticket_code]));
                     NotificationService::sendPersonal($locked->requester_id, 'STATUS_CHANGED', "{$locked->ticket_code} disetujui Kepala Unit", 'Diteruskan ke Pimpinan untuk persetujuan Tahap 2.', $locked->id, $locked->incident_id, 'MEDIUM', route('panel.pelacakan.detail', $locked->ticket_code));
                 } else {
                     $locked->update([

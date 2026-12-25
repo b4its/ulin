@@ -111,6 +111,54 @@ class UlinPrdService
     }
 
     /**
+     * Sanitize any user-facing notification, log, or message string so abbreviations
+     * (SLA, L1, L2), percentages/formulas (>= 75%, 50%), and raw priority codes are never shown.
+     */
+    public static function sanitizeInformativeText(?string $text): string
+    {
+        $value = trim((string) $text);
+        if ($value === '') {
+            return '';
+        }
+
+        $replacements = [
+            '/\bPeringatan\s+(?:SLA|Batas\s+Waktu\s+Layanan)\s*(?:>=|≥|>)?\s*75%?\s*:/iu' => 'Peringatan Mendekati Batas Waktu Layanan:',
+            '/\bPeringatan\s+SLA\s*:/iu' => 'Peringatan Mendekati Batas Waktu Layanan:',
+            '/\bSLA\s+Terlewati\s*:/iu' => 'Batas Waktu Layanan Terlewati:',
+            '/\bbatas\s+waktu\s+SLA\b/iu' => 'batas waktu penyelesaian layanan',
+            '/\bmelewati\s*(?:>=|≥|>)?\s*50%\s*batas\s+waktu\s+respon(?:\s+SLA)?\b/iu' => 'melewati ambang batas waktu respon cepat',
+            '/(?:>=|≥|>)?\s*50%\s*(?:SLA|batas\s+waktu\s+SLA|batas\s+waktu)/iu' => 'ambang batas waktu penyelesaian layanan',
+            '/(?:\b(?:SLA|Batas\s+Waktu\s+Layanan)\s+)?(?:>=|≥|>)\s*75%\s*(?:SLA|batas\s+waktu(?:\s+layanan)?)?/iu' => 'Mendekati Batas Waktu Layanan',
+            '/\bSLA\b/u' => 'Batas Waktu Layanan',
+            '/\bDisetujui\s+L1\b/iu' => 'Disetujui Kepala Unit (Tahap 1)',
+            '/\bDisetujui\s+L2\b/iu' => 'Disetujui Pimpinan (Tahap 2)',
+            '/\bL1\b/u' => 'Kepala Unit (Tahap 1)',
+            '/\bL2\b/u' => 'Pimpinan (Tahap 2)',
+            '/\bprioritas\s+CRITICAL\b/iu' => 'prioritas Kritis',
+            '/\bprioritas\s+HIGH\b/iu' => 'prioritas Tinggi',
+            '/\bprioritas\s+MEDIUM\b/iu' => 'prioritas Sedang',
+            '/\bprioritas\s+LOW\b/iu' => 'prioritas Rendah',
+            '/\bUrgensi\s*:\s*CRITICAL\b/iu' => 'Urgensi: Kritis',
+            '/\bUrgensi\s*:\s*HIGH\b/iu' => 'Urgensi: Tinggi',
+            '/\bUrgensi\s*:\s*MEDIUM\b/iu' => 'Urgensi: Sedang',
+            '/\bUrgensi\s*:\s*LOW\b/iu' => 'Urgensi: Rendah',
+            '/\bSiaga\s+Insiden\s+CRITICAL\b/iu' => 'Siaga Insiden Kritis',
+            '/\bSiaga\s+Insiden\s+HIGH\b/iu' => 'Siaga Insiden Tinggi',
+            '/\bSiaga\s+Insiden\s+MEDIUM\b/iu' => 'Siaga Insiden Sedang',
+            '/\bSiaga\s+Insiden\s+LOW\b/iu' => 'Siaga Insiden Rendah',
+            '/\(CRITICAL\)/u' => '(Kritis)',
+            '/\(HIGH\)/u' => '(Tinggi)',
+            '/\(MEDIUM\)/u' => '(Sedang)',
+            '/\(LOW\)/u' => '(Rendah)',
+            '/\boverride\b/iu' => 'percepatan penanganan',
+        ];
+
+        $cleaned = preg_replace(array_keys($replacements), array_values($replacements), $value) ?? $value;
+
+        return trim(preg_replace('/\s{2,}/', ' ', $cleaned) ?? $cleaned);
+    }
+
+    /**
      * Canonical incident types shared across landing page Laporkan, Panel Pengajuan, and Asisten Chat.
      *
      * @return array<int, string>
@@ -444,7 +492,7 @@ class UlinPrdService
             'from_status' => 'IN_APPROVAL',
             'to_status' => 'IN_APPROVAL',
             'action' => 'APPROVE_L1',
-            'note' => 'Disetujui L1, diteruskan ke Pimpinan (Tahap 2).',
+            'note' => 'Disetujui Kepala Unit (Tahap 1), diteruskan ke Pimpinan (Tahap 2).',
         ]);
 
         // 2. ULIN-2026-0002 -> IN_PROGRESS (High, claimed by Executor)

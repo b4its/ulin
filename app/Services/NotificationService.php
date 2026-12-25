@@ -32,6 +32,9 @@ class NotificationService
             return null;
         }
 
+        $cleanTitle = UlinPrdService::sanitizeInformativeText($title);
+        $cleanMessage = UlinPrdService::sanitizeInformativeText($message);
+
         $notif = UlinNotification::query()->create([
             'user_id' => $userId,
             'ticket_id' => $ticketId,
@@ -39,8 +42,8 @@ class NotificationService
             'type' => $type,
             'scope' => 'PERSONAL',
             'priority' => strtoupper($priority),
-            'title' => $title,
-            'message' => $message,
+            'title' => $cleanTitle,
+            'message' => $cleanMessage,
             'action_url' => $actionUrl,
             'dedup_key' => $dedupKey,
         ]);
@@ -71,6 +74,8 @@ class NotificationService
         $userIds = $query->pluck('id')->all();
         $scope = ($unitId !== null && in_array($roleKey, ['kepala_unit', 'petugas'], true)) ? 'UNIT' : 'ROLE';
         $sent = 0;
+        $cleanTitle = UlinPrdService::sanitizeInformativeText($title);
+        $cleanMessage = UlinPrdService::sanitizeInformativeText($message);
 
         if ($userIds !== []) {
             $alreadySentIds = $dedupKey
@@ -98,8 +103,8 @@ class NotificationService
                     'priority' => $upperPriority,
                     'role_key' => $roleKey,
                     'unit_id' => $unitId,
-                    'title' => $title,
-                    'message' => $message,
+                    'title' => $cleanTitle,
+                    'message' => $cleanMessage,
                     'action_url' => $actionUrl,
                     'dedup_key' => $dedupKey,
                     'created_at' => $now,
@@ -115,8 +120,8 @@ class NotificationService
 
         RoleNotification::query()->create([
             'role_key' => $roleKey,
-            'title' => $title,
-            'detail' => $message,
+            'title' => $cleanTitle,
+            'detail' => $cleanMessage,
         ]);
 
         return $sent;
@@ -128,7 +133,8 @@ class NotificationService
     public static function broadcastIncident(Incident $incident): void
     {
         $dedup = "incident-broadcast-{$incident->id}-{$incident->status}";
-        $title = "Siaga Insiden {$incident->severity_level}: {$incident->title}";
+        $severityLabel = UlinPrdService::humanUrgency((string) $incident->severity_level);
+        $title = "Siaga Insiden {$severityLabel}: {$incident->title}";
         $message = "{$incident->type} — {$incident->description}";
         $url = route('panel.pengajuan');
 
@@ -210,8 +216,8 @@ class NotificationService
 
                 return [
                     'id' => $n->id,
-                    'title' => $n->title,
-                    'detail' => $n->message,
+                    'title' => UlinPrdService::sanitizeInformativeText($n->title),
+                    'detail' => UlinPrdService::sanitizeInformativeText($n->message),
                     'type' => $n->type,
                     'scope' => $n->scope ?? 'PERSONAL',
                     'priority' => $n->priority ?? 'MEDIUM',
