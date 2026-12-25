@@ -23,7 +23,7 @@
     'approver_l1' => 'Tinjau kelayakan layanan, kapasitas petugas, dan persetujuan tingkat pertama unit Anda.',
     'approver_l2' => 'Pantau kondisi lintas unit, tren respons, kepatuhan batas waktu layanan, dan eskalasi darurat organisasi.',
     'executor' => 'Ambil tugas unit yang tersedia, laporkan progres, dan unggah bukti penyelesaian.',
-    default => 'Kelola pengguna, unit organisasi, hak akses, matriks persetujuan, batas waktu layanan, dan penjadwal sistem.',
+    default => 'Kelola pengguna, unit organisasi, hak akses, alur persetujuan, batas waktu layanan, dan penjadwal sistem.',
 })
 
 @section('content')
@@ -247,8 +247,8 @@
                     <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-muted">Kategori Layanan</p>
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-ulin-espresso">{{ $roleData['service_categories'] }}</p>
                 </a>
-                <a href="{{ route('panel.pengaturan', ['tab' => 'matriks']) }}" class="rounded-xl border border-ulin-border bg-ulin-card p-4 hover:border-ulin-amber">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Aturan Matriks &amp; Batas Waktu Layanan</p>
+                <a href="{{ route('panel.pengaturan', ['tab' => 'operasional']) }}" class="rounded-xl border border-ulin-border bg-ulin-card p-4 hover:border-ulin-amber">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-ulin-amber">Alur Persetujuan &amp; Batas Waktu Layanan</p>
                     <p class="mt-1.5 text-2xl font-bold tabular-nums text-ulin-amber">{{ $roleData['approval_rules'] }}</p>
                 </a>
                 <a href="{{ route('panel.pengaturan', ['tab' => 'operasional']) }}" class="rounded-xl border border-ulin-border bg-ulin-card p-4 hover:border-ulin-amber transition-colors">

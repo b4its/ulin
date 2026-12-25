@@ -155,7 +155,7 @@
         ],
         [
             'title' => 'Periksa Progres 7 Tahap, Tab Ringkasan, Riwayat & Persetujuan',
-            'detail' => 'Di halaman detail tiket, pantau indikator 7 tahap serta berpindah antar tab Ringkasan, Riwayat, dan Persetujuan untuk melihat SLA, sumber insiden, dan status persetujuan L1/L2.',
+            'detail' => 'Di halaman detail permohonan, pantau indikator 7 tahap serta berpindah antar tab Ringkasan, Riwayat, dan Persetujuan untuk melihat batas waktu layanan, sumber insiden, dan status persetujuan Tahap 1 maupun Tahap 2.',
             'trigger' => 'open_first_pelacakan',
             'detailTab' => 'ringkasan',
             'url' => $canOpenModule('pelacakan') ? route('panel.pelacakan') : null,
@@ -222,7 +222,7 @@
     $stepsLaporanExport = [
         [
             'title' => 'Filter Laporan Operasional berdasarkan Tanggal, Unit & Status',
-            'detail' => 'Di Pemantauan -> Laporan, atur rentang tanggal Mulai & Sampai serta saringan Unit Kerja atau Status untuk meninjau statistik kinerja penanganan SLA.',
+            'detail' => 'Di Pemantauan -> Laporan, atur rentang tanggal Mulai & Sampai serta saringan Unit Kerja atau Status untuk meninjau ringkasan ketepatan batas waktu layanan.',
             'trigger' => 'navigate',
             'url' => $canOpenModule('laporan') ? route('panel.laporan') : null,
             'selector' => 'input[name="from"], input[name="to"], main',
@@ -230,7 +230,7 @@
         ],
         [
             'title' => 'Unduh Rekap Resmi ke Format CSV Spreadsheet',
-            'detail' => 'Setelah filter diterapkan, tekan tombol Ekspor CSV untuk mengunduh laporan terstruktur berisi kode tiket, status, kategori, unit, lokasi, dan kepatuhan SLA.',
+            'detail' => 'Setelah filter diterapkan, tekan tombol Ekspor CSV untuk mengunduh laporan terstruktur berisi kode permohonan, status, kategori, unit, lokasi, dan kepatuhan batas waktu layanan.',
             'trigger' => 'navigate',
             'url' => $canOpenModule('laporan') ? route('panel.laporan') : null,
             'selector' => 'a[href*="laporan/export"], main',
@@ -818,8 +818,8 @@
                     'hint' => 'Laci inspeksi telah dibuka! Coba klik tab Bukti & Lampiran atau Linimasa Riwayat di atas panel kanan.',
                 ],
                 [
-                    'title' => 'Tetapkan Keputusan L1/L2 & Penugasan Petugas ("QUEUED")',
-                    'detail' => 'Isi catatan pada kotak tindakan (wajib untuk Revisi, Tolak, Sanggah, & Eskalasi Override) lalu klik Setujui / Revisi / Tolak. Untuk tiket Siap Ditugaskan, Kepala Unit menugaskan Petugas Lapangan di bawah tabel antrean.',
+                    'title' => 'Tetapkan Keputusan Persetujuan & Penugasan Petugas (Siap Dikerjakan)',
+                    'detail' => 'Isi catatan pada kotak tindakan (wajib untuk Revisi, Tolak, Sanggah, & Eskalasi Darurat) lalu klik Setujui / Revisi / Tolak. Untuk permohonan Siap Dikerjakan, Kepala Unit menugaskan Petugas Lapangan di bawah tabel antrean.',
                     'trigger' => 'open_persetujuan_drawer',
                     'url' => route('panel.persetujuan'),
                     'selector' => '#drawer-actions-box, form[action*="persetujuan/assign"], [data-ticket-row]',
@@ -909,7 +909,7 @@
                 'title' => 'Laporan Periode, Ekspor CSV & Audit Trail Detail',
                 'role' => $canonicalRole === 'approver_l1' ? 'Kepala Unit (Tahap 1)' : 'Pimpinan (Tahap 2)',
                 'icon' => 'fa-solid fa-chart-column',
-                'summary' => 'Saring Laporan kinerja unit & SLA berdasarkan tanggal/status, ekspor CSV resmi, serta periksa Audit Trail beserta laci slide transisi statusnya.',
+                'summary' => 'Saring Laporan kinerja unit & ketepatan batas waktu berdasarkan tanggal/status, ekspor CSV resmi, serta periksa Audit Trail beserta laci slide transisi statusnya.',
                 'target_label' => 'Buka Laporan',
                 'target_url' => $canOpenModule('laporan') ? route('panel.laporan') : route('panel.audit-trail'),
                 'open_laporkan' => false,
@@ -923,7 +923,7 @@
                     'feedback_ok' => 'Benar! Halaman Laporan mendukung penyaringan rentang tanggal dan ekspor file CSV.',
                     'feedback_err' => 'Kurang tepat. Buka menu Pemantauan -> Laporan lalu tekan Ekspor CSV.',
                 ],
-                'tips' => 'Filter "Keputusan & Bukti" pada Audit Trail memudahkan audit khusus aksi L1/L2 dan bukti lapangan.',
+                'tips' => 'Filter "Keputusan & Bukti" pada Audit Trail memudahkan pemeriksaan khusus keputusan persetujuan dan bukti lapangan.',
             ];
         }
         $guideSections[] = [
@@ -1135,10 +1135,10 @@
             'id' => 'admin',
             'module' => 'pengaturan',
             'badge' => 'Administrasi · Pengaturan (5 Tab)',
-            'title' => 'Pengaturan AI Sari, Unit, Kategori, SLA & Suara TTS',
+            'title' => 'Pengaturan AI Sari, Unit, Kategori, Batas Waktu & Suara TTS',
             'role' => 'Admin Sistem',
             'icon' => 'fa-solid fa-sliders',
-            'summary' => 'Pelajari seluruh 5 tab di Pengaturan Sistem hingga bagian terkecil: AI Sari & Pertimbangan (+ Tolak Semua), Unit Organisasi & Kategori Layanan (CRUD slide/hapus tengah/paginasi), Kebijakan SLA, serta Tampilan & Suara TTS.',
+            'summary' => 'Pelajari seluruh 5 tab di Pengaturan Sistem hingga bagian terkecil: AI Sari & Pertimbangan (+ Tolak Semua), Unit Organisasi & Kategori Layanan (tambah/ubah lewat panel kanan, hapus modal tengah, paginasi), Kebijakan Operasional & Penjadwal, serta Tampilan & Suara TTS.',
             'target_label' => 'Buka Pengaturan Sistem',
             'target_url' => route('panel.pengaturan', ['tab' => 'pertimbangan']),
             'open_laporkan' => false,
@@ -1168,12 +1168,12 @@
                     'hint' => 'Anda diarahkan ke tab Kategori Layanan untuk mengatur pemetaan kategori ke unit pelaksana.',
                 ],
                 [
-                    'title' => 'Tab "Kebijakan & Penjadwal SLA" (Jam Target & Ambang Eskalasi)',
-                    'detail' => 'Tetapkan batas jam SLA untuk level Kritis, Tinggi, Sedang, dan Rendah serta kebijakan penjadwal otomatis pengingat batas waktu dan eskalasi darurat.',
+                    'title' => 'Tab "Kebijakan & Penjadwal" (Zona Waktu & Penutupan Otomatis)',
+                    'detail' => 'Atur zona waktu layanan instansi serta kebijakan penjadwal otomatis pengingat konfirmasi dan penutupan permohonan yang menunggu konfirmasi.',
                     'trigger' => 'navigate',
                     'url' => route('panel.pengaturan', ['tab' => 'operasional']),
                     'selector' => '#pengaturan-section-tabs, main',
-                    'hint' => 'Anda diarahkan ke tab Kebijakan & Penjadwal SLA.',
+                    'hint' => 'Anda diarahkan ke tab Kebijakan & Penjadwal.',
                 ],
                 [
                     'title' => 'Tab "Tampilan & Suara TTS" (Tema Default, Aksen & Uji Dengarkan TTS)',
@@ -1332,7 +1332,7 @@
                 $stepsPeta
             ),
             'sim' => [
-                'question' => 'Simulasi Praktik: Jika ada tiket eskalasi darurat yang melewati 50% batas waktu respons dan butuh intervensi cepat, modul mana yang diperiksa Admin?',
+                'question' => 'Simulasi Praktik: Jika ada permohonan darurat berprioritas tinggi yang belum diputuskan dan naik ke eskalasi darurat agar segera ditangani Pimpinan, modul mana yang diperiksa Admin?',
                 'options' => [
                     ['label' => 'Operasional -> Persetujuan (filter Eskalasi Darurat) dan Peta Respons.', 'correct' => true],
                     ['label' => 'Halaman Login publik.', 'correct' => false],

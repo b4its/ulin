@@ -91,7 +91,7 @@
 
             {{-- Inline Action Area --}}
             <div id="drawer-actions-box" class="space-y-3 border-t border-ulin-border pt-4 ">
-                <textarea id="drawer-action-note" rows="2" placeholder="Catatan / alasan keputusan (wajib untuk Revisi, Tolak, Sanggah, atau Eskalasi Override)..."
+                <textarea id="drawer-action-note" rows="2" placeholder="Catatan / alasan keputusan (wajib untuk Revisi, Tolak, Sanggah, atau Eskalasi Darurat)..."
                           class="w-full rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2 text-xs text-ulin-espresso focus:border-slate-400 focus:outline-none "></textarea>
                 <div id="drawer-action-buttons" class="flex flex-wrap gap-2"></div>
             </div>
