@@ -106,6 +106,11 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
             Route::get('/audit-trail', [AuditTrailController::class, 'index'])->name('audit-trail');
         });
 
+        // Asisten Chat Sari & Pertimbangan AI Sari (seluruh pengguna terautentikasi)
+        Route::get('/asisten-sari', [AssistantController::class, 'page'])->name('asisten-sari');
+        Route::post('/asisten-sari/policy', [AssistantController::class, 'updatePolicy'])->name('asisten-sari.policy');
+        Route::post('/asisten-sari/reject-consideration', [AssistantController::class, 'rejectAllConsideration'])->name('asisten-sari.reject-consideration');
+
         // Notifikasi pribadi (seluruh pengguna terautentikasi)
         Route::get('/notifikasi/riwayat', [NotifikasiController::class, 'history'])->name('notifikasi.riwayat');
         Route::post('/notifikasi/riwayat/{id}/read', [NotifikasiController::class, 'markRead'])->name('notifikasi.read');

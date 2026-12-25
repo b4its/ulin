@@ -611,6 +611,12 @@ class UlinAuthService
                     'active' => request()->routeIs('panel.panduan*'),
                     'icon_class' => 'fa-solid fa-book-open',
                 ],
+                'asisten_sari' => [
+                    'label' => 'Asisten Sari',
+                    'route' => 'panel.asisten-sari',
+                    'active' => request()->routeIs('panel.asisten-sari*'),
+                    'icon_class' => 'fa-solid fa-robot',
+                ],
             ],
             'LAYANAN' => [
                 'pengajuan' => [
@@ -696,6 +702,7 @@ class UlinAuthService
 
         $allowed['notifikasi_riwayat'] = true;
         $allowed['panduan'] = true;
+        $allowed['asisten_sari'] = true;
 
         $result = [];
         foreach ($groups as $groupTitle => $items) {
