@@ -9,20 +9,94 @@ use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\AiDocumentReviewService;
+use App\Services\AuditService;
 use App\Services\FileStorageService;
 use App\Services\IncidentVerificationService;
 use App\Services\SlaService;
 use App\Services\TicketWorkflowService;
 use App\Support\UlinAuthService;
+use App\Support\UlinDesignSettings;
 use App\Support\UlinPrdService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssistantController extends Controller
 {
+    public function page(Request $request): View
+    {
+        UlinPrdService::ensureSeeded();
+        $user = UlinAuthService::activeUser();
+        $tab = (string) $request->query('tab', 'chat');
+        if (! in_array($tab, ['chat', 'pertimbangan'], true)) {
+            $tab = 'chat';
+        }
+
+        $considerationData = AiDocumentReviewService::considerationQueueForUser($user);
+        $canManagePolicy = UlinAuthService::isAdmin($user) || UlinAuthService::canAccess($user['role_key'], 'pengaturan');
+
+        return view('panel.asisten-sari', [
+            'tab' => $tab,
+            'user' => $user,
+            'design' => UlinDesignSettings::current(),
+            'canManagePolicy' => $canManagePolicy,
+            'considerationItems' => $considerationData['items'],
+            'considerationStats' => $considerationData['stats'],
+        ]);
+    }
+
+    public function updatePolicy(Request $request): RedirectResponse
+    {
+        $user = UlinAuthService::activeUser();
+        $canManagePolicy = UlinAuthService::isAdmin($user) || UlinAuthService::canAccess($user['role_key'], 'pengaturan');
+        abort_unless($canManagePolicy, 403, 'Hanya Admin Sistem atau pengelola pengaturan yang dapat mengubah kebijakan AI Sari.');
+
+        $validated = $request->validate([
+            'ai_review_default_status' => ['required', 'in:PERLU_DIPERTIMBANGKAN,LOLOS_JIKA_TANPA_MASALAH'],
+        ]);
+
+        UlinDesignSettings::save([
+            'ai_review_default_status' => $validated['ai_review_default_status'],
+        ]);
+
+        AuditService::record(
+            'SETTINGS-AI-SARI',
+            'Kebijakan Pemeriksaan AI Sari Diperbarui',
+            "Kebijakan default pemeriksaan dokumen diatur ke {$validated['ai_review_default_status']} melalui halaman Asisten Sari.",
+            'konfigurasi',
+            (int) $user['id'],
+            $user['name'],
+            $user['role']
+        );
+
+        return redirect()->route('panel.asisten-sari', ['tab' => 'pertimbangan'])
+            ->with('status', 'Kebijakan pemeriksaan AI Sari berhasil disimpan.');
+    }
+
+    public function rejectAllConsideration(Request $request): RedirectResponse
+    {
+        $user = UlinAuthService::activeUser();
+        $canManagePolicy = UlinAuthService::isAdmin($user) || UlinAuthService::canAccess($user['role_key'], 'pengaturan');
+        abort_unless($canManagePolicy, 403, 'Hanya Admin Sistem atau pengelola pengaturan yang dapat melakukan penolakan massal.');
+
+        $validated = $request->validate([
+            'rejection_reason' => ['required', 'string', 'max:500'],
+        ], [
+            'rejection_reason.required' => 'Alasan penolakan massal wajib diisi.',
+        ]);
+
+        $counts = AiDocumentReviewService::rejectAllNeedingConsideration($user, $validated['rejection_reason']);
+        $total = $counts['tickets'] + $counts['reports'];
+
+        return redirect()->route('panel.asisten-sari', ['tab' => 'pertimbangan'])
+            ->with('status', "{$total} item berstatus \"Perlu Dipertimbangkan\" ditolak ({$counts['tickets']} tiket, {$counts['reports']} laporan kejadian).");
+    }
+
     public function session(): JsonResponse
     {
         $user = UlinAuthService::activeUser();
