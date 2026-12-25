@@ -2457,3 +2457,39 @@ test('sonner notification toaster renders across public and panel layouts with p
         ->assertSee('id="ulin-flash-message"', false)
         ->assertSee('Masuk sebagai Dina Pratiwi');
 });
+
+test('pengajuan my incident reports cards link directly to pelacakan detail with localized status labels', function () {
+    UlinPrdService::ensureSeeded(force: true);
+    $dina = User::query()->where('email', 'dina@ulin.b4its.cloud')->firstOrFail();
+
+    $verifiedReport = IncidentReport::query()->create([
+        'report_code' => 'REP-2026-0099',
+        'reporter_id' => $dina->id,
+        'incident_id' => Incident::query()->firstOrFail()->id,
+        'title' => 'Panel listrik cadangan mengeluarkan bau hangus',
+        'incident_type' => 'Gangguan Infrastruktur / Listrik',
+        'occurred_at' => now(),
+        'description' => 'Tercium bau hangus dari panel listrik cadangan di ruang posko.',
+        'affected_location' => 'Sempaja Selatan, Samarinda Utara',
+        'status' => 'VERIFIED',
+        'verified_by' => User::query()->where('email', 'rina@ulin.b4its.cloud')->value('id'),
+        'verification_notes' => 'Diverifikasi dan ditautkan ke insiden resmi.',
+    ]);
+
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $detailUrl = route('panel.pelacakan.detail', $verifiedReport->report_code);
+
+    $this->get('/panel/pengajuan')
+        ->assertOk()
+        ->assertSee("data-card-href=\"{$detailUrl}\"", false)
+        ->assertSee('Lihat di Pelacakan')
+        ->assertSee('Terverifikasi (Insiden Resmi)')
+        ->assertDontSee('>Verified<', false);
+
+    $this->get("/panel/pelacakan/{$verifiedReport->report_code}")
+        ->assertOk()
+        ->assertSee('REP-2026-0099')
+        ->assertSee('Panel listrik cadangan mengeluarkan bau hangus')
+        ->assertSee('Diverifikasi dan ditautkan ke insiden resmi.');
+});
