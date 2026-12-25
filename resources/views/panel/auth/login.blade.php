@@ -124,59 +124,211 @@
                 </button>
             </form>
 
-            @if (! empty($accounts))
-                <div class="space-y-4 pt-3 border-t border-ulin-border">
+            {{-- Akun Peran ULin: Terkunci secara default sampai kode akses benar --}}
+            <div class="space-y-4 pt-3 border-t border-ulin-border" id="role-access-section">
+                <div id="role-access-gate" class="{{ ($roleCardsUnlocked ?? false) ? 'hidden' : 'space-y-3' }}">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-semibold text-ulin-espresso">Akun Peran ULin</p>
-                        <span class="text-[11px] text-ulin-muted">Klik peran untuk isi otomatis</span>
+                        <p class="text-xs font-semibold text-ulin-espresso flex items-center gap-1.5">
+                            <i class="fa-solid fa-lock text-ulin-amber text-[11px]"></i>
+                            <span>Akses Akun Peran ULin</span>
+                        </p>
+                        <span class="text-[10px] rounded-full bg-ulin-sand px-2.5 py-0.5 font-semibold text-ulin-espresso">Terkunci</span>
+                    </div>
+                    <p class="text-[11px] text-ulin-muted">Masukkan kode akses untuk membuka daftar akun cepat peran ULin.</p>
+
+                    <form method="POST" action="{{ route('panel.login.unlock-role-cards') }}" id="role-access-unlock-form" class="flex flex-col sm:flex-row gap-2">
+                        @csrf
+                        <div class="relative flex-1 flex items-center">
+                            <input
+                                id="role-access-code"
+                                name="access_code"
+                                type="password"
+                                required
+                                autocomplete="off"
+                                placeholder="Masukkan kode akses..."
+                                class="w-full rounded-xl border border-ulin-border bg-ulin-card pl-3.5 pr-10 py-2.5 text-xs text-ulin-espresso placeholder:text-ulin-muted/60 focus:outline-none focus:ring-2 focus:ring-ulin-amber"
+                            >
+                            <button
+                                type="button"
+                                data-password-toggle="role-access-code"
+                                aria-label="Tampilkan atau sembunyikan kode akses"
+                                aria-pressed="false"
+                                class="absolute right-2.5 p-1 rounded-lg text-ulin-espresso/75 hover:text-ulin-amber hover:bg-ulin-sand/60 cursor-pointer"
+                            >
+                                <i data-password-icon class="fa-solid fa-eye text-xs"></i>
+                            </button>
+                        </div>
+                        <button type="submit" id="role-access-submit-btn"
+                                class="shrink-0 rounded-xl bg-ulin-espresso dark:bg-ulin-amber hover:bg-ulin-amber dark:hover:bg-ulin-amber-hover px-4 py-2.5 text-xs font-semibold text-[#FAF6F0] transition-colors cursor-pointer">
+                            Buka Akun Peran
+                        </button>
+                    </form>
+
+                    <p id="role-access-error"
+                       class="{{ $errors->has('access_code') ? '' : 'hidden' }} rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-[11px] text-red-800 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-200">
+                        {{ $errors->first('access_code') }}
+                    </p>
+                </div>
+
+                <div id="role-cards-panel" class="{{ ($roleCardsUnlocked ?? false) && ! empty($accounts) ? 'space-y-4' : 'hidden space-y-4' }}">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-semibold text-ulin-espresso flex items-center gap-1.5">
+                                <i class="fa-solid fa-unlock text-emerald-600 dark:text-emerald-400 text-[11px]"></i>
+                                <span>Akun Peran ULin</span>
+                            </p>
+                            <span class="text-[11px] text-ulin-muted">Klik peran untuk isi otomatis</span>
+                        </div>
+                        <form method="POST" action="{{ route('panel.login.lock-role-cards') }}" id="role-access-lock-form">
+                            @csrf
+                            <button type="submit" class="rounded-lg border border-ulin-border bg-ulin-card hover:border-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-ulin-espresso cursor-pointer">
+                                <i class="fa-solid fa-lock mr-1"></i>Kunci
+                            </button>
+                        </form>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        @foreach ($accounts as $roleKey => $acc)
-                            <button type="button"
-                                    data-fill-account
-                                    data-email="{{ $acc['email'] }}"
-                                    data-password="{{ $acc['password_plain'] }}"
-                                    data-role="{{ $acc['name'] }} ({{ $acc['role'] }})"
-                                    class="text-left rounded-xl border border-ulin-border bg-ulin-card hover:border-ulin-amber px-3 py-2 transition-colors cursor-pointer">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-bold text-ulin-espresso">{{ $acc['role'] }}</span>
-                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-ulin-sand text-ulin-espresso font-semibold">{{ $acc['initials'] }}</span>
-                                </div>
-                                <p class="text-[11px] text-ulin-muted truncate mt-0.5">{{ $acc['email'] }}</p>
-                            </button>
-                        @endforeach
+                    <div id="role-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        @if (($roleCardsUnlocked ?? false) && ! empty($accounts))
+                            @foreach ($accounts as $roleKey => $acc)
+                                <button type="button"
+                                        data-fill-account
+                                        data-email="{{ $acc['email'] }}"
+                                        data-password="{{ $acc['password_plain'] }}"
+                                        data-role="{{ $acc['name'] }} ({{ $acc['role'] }})"
+                                        class="text-left rounded-xl border border-ulin-border bg-ulin-card hover:border-ulin-amber px-3 py-2 transition-colors cursor-pointer">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-ulin-espresso">{{ $acc['role'] }}</span>
+                                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-ulin-sand text-ulin-espresso font-semibold">{{ $acc['initials'] }}</span>
+                                    </div>
+                                    <p class="text-[11px] text-ulin-muted truncate mt-0.5">{{ $acc['email'] }}</p>
+                                </button>
+                            @endforeach
+                        @endif
                     </div>
 
                     <p id="demo-status-text" class="hidden text-xs text-ulin-amber font-medium text-center"></p>
                 </div>
-            @endif
+            </div>
         </div>
     </div>
 </div>
 @endsection
 
-@if (! empty($accounts))
 @push('scripts')
 <script>
-    document.querySelectorAll('[data-fill-account]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const emailInput = document.getElementById('email');
-            const passwordInput = document.getElementById('password');
-            const statusText = document.getElementById('demo-status-text');
-            const roleLabel = btn.getAttribute('data-role');
+document.addEventListener('DOMContentLoaded', () => {
+    const bindRoleCardButtons = () => {
+        document.querySelectorAll('[data-fill-account]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const emailInput = document.getElementById('email');
+                const passwordInput = document.getElementById('password');
+                const statusText = document.getElementById('demo-status-text');
+                const roleLabel = btn.getAttribute('data-role');
 
-            if (emailInput && passwordInput) {
-                emailInput.value = btn.getAttribute('data-email') || '';
-                passwordInput.value = btn.getAttribute('data-password') || '';
-                if (statusText) {
-                    statusText.textContent = `Akun ${roleLabel} terisi · Pilih Masuk untuk melanjutkan`;
-                    statusText.classList.remove('hidden');
+                if (emailInput && passwordInput) {
+                    emailInput.value = btn.getAttribute('data-email') || '';
+                    passwordInput.value = btn.getAttribute('data-password') || '';
+                    if (statusText) {
+                        statusText.textContent = `Akun ${roleLabel} terisi · Pilih Masuk untuk melanjutkan`;
+                        statusText.classList.remove('hidden');
+                    }
+                    window.ulinToast?.(`Kredensial ${roleLabel} terisi.`);
                 }
-                window.ulinToast?.(`Kredensial ${roleLabel} terisi.`);
-            }
+            });
         });
+    };
+
+    bindRoleCardButtons();
+
+    const unlockForm = document.getElementById('role-access-unlock-form');
+    const gateEl = document.getElementById('role-access-gate');
+    const panelEl = document.getElementById('role-cards-panel');
+    const gridEl = document.getElementById('role-cards-grid');
+    const errEl = document.getElementById('role-access-error');
+    const codeInput = document.getElementById('role-access-code');
+    const submitBtn = document.getElementById('role-access-submit-btn');
+
+    unlockForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const codeVal = codeInput?.value?.trim() || '';
+        if (!codeVal) {
+            if (errEl) {
+                errEl.textContent = 'Kode akses wajib diisi.';
+                errEl.classList.remove('hidden');
+            }
+            codeInput?.focus();
+            return;
+        }
+
+        if (submitBtn) submitBtn.disabled = true;
+        errEl?.classList.add('hidden');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        try {
+            const res = await fetch(unlockForm.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ access_code: codeVal }),
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok || !data.ok) {
+                if (errEl) {
+                    errEl.textContent = data.message || 'Kode akses tidak valid. Akun Peran ULin tetap disembunyikan.';
+                    errEl.classList.remove('hidden');
+                }
+                if (codeInput) codeInput.focus();
+                return;
+            }
+
+            if (gridEl && Array.isArray(data.accounts)) {
+                gridEl.innerHTML = '';
+                data.accounts.forEach((acc) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('data-fill-account', '');
+                    btn.setAttribute('data-email', acc.email || '');
+                    btn.setAttribute('data-password', acc.password_plain || '');
+                    btn.setAttribute('data-role', `${acc.name || ''} (${acc.role || ''})`);
+                    btn.className = 'text-left rounded-xl border border-ulin-border bg-ulin-card hover:border-ulin-amber px-3 py-2 transition-colors cursor-pointer';
+
+                    const top = document.createElement('div');
+                    top.className = 'flex items-center justify-between gap-2';
+                    const roleSpan = document.createElement('span');
+                    roleSpan.className = 'text-xs font-bold text-ulin-espresso';
+                    roleSpan.textContent = acc.role || '';
+                    const initSpan = document.createElement('span');
+                    initSpan.className = 'text-[10px] px-2 py-0.5 rounded-full bg-ulin-sand text-ulin-espresso font-semibold';
+                    initSpan.textContent = acc.initials || '';
+                    top.append(roleSpan, initSpan);
+
+                    const emailP = document.createElement('p');
+                    emailP.className = 'text-[11px] text-ulin-muted truncate mt-0.5';
+                    emailP.textContent = acc.email || '';
+
+                    btn.append(top, emailP);
+                    gridEl.appendChild(btn);
+                });
+                bindRoleCardButtons();
+            }
+
+            gateEl?.classList.add('hidden');
+            panelEl?.classList.remove('hidden');
+            if (codeInput) codeInput.value = '';
+            window.ulinToast?.(data.message || 'Akun Peran ULin dibuka.');
+        } catch {
+            if (errEl) {
+                errEl.textContent = 'Gagal memverifikasi kode akses. Silakan coba lagi.';
+                errEl.classList.remove('hidden');
+            }
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
     });
+});
 </script>
 @endpush
-@endif
