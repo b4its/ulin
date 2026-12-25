@@ -190,6 +190,7 @@
                     </div>
                 </div>
             </div>
+            <div id="darurat-new-sari-slot"></div>
             <div class="flex justify-end pt-2 border-t border-ulin-border">
                 <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-ulin-amber hover:bg-ulin-amber-hover px-5 py-2.5 text-xs font-semibold text-[#FAF6F0] shadow-sm cursor-pointer">
                     <i class="fa-solid fa-paper-plane"></i>
@@ -212,14 +213,12 @@
                 </select>
             </div>
             <div class="space-y-1">
-                <label for="darurat-urgency" class="block text-xs font-semibold text-ulin-espresso">Urgensi yang Diusulkan Pemohon *</label>
-                <select id="darurat-urgency" name="requester_urgency" data-searchable-select="Pilih tingkat urgensi..."
-                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
-                    <option value="CRITICAL" @selected(old('requester_urgency') === 'CRITICAL')>Kritis (Darurat Segera)</option>
-                    <option value="HIGH" @selected(old('requester_urgency', 'HIGH') === 'HIGH')>Tinggi</option>
-                    <option value="MEDIUM" @selected(old('requester_urgency') === 'MEDIUM')>Sedang</option>
-                    <option value="LOW" @selected(old('requester_urgency') === 'LOW')>Rendah</option>
-                </select>
+                <label class="block text-xs font-semibold text-ulin-espresso">Penetapan Status &amp; Urgensi</label>
+                <div class="rounded-xl border border-ulin-border bg-ulin-sand/45 px-3 py-2 text-[11px] text-ulin-espresso">
+                    <span class="font-bold text-ulin-amber"><i class="fa-solid fa-robot mr-1"></i> Disarankan Asisten Sari · Ditetapkan Operator Posko</span>
+                    <p class="mt-0.5 text-ulin-muted">Pemohon tidak perlu mengisi status (Kritis/Tinggi/dll.). Operator Posko menetapkan keputusan resmi dengan pertimbangan Asisten Sari.</p>
+                </div>
+                <input type="hidden" name="needs_triage" value="1">
             </div>
         </div>
         <div class="space-y-1">
@@ -351,10 +350,15 @@
             </div>
         </div>
 
-        <label class="flex items-start gap-2 text-xs text-ulin-espresso cursor-pointer">
-            <input type="checkbox" name="needs_triage" value="1" checked class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
-            <span>Kirim ke <strong>Operator Posko</strong> untuk pemeriksaan &amp; triase terlebih dahulu sebelum Tahap 1.</span>
-        </label>
+        <div id="darurat-sari-box" class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3 text-xs space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian Asisten Sari</span>
+                <button type="button" id="darurat-sari-assess-btn" class="rounded-lg border border-ulin-amber/50 bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-amber hover:bg-ulin-amber hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Nilai Isi &amp; Berkas
+                </button>
+            </div>
+            <p id="darurat-sari-note" class="text-[11px] text-ulin-muted">Saat Anda mengunggah bukti atau menekan tombol nilai, Asisten Sari memeriksa kesesuaian isi dan memberi saran urgensi awal bagi Operator Posko.</p>
+        </div>
 
         <div class="flex items-center justify-between pt-2 border-t border-ulin-border">
             <button type="button" data-laporkan-goto="2" class="rounded-full border border-ulin-border px-4 py-2 text-xs font-semibold text-ulin-espresso cursor-pointer">
@@ -403,7 +407,7 @@
                 <span id="lp-val-type" class="font-semibold text-ulin-espresso text-right">-</span>
             </div>
             <div id="lp-row-category" class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
-                <span class="font-semibold text-ulin-muted">Kategori &amp; Urgensi</span>
+                <span class="font-semibold text-ulin-muted">Kategori &amp; Penetapan Status</span>
                 <span id="lp-val-category" class="font-semibold text-ulin-espresso text-right">-</span>
             </div>
             <div id="lp-row-title" class="flex justify-between gap-3 border-b border-ulin-border/60 pb-2">
@@ -792,7 +796,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const incText = incSelect?.selectedOptions?.[0]?.textContent?.trim() || '-';
             const catText = document.getElementById('darurat-category-id')?.selectedOptions?.[0]?.textContent?.trim() || '-';
-            const urgText = document.getElementById('darurat-urgency')?.selectedOptions?.[0]?.textContent?.trim() || '-';
+            const urgText = window.__daruratSariLabel
+                ? `Saran AI Sari: ${window.__daruratSariLabel} (Ditetapkan Operator Posko)`
+                : 'Saran AI Sari · Ditetapkan Operator Posko';
 
             document.getElementById('lp-val-mode').textContent = 'A. Insiden yang Sedang Terjadi';
             document.getElementById('lp-row-incident').classList.remove('hidden');
@@ -830,6 +836,55 @@ document.addEventListener('DOMContentLoaded', () => {
 
         previewModal?.classList.remove('hidden');
         previewModal?.classList.add('flex');
+    });
+
+    const runDaruratSariAssessment = async (fileObj = null) => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const isNew = document.querySelector('input[name="incident_mode"]:checked')?.value === 'new';
+        const fd = new FormData();
+        fd.append('title', isNew
+            ? (document.getElementById('darurat-new-title')?.value || '')
+            : (document.getElementById('darurat-title')?.value || ''));
+        fd.append('service_category_id', document.getElementById('darurat-category-id')?.value || '');
+        fd.append('new_incident_type', document.getElementById('darurat-new-type')?.value || '');
+        fd.append('location', isNew
+            ? (document.getElementById('darurat-new-location')?.value || '')
+            : (document.getElementById('darurat-location')?.value || ''));
+        fd.append('description', isNew
+            ? (document.getElementById('darurat-new-desc')?.value || '')
+            : (document.getElementById('darurat-desc')?.value || ''));
+        const activeFile = fileObj || (isNew
+            ? document.getElementById('darurat-new-file')?.files?.[0]
+            : document.getElementById('darurat-file')?.files?.[0]);
+        if (activeFile) fd.append('attachment', activeFile);
+
+        try {
+            const res = await fetch('{{ route('api.sari.assess') }}', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: fd,
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            window.__daruratSariLabel = json.suggested_urgency_label || null;
+            const msg = `Saran Awal AI Sari: ${json.suggested_urgency_label || 'Sedang'} · ${json.review_note || ''}`;
+            const noteEl = document.getElementById('darurat-sari-note');
+            if (noteEl) noteEl.textContent = msg;
+            const slot = document.getElementById('darurat-new-sari-slot');
+            if (isNew && slot) {
+                slot.innerHTML = `<div class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-3 text-xs"><p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian AI Sari</p><p class="mt-0.5 text-[11px] text-ulin-muted">${msg}</p></div>`;
+            }
+        } catch {
+            // ignore transient network errors
+        }
+    };
+
+    document.getElementById('darurat-sari-assess-btn')?.addEventListener('click', () => runDaruratSariAssessment());
+    document.getElementById('darurat-file')?.addEventListener('change', (e) => {
+        if (e.target?.files?.[0]) runDaruratSariAssessment(e.target.files[0]);
+    });
+    document.getElementById('darurat-new-file')?.addEventListener('change', (e) => {
+        if (e.target?.files?.[0]) runDaruratSariAssessment(e.target.files[0]);
     });
 });
 </script>

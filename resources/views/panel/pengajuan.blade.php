@@ -206,6 +206,7 @@
                                             </button>
                                         </div>
                                     </div>
+                                    <div id="pengajuan-report-sari-slot" class="mt-2"></div>
                                 </div>
                             </div>
                         @else
@@ -253,13 +254,14 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Urgensi yang Diusulkan Pemohon *</label>
-                                <select name="urgency_level" required id="pengajuan-urgency"
-                                        class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2.5 text-sm text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                                    @foreach (['CRITICAL' => 'Kritis (Darurat Segera)', 'HIGH' => 'Tinggi', 'MEDIUM' => 'Sedang', 'LOW' => 'Rendah'] as $key => $label)
-                                        <option value="{{ $key }}" @selected(($editTicket?->urgency_level ?? old('urgency_level', $draftPayload['urgency_level'] ?? 'HIGH')) === $key)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
+                                <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Penetapan Status &amp; Urgensi</label>
+                                <div class="rounded-xl border border-ulin-border bg-ulin-sand/45 px-3.5 py-2.5 text-[11px] text-ulin-espresso">
+                                    <span class="font-bold text-ulin-amber"><i class="fa-solid fa-robot mr-1"></i> Disarankan Asisten Sari · Ditetapkan Operator Posko</span>
+                                    <p class="mt-0.5 text-ulin-muted">Anda tidak perlu menentukan status (Kritis/Tinggi/dll.). Asisten Sari memberi penilaian awal saat unggah/simpan dan Operator Posko menetapkan status resminya.</p>
+                                </div>
+                                @if (! $editTicket)
+                                    <input type="hidden" name="needs_triage" value="1">
+                                @endif
                             </div>
                         </div>
 
@@ -437,13 +439,37 @@
                             </div>
                         </div>
 
+                        {{-- Penilaian & Saran Asisten Sari (Otomatis saat Upload / Simpan Draf) --}}
+                        <div id="pengajuan-sari-box" class="rounded-xl border border-ulin-border bg-ulin-cream/70 p-4 text-xs space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Partisipasi Penilaian Asisten Sari</p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="pengajuan-sari-badge" class="hidden rounded px-2 py-0.5 text-[10px] font-bold"></span>
+                                    <button type="button" id="pengajuan-sari-assess-btn"
+                                            class="rounded-lg border border-ulin-amber/50 bg-ulin-card px-2.5 py-1 text-[11px] font-semibold text-ulin-amber hover:bg-ulin-amber hover:text-white cursor-pointer">
+                                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Nilai Isi &amp; Berkas
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="pengajuan-sari-note" class="text-ulin-muted">Saat Anda mengunggah bukti atau menyimpan draf, Asisten Sari ikut memeriksa kebenaran isi serta memberi saran status sementara untuk Operator Posko.</p>
+                            <div id="pengajuan-sari-actions" class="hidden flex-wrap items-center gap-2 pt-1">
+                                <button type="button" id="pengajuan-sari-accept-btn" class="rounded-lg bg-[#067647] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer">
+                                    <i class="fa-solid fa-check mr-1"></i> Setujui Penilaian Sari
+                                </button>
+                                <button type="button" id="pengajuan-sari-reject-btn" class="rounded-lg border border-rose-300 dark:border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer">
+                                    <i class="fa-solid fa-xmark mr-1"></i> Tolak Saran Sari
+                                </button>
+                                <span id="pengajuan-sari-decision-label" class="text-[11px] font-semibold text-ulin-muted"></span>
+                            </div>
+                        </div>
+
                         {{-- Ringkasan Seluruh Isian --}}
                         <div class="rounded-xl border border-ulin-border bg-ulin-cream/65 p-4 text-xs space-y-2">
                             <p class="font-bold uppercase tracking-wider text-ulin-amber">Ringkasan Pengajuan</p>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <p><span class="text-ulin-muted">Judul:</span> <strong id="summary-title">-</strong></p>
                                 <p><span class="text-ulin-muted">Kategori:</span> <strong id="summary-category">-</strong></p>
-                                <p><span class="text-ulin-muted">Urgensi Usulan:</span> <strong id="summary-urgency">-</strong></p>
+                                <p><span class="text-ulin-muted">Penetapan Status:</span> <strong id="summary-urgency">Saran AI Sari · Ditetapkan Operator Posko</strong></p>
                                 <p><span class="text-ulin-muted">Lokasi:</span> <strong id="summary-location">-</strong></p>
                             </div>
                             <p><span class="text-ulin-muted">Rincian:</span> <span id="summary-description">-</span></p>
@@ -458,12 +484,6 @@
                                 <input type="checkbox" id="truth-declaration" required checked class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
                                 <span>Saya menyatakan informasi dan kebutuhan yang diajukan adalah benar sesuai kondisi darurat di lapangan.</span>
                             </label>
-                            @if (! $editTicket)
-                                <label class="flex items-start gap-2 text-ulin-espresso cursor-pointer">
-                                    <input type="checkbox" name="needs_triage" value="1" checked class="mt-0.5 h-4 w-4 rounded border-ulin-border text-ulin-amber">
-                                    <span>Kirim ke <strong>Operator Posko</strong> untuk pemeriksaan &amp; triase prioritas terlebih dahulu sebelum diteruskan ke persetujuan Tahap 1.</span>
-                                </label>
-                            @endif
                         </div>
 
                         <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
@@ -640,8 +660,8 @@
                     <span id="preview-val-category" class="sm:col-span-8 font-semibold text-ulin-espresso break-words">-</span>
                 </div>
                 <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
-                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Tingkat Urgensi</span>
-                    <span id="preview-val-urgency" class="sm:col-span-8 font-bold text-ulin-amber">-</span>
+                    <span class="sm:col-span-4 font-semibold text-ulin-muted">Penetapan Status</span>
+                    <span id="preview-val-urgency" class="sm:col-span-8 font-bold text-ulin-amber">Saran Awal AI Sari (Ditetapkan Operator Posko)</span>
                 </div>
                 <div class="preview-service-row grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
                     <span class="sm:col-span-4 font-semibold text-ulin-muted">Judul Permohonan</span>
@@ -824,7 +844,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const catSel = document.getElementById('service-category-select');
-        const urgSel = document.getElementById('pengajuan-urgency');
         const titleVal = document.getElementById('pengajuan-title')?.value?.trim() || '-';
         const qtyVal = form.querySelector('[name="quantity"]')?.value?.trim() || '';
         const unitVal = form.querySelector('[name="unit_measure"]')?.value?.trim() || '';
@@ -839,7 +858,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('preview-val-incident').textContent = incText;
         document.getElementById('preview-val-category').textContent = catSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
-        document.getElementById('preview-val-urgency').textContent = urgSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
+        document.getElementById('preview-val-urgency').textContent = window.__ulinLastSariLabel
+            ? `Saran AI Sari: ${window.__ulinLastSariLabel} (Ditetapkan Operator Posko)`
+            : 'Saran Awal AI Sari · Ditetapkan Operator Posko';
         document.getElementById('preview-val-title').textContent = titleVal;
         document.getElementById('preview-val-qty').textContent = [
             qtyVal ? `${qtyVal}${unitVal ? ` ${unitVal}` : ''}` : null,
@@ -1009,11 +1030,94 @@ document.addEventListener('DOMContentLoaded', () => {
     const refreshStep3Summary = () => {
         document.getElementById('summary-title').textContent = document.getElementById('pengajuan-title')?.value || '-';
         document.getElementById('summary-category').textContent = catSelect?.selectedOptions?.[0]?.textContent?.trim() || '-';
-        const urgSel = document.getElementById('pengajuan-urgency');
-        document.getElementById('summary-urgency').textContent = urgSel?.selectedOptions?.[0]?.textContent?.trim() || '-';
+        document.getElementById('summary-urgency').textContent = window.__ulinLastSariLabel
+            ? `Saran AI Sari: ${window.__ulinLastSariLabel} (Ditetapkan Operator Posko)`
+            : 'Saran AI Sari · Ditetapkan Operator Posko';
         document.getElementById('summary-location').textContent = document.getElementById('pengajuan-location-input')?.value || '-';
         document.getElementById('summary-description').textContent = document.getElementById('pengajuan-description')?.value || '-';
     };
+
+    const renderSariAssessment = (data) => {
+        if (!data) return;
+        const badge = document.getElementById('pengajuan-sari-badge');
+        const noteEl = document.getElementById('pengajuan-sari-note');
+        const actions = document.getElementById('pengajuan-sari-actions');
+        const decLabel = document.getElementById('pengajuan-sari-decision-label');
+        window.__ulinLastSariLabel = data.suggested_urgency_label || null;
+
+        if (badge) {
+            badge.classList.remove('hidden', 'bg-emerald-500/15', 'text-emerald-800', 'bg-amber-500/15', 'text-amber-800');
+            badge.classList.add(
+                data.content_valid && !data.needs_consideration ? 'bg-emerald-500/15' : 'bg-amber-500/15',
+                data.content_valid && !data.needs_consideration ? 'text-emerald-800' : 'text-amber-800'
+            );
+            badge.textContent = `Saran Awal: ${data.suggested_urgency_label || 'Sedang'} · ${data.content_valid ? 'Isi Sesuai' : 'Perlu Perbaikan'}`;
+        }
+        if (noteEl) noteEl.textContent = data.review_note || 'Penilaian selesai.';
+        if (actions) {
+            actions.classList.remove('hidden');
+            actions.classList.add('flex');
+        }
+        if (decLabel) decLabel.textContent = '';
+
+        const incMode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
+        const reportSlot = document.getElementById('pengajuan-report-sari-slot');
+        if (incMode === 'new' && reportSlot) {
+            reportSlot.innerHTML = `<div class="rounded-xl border border-ulin-border bg-ulin-card p-3 text-xs space-y-1"><p class="font-bold text-ulin-espresso"><i class="fa-solid fa-robot text-ulin-amber mr-1"></i> Penilaian AI Sari (Saran Status: ${data.suggested_urgency_label || 'Sedang'})</p><p class="text-ulin-muted">${data.review_note || ''}</p></div>`;
+        }
+        window.ulinToast?.(`AI Sari: ${data.content_valid ? 'Isi sesuai' : 'Perlu perbaikan'} · Saran urgensi: ${data.suggested_urgency_label || 'Sedang'}`);
+        refreshStep3Summary();
+    };
+
+    const runLiveSariAssessment = async (fileObj = null) => {
+        const incMode = document.querySelector('input[name="incident_mode"]:checked')?.value || 'existing';
+        const fd = new FormData();
+        fd.append('title', incMode === 'new'
+            ? (document.getElementById('new-incident-title-input')?.value || '')
+            : (document.getElementById('pengajuan-title')?.value || ''));
+        fd.append('service_category_id', catSelect?.value || '');
+        fd.append('new_incident_type', document.getElementById('pengajuan-new-incident-type')?.value || '');
+        fd.append('location', incMode === 'new'
+            ? (document.getElementById('new-incident-location-input')?.value || '')
+            : (document.getElementById('pengajuan-location-input')?.value || ''));
+        fd.append('description', incMode === 'new'
+            ? (document.getElementById('new-incident-desc-input')?.value || '')
+            : (document.getElementById('pengajuan-description')?.value || ''));
+        const activeFile = fileObj || (incMode === 'new'
+            ? document.getElementById('pengajuan-report-file-input')?.files?.[0]
+            : document.getElementById('pengajuan-file-input')?.files?.[0]);
+        if (activeFile) fd.append('attachment', activeFile);
+
+        try {
+            const res = await fetch('{{ route('api.sari.assess') }}', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: fd,
+            });
+            if (res.ok) {
+                const json = await res.json();
+                renderSariAssessment(json);
+            }
+        } catch {
+            // ignore transient errors during typing/upload preview
+        }
+    };
+
+    document.getElementById('pengajuan-sari-assess-btn')?.addEventListener('click', () => runLiveSariAssessment());
+    document.getElementById('pengajuan-file-input')?.addEventListener('change', (e) => {
+        if (e.target?.files?.[0]) runLiveSariAssessment(e.target.files[0]);
+    });
+    document.getElementById('pengajuan-report-file-input')?.addEventListener('change', (e) => {
+        if (e.target?.files?.[0]) runLiveSariAssessment(e.target.files[0]);
+    });
+    document.getElementById('pengajuan-sari-accept-btn')?.addEventListener('click', () => {
+        const lbl = document.getElementById('pengajuan-sari-decision-label');
+        if (lbl) lbl.textContent = 'Penilaian Asisten Sari diterima untuk diteruskan ke Operator Posko.';
+    });
+    document.getElementById('pengajuan-sari-reject-btn')?.addEventListener('click', () => {
+        const lbl = document.getElementById('pengajuan-sari-decision-label');
+        if (lbl) lbl.textContent = 'Saran Asisten Sari ditolak; silakan perbaiki isi/berkas sebelum dikirim.';
+    });
 
     function goToStep(step) {
         currentStep = Number(step);
@@ -1080,6 +1184,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if (res.ok) {
                 const data = await res.json();
+                if (data.sari_assessment) renderSariAssessment(data.sari_assessment);
                 window.ulinToast?.(data.message || 'Draf pengajuan tersimpan.');
             }
         });
@@ -1093,7 +1198,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const newIncDescRequired = document.getElementById('new-incident-desc-input');
     const nextStep2Btn = document.getElementById('pengajuan-next-step2-btn');
     const submitNewIncBtn = document.getElementById('pengajuan-submit-new-incident-btn');
-    const serviceReqIds = ['service-category-select', 'pengajuan-urgency', 'pengajuan-title', 'pengajuan-location-input', 'pengajuan-description'];
+    const serviceReqIds = ['service-category-select', 'pengajuan-title', 'pengajuan-location-input', 'pengajuan-description'];
 
     const newIncTypeSel = document.getElementById('pengajuan-new-incident-type');
     const newIncTypeCustomWrap = document.getElementById('pengajuan-new-type-custom-wrap');

@@ -2043,22 +2043,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (nextStep === 'choose_urgency') {
-            const b = appendChatMessage('**Langkah 3/5 — Pilih Tingkat Urgensi:**', false);
-            b?.setActions([
-                { id: 'pick_urgency', value: 'CRITICAL', label: 'Kritis (Darurat Segera)' },
-                { id: 'pick_urgency', value: 'HIGH', label: 'Tinggi' },
-                { id: 'pick_urgency', value: 'MEDIUM', label: 'Sedang' },
-                { id: 'pick_urgency', value: 'LOW', label: 'Rendah' },
-                { id: 'cancel_wizard', label: 'Batalkan' },
-            ]);
-            return;
-        }
-
         if (nextStep === 'input_title') {
             const label = wizardState.mode === 'new'
                 ? '**Langkah 1/5 — Judul Kejadian Baru:**\nKetikkan judul singkat kejadian yang terjadi (contoh: *Banjir di Jl. Antasari*).'
-                : '**Langkah 4/5 — Judul & Kebutuhan Permohonan:**\nKetikkan judul singkat kebutuhan Anda (contoh: *Butuh 100 masker N95 dan ruang aman*).';
+                : '**Langkah 3/4 — Judul & Kebutuhan Permohonan:**\nKetikkan judul singkat kebutuhan Anda (contoh: *Butuh 100 masker N95 dan ruang aman*).';
             const b = appendChatMessage(label, false);
             b?.setActions([{ id: 'cancel_wizard', label: 'Batalkan' }]);
             chatInput?.focus();
@@ -2116,7 +2104,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     '**Ringkasan Pengajuan Layanan Darurat:**',
                     `- **Insiden Aktif:** ${wizardState.data.incident_label}`,
                     `- **Kategori Layanan:** ${wizardState.data.category_label}`,
-                    `- **Tingkat Urgensi:** ${wizardState.data.urgency_label}`,
+                    '- **Penetapan Urgensi:** Disarankan Asisten Sari & ditetapkan Operator Posko',
                     `- **Judul Kebutuhan:** ${wizardState.data.title}`,
                     `- **Lokasi Peta:** ${locSummary}`,
                     `- **Detail:** ${wizardState.data.description}`,
@@ -2155,7 +2143,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             fd.append('incident_id', String(wizardState.data.incident_id || ''));
             fd.append('service_category_id', String(wizardState.data.service_category_id || ''));
-            fd.append('requester_urgency', wizardState.data.requester_urgency || 'HIGH');
             fd.append('title', wizardState.data.title || '');
             fd.append('description', wizardState.data.description || '');
             fd.append('affected_location', wizardState.data.affected_location || 'Kota Samarinda');
@@ -2247,13 +2234,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (act.id === 'pick_category') {
             wizardState.data.service_category_id = act.value;
             wizardState.data.category_label = act.label;
-            appendChatMessage(act.label, true);
-            await advanceWizardStep('choose_urgency');
-            return;
-        }
-        if (act.id === 'pick_urgency') {
-            wizardState.data.requester_urgency = act.value;
-            wizardState.data.urgency_label = act.label;
             appendChatMessage(act.label, true);
             await advanceWizardStep('input_title');
             return;

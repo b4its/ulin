@@ -115,16 +115,27 @@
 
     {{-- Triase Posko Langsung untuk Tiket Menunggu Triase (status OPEN) --}}
     @if ($selected && $selected->status === 'OPEN' && in_array($canonicalRole, ['dispatcher', 'super_admin'], true))
+        @php $sariUrg = $selected->ai_suggested_urgency ?: $selected->urgency_level; @endphp
         <div class="rounded-xl border border-ulin-border bg-ulin-card p-5 space-y-3">
-            <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso">
-                <i class="fa-solid fa-route text-ulin-amber"></i> Triase &amp; Teruskan Posko ({{ $selected->ticket_code }})
-            </h2>
-            <form method="POST" action="{{ route('panel.persetujuan.triage') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-4 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso">
+                    <i class="fa-solid fa-route text-ulin-amber"></i> Triase &amp; Penetapan Posko ({{ $selected->ticket_code }})
+                </h2>
+                <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($sariUrg) }}">
+                    Saran Sementara AI Sari: {{ \App\Support\UlinPrdService::humanUrgency($sariUrg) }}
+                </span>
+            </div>
+            @if ($selected->ai_review_note)
+                <p class="rounded-lg border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-[11px] text-ulin-espresso">
+                    <i class="fa-solid fa-robot text-ulin-amber mr-1"></i> <strong>Penilaian AI Sari:</strong> {{ $selected->ai_review_note }}
+                </p>
+            @endif
+            <form method="POST" action="{{ route('panel.persetujuan.triage') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-5 text-xs">
                 @csrf
                 <input type="hidden" name="ticket_code" value="{{ $selected->ticket_code }}">
-                <select name="urgency_level" required class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
+                <select name="urgency_level" class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
                     @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $urg)
-                        <option value="{{ $urg }}" @selected($selected->urgency_level === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
+                        <option value="{{ $urg }}" @selected($sariUrg === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
                     @endforeach
                 </select>
                 <select name="assigned_unit_id" required class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
@@ -133,8 +144,11 @@
                     @endforeach
                 </select>
                 <input type="text" name="note" placeholder="Catatan triase Posko (opsional)..." class="rounded-lg border border-ulin-border bg-ulin-cream/80 px-3 py-2">
-                <button type="submit" name="triage_action" value="APPROVE_TRIAGE" class="rounded-lg bg-ulin-amber px-4 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
-                    Teruskan Posko → Tahap 1
+                <button type="submit" name="triage_action" value="ACCEPT_SARI" class="rounded-lg bg-[#067647] px-3 py-2 font-semibold text-white hover:opacity-90 cursor-pointer">
+                    Setujui Saran Sari
+                </button>
+                <button type="submit" name="triage_action" value="REJECT_SARI" class="rounded-lg bg-ulin-amber px-3 py-2 font-semibold text-white hover:bg-ulin-amber-hover cursor-pointer">
+                    Tolak Saran &amp; Tetapkan Manual
                 </button>
             </form>
         </div>

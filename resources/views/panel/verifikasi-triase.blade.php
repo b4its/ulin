@@ -140,10 +140,40 @@
                         @endif
                     </div>
 
-                    @if ($selectedReport->ai_review_note)
-                        <div class="rounded-xl border {{ $selectedReport->needs_consideration ? 'border-orange-300/80 bg-orange-50/80 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200' : 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200' }} p-3.5 text-xs space-y-1">
-                            <p class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Hasil Pemeriksaan AI Sari</p>
+                    @if ($selectedReport->ai_review_note || $selectedReport->ai_suggested_severity)
+                        @php
+                            $repSariSev = $selectedReport->ai_suggested_severity ?: 'HIGH';
+                            $repSariSevLabel = \App\Support\UlinPrdService::humanUrgency($repSariSev);
+                            $repSariStatus = $selectedReport->ai_suggestion_status ?: 'PENDING';
+                        @endphp
+                        <div class="rounded-xl border {{ $selectedReport->needs_consideration ? 'border-orange-300/80 bg-orange-50/80 text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200' : 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200' }} p-3.5 text-xs space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="font-bold"><i class="fa-solid fa-robot mr-1"></i> Penilaian &amp; Saran Sementara AI Sari</p>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($repSariSev) }}">Saran Status: {{ $repSariSevLabel }}</span>
+                                    @if ($repSariStatus === 'ACCEPTED')
+                                        <span class="rounded bg-emerald-600/20 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-200">Disetujui Posko</span>
+                                    @elseif ($repSariStatus === 'REJECTED')
+                                        <span class="rounded bg-rose-600/20 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">Ditolak Posko</span>
+                                    @endif
+                                </div>
+                            </div>
                             <p>{{ $selectedReport->ai_review_note }}</p>
+                            @if (in_array($selectedReport->status, ['PENDING_VERIFICATION', 'NEEDS_INFORMATION'], true))
+                                <form method="POST" action="{{ route('panel.verifikasi-triase.sari-decision') }}" class="flex flex-wrap items-center gap-2 pt-1">
+                                    @csrf
+                                    <input type="hidden" name="target_type" value="report">
+                                    <input type="hidden" name="code" value="{{ $selectedReport->report_code }}">
+                                    <button type="submit" name="decision" value="ACCEPT"
+                                            class="inline-flex items-center gap-1.5 rounded-lg bg-[#067647] px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90 cursor-pointer">
+                                        <i class="fa-solid fa-check"></i> Setujui &amp; Terapkan Saran Sari ({{ $repSariSevLabel }})
+                                    </button>
+                                    <button type="submit" name="decision" value="REJECT"
+                                            class="inline-flex items-center gap-1.5 rounded-lg border border-rose-400 bg-rose-600/15 px-3 py-1.5 text-[11px] font-semibold text-rose-800 dark:text-rose-200 hover:bg-rose-600/25 cursor-pointer">
+                                        <i class="fa-solid fa-xmark"></i> Tolak Saran Sari (Isi Manual)
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     @endif
 
@@ -188,10 +218,11 @@
                                     <input id="verif-incident-title" type="text" name="incident_title" required value="{{ $selectedReport->title }}" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
                                 </div>
                                 <div>
-                                    <label class="mb-1 block font-semibold">Tingkat Keparahan Insiden</label>
+                                    <label class="mb-1 block font-semibold">Penetapan Status Keparahan oleh Posko</label>
                                     <select name="severity_level" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                                        @php $defaultRepSev = $selectedReport->ai_suggested_severity ?: 'HIGH'; @endphp
                                         @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $sev)
-                                            <option value="{{ $sev }}" @selected($sev === 'HIGH')>{{ \App\Support\UlinPrdService::humanUrgency($sev) }}</option>
+                                            <option value="{{ $sev }}" @selected($sev === $defaultRepSev)>{{ \App\Support\UlinPrdService::humanUrgency($sev) }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -283,8 +314,8 @@
                         <th class="px-3 py-2.5">Kode Tiket</th>
                         <th class="px-3 py-2.5">Permohonan</th>
                         <th class="px-3 py-2.5">Konteks Kejadian</th>
-                        <th class="px-3 py-2.5">Urgensi Usulan</th>
-                        <th class="px-3 py-2.5">Aksi Triase</th>
+                        <th class="px-3 py-2.5">Saran Sementara (Sari)</th>
+                        <th class="px-3 py-2.5">Penetapan Operator Posko</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-ulin-border/70" data-ulin-list="verif-open-tickets" data-per-page="4">
@@ -308,8 +339,14 @@
                                 @endif
                             </td>
                             <td class="px-3 py-3 whitespace-nowrap">
+                                @php $sariUrg = $ot->ai_suggested_urgency ?: $ot->urgency_level; @endphp
                                 <div class="flex flex-wrap items-center gap-1">
-                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($ot->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($ot->urgency_level) }}</span>
+                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($sariUrg) }}">Sari: {{ \App\Support\UlinPrdService::humanUrgency($sariUrg) }}</span>
+                                    @if ($ot->ai_suggestion_status === 'REJECTED')
+                                        <span class="rounded bg-rose-600/20 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">Saran Ditolak</span>
+                                    @elseif ($ot->ai_suggestion_status === 'ACCEPTED')
+                                        <span class="rounded bg-emerald-600/20 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-200">Disetujui</span>
+                                    @endif
                                     @include('panel.partials.consideration-badge', [
                                         'needsConsideration' => $ot->needs_consideration,
                                         'aiReviewStatus' => $ot->ai_review_status,
@@ -336,7 +373,7 @@
                                         <input type="hidden" name="ticket_code" value="{{ $ot->ticket_code }}">
                                         <select name="urgency_level" class="rounded-lg border border-ulin-border bg-ulin-cream px-2 py-1 text-[11px]">
                                             @foreach (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as $urg)
-                                                <option value="{{ $urg }}" @selected($ot->urgency_level === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
+                                                <option value="{{ $urg }}" @selected(($ot->ai_suggested_urgency ?: $ot->urgency_level) === $urg)>{{ \App\Support\UlinPrdService::humanUrgency($urg) }}</option>
                                             @endforeach
                                         </select>
                                         <select name="assigned_unit_id" class="rounded-lg border border-ulin-border bg-ulin-cream px-2 py-1 text-[11px]">
@@ -344,8 +381,11 @@
                                                 <option value="{{ $u->id }}" @selected($ot->assigned_unit_id === $u->id)>{{ $u->name }}</option>
                                             @endforeach
                                         </select>
-                                        <button type="submit" name="triage_action" value="APPROVE_TRIAGE" class="rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer">
-                                            Teruskan ke Persetujuan
+                                        <button type="submit" name="triage_action" value="ACCEPT_SARI" class="rounded-lg bg-[#067647] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer" title="Otomatis mengikuti saran AI Sari ({{ \App\Support\UlinPrdService::humanUrgency($ot->ai_suggested_urgency ?: $ot->urgency_level) }})">
+                                            <i class="fa-solid fa-check mr-0.5"></i> Setujui Saran Sari
+                                        </button>
+                                        <button type="submit" name="triage_action" value="REJECT_SARI" class="rounded-lg bg-ulin-amber px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer" title="Tolak saran AI Sari dan tetapkan pilihan manual Anda">
+                                            Tolak Saran &amp; Tetapkan Manual
                                         </button>
                                     </form>
                                 @endif
