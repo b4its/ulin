@@ -2331,11 +2331,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const json = await res.json();
             if (res.ok && json.ok) {
                 const links = json.detail_url ? [{ label: `Lihat ${json.code}`, url: json.detail_url }] : [];
+                const actions = Array.isArray(json.actions) ? json.actions : [];
                 botBubble?.setText(json.message);
                 if (links.length) {
                     botBubble?.setLinks(links);
                 }
-                chatSessionTurns.push({ role: 'assistant', content: json.message, links });
+                if (actions.length) {
+                    botBubble?.setActions(actions);
+                }
+                chatSessionTurns.push({ role: 'assistant', content: json.message, links, actions });
                 persistLocalChatSession();
                 window.UlinAvatar?.speak(stripMarkdownForSpeech(json.message));
                 resetWizard();
