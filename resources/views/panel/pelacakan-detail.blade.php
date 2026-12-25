@@ -239,7 +239,8 @@
                         <p class="text-ulin-muted">Petugas telah mengunggah bukti pelaksanaan. Pastikan hasil sesuai kebutuhan Anda sebelum mengonfirmasi selesai.</p>
                         <form method="POST" action="{{ route('panel.pelacakan.confirm', $ticket->ticket_code) }}" class="space-y-3">
                             @csrf
-                            <textarea name="note" rows="2" placeholder="Catatan konfirmasi atau alasan wajib jika hasil belum sesuai..."
+                            <label for="confirm-reopen-note" class="sr-only">Catatan Konfirmasi atau Alasan Sanggahan</label>
+                            <textarea id="confirm-reopen-note" name="note" rows="2" data-field-label="Alasan Sanggahan" placeholder="Catatan konfirmasi atau alasan wajib jika hasil belum sesuai..."
                                       class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-2 text-xs text-ulin-espresso"></textarea>
                             <div class="flex flex-col gap-2.5 sm:flex-row">
                                 <button type="submit" name="action" value="CONFIRM_CLOSE"
@@ -247,6 +248,8 @@
                                     <i class="fa-solid fa-circle-check"></i> Konfirmasi Selesai
                                 </button>
                                 <button type="submit" name="action" value="REQUEST_REOPEN"
+                                        data-requires-field="note"
+                                        data-requires-message="Alasan wajib diisi sebelum mengembalikan hasil pelaksanaan ke petugas."
                                         class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#B42318] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white hover:opacity-90 cursor-pointer">
                                     <i class="fa-solid fa-rotate-left"></i> Belum Sesuai
                                 </button>

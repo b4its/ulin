@@ -277,7 +277,7 @@
                     <i class="fa-solid fa-cloud-arrow-up text-2xl text-ulin-muted"></i>
                     <p class="mt-2 text-xs font-semibold text-ulin-espresso">Pilih satu atau beberapa file bukti (maks. 5 file)</p>
                     <p class="mt-0.5 text-[11px] text-ulin-muted">Gambar (JPG, PNG, WEBP) atau Dokumen PDF (Maks. 5MB per file)</p>
-                    <input type="file" name="proof_files[]" id="proof-file-input" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" class="sr-only">
+                    <input type="file" name="proof_files[]" id="proof-file-input" multiple required data-field-label="File Bukti Penyelesaian" accept=".jpg,.jpeg,.png,.webp,.pdf" class="sr-only">
                 </label>
                 <p id="proof-type-error" class="hidden text-xs font-semibold text-[#B42318]"></p>
                 <div id="proof-preview-box" class="hidden flex flex-wrap items-center gap-3 rounded-lg border border-ulin-border bg-ulin-cream/80 p-3">
@@ -300,13 +300,13 @@
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-xs font-semibold text-ulin-espresso">Catatan Realisasi Lapangan *</label>
-                    <textarea name="notes" id="proof-notes-input" rows="2" placeholder="Tuliskan detail realisasi penyelesaian di lapangan..."
+                    <label for="proof-notes-input" class="mb-1 block text-xs font-semibold text-ulin-espresso">Catatan Realisasi Lapangan *</label>
+                    <textarea name="notes" id="proof-notes-input" required rows="2" placeholder="Tuliskan detail realisasi penyelesaian di lapangan..."
                               class="w-full rounded-lg border border-ulin-border bg-ulin-cream/80 px-3.5 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none"></textarea>
                 </div>
 
-                <button type="submit" id="proof-submit-btn" disabled
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#067647] px-5 py-2.5 min-h-[44px] text-xs font-semibold text-white transition enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer">
+                <button type="submit" id="proof-submit-btn"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#067647] px-5 py-2.5 min-h-[44px] text-xs font-semibold text-white transition hover:opacity-90 cursor-pointer">
                     <i class="fa-solid fa-check-double"></i>
                     Kirim Bukti &amp; Ajukan Konfirmasi Pemohon
                 </button>
@@ -357,8 +357,21 @@ document.addEventListener('DOMContentLoaded', () => {
     let fileValid = false;
 
     const syncSubmitState = () => {
-        if (submitBtn) submitBtn.disabled = !(fileValid && (notesInput?.value || '').trim().length > 0);
+        if (!submitBtn) return;
+        const ready = fileValid && (notesInput?.value || '').trim().length > 0;
+        submitBtn.classList.toggle('opacity-75', !ready);
     };
+    const proofForm = document.getElementById('proof-gate-form');
+    proofForm?.addEventListener('submit', (ev) => {
+        const tc = document.getElementById('proof-ticket-code')?.value?.trim();
+        if (!tc) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            const subEl = document.getElementById('proof-gate-subtitle');
+            window.ulinToast?.('Pilih tiket yang sedang dikerjakan terlebih dahulu sebelum mengunggah bukti penyelesaian.');
+            subEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
 
     fileInput?.addEventListener('change', () => {
         const files = Array.from(fileInput.files || []);
@@ -523,7 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </label>
             </div>
 
-            <div id="ta-link-incident-wrap" class="hidden space-y-1">
+            <div id="ta-link-incident-wrap" data-ulin-conditional-hidden="1" class="hidden space-y-1">
                 <label for="ta-existing-inc" class="block font-semibold text-ulin-espresso">Pilih Insiden Aktif Tujuan *</label>
                 <select id="ta-existing-inc" name="existing_incident_id" class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">
                     <option value="">-- Pilih insiden aktif --</option>
@@ -568,13 +581,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const newWrap = document.getElementById('ta-new-incident-wrap');
             const linkWrap = document.getElementById('ta-link-incident-wrap');
             const incTitleInput = document.getElementById('ta-inc-title');
+            const existingIncSelect = document.getElementById('ta-existing-inc');
             const notesInput = document.getElementById('ta-notes');
 
             const syncDecisionFields = () => {
                 const val = decisionSel?.value || 'VALIDATE_NEW_INCIDENT';
-                newWrap?.classList.toggle('hidden', val !== 'VALIDATE_NEW_INCIDENT');
-                linkWrap?.classList.toggle('hidden', val !== 'LINK_EXISTING_INCIDENT');
-                if (incTitleInput) incTitleInput.required = (val === 'VALIDATE_NEW_INCIDENT');
+                const isNew = (val === 'VALIDATE_NEW_INCIDENT');
+                const isLink = (val === 'LINK_EXISTING_INCIDENT');
+                if (newWrap) {
+                    newWrap.classList.toggle('hidden', !isNew);
+                    newWrap.setAttribute('data-ulin-conditional-hidden', isNew ? '0' : '1');
+                }
+                if (linkWrap) {
+                    linkWrap.classList.toggle('hidden', !isLink);
+                    linkWrap.setAttribute('data-ulin-conditional-hidden', isLink ? '0' : '1');
+                }
+                if (incTitleInput) incTitleInput.required = isNew;
+                if (existingIncSelect) existingIncSelect.required = isLink;
                 if (notesInput) notesInput.required = (val === 'REQUEST_INFO' || val === 'MARK_INVALID');
             };
 

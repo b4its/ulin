@@ -4010,11 +4010,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const resolveFieldControl = (scope, nameKey) => {
         if (!scope || !nameKey) return null;
-        const candidates = [nameKey];
+        const candidates = [nameKey, `${nameKey}[]`];
         if (nameKey.includes('.')) {
             const parts = nameKey.split('.');
             candidates.push(`${parts[0]}[${parts.slice(1).join('][')}]`);
         }
+        const groupMatch = scope.querySelector(`[data-ulin-required-group="${CSS.escape(nameKey)}"]`);
+        if (groupMatch) return groupMatch;
         for (const cand of candidates) {
             try {
                 const found = scope.querySelector(`[name="${CSS.escape(cand)}"]`);
@@ -4045,11 +4047,32 @@ document.addEventListener('DOMContentLoaded', () => {
             const stepNum = Number(pengajuanPane.getAttribute('data-pengajuan-pane'));
             if (stepNum) window.__ulinPengajuanGoStep?.(stepNum);
         }
-        // 4. Hidden slide-over drawer
+        // 4. Ticket detail tabs (Ringkasan / Riwayat / Persetujuan / Lampiran / Komunikasi)
+        const detailPane = el.closest('[data-detail-pane]');
+        if (detailPane && detailPane.classList.contains('hidden')) {
+            const tabKey = detailPane.getAttribute('data-detail-pane');
+            if (tabKey) document.querySelector(`.detail-tab-btn[data-detail-tab="${CSS.escape(tabKey)}"]`)?.click();
+        }
+        // 5. Inspection drawer tabs (Ringkasan / Riwayat / Lampiran)
+        const drawerTabPanel = el.closest('.drawer-tab-panel');
+        if (drawerTabPanel && drawerTabPanel.classList.contains('hidden') && drawerTabPanel.id?.startsWith('drawer-tab-')) {
+            const dTab = drawerTabPanel.id.replace('drawer-tab-', '');
+            document.querySelector(`.drawer-tab-btn[data-drawer-tab="${CSS.escape(dTab)}"]`)?.click();
+        }
+        // 6. Collapsed <details> accordion
+        const detailsEl = el.closest('details');
+        if (detailsEl && !detailsEl.open) {
+            detailsEl.open = true;
+        }
+        // 7. Hidden slide-over drawer + its companion backdrop
         const aside = el.closest('aside[role="dialog"]');
         if (aside && (aside.classList.contains('hidden') || aside.classList.contains('translate-x-full'))) {
             aside.classList.remove('hidden', 'translate-x-full');
             aside.setAttribute('aria-hidden', 'false');
+            const bdId = aside.id === 'ulin-inspection-drawer'
+                ? 'ulin-drawer-backdrop'
+                : aside.id.replace(/-(drawer|modal)$/, '-backdrop');
+            document.getElementById(bdId)?.classList.remove('hidden');
         }
     };
 
@@ -4075,11 +4098,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const fullBannerMsg = sectionLabel ? `Bagian ${sectionLabel}: ${reason}` : reason;
 
         const ssWrap = el.closest('.ulin-searchable-select');
-        const visualTarget = ssWrap?.querySelector('button[aria-haspopup="listbox"]') || el;
+        const srFileLabel = (el.type === 'file' && (el.classList.contains('sr-only') || el.offsetParent === null))
+            ? el.closest('label')
+            : null;
+        const visualTarget = ssWrap?.querySelector('button[aria-haspopup="listbox"]') || srFileLabel || el;
         visualTarget.setAttribute('aria-invalid', 'true');
         visualTarget.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/35');
 
-        const insertAnchor = ssWrap || (el.parentElement?.classList.contains('relative') ? el.parentElement : el);
+        const insertAnchor = ssWrap || srFileLabel || (el.parentElement?.classList.contains('relative') ? el.parentElement : el);
         const errP = document.createElement('p');
         errP.setAttribute('data-ulin-field-error', '1');
         errP.className = 'mt-1.5 text-[11px] font-semibold text-[#B42318] dark:text-rose-300 flex items-start gap-1.5';
@@ -4101,8 +4127,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (el.hasAttribute('readonly') && (el.id === 'pengajuan-location-input' || el.id === 'new-incident-location-input' || el.id === 'darurat-location' || el.id === 'darurat-new-location')) {
                 const mapSearch = el.closest('[data-pengajuan-pane], [data-laporkan-step-panel]')?.querySelector('input[id*="map-search"]');
                 (mapSearch || visualTarget)?.focus({ preventScroll: true });
-            } else {
-                visualTarget.focus?.({ preventScroll: true });
+            } else if (typeof visualTarget.focus === 'function') {
+                visualTarget.focus({ preventScroll: true });
             }
         }, 90);
 
@@ -4112,6 +4138,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const isControlInsideInactiveMode = (form, el) => {
+        if (el.closest('[data-ulin-conditional-hidden="1"]')) return true;
         const modeChecked = form?.querySelector('input[name="incident_mode"]:checked')?.value;
         if (!modeChecked) return false;
         if (modeChecked === 'existing' && (el.closest('#pengajuan-new-incident-fields') || el.closest('#darurat-new-wrap'))) {
@@ -4125,15 +4152,39 @@ document.addEventListener('DOMContentLoaded', () => {
             || el.closest('[data-laporkan-step-panel="2"]')
             || el.closest('[data-laporkan-step-panel="3"]')
         )) {
-            // Mode "new" on Pengajuan / Laporkan focuses solely on new incident report
             return true;
         }
         return false;
     };
 
-    const validateFormFields = (form, scopeEl = null) => {
+    const validateFormFields = (form, scopeEl = null, submitter = null) => {
         if (!form) return { valid: true };
         const scope = scopeEl || form;
+
+        // Check submitter-specific conditional requirement (e.g. REQUEST_REOPEN requiring note)
+        const reqFieldName = submitter?.getAttribute?.('data-requires-field');
+        if (reqFieldName) {
+            const targetCtrl = resolveFieldControl(form, reqFieldName);
+            if (targetCtrl && !targetCtrl.disabled && String(targetCtrl.value ?? '').trim() === '') {
+                const customMsg = submitter.getAttribute('data-requires-message')
+                    || `Kolom "${getFieldLabel(form, targetCtrl)}" wajib diisi untuk tindakan ini.`;
+                focusFieldError(targetCtrl, customMsg, form);
+                return { valid: false, field: targetCtrl, message: customMsg };
+            }
+        }
+
+        // Check required checkbox/radio groups (e.g. target_roles[])
+        const reqGroups = scope.querySelectorAll('[data-ulin-required-group]');
+        for (const grp of reqGroups) {
+            if (isControlInsideInactiveMode(form, grp)) continue;
+            const checkedCount = grp.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked').length;
+            if (checkedCount === 0) {
+                const msg = grp.getAttribute('data-group-message') || 'Pilih minimal satu opsi yang tersedia.';
+                focusFieldError(grp, msg, form);
+                return { valid: false, field: grp, message: msg };
+            }
+        }
+
         const controls = scope.querySelectorAll('input, select, textarea');
 
         for (const el of controls) {
@@ -4198,20 +4249,50 @@ document.addEventListener('DOMContentLoaded', () => {
         frm.noValidate = true;
     });
 
+    const PENDING_DRAWER_KEY = 'ulin_pending_drawer_form';
+
     document.addEventListener('submit', (e) => {
         const frm = e.target;
         if (!(frm instanceof HTMLFormElement)) return;
         const method = (frm.getAttribute('method') || 'GET').toUpperCase();
         if (method === 'GET' || frm.id === 'asisten-ulin-form' || frm.hasAttribute('data-skip-global-validation')) return;
 
-        // Avoid blocking delete/action mini forms that only hold CSRF + _method
-        const editableCount = frm.querySelectorAll('input[required], select[required], textarea[required], [data-ulin-required]').length;
-        if (editableCount === 0) return;
+        // Avoid blocking delete/action mini forms that only hold CSRF + _method unless submitter requires field
+        const editableCount = frm.querySelectorAll('input[required], select[required], textarea[required], [data-ulin-required], [data-ulin-required-group]').length;
+        const hasSubmitterReq = Boolean(e.submitter?.getAttribute?.('data-requires-field'));
+        if (editableCount > 0 || hasSubmitterReq) {
+            const check = validateFormFields(frm, null, e.submitter || null);
+            if (!check.valid) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
+        }
 
-        const check = validateFormFields(frm);
-        if (!check.valid) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
+        // Persist slide-over drawer action & non-sensitive values so backend validation errors can reopen & highlight cleanly
+        const ownerAside = frm.closest('aside[role="dialog"]');
+        if (ownerAside && ownerAside.id) {
+            try {
+                const values = {};
+                frm.querySelectorAll('input, select, textarea').forEach((inp) => {
+                    const nm = inp.getAttribute('name');
+                    if (!nm || nm === '_token' || inp.type === 'file' || inp.type === 'password') return;
+                    if (inp.type === 'checkbox' || inp.type === 'radio') {
+                        if (inp.checked) values[nm] = inp.value;
+                    } else {
+                        values[nm] = inp.value;
+                    }
+                });
+                sessionStorage.setItem(PENDING_DRAWER_KEY, JSON.stringify({
+                    asideId: ownerAside.id,
+                    action: frm.getAttribute('action') || '',
+                    methodField: frm.querySelector('input[name="_method"]:not(:disabled)')?.value || '',
+                    values,
+                    url: window.location.pathname,
+                }));
+            } catch {
+                // ignore storage failure
+            }
         }
     }, true);
 
@@ -4226,9 +4307,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Hydrate server-side Laravel validation errors -> highlight all & auto-redirect focus to the first incomplete field
+    // Hydrate server-side Laravel validation errors -> reopen pending drawer if applicable, highlight all & auto-redirect focus to the first incomplete field
     const serverErrEl = document.getElementById('ulin-server-validation-errors');
     if (serverErrEl) {
+        try {
+            const rawDrawer = sessionStorage.getItem(PENDING_DRAWER_KEY);
+            sessionStorage.removeItem(PENDING_DRAWER_KEY);
+            if (rawDrawer) {
+                const drInfo = JSON.parse(rawDrawer);
+                if (drInfo?.asideId && drInfo.url === window.location.pathname) {
+                    const asideEl = document.getElementById(drInfo.asideId);
+                    const drForm = asideEl?.querySelector('form');
+                    if (drForm) {
+                        if (drInfo.action) drForm.setAttribute('action', drInfo.action);
+                        const mField = drForm.querySelector('input[name="_method"]');
+                        if (mField && drInfo.methodField) {
+                            mField.disabled = false;
+                            mField.value = drInfo.methodField;
+                        }
+                        Object.entries(drInfo.values || {}).forEach(([k, v]) => {
+                            const ctrl = resolveFieldControl(drForm, k);
+                            if (ctrl && ctrl.type !== 'checkbox' && ctrl.type !== 'radio') {
+                                ctrl.value = v;
+                            }
+                        });
+                    }
+                    if (asideEl) revealFieldContainer(drForm || asideEl);
+                }
+            }
+        } catch {
+            // ignore
+        }
+
         try {
             const payload = JSON.parse(serverErrEl.textContent || '{}');
             const keys = Array.isArray(payload.keys) ? payload.keys : [];
@@ -4250,5 +4360,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch {
             // ignore JSON parse issues
         }
+    } else {
+        try { sessionStorage.removeItem(PENDING_DRAWER_KEY); } catch {}
     }
 });

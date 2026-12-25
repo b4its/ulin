@@ -162,8 +162,8 @@
                 </label>
 
                 <div>
-                    <label class="mb-1 block font-semibold text-ulin-espresso">Batas Waktu Auto-Close (Jam)</label>
-                    <input type="number" name="auto_close_hours" min="12" max="336" value="{{ $design['auto_close_hours'] ?? 48 }}"
+                    <label for="ops-auto-close-hours" class="mb-1 block font-semibold text-ulin-espresso">Batas Waktu Auto-Close (Jam)</label>
+                    <input id="ops-auto-close-hours" type="number" name="auto_close_hours" required min="12" max="336" value="{{ $design['auto_close_hours'] ?? 48 }}"
                            class="w-32 rounded-xl border border-ulin-border bg-ulin-cream px-3.5 py-2 text-sm tabular-nums">
                 </div>
 
@@ -230,8 +230,8 @@
                           class="space-y-3 text-xs">
                         @csrf
                         <div>
-                            <label for="bulk_rejection_reason" class="mb-1 block font-semibold text-ulin-espresso">Alasan Penolakan Massal</label>
-                            <textarea id="bulk_rejection_reason" name="rejection_reason" rows="2"
+                            <label for="bulk_rejection_reason" class="mb-1 block font-semibold text-ulin-espresso">Alasan Penolakan Massal *</label>
+                            <textarea id="bulk_rejection_reason" name="rejection_reason" required rows="2"
                                       placeholder="Alasan penolakan untuk pemohon..."
                                       class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2 text-xs text-ulin-espresso">Ditolak massal melalui Pengaturan Sistem karena berstatus Perlu Dipertimbangkan dan dokumen belum sesuai hasil pemeriksaan AI Sari.</textarea>
                         </div>

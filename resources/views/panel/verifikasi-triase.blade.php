@@ -184,8 +184,8 @@
 
                             <div id="verif-new-incident-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-ulin-border bg-ulin-cream/60 p-3">
                                 <div>
-                                    <label class="mb-1 block font-semibold">Nama Insiden Resmi</label>
-                                    <input type="text" name="incident_title" value="{{ $selectedReport->title }}" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                                    <label for="verif-incident-title" class="mb-1 block font-semibold">Nama Insiden Resmi *</label>
+                                    <input id="verif-incident-title" type="text" name="incident_title" required value="{{ $selectedReport->title }}" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
                                 </div>
                                 <div>
                                     <label class="mb-1 block font-semibold">Tingkat Keparahan Insiden</label>
@@ -201,9 +201,9 @@
                                 </label>
                             </div>
 
-                            <div id="verif-existing-incident-box" class="hidden rounded-xl border border-ulin-border bg-ulin-cream/60 p-3">
-                                <label class="mb-1 block font-semibold">Pilih Insiden Aktif Tujuan *</label>
-                                <select name="existing_incident_id" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
+                            <div id="verif-existing-incident-box" data-ulin-conditional-hidden="1" class="hidden rounded-xl border border-ulin-border bg-ulin-cream/60 p-3">
+                                <label for="verif-existing-incident-id" class="mb-1 block font-semibold">Pilih Insiden Aktif Tujuan *</label>
+                                <select id="verif-existing-incident-id" name="existing_incident_id" class="w-full rounded-lg border border-ulin-border bg-ulin-card px-3 py-1.5">
                                     <option value="">-- Pilih Insiden Aktif --</option>
                                     @foreach ($activeIncidents as $inc)
                                         <option value="{{ $inc->id }}"
@@ -217,8 +217,8 @@
                             </div>
 
                             <div>
-                                <label class="mb-1 block font-semibold">Catatan / Alasan Pemeriksaan (Wajib untuk Minta Info atau Tidak Valid)</label>
-                                <textarea name="verification_notes" rows="2" placeholder="Tuliskan hasil verifikasi, informasi yang kurang, atau alasan keputusan..."
+                                <label for="verif-notes-input" class="mb-1 block font-semibold">Catatan / Alasan Pemeriksaan (Wajib untuk Minta Info atau Tidak Valid)</label>
+                                <textarea id="verif-notes-input" name="verification_notes" rows="2" placeholder="Tuliskan hasil verifikasi, informasi yang kurang, atau alasan keputusan..."
                                           class="w-full rounded-xl border border-ulin-border bg-ulin-cream px-3 py-2"></textarea>
                             </div>
 
@@ -351,10 +351,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const sel = document.getElementById('verif-decision-select');
     const newBox = document.getElementById('verif-new-incident-box');
     const existBox = document.getElementById('verif-existing-incident-box');
+    const incTitle = document.getElementById('verif-incident-title');
+    const existSelect = document.getElementById('verif-existing-incident-id');
+    const notesInput = document.getElementById('verif-notes-input');
     const syncBoxes = () => {
         if (!sel) return;
-        newBox?.classList.toggle('hidden', sel.value !== 'VALIDATE_NEW_INCIDENT');
-        existBox?.classList.toggle('hidden', sel.value !== 'LINK_EXISTING_INCIDENT');
+        const val = sel.value;
+        const isNew = val === 'VALIDATE_NEW_INCIDENT';
+        const isLink = val === 'LINK_EXISTING_INCIDENT';
+        const needsNotes = (val === 'REQUEST_INFO' || val === 'MARK_INVALID');
+        if (newBox) {
+            newBox.classList.toggle('hidden', !isNew);
+            newBox.setAttribute('data-ulin-conditional-hidden', isNew ? '0' : '1');
+        }
+        if (existBox) {
+            existBox.classList.toggle('hidden', !isLink);
+            existBox.setAttribute('data-ulin-conditional-hidden', isLink ? '0' : '1');
+        }
+        if (incTitle) incTitle.required = isNew;
+        if (existSelect) existSelect.required = isLink;
+        if (notesInput) notesInput.required = needsNotes;
     };
     sel?.addEventListener('change', syncBoxes);
     syncBoxes();

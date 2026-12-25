@@ -290,6 +290,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
             const errMsg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Aksi gagal.');
+            if (data.errors?.note) {
+                const noteEl = document.getElementById('drawer-action-note');
+                if (noteEl) {
+                    const noteMsg = Array.isArray(data.errors.note) ? data.errors.note[0] : data.errors.note;
+                    window.ulinFocusFieldError?.(noteEl, noteMsg, null, true);
+                    return;
+                }
+            }
             showToast(errMsg, true);
             return;
         }
@@ -390,6 +398,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnWrap = document.getElementById('drawer-action-buttons');
         btnWrap.innerHTML = '';
         const getNote = () => document.getElementById('drawer-action-note').value;
+        const requireDrawerNote = (reasonMsg) => {
+            const noteEl = document.getElementById('drawer-action-note');
+            if (!noteEl || String(noteEl.value || '').trim() !== '') return true;
+            window.ulinFocusFieldError?.(noteEl, reasonMsg, null, true);
+            return false;
+        };
 
         function addBtn(label, cls, onClick) {
             const b = document.createElement('button');
@@ -407,18 +421,21 @@ document.addEventListener('DOMContentLoaded', () => {
             addBtn(`Setujui (Tahap ${ticket.approval_step})`, 'bg-emerald-600 text-white hover:bg-emerald-700', () =>
                 postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'APPROVE', note: getNote() })
             );
-            addBtn('Minta Revisi', 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200 hover:bg-amber-600', () =>
-                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REQUEST_REVISION', note: getNote() })
-            );
-            addBtn('Tolak', 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200 hover:bg-rose-700', () =>
-                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REJECT', note: getNote() })
-            );
+            addBtn('Minta Revisi', 'border border-amber-300/70 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-200 hover:bg-amber-600', () => {
+                if (!requireDrawerNote('Catatan keputusan wajib diisi sebelum meminta revisi permohonan.')) return;
+                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REQUEST_REVISION', note: getNote() });
+            });
+            addBtn('Tolak', 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200 hover:bg-rose-700', () => {
+                if (!requireDrawerNote('Alasan penolakan wajib diisi sebelum menolak permohonan.')) return;
+                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'REJECT', note: getNote() });
+            });
         }
 
         if (ticket.status === 'IN_APPROVAL' && ticket.is_escalated && ['approver_l2', 'super_admin'].includes(userRole)) {
-            addBtn('Setujui via Eskalasi Darurat', 'bg-rose-700 text-white hover:bg-rose-800', () =>
-                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'ESCALATION_OVERRIDE', note: getNote() })
-            );
+            addBtn('Setujui via Eskalasi Darurat', 'bg-rose-700 text-white hover:bg-rose-800', () => {
+                if (!requireDrawerNote('Alasan eskalasi darurat wajib diisi pada catatan keputusan.')) return;
+                postDrawerAction('{{ route('panel.persetujuan.decide') }}', { ticket_code: ticket.ticket_code, action: 'ESCALATION_OVERRIDE', note: getNote() });
+            });
         }
 
         if (ticket.status === 'QUEUED' && ['executor', 'approver_l2', 'super_admin'].includes(userRole)) {

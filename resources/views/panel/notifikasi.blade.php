@@ -43,7 +43,7 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div data-ulin-required-group="target_roles" data-group-message="Pilih minimal satu role penerima notifikasi terlebih dahulu." class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         @foreach ($roles as $rKey => $rMeta)
                             <label class="flex items-center justify-between gap-2 rounded-xl border border-ulin-border bg-ulin-cream/55 px-3.5 py-2.5 text-xs font-medium text-ulin-espresso cursor-pointer hover:border-ulin-amber transition-colors">
                                 <span class="flex items-center gap-2.5">
