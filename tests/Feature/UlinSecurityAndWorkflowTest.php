@@ -1476,3 +1476,69 @@ test('operator posko drawer triage returns json and asisten task query exposes 1
     $hasL1Action = collect($satriaChat['actions'] ?? [])->contains(fn ($a) => ($a['id'] ?? '') === 'workflow_action' && ($a['code'] ?? '') === $ticket->ticket_code);
     expect($hasL1Action)->toBeTrue();
 });
+
+test('consideration queue renders complete record detail drawer in pengaturan and scoped per role in pengajuan', function () {
+    UlinPrdService::ensureSeeded();
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $sarCat = ServiceCategory::query()->whereHas('defaultUnit', fn ($q) => $q->where('code', 'SAR'))->first()
+        ?? ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+
+    // 1. Dina creates an item without attachment -> flagged needs_consideration = true
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $sarCat->id,
+        'urgency_level' => 'HIGH',
+        'needs_triage' => '1',
+        'title' => 'Item Pertimbangan Lengkap Dina',
+        'location' => 'Jl. Pahlawan Samarinda Ulu',
+        'description' => 'Rincian lengkap pengajuan untuk antrean perlu pertimbangan AI Sari.',
+    ])->assertRedirect();
+
+    $dinaTicket = Ticket::query()->where('title', 'Item Pertimbangan Lengkap Dina')->latest('id')->firstOrFail();
+    expect($dinaTicket->needs_consideration)->toBeTrue();
+
+    // 2. Satria creates another requester-owned consideration item (different requester_id)
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $sarCat->id,
+        'urgency_level' => 'MEDIUM',
+        'needs_triage' => '1',
+        'title' => 'Item Pertimbangan Milik Satria',
+        'location' => 'Jl. Juanda Samarinda',
+        'description' => 'Pengajuan terpisah oleh kepala unit untuk uji isolasi pemohon.',
+    ])->assertRedirect();
+
+    $satriaTicket = Ticket::query()->where('title', 'Item Pertimbangan Milik Satria')->latest('id')->firstOrFail();
+
+    // 3. Dina on /panel/pengajuan sees her own consideration item + full detail drawer, never Satria's
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->get('/panel/pengajuan')
+        ->assertStatus(200)
+        ->assertSee('pengajuan-consideration-queue-section', false)
+        ->assertSee('Lihat Data Lengkap')
+        ->assertSee('ulin-consideration-drawer', false)
+        ->assertSee($dinaTicket->ticket_code)
+        ->assertDontSee($satriaTicket->ticket_code);
+
+    // 4. Satria on /panel/pengajuan sees unit-accessible consideration queue including Dina's SAR ticket
+    $this->post('/panel/login', ['email' => 'satria@ulin.b4its.cloud', 'password' => 'UlinKepala2026!']);
+    $this->get('/panel/pengajuan')
+        ->assertStatus(200)
+        ->assertSee('pengajuan-consideration-queue-section', false)
+        ->assertSee('Lihat Data Lengkap')
+        ->assertSee($dinaTicket->ticket_code);
+
+    // 5. Admin on /panel/pengaturan?tab=pertimbangan sees both & complete record payload
+    $this->post('/panel/login', ['email' => 'admin@ulin.b4its.cloud', 'password' => 'UlinAdmin2026!']);
+    $this->get('/panel/pengaturan?tab=pertimbangan')
+        ->assertStatus(200)
+        ->assertSee('Lihat Data Lengkap')
+        ->assertSee('ulin-consideration-drawer', false)
+        ->assertSee($dinaTicket->ticket_code)
+        ->assertSee($satriaTicket->ticket_code)
+        ->assertSee($dinaTicket->description);
+});
