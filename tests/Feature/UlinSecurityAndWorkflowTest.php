@@ -1949,3 +1949,65 @@ test('pemohon and public laporkan omit manual urgency while ai sari assesses upl
         ->and($reportAccept->status)->toBe('VERIFIED')
         ->and($reportAccept->incident?->severity_level)->toBe('CRITICAL');
 });
+
+test('dedicated panel asisten sari page renders chat and pertimbangan tabs with ai policy controls', function () {
+    UlinPrdService::ensureSeeded();
+
+    // 1. Pemohon can access /panel/asisten-sari (in sidebar), both Chat and Pertimbangan tabs, but cannot mutate system policy
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+    $this->get('/panel/asisten-sari')
+        ->assertStatus(200)
+        ->assertSee('Asisten Sari')
+        ->assertSee('Asisten Chat Sari')
+        ->assertSee('asisten-page-root', false)
+        ->assertSee('asisten-page-form', false)
+        ->assertSee('Pertimbangan &amp; Kebijakan AI Sari', false);
+
+    $this->get('/panel/asisten-sari?tab=pertimbangan')
+        ->assertStatus(200)
+        ->assertSee('Kebijakan Pemeriksaan AI Sari')
+        ->assertSee('Kebijakan Aktif Saat Ini');
+
+    $this->post('/panel/asisten-sari/policy', [
+        'ai_review_default_status' => 'LOLOS_JIKA_TANPA_MASALAH',
+    ])->assertStatus(403);
+
+    $this->post('/panel/asisten-sari/reject-consideration', [
+        'rejection_reason' => 'Tidak berhak menolak massal.',
+    ])->assertStatus(403);
+
+    // Create a pending submission marked Perlu Dipertimbangkan
+    $incident = Incident::query()->where('status', 'ACTIVE')->firstOrFail();
+    $category = ServiceCategory::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+    $this->post('/panel/pengajuan', [
+        'incident_mode' => 'existing',
+        'incident_id' => $incident->id,
+        'service_category_id' => $category->id,
+        'title' => 'Pengajuan Uji Tab Pertimbangan Asisten',
+        'location' => 'Samarinda Utara',
+        'description' => 'Permohonan bantuan logistik tanpa lampiran bukti.',
+    ])->assertRedirect();
+
+    // 2. Admin Sistem sees full policy selector + bulk reject controls in /panel/asisten-sari?tab=pertimbangan
+    $this->post('/panel/login', ['email' => 'admin@ulin.b4its.cloud', 'password' => 'UlinAdmin2026!']);
+    $this->get('/panel/asisten-sari?tab=pertimbangan')
+        ->assertStatus(200)
+        ->assertSee('asisten_ai_review_default_status', false)
+        ->assertSee('Simpan Kebijakan AI Sari')
+        ->assertSee('Tolak Semua yang Perlu Pertimbangan')
+        ->assertSee('Pengajuan Uji Tab Pertimbangan Asisten');
+
+    $this->post('/panel/asisten-sari/policy', [
+        'ai_review_default_status' => 'LOLOS_JIKA_TANPA_MASALAH',
+    ])->assertRedirect(route('panel.asisten-sari', ['tab' => 'pertimbangan']));
+
+    expect(UlinDesignSettings::aiReviewDefaultStatus())->toBe('LOLOS_JIKA_TANPA_MASALAH');
+
+    $this->post('/panel/asisten-sari/reject-consideration', [
+        'rejection_reason' => 'Ditolak langsung dari tab Pertimbangan Asisten Sari.',
+    ])->assertRedirect(route('panel.asisten-sari', ['tab' => 'pertimbangan']));
+
+    $rejected = Ticket::query()->where('title', 'Pengajuan Uji Tab Pertimbangan Asisten')->firstOrFail();
+    expect($rejected->status)->toBe('REJECTED')
+        ->and($rejected->needs_consideration)->toBeFalse();
+});
