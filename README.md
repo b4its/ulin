@@ -136,7 +136,7 @@ Atau masuk secara manual menggunakan kredensial masing-masing peran berikut:
    cd ulin
    make env
    ```
-   *(Opsional)* Isi `GOOGLE_MAPS_API_KEY` dan `HOLVERAI_API_KEY` di `.env` (jangan pernah meng-commit `.env`). Jika kosong, peta memakai Leaflet + OpenStreetMap dan Asisten ULin memakai respons deterministik database.
+   Isi `GOOGLE_MAPS_API_KEY` dan `HOLVERAI_API_KEY` di `.env` jika ingin menggunakan Google Maps API dan Holver AI secara penuh. Jika kosong, peta memakai Leaflet + OpenStreetMap dan Asisten ULin memakai respons deterministik database.
 2. **Nyalakan seluruh stack Docker dan pasang dependensi awal:**
    ```sh
    make up
@@ -150,8 +150,8 @@ Atau masuk secara manual menggunakan kredensial masing-masing peran berikut:
    *(Jika butuh reset database penuh beserta data awal: `make migrate-fresh`.)*
 3. **Jalankan mode pengembangan (Vite HMR) atau cek informasi port:**
    ```sh
-   make dev       # Jalankan Vite dev server (HMR)
-   make info      # Lihat seluruh URL lokal, port, kredensial DB, dan versi runtime
+   make dev
+   make info
    ```
 4. **Akses layanan lokal** *(port default sesuai `.env.example` / `Makefile`, dapat diubah lewat `.env`)*:
    - **Web App:** `http://localhost:46636` (`APP_PORT`)
@@ -251,7 +251,10 @@ php artisan serve
 Untuk menjalankan evaluasi SLA secara manual di lokal:
 ```sh
 php artisan ulin:process-sla
-# Atau via Makefile (Docker):
+```
+
+Atau via `Makefile` (Docker):
+```sh
 make art cmd="ulin:process-sla"
 ```
 
@@ -261,13 +264,15 @@ make art cmd="ulin:process-sla"
 
 Jalankan pemeriksaan gaya kode dan seluruh suite pengujian otomatis:
 
+Via `Makefile` (Docker):
 ```sh
-# Via Makefile (Docker):
 make test
 make build-assets
 make art cmd="optimize:clear"
+```
 
-# Format & lint kode PHP (Laravel Pint) & build/test langsung:
+Atau langsung via PHP & NPM:
+```sh
 ./vendor/bin/pint --test
 npm run build
 APP_ENV=testing php artisan test
