@@ -36,8 +36,9 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -P "" -f ~/.ssh/deploy_key >/dev/null
 
           rsync -avz --delete \
             -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT} -o StrictHostKeyChecking=no" \
@@ -50,6 +51,7 @@ jobs:
             --exclude='vendor/' \
             --exclude='references/' \
             --exclude='media/' \
+            --exclude='submissions/' \
             --exclude='bootstrap/cache/*.php' \
             --exclude='storage/*.key' \
             --exclude='storage/app/' \
@@ -85,6 +87,12 @@ jobs:
 
       - name: Verify live production endpoint
         run: |
-          code=$(curl -sS -o /dev/null -w "%{http_code}" https://ulin.b4its.cloud/panel/login)
-          echo "Live HTTP status: $code"
-          test "$code" -eq 200
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" https://ulin.b4its.cloud/panel/login)
+            echo "Attempt ${attempt} — Live HTTP status: $code"
+            if [ "$code" -eq 200 ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
