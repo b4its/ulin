@@ -577,6 +577,17 @@
             </div>
         </div>
     </div>
+
+    {{-- Antrean Perlu Dipertimbangkan AI Sari (Dapat Ditinjau Lengkap oleh Pemohon & Role Unit pada Halaman Pengajuan) --}}
+    <div id="pengajuan-consideration-queue-section">
+        @include('panel.partials.consideration-queue', [
+            'items' => $considerationItems ?? collect(),
+            'stats' => $considerationStats ?? ['tickets' => 0, 'reports' => 0, 'total' => 0],
+            'listId' => 'pengajuan-pertimbangan',
+            'heading' => 'Antrean "Perlu Dipertimbangkan" (AI Sari)',
+            'subheading' => 'Daftar pengajuan dan laporan terkait peran Anda yang ditandai Perlu Dipertimbangkan oleh AI Sari. Klik "Lihat Data Lengkap" untuk melihat seluruh rincian datanya.',
+        ])
+    </div>
 </div>
 
 {{-- Modal Pratinjau Data Sebelum Kirim Permohonan --}}

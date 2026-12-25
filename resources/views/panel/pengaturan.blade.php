@@ -245,42 +245,14 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-7 rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h2 class="font-editorial text-xl text-ulin-espresso">Daftar Antrean "Perlu Dipertimbangkan"</h2>
-                        <p class="text-xs text-ulin-muted mt-0.5">Pengajuan &amp; laporan kejadian aktif yang belum lolos pemeriksaan dokumen AI Sari.</p>
-                    </div>
-                    <div class="relative w-full sm:w-56">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ulin-muted"></i>
-                        <input type="text" data-ulin-search="pengaturan-pertimbangan" placeholder="Cari kode, judul, pemohon..."
-                               class="w-full rounded-xl border border-ulin-border bg-ulin-cream pl-8 pr-3 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none">
-                    </div>
-                </div>
-
-                <div class="divide-y divide-ulin-border text-xs" data-ulin-list="pengaturan-pertimbangan" data-per-page="4">
-                    @forelse ($considerationItems ?? collect() as $cItem)
-                        <div data-ulin-item class="py-3 space-y-1.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <a href="{{ $cItem['url'] }}" class="font-mono font-bold text-ulin-amber hover:underline">{{ $cItem['code'] }}</a>
-                                    <span class="rounded-md bg-ulin-sand px-2 py-0.5 text-[10px] font-semibold text-ulin-espresso">{{ $cItem['kind'] }}</span>
-                                    <span class="inline-flex items-center gap-1 rounded-md border border-orange-300/80 bg-orange-500/15 px-2 py-0.5 text-[10px] font-bold text-orange-800 dark:border-orange-500/40 dark:bg-orange-500/20 dark:text-orange-200">
-                                        <i class="fa-solid fa-triangle-exclamation"></i> Perlu Dipertimbangkan
-                                    </span>
-                                </div>
-                                <span class="text-[11px] text-ulin-muted">{{ $cItem['actor'] }}</span>
-                            </div>
-                            <p class="font-bold text-ulin-espresso">{{ $cItem['title'] }}</p>
-                            <p class="text-[11px] text-ulin-muted"><i class="fa-solid fa-location-dot mr-1"></i>{{ $cItem['location'] }}</p>
-                            <p class="rounded-lg border border-orange-300/60 bg-orange-50/70 dark:bg-orange-500/10 px-2.5 py-1.5 text-[11px] text-orange-900 dark:text-orange-200">
-                                <i class="fa-solid fa-robot mr-1 text-ulin-amber"></i>{{ $cItem['note'] }}
-                            </p>
-                        </div>
-                    @empty
-                        <p class="py-8 text-center text-xs text-ulin-muted">Tidak ada pengajuan atau laporan aktif yang berstatus Perlu Dipertimbangkan.</p>
-                    @endforelse
-                </div>
+            <div class="lg:col-span-7">
+                @include('panel.partials.consideration-queue', [
+                    'items' => $considerationItems ?? collect(),
+                    'stats' => $considerationStats ?? ['tickets' => 0, 'reports' => 0, 'total' => 0],
+                    'listId' => 'pengaturan-pertimbangan',
+                    'heading' => 'Daftar Antrean "Perlu Dipertimbangkan"',
+                    'subheading' => 'Pengajuan & laporan kejadian aktif yang belum lolos pemeriksaan dokumen AI Sari. Klik "Lihat Data Lengkap" untuk melihat detail menyeluruh.',
+                ])
             </div>
         </div>
     @else
