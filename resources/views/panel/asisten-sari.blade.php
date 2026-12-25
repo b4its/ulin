@@ -19,10 +19,18 @@
     {{-- Horizontal Tabs: Chat vs Pertimbangan --}}
     <div class="border-b border-ulin-border overflow-x-auto">
         <nav class="flex min-w-max items-center gap-1" aria-label="Tab Asisten Sari">
-            @foreach ([
-                'chat' => ['label' => 'Asisten Chat Sari', 'icon' => 'fa-comments'],
-                'pertimbangan' => ['label' => 'Pertimbangan & Kebijakan AI Sari (' . ($considerationStats['total'] ?? 0) . ')', 'icon' => 'fa-scale-balanced'],
-            ] as $tKey => $tMeta)
+            @php
+                $visibleTabs = [
+                    'chat' => ['label' => 'Asisten Chat Sari', 'icon' => 'fa-comments'],
+                ];
+                if ($canViewConsideration ?? false) {
+                    $visibleTabs['pertimbangan'] = [
+                        'label' => 'Pertimbangan & Kebijakan AI Sari (' . ($considerationStats['total'] ?? 0) . ')',
+                        'icon' => 'fa-scale-balanced',
+                    ];
+                }
+            @endphp
+            @foreach ($visibleTabs as $tKey => $tMeta)
                 @php $isActive = $activeTab === $tKey; @endphp
                 <a href="{{ route('panel.asisten-sari', ['tab' => $tKey]) }}"
                    class="inline-flex items-center gap-2 border-b-2 px-4 py-3 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap {{ $isActive ? 'border-ulin-amber text-ulin-amber bg-ulin-amber/5' : 'border-transparent text-ulin-muted hover:text-ulin-espresso hover:border-ulin-border' }}">
@@ -33,7 +41,7 @@
         </nav>
     </div>
 
-    @if ($activeTab === 'pertimbangan')
+    @if ($activeTab === 'pertimbangan' && ($canViewConsideration ?? false))
         {{-- TAB 2: PERTIMBANGAN & KEBIJAKAN PEMERIKSAAN AI SARI --}}
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
             <div class="lg:col-span-5 rounded-2xl border border-ulin-border bg-ulin-card p-5 sm:p-6 space-y-5">
@@ -204,22 +212,24 @@
                     </div>
                 </div>
 
-                <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 space-y-3 text-xs">
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="font-bold uppercase tracking-wider text-ulin-espresso">Kebijakan &amp; Antrean Pertimbangan</p>
-                        <span class="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-800 dark:text-orange-200 tabular-nums">
-                            {{ $considerationStats['total'] ?? 0 }} Item
-                        </span>
+                @if ($canViewConsideration ?? false)
+                    <div class="rounded-2xl border border-ulin-border bg-ulin-card p-5 space-y-3 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-bold uppercase tracking-wider text-ulin-espresso">Kebijakan &amp; Antrean Pertimbangan</p>
+                            <span class="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-800 dark:text-orange-200 tabular-nums">
+                                {{ $considerationStats['total'] ?? 0 }} Item
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-ulin-muted leading-relaxed">
+                            Kebijakan aktif: <strong class="text-ulin-espresso">{{ $policyValue === 'PERLU_DIPERTIMBANGKAN' ? 'Perlu Dipertimbangkan (Default)' : 'Longgar (Sesuai Konteks)' }}</strong>.
+                        </p>
+                        <a href="{{ route('panel.asisten-sari', ['tab' => 'pertimbangan']) }}"
+                           class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-ulin-amber/50 bg-ulin-amber/10 hover:bg-ulin-amber hover:text-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ulin-amber transition">
+                            <i class="fa-solid fa-scale-balanced"></i>
+                            <span>Buka Tab Pertimbangan &amp; Kebijakan</span>
+                        </a>
                     </div>
-                    <p class="text-[11px] text-ulin-muted leading-relaxed">
-                        Kebijakan aktif: <strong class="text-ulin-espresso">{{ $policyValue === 'PERLU_DIPERTIMBANGKAN' ? 'Perlu Dipertimbangkan (Default)' : 'Longgar (Sesuai Konteks)' }}</strong>.
-                    </p>
-                    <a href="{{ route('panel.asisten-sari', ['tab' => 'pertimbangan']) }}"
-                       class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-ulin-amber/50 bg-ulin-amber/10 hover:bg-ulin-amber hover:text-[#FAF6F0] px-4 py-2 text-xs font-semibold text-ulin-amber transition">
-                        <i class="fa-solid fa-scale-balanced"></i>
-                        <span>Buka Tab Pertimbangan &amp; Kebijakan</span>
-                    </a>
-                </div>
+                @endif
             </div>
         </div>
     @endif
