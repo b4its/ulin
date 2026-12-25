@@ -152,17 +152,11 @@ class AssistantController extends Controller
 
     public function query(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'message' => ['required', 'string', 'max:1000'],
-            'history' => ['nullable', 'array', 'max:10'],
-            'history.*.role' => ['required_with:history', 'in:user,assistant'],
-            'history.*.content' => ['required_with:history', 'string', 'max:1000'],
-        ]);
+        ['message' => $msg, 'history' => $clientHistory] = $this->validateAssistantInput($request);
 
         $user = UlinAuthService::activeUser();
         $userId = (int) $user['id'];
-        $msg = trim($validated['message']);
-        $history = $this->resolveUserHistory($userId, $validated['history'] ?? []);
+        $history = $this->resolveUserHistory($userId, $clientHistory);
 
         // 1. Always handle exact ticket/report code lookups deterministically with Policy enforcement
         if ($direct = $this->resolveDirectEntityQuery($msg)) {
@@ -458,17 +452,11 @@ class AssistantController extends Controller
 
     public function stream(Request $request): StreamedResponse
     {
-        $validated = $request->validate([
-            'message' => ['required', 'string', 'max:1000'],
-            'history' => ['nullable', 'array', 'max:10'],
-            'history.*.role' => ['required_with:history', 'in:user,assistant'],
-            'history.*.content' => ['required_with:history', 'string', 'max:1000'],
-        ]);
+        ['message' => $msg, 'history' => $clientHistory] = $this->validateAssistantInput($request);
 
         $user = UlinAuthService::activeUser();
         $userId = (int) $user['id'];
-        $msg = trim($validated['message']);
-        $history = $this->resolveUserHistory($userId, $validated['history'] ?? []);
+        $history = $this->resolveUserHistory($userId, $clientHistory);
 
         return response()->stream(function () use ($user, $userId, $msg, $history): void {
             $sendEvent = static function (array $payload): void {
@@ -765,6 +753,42 @@ class AssistantController extends Controller
     }
 
     /**
+     * Validate and normalize assistant chat input so long replies in prior turns never trigger HTTP 422.
+     *
+     * @return array{message: string, history: array<int, array{role: string, content: string}>}
+     */
+    private function validateAssistantInput(Request $request): array
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:4000'],
+            'history' => ['nullable', 'array', 'max:20'],
+            'history.*.role' => ['nullable', 'in:user,assistant'],
+            'history.*.content' => ['nullable', 'string', 'max:20000'],
+        ]);
+
+        $normalizedHistory = [];
+        foreach ((array) ($validated['history'] ?? []) as $turn) {
+            if (! is_array($turn)) {
+                continue;
+            }
+            $role = $turn['role'] ?? null;
+            $content = trim((string) ($turn['content'] ?? ''));
+            if (! in_array($role, ['user', 'assistant'], true) || $content === '') {
+                continue;
+            }
+            $normalizedHistory[] = [
+                'role' => $role,
+                'content' => mb_strimwidth($content, 0, 1500, '…'),
+            ];
+        }
+
+        return [
+            'message' => trim((string) $validated['message']),
+            'history' => array_slice($normalizedHistory, -10),
+        ];
+    }
+
+    /**
      * Load recent chat history isolated strictly to the active authenticated user.
      *
      * @param  array<int, array{role: string, content: string}>  $clientHistory
@@ -882,10 +906,11 @@ class AssistantController extends Controller
         ];
 
         foreach (array_slice($history, -8) as $turn) {
-            if (! empty($turn['role']) && ! empty($turn['content'])) {
+            $turnContent = trim((string) ($turn['content'] ?? ''));
+            if (! empty($turn['role']) && $turnContent !== '') {
                 $messages[] = [
                     'role' => $turn['role'] === 'assistant' ? 'assistant' : 'user',
-                    'content' => (string) $turn['content'],
+                    'content' => mb_strimwidth($turnContent, 0, 1500, '…'),
                 ];
             }
         }
