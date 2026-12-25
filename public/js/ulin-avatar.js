@@ -354,18 +354,23 @@
       uniform vec2 uOffset;
       uniform vec2 uViewport;
       varying vec2 vUv;
+      varying float vRigY;
       void main() {
         vec2 screen = aPos * uScale + uOffset;
         vec2 clip = (screen / uViewport) * 2.0 - 1.0;
         gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
         vUv = aUv;
+        vRigY = aPos.y;
       }
     `;
     const fsSrc = `
       precision mediump float;
       uniform sampler2D uTex;
+      uniform float uMaxRigY;
       varying vec2 vUv;
+      varying float vRigY;
       void main() {
+        if (vRigY > uMaxRigY) discard;
         gl_FragColor = texture2D(uTex, vUv);
       }
     `;
@@ -1105,11 +1110,13 @@
       rig.faceCanvas.height = ph;
     }
 
-    // Crisp hip-up framing inside the top stage box so both forearms & hands show clearly!
-    const visibleH = 482;
-    const fitScale = Math.min(rect.width / 380, rect.height / visibleH);
+    // Stomach-up ("hanya sampai perut saja") framing: head top (~y=21) down to lower stomach (~y=342), strictly above belt (y=352+).
+    const TOP_Y = 14;
+    const STOMACH_Y = 342;
+    const visibleH = STOMACH_Y - TOP_Y;
+    const fitScale = Math.min(rect.width / 320, rect.height / visibleH);
     const drawX = (rect.width - RIG.w * fitScale) / 2;
-    const drawY = Math.round(4 - 18 * fitScale);
+    const drawY = Math.round(rect.height - STOMACH_Y * fitScale);
 
     const worldMats = solveBones(t);
     const headMat = worldMats[rig.boneIdxByName.Head];
@@ -1137,6 +1144,7 @@
       gl.uniform2f(gl.getUniformLocation(rig.glProg, 'uScale'), fitScale, fitScale);
       gl.uniform2f(gl.getUniformLocation(rig.glProg, 'uOffset'), drawX, drawY);
       gl.uniform2f(gl.getUniformLocation(rig.glProg, 'uViewport'), rect.width, rect.height);
+      gl.uniform1f(gl.getUniformLocation(rig.glProg, 'uMaxRigY'), STOMACH_Y);
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, rig.theme === 'dark' ? rig.glTexDark : rig.glTexLight);
@@ -1152,12 +1160,16 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
 
-    // Fallback body draw if WebGL unavailable
+    // Fallback body & expression/hand clip strictly above stomach cutoff
     const fallbackTex = rig.theme === 'dark' ? rig.imgs.texDark : rig.imgs.texLight;
+    const clipBottomY = Math.min(rect.height, Math.round(drawY + STOMACH_Y * fitScale));
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, rect.width, Math.max(0, clipBottomY));
+    ctx.clip();
     ctx.translate(drawX, drawY);
     ctx.scale(fitScale, fitScale);
-    if (!rig.gl && fallbackTex) ctx.drawImage(fallbackTex, 0, 0, 480, 820, 0, 0, 480, 820);
+    if (!rig.gl && fallbackTex) ctx.drawImage(fallbackTex, 0, 0, 480, STOMACH_Y, 0, 0, 480, STOMACH_Y);
 
     // Lock face overlay to exact Head bone world matrix => 0.0px drift!
     ctx.save();
