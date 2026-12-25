@@ -64,7 +64,7 @@ class ManajemenAksesController extends Controller
         );
 
         return redirect()->route('panel.manajemen-akses')
-            ->with('status', 'Hak akses berdasarkan role berhasil diperbarui.');
+            ->with('status', 'Hak akses berdasarkan peran berhasil diperbarui.');
     }
 
     public function reset(): RedirectResponse
@@ -74,6 +74,6 @@ class ManajemenAksesController extends Controller
         UlinAuthService::resetPermissionsMatrix();
 
         return redirect()->route('panel.manajemen-akses')
-            ->with('status', 'Hak akses seluruh role dikembalikan ke pengaturan awal.');
+            ->with('status', 'Hak akses seluruh peran dikembalikan ke pengaturan awal.');
     }
 }

@@ -117,7 +117,7 @@ class PengajuanController extends Controller
 
         return response()->json([
             'ok' => true,
-            'message' => 'Draf pengajuan tersimpan otomatis dan dinilai oleh AI Sari.',
+            'message' => 'Catatan pengajuan tersimpan sementara dan sudah diperiksa oleh Sari.',
             'updated_at' => $draft->updated_at?->format('H:i:s'),
             'sari_assessment' => [
                 'has_attachment' => false,
@@ -137,7 +137,7 @@ class PengajuanController extends Controller
         TicketDraft::query()->where('user_id', (int) $user['id'])->delete();
 
         return redirect()->route('panel.pengajuan')
-            ->with('status', 'Draf pengajuan berhasil dibersihkan.');
+            ->with('status', 'Catatan sementara pengajuan berhasil dihapus.');
     }
 
     public function store(Request $request): RedirectResponse
@@ -340,6 +340,6 @@ class PengajuanController extends Controller
         $updated = TicketWorkflowService::resubmitRevision($ticket, $validated, $user);
 
         return redirect()->route('panel.pelacakan.detail', $updated->ticket_code)
-            ->with('status', "Perbaikan {$updated->ticket_code} berhasil dikirim ulang pada Tahap L{$updated->approval_step}.");
+            ->with('status', "Perbaikan {$updated->ticket_code} berhasil dikirim ulang untuk Tahap {$updated->approval_step}.");
     }
 }

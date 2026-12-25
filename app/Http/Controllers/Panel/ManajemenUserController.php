@@ -79,7 +79,7 @@ class ManajemenUserController extends Controller
         );
 
         return redirect()->route('panel.users')
-            ->with('status', "User {$created['name']} ({$created['role']}) berhasil ditambahkan.");
+            ->with('status', "Pengguna {$created['name']} ({$created['role']}) berhasil ditambahkan.");
     }
 
     public function updateRole(Request $request, string $id): RedirectResponse
@@ -108,7 +108,7 @@ class ManajemenUserController extends Controller
         );
 
         return redirect()->route('panel.users')
-            ->with('status', 'Peran user berhasil diperbarui.');
+            ->with('status', 'Peran pengguna berhasil diperbarui.');
     }
 
     public function update(Request $request, string $id): RedirectResponse
@@ -146,7 +146,7 @@ class ManajemenUserController extends Controller
         );
 
         return redirect()->route('panel.users')
-            ->with('status', "Data user {$validated['name']} berhasil diperbarui.");
+            ->with('status', "Data pengguna {$validated['name']} berhasil diperbarui.");
     }
 
     public function destroy(string $id): RedirectResponse
@@ -175,7 +175,7 @@ class ManajemenUserController extends Controller
         );
 
         return redirect()->route('panel.users')
-            ->with('status', "User {$target->name} telah dinonaktifkan dengan aman (riwayat terjaga).");
+            ->with('status', "Pengguna {$target->name} dinonaktifkan dengan aman (riwayat tetap tersimpan).");
     }
 
     public function reactivate(string $id): RedirectResponse
@@ -198,7 +198,7 @@ class ManajemenUserController extends Controller
         }
 
         return redirect()->route('panel.users')
-            ->with('status', $ok ? 'Akun user berhasil diaktifkan kembali.' : 'Akun tidak ditemukan.');
+            ->with('status', $ok ? 'Akun pengguna berhasil diaktifkan kembali.' : 'Akun tidak ditemukan.');
     }
 
     public function reset(): RedirectResponse
@@ -209,6 +209,6 @@ class ManajemenUserController extends Controller
         UlinAuthService::ensureSeeded(force: true);
 
         return redirect()->route('panel.users')
-            ->with('status', 'Daftar user demo dikembalikan ke data awal.');
+            ->with('status', 'Daftar akun contoh dikembalikan ke data awal.');
     }
 }

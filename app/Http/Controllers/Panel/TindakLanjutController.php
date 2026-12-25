@@ -109,7 +109,7 @@ class TindakLanjutController extends Controller
         }
 
         return redirect()->route('panel.tindak-lanjut', ['kode' => $updated->ticket_code])
-            ->with('status', "Tiket {$updated->ticket_code} sedang Anda kerjakan.");
+            ->with('status', "Permohonan {$updated->ticket_code} sedang Anda kerjakan.");
     }
 
     public function progress(Request $request): RedirectResponse
@@ -189,14 +189,14 @@ class TindakLanjutController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'message' => "Bukti tersimpan. Tiket {$updated->ticket_code} menunggu konfirmasi pemohon.",
+                'message' => "Bukti tersimpan. Permohonan {$updated->ticket_code} menunggu konfirmasi pemohon.",
                 'ticket_code' => $updated->ticket_code,
                 'status' => $updated->status,
             ]);
         }
 
         return redirect()->route('panel.tindak-lanjut', ['kode' => $updated->ticket_code])
-            ->with('status', "Bukti penyelesaian tersimpan. Tiket {$updated->ticket_code} menunggu konfirmasi pemohon.");
+            ->with('status', "Bukti penyelesaian tersimpan. Permohonan {$updated->ticket_code} menunggu konfirmasi pemohon.");
     }
 
     public function auditIncident(Request $request, string $reportCode): RedirectResponse

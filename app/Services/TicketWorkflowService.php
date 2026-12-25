@@ -401,7 +401,7 @@ class TicketWorkflowService
             NotificationService::sendPersonal(
                 $locked->requester_id,
                 'STATUS_CHANGED',
-                "Triase selesai untuk {$locked->ticket_code}",
+                "Pemeriksaan awal Posko selesai untuk {$locked->ticket_code}",
                 "Dialihkan ke {$unitName} dengan prioritas {$urgencyLabel}.",
                 $locked->id,
                 $locked->incident_id,
@@ -543,7 +543,7 @@ class TicketWorkflowService
                 $locked->status,
                 $locked->status,
                 'RESUBMIT_REVISION',
-                "Revisi dikirim ulang oleh pemohon (Tahap L{$locked->approval_step})."
+                "Perbaikan dikirim ulang oleh pemohon (Tahap {$locked->approval_step})."
             );
 
             AuditService::record(

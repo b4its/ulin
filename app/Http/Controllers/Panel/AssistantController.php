@@ -102,7 +102,7 @@ class AssistantController extends Controller
         $total = $counts['tickets'] + $counts['reports'];
 
         return redirect()->route('panel.asisten-sari', ['tab' => 'pertimbangan'])
-            ->with('status', "{$total} item berstatus \"Perlu Dipertimbangkan\" ditolak ({$counts['tickets']} tiket, {$counts['reports']} laporan kejadian).");
+            ->with('status', "{$total} pengajuan yang perlu ditinjau telah ditolak ({$counts['tickets']} permohonan, {$counts['reports']} laporan kejadian).");
     }
 
     public function sariAuditPreview(Request $request): JsonResponse

@@ -191,7 +191,7 @@ class NotifikasiController extends Controller
         );
 
         return redirect()->route('panel.notifikasi')
-            ->with('status', "Notifikasi \"{$validated['title']}\" berhasil dikirim ke role terpilih.");
+            ->with('status', "Pemberitahuan \"{$validated['title']}\" berhasil dikirim ke peran terpilih.");
     }
 
     public function update(Request $request, int $id): RedirectResponse
