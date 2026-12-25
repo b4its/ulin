@@ -8,6 +8,7 @@ use App\Models\IncidentReport;
 use App\Models\ServiceCategory;
 use App\Models\Ticket;
 use App\Models\TicketDraft;
+use App\Services\AiDocumentReviewService;
 use App\Services\FileStorageService;
 use App\Services\IncidentVerificationService;
 use App\Services\TicketWorkflowService;
@@ -61,6 +62,8 @@ class PengajuanController extends Controller
             ->latest('updated_at')
             ->first();
 
+        $considerationData = AiDocumentReviewService::considerationQueueForUser($user);
+
         return view('panel.pengajuan', [
             'activeIncidents' => $activeIncidents,
             'myIncidentReports' => $myIncidentReports,
@@ -68,6 +71,8 @@ class PengajuanController extends Controller
             'revisions' => $revisions,
             'editTicket' => $editTicket,
             'draft' => $draft,
+            'considerationItems' => $considerationData['items'],
+            'considerationStats' => $considerationData['stats'],
         ]);
     }
 

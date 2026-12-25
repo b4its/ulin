@@ -7,8 +7,11 @@ use App\Enums\TicketStatus;
 use App\Models\IncidentReport;
 use App\Models\Ticket;
 use App\Models\TicketApproval;
+use App\Support\UlinAuthService;
 use App\Support\UlinDesignSettings;
+use App\Support\UlinPrdService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -570,6 +573,161 @@ PROMPT;
         return is_string($jpegBytes) && strlen($jpegBytes) > 0
             ? ['bytes' => $jpegBytes, 'mime' => 'image/jpeg']
             : ['bytes' => $bytes, 'mime' => $origMime];
+    }
+
+    /**
+     * Load active "Perlu Dipertimbangkan" Tickets and IncidentReports scoped safely by user role & unit,
+     * with complete metadata for full-detail inspection on both Pengaturan and Pengajuan pages.
+     *
+     * @param  array<string, mixed>  $user
+     * @return array{items: Collection<int, array<string, mixed>>, stats: array{tickets: int, reports: int, total: int}}
+     */
+    public static function considerationQueueForUser(array $user): array
+    {
+        $canonical = UlinAuthService::canonicalRole((string) ($user['role_key'] ?? 'requester'));
+        $userId = (int) ($user['id'] ?? 0);
+
+        $ticketQuery = Ticket::query()
+            ->with(['requester', 'serviceCategory', 'assignedUnit', 'incident', 'incidentReport'])
+            ->where('needs_consideration', true)
+            ->whereIn('status', [TicketStatus::Open->value, TicketStatus::InApproval->value])
+            ->orderByDesc('id');
+
+        $reportQuery = IncidentReport::query()
+            ->with(['reporter', 'incident'])
+            ->where('needs_consideration', true)
+            ->whereIn('status', [IncidentReportStatus::PendingVerification->value, IncidentReportStatus::NeedsInformation->value])
+            ->orderByDesc('id');
+
+        if ($canonical === 'requester') {
+            $ticketQuery->where('requester_id', $userId);
+            $reportQuery->where('reporter_id', $userId);
+        } elseif ($canonical === 'approver_l1') {
+            $unitIds = UlinAuthService::accessibleUnitIds($user, 'kepala_unit');
+            $ticketQuery->where(function ($q) use ($userId, $unitIds): void {
+                $q->where('requester_id', $userId)
+                    ->orWhereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0]);
+            });
+            $reportQuery->where('reporter_id', $userId);
+        } elseif ($canonical === 'executor') {
+            $unitIds = UlinAuthService::accessibleUnitIds($user, 'petugas');
+            $ticketQuery->where(function ($q) use ($userId, $unitIds): void {
+                $q->where('requester_id', $userId)
+                    ->orWhereIn('assigned_unit_id', $unitIds !== [] ? $unitIds : [0]);
+            });
+            $reportQuery->where('reporter_id', $userId);
+        }
+
+        $pendingTickets = $ticketQuery->get();
+        $pendingReports = $reportQuery->get();
+        $canVerifTriase = UlinAuthService::canAccess((string) ($user['role_key'] ?? 'pemohon'), 'verifikasi_triase');
+
+        $dynamicLabels = [
+            'academic_id' => 'NIM / NIP / Identitas Akademik',
+            'dispensation_period' => 'Periode Dispensasi',
+            'affected_activity' => 'Kegiatan / Mata Kuliah Terdampak',
+            'item_type' => 'Jenis Barang / Logistik',
+            'distribution_point' => 'Titik Distribusi / Penerima',
+            'facility_type' => 'Jenis Fasilitas',
+            'capacity' => 'Kapasitas Dibutuhkan',
+            'duration' => 'Durasi Penggunaan',
+        ];
+
+        $ticketItems = $pendingTickets->map(function (Ticket $t) use ($dynamicLabels, $userId): array {
+            $dyn = [];
+            foreach ((array) ($t->dynamic_fields ?? []) as $k => $v) {
+                if (is_scalar($v) && trim((string) $v) !== '') {
+                    $dyn[$dynamicLabels[$k] ?? ucfirst(str_replace('_', ' ', (string) $k))] = trim((string) $v);
+                }
+            }
+            $attUrl = FileStorageService::attachmentUrl($t);
+            $attName = $t->supporting_original_name ?: ($t->supporting_attachment ? basename($t->supporting_attachment) : null);
+
+            return [
+                'entity_type' => 'ticket',
+                'kind' => 'Permohonan Layanan',
+                'code' => $t->ticket_code,
+                'title' => $t->title,
+                'actor' => $t->requester?->name ?? 'Pemohon',
+                'actor_email' => $t->requester?->email ?? '-',
+                'actor_unit' => $t->requester?->unit ?? '-',
+                'location' => $t->location ?: '-',
+                'lat' => $t->lat,
+                'lng' => $t->lng,
+                'urgency' => UlinPrdService::humanUrgency($t->urgency_level),
+                'status_label' => UlinPrdService::humanStatus($t->status, (int) $t->approval_step, (bool) $t->needs_revision, $t->sub_status),
+                'category' => $t->serviceCategory?->name ?? '-',
+                'unit_name' => $t->assignedUnit?->name ?? '-',
+                'incident_title' => $t->incident?->title ?? ($t->incidentReport ? "{$t->incidentReport->report_code} — {$t->incidentReport->title}" : '-'),
+                'quantity' => trim(($t->quantity ?? '').' '.($t->unit_measure ?? '')) ?: '-',
+                'needed_at' => $t->needed_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').($t->needed_at ? ' WIB' : '') ?: '-',
+                'created_at' => $t->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').($t->created_at ? ' WIB' : '') ?: '-',
+                'description' => $t->description ?: '-',
+                'reason' => $t->reason ?: '-',
+                'dynamic_fields' => $dyn,
+                'ai_review_status' => $t->ai_review_status ?: 'PERLU_DIPERTIMBANGKAN',
+                'ai_reviewed_at' => $t->ai_reviewed_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').($t->ai_reviewed_at ? ' WIB' : '') ?: '-',
+                'note' => $t->ai_review_note ?: 'Ditandai Perlu Dipertimbangkan sesuai kebijakan default sistem.',
+                'attachment_url' => $attUrl,
+                'attachment_name' => $attName,
+                'url' => route('panel.pelacakan.detail', $t->ticket_code),
+                'edit_url' => ($t->needs_revision && (int) $t->requester_id === $userId)
+                    ? route('panel.pengajuan', ['edit' => $t->ticket_code])
+                    : null,
+            ];
+        });
+
+        $reportItems = $pendingReports->map(function (IncidentReport $r) use ($canVerifTriase): array {
+            $attUrl = FileStorageService::reportAttachmentUrl($r);
+            $attName = $r->supporting_original_name ?: ($r->supporting_attachment ? basename($r->supporting_attachment) : null);
+            $impactStr = $r->estimated_affected_count
+                ? "{$r->estimated_affected_count} terdampak".($r->impact_scope ? " ({$r->impact_scope})" : '')
+                : ($r->impact_scope ?: '-');
+
+            return [
+                'entity_type' => 'report',
+                'kind' => 'Laporan Kejadian Baru',
+                'code' => $r->report_code,
+                'title' => $r->title,
+                'actor' => $r->reporter?->name ?? 'Pelapor',
+                'actor_email' => $r->reporter?->email ?? '-',
+                'actor_unit' => $r->reporter?->unit ?? '-',
+                'location' => $r->affected_location ?: '-',
+                'lat' => $r->lat,
+                'lng' => $r->lng,
+                'urgency' => $r->incident_type ?: 'Kejadian Baru',
+                'status_label' => UlinPrdService::incidentStatusLabel($r->status),
+                'category' => $r->incident_type ?: '-',
+                'unit_name' => 'Operator Posko (Verifikasi)',
+                'incident_title' => $r->incident ? (($r->incident->code ?: "INC-{$r->incident->id}").' — '.$r->incident->title) : 'Menunggu Verifikasi Posko',
+                'quantity' => $impactStr,
+                'needed_at' => $r->occurred_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').($r->occurred_at ? ' WIB' : '') ?: '-',
+                'created_at' => $r->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').($r->created_at ? ' WIB' : '') ?: '-',
+                'description' => $r->description ?: '-',
+                'reason' => $r->verification_notes ?: ($r->info_request_note ?: '-'),
+                'dynamic_fields' => [],
+                'ai_review_status' => $r->ai_review_status ?: 'PERLU_DIPERTIMBANGKAN',
+                'ai_reviewed_at' => $r->ai_reviewed_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i').($r->ai_reviewed_at ? ' WIB' : '') ?: '-',
+                'note' => $r->ai_review_note ?: 'Ditandai Perlu Dipertimbangkan sesuai kebijakan default sistem.',
+                'attachment_url' => $attUrl,
+                'attachment_name' => $attName,
+                'url' => $canVerifTriase
+                    ? route('panel.verifikasi-triase', ['report' => $r->report_code])
+                    : route('panel.pengajuan'),
+                'edit_url' => null,
+            ];
+        });
+
+        $items = collect()->merge($ticketItems)->merge($reportItems)->values();
+
+        return [
+            'items' => $items,
+            'stats' => [
+                'tickets' => $pendingTickets->count(),
+                'reports' => $pendingReports->count(),
+                'total' => $items->count(),
+            ],
+        ];
     }
 
     private static function isHttpFaked(): bool
