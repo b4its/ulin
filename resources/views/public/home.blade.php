@@ -531,6 +531,30 @@
         </div>
     </div>
 </div>
+
+{{-- Right Slide-Over Drawer: Laporkan & Pengajuan Darurat (Sama seperti halaman Pengajuan) --}}
+<div id="public-laporkan-backdrop" class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 z-[9994] bg-black/50 backdrop-blur-[1px]"></div>
+<aside id="public-laporkan-modal"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="public-laporkan-modal-title"
+       class="{{ $errors->any() ? '' : 'translate-x-full' }} fixed inset-y-0 right-0 z-[9995] w-full max-w-xl bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
+    <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 shrink-0">
+        <div>
+            <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Layanan Publik Cepat · Kota Samarinda</p>
+            <h2 id="public-laporkan-modal-title" class="font-editorial text-xl">Laporkan Kejadian &amp; Ajukan Bantuan</h2>
+        </div>
+        <button type="button" id="public-laporkan-close"
+                class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0] cursor-pointer"
+                aria-label="Tutup panel laporkan">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+        @include('public.partials.laporkan-form')
+    </div>
+</aside>
 @endsection
 
 @push('scripts')
@@ -942,30 +966,6 @@
     })();
 </script>
 @endpush
-
-{{-- Right Slide-Over Drawer: Laporkan & Pengajuan Darurat (Sama seperti halaman Pengajuan) --}}
-<div id="public-laporkan-backdrop" class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 z-[9994] bg-black/50 backdrop-blur-[1px]"></div>
-<aside id="public-laporkan-modal"
-       role="dialog"
-       aria-modal="true"
-       aria-labelledby="public-laporkan-modal-title"
-       class="{{ $errors->any() ? '' : 'translate-x-full' }} fixed inset-y-0 right-0 z-[9995] w-full max-w-xl bg-ulin-card border-l border-ulin-border shadow-2xl transition-transform duration-200 flex flex-col">
-    <div class="px-5 py-4 bg-[#2E1E16] dark:bg-[#140E0A] text-[#FAF6F0] flex items-center justify-between gap-3 shrink-0">
-        <div>
-            <p class="text-[10px] uppercase tracking-widest text-[#D4AD7A] font-semibold">Layanan Publik Cepat · Kota Samarinda</p>
-            <h2 id="public-laporkan-modal-title" class="font-editorial text-xl">Laporkan Kejadian &amp; Ajukan Bantuan</h2>
-        </div>
-        <button type="button" id="public-laporkan-close"
-                class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center text-[#FAF6F0] cursor-pointer"
-                aria-label="Tutup panel laporkan">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    </div>
-
-    <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-        @include('public.partials.laporkan-form')
-    </div>
-</aside>
 
 @push('scripts')
 <script>

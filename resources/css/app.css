@@ -1216,3 +1216,15 @@ input[type="password"]::-ms-clear {
         font-size: 8.5px;
     }
 }
+
+/* Global component-level skeleton & polished loading feedback */
+.ulin-surface-skeleton {
+    background: linear-gradient(90deg, var(--color-ulin-sand) 25%, rgba(158, 90, 40, 0.14) 50%, var(--color-ulin-sand) 75%);
+    background-size: 200% 100%;
+    animation: ulinSurfacePulse 1.25s infinite linear;
+}
+
+@keyframes ulinSurfacePulse {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}

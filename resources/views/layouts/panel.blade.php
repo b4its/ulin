@@ -20,17 +20,10 @@
     <link rel="dns-prefetch" href="https://tile.openstreetmap.org">
     <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
     <link rel="dns-prefetch" href="https://server.arcgisonline.com">
-    <link href="{{ \App\Support\UlinDesignSettings::googleFontsHref() }}" rel="stylesheet" id="ulin-google-font-link">
-    <script>
-        (function () {
-            var saved = localStorage.getItem('ulin-theme');
-            var def = @json($globalDesign['default_theme']);
-            if (saved === 'dark' || (!saved && def === 'dark')) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.boot-skeleton-head', [
+        'defaultTheme' => $globalDesign['default_theme'],
+        'fontsHref' => \App\Support\UlinDesignSettings::googleFontsHref(),
+    ])
     <style>{!! \App\Support\UlinDesignSettings::cssVariables() !!}</style>
     <script>
         window.ULIN_TTS_CONFIG = @json(\App\Support\UlinDesignSettings::ttsConfig());
@@ -40,6 +33,7 @@
     @stack('styles')
 </head>
 <body class="bg-ulin-cream text-[#28211D] dark:text-ulin-espresso min-h-screen antialiased selection:bg-ulin-amber selection:text-[#FAF6F0]">
+    @include('partials.boot-skeleton-body', ['variant' => 'panel'])
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#2E1E16] focus:text-[#FAF6F0] focus:text-xs focus:font-semibold focus:shadow-lg">
         Lewati ke konten utama
     </a>
@@ -435,11 +429,11 @@
                 window.dispatchEvent(new Event('ulin:page-ready'));
                 window.dispatchEvent(new Event('resize'));
             }
-            if (document.readyState === 'complete') {
-                revealPage();
+            if (document.readyState === 'interactive' || document.readyState === 'complete') {
+                requestAnimationFrame(revealPage);
             } else {
+                document.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(revealPage); }, { once: true });
                 window.addEventListener('load', revealPage, { once: true });
-                document.addEventListener('DOMContentLoaded', function () { setTimeout(revealPage, 100); });
             }
         })();
     </script>

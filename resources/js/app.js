@@ -4363,4 +4363,45 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
         try { sessionStorage.removeItem(PENDING_DRAWER_KEY); } catch {}
     }
+
+    // Immediate double-submit lock + visual progress indicator for valid form submissions
+    const lockedButtons = [];
+    document.addEventListener('submit', (e) => {
+        if (e.defaultPrevented) return;
+        const frm = e.target;
+        if (!(frm instanceof HTMLFormElement)) return;
+        const method = (frm.getAttribute('method') || 'GET').toUpperCase();
+        if (method === 'GET' || frm.id === 'asisten-ulin-form' || frm.hasAttribute('data-skip-loading-indicator')) return;
+        if (frm.dataset.ulinSubmitting === '1') {
+            e.preventDefault();
+            return;
+        }
+        frm.dataset.ulinSubmitting = '1';
+
+        const btn = e.submitter && e.submitter instanceof HTMLElement
+            ? e.submitter
+            : frm.querySelector('button[type="submit"], input[type="submit"]');
+        if (btn && btn.tagName === 'BUTTON') {
+            if (!btn.dataset.ulinOrigHtml) btn.dataset.ulinOrigHtml = btn.innerHTML;
+            // Defer disabling until next tick so browser still serializes button's name/value in POST body
+            setTimeout(() => {
+                btn.disabled = true;
+                btn.classList.add('opacity-80', 'cursor-wait');
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memproses...';
+            }, 0);
+            lockedButtons.push({ frm, btn });
+        }
+    });
+
+    window.addEventListener('pageshow', () => {
+        lockedButtons.forEach(({ frm, btn }) => {
+            delete frm.dataset.ulinSubmitting;
+            btn.disabled = false;
+            btn.classList.remove('opacity-80', 'cursor-wait');
+            if (btn.dataset.ulinOrigHtml) btn.innerHTML = btn.dataset.ulinOrigHtml;
+        });
+    });
+
+    // Guarantee boot skeleton is cleared once JS bundle initializes cleanly
+    window.__ulinRevealBoot?.();
 });
