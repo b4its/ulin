@@ -4049,10 +4049,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Position & Draggable AssistiveTouch Bar
+    // Position & Draggable AssistiveTouch Bar (docked cleanly in flex stack by default; detaches to fixed when custom-dragged)
     const applyAssistivePosition = () => {
         if (!assistiveBar || assistiveBar.classList.contains('hidden')) return;
         if (a11yPrefs.assist_x === null || a11yPrefs.assist_y === null) {
+            assistiveBar.style.position = '';
             assistiveBar.style.left = '';
             assistiveBar.style.top = '';
             assistiveBar.style.bottom = '';
@@ -4063,6 +4064,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const h = rect.height || 48;
         const clampedX = Math.max(8, Math.min(window.innerWidth - w - 8, a11yPrefs.assist_x));
         const clampedY = Math.max(8, Math.min(window.innerHeight - h - 8, a11yPrefs.assist_y));
+        assistiveBar.style.position = 'fixed';
         assistiveBar.style.bottom = 'auto';
         assistiveBar.style.left = `${clampedX}px`;
         assistiveBar.style.top = `${clampedY}px`;
@@ -4091,6 +4093,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const rect = assistiveBar.getBoundingClientRect();
             const nextX = Math.max(8, Math.min(window.innerWidth - rect.width - 8, Math.round(startBarX + (e.clientX - startPtrX))));
             const nextY = Math.max(8, Math.min(window.innerHeight - rect.height - 8, Math.round(startBarY + (e.clientY - startPtrY))));
+            assistiveBar.style.position = 'fixed';
             assistiveBar.style.bottom = 'auto';
             assistiveBar.style.left = `${nextX}px`;
             assistiveBar.style.top = `${nextY}px`;
@@ -4478,6 +4481,7 @@ document.addEventListener('DOMContentLoaded', () => {
         syncA11yToServer(true);
         document.documentElement.style.fontSize = '';
         if (assistiveBar) {
+            assistiveBar.style.position = '';
             assistiveBar.style.left = '';
             assistiveBar.style.top = '';
             assistiveBar.style.bottom = '';

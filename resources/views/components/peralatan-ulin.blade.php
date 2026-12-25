@@ -545,20 +545,6 @@
 {{-- 60fps GPU Cursor & Reading Guide --}}
 <div id="ulin-a11y-cursor-guide" aria-hidden="true"></div>
 
-{{-- Draggable AssistiveTouch Floating Quick-Action Bar (shown when AssistiveTouch enabled; non-overlapping stack on mobile & desktop) --}}
-<div id="ulin-assistive-touch"
-     data-home-url="{{ $chatActiveUser ? route('panel.dashboard') : '/' }}"
-     class="hidden fixed bottom-36 left-3 sm:bottom-20 sm:left-4 z-[9988] rounded-2xl border border-white/15 bg-[#2E1E16]/95 text-[#FAF6F0] p-1.5 shadow-2xl flex items-center gap-1 backdrop-blur-sm select-none">
-    <button type="button" id="ulin-assistive-drag" title="Geser posisi AssistiveTouch" aria-label="Geser posisi AssistiveTouch" class="w-7 h-9 rounded-xl text-[#D4AD7A] hover:bg-white/10 flex items-center justify-center cursor-grab active:cursor-grabbing"><i class="fa-solid fa-grip-vertical text-xs"></i></button>
-    <button type="button" data-assist-action="top" title="Gulir ke Atas" aria-label="Gulir ke Atas" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-up text-xs"></i></button>
-    <button type="button" data-assist-action="bottom" title="Gulir ke Bawah" aria-label="Gulir ke Bawah" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-down text-xs"></i></button>
-    <button type="button" data-assist-action="next-focus" title="Pindah Fokus Elemen Berikutnya (Switch Access)" aria-label="Pindah fokus ke elemen berikutnya" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-forward-step text-xs"></i></button>
-    <button type="button" data-assist-action="back" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-left text-xs"></i></button>
-    <button type="button" data-assist-action="home" title="{{ $chatActiveUser ? 'Ke Dashboard' : 'Ke Beranda' }}" aria-label="{{ $chatActiveUser ? 'Ke Dashboard' : 'Ke Beranda' }}" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-house text-xs"></i></button>
-    <button type="button" data-assist-action="speak" title="Bacakan / Hentikan Suara Halaman" aria-label="Bacakan atau hentikan suara halaman" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-volume-high text-xs"></i></button>
-    <button type="button" data-assist-action="a11y" title="Buka Panel Aksesibilitas" aria-label="Buka Panel Aksesibilitas" class="w-9 h-9 rounded-xl bg-[#9E5A28] hover:bg-[#B96C34] flex items-center justify-center cursor-pointer"><i class="fa-solid fa-universal-access text-xs"></i></button>
-</div>
-
 {{-- Voice Access Floating Command Bar (shown when Voice Access enabled) --}}
 <div id="ulin-voice-access-bar"
      role="region"
@@ -590,29 +576,46 @@
     </form>
 </div>
 
-{{-- Audio Mono & Amplifier Visual Indicator (shown when Audio Mono enabled; sits cleanly at bottom-left beside Peralatan Ulin) --}}
-<div id="ulin-audio-mono-indicator"
-     role="status"
-     aria-live="off"
-     class="hidden fixed bottom-5 left-3 sm:left-4 z-[9987] max-w-[calc(100vw-14rem)] rounded-full bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-3 py-2 shadow-xl text-[11px] font-semibold items-center gap-2">
-    <span id="ulin-audio-mono-waves" class="inline-flex items-end gap-0.5 h-3 opacity-45 shrink-0">
-        <span class="ulin-audio-wave-bar"></span>
-        <span class="ulin-audio-wave-bar"></span>
-        <span class="ulin-audio-wave-bar"></span>
-    </span>
-    <span id="ulin-audio-mono-label" class="truncate">Mono + Amplifier Siaga</span>
+{{-- Non-Overlapping Accessibility Bottom Dock (AssistiveTouch, Live Caption, Audio Mono — zero overlap at 100%-150% zoom across all viewports) --}}
+<div id="ulin-a11y-bottom-dock" class="pointer-events-none fixed left-3 right-3 bottom-[4.75rem] sm:left-4 sm:right-[15.5rem] sm:bottom-5 z-[9988] flex flex-col items-start gap-2">
+    {{-- Draggable AssistiveTouch Floating Quick-Action Bar --}}
+    <div id="ulin-assistive-touch"
+         data-home-url="{{ $chatActiveUser ? route('panel.dashboard') : '/' }}"
+         class="pointer-events-auto hidden max-w-full overflow-x-auto rounded-2xl border border-white/15 bg-[#2E1E16]/95 text-[#FAF6F0] p-1.5 shadow-2xl flex items-center gap-1 backdrop-blur-sm select-none">
+        <button type="button" id="ulin-assistive-drag" title="Geser posisi AssistiveTouch" aria-label="Geser posisi AssistiveTouch" class="w-7 h-9 rounded-xl text-[#D4AD7A] hover:bg-white/10 flex items-center justify-center shrink-0 cursor-grab active:cursor-grabbing"><i class="fa-solid fa-grip-vertical text-xs"></i></button>
+        <button type="button" data-assist-action="top" title="Gulir ke Atas" aria-label="Gulir ke Atas" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-arrow-up text-xs"></i></button>
+        <button type="button" data-assist-action="bottom" title="Gulir ke Bawah" aria-label="Gulir ke Bawah" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-arrow-down text-xs"></i></button>
+        <button type="button" data-assist-action="next-focus" title="Pindah Fokus Elemen Berikutnya (Switch Access)" aria-label="Pindah fokus ke elemen berikutnya" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-forward-step text-xs"></i></button>
+        <button type="button" data-assist-action="back" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-arrow-left text-xs"></i></button>
+        <button type="button" data-assist-action="home" title="{{ $chatActiveUser ? 'Ke Dashboard' : 'Ke Beranda' }}" aria-label="{{ $chatActiveUser ? 'Ke Dashboard' : 'Ke Beranda' }}" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-house text-xs"></i></button>
+        <button type="button" data-assist-action="speak" title="Bacakan / Hentikan Suara Halaman" aria-label="Bacakan atau hentikan suara halaman" class="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-volume-high text-xs"></i></button>
+        <button type="button" data-assist-action="a11y" title="Buka Panel Aksesibilitas" aria-label="Buka Panel Aksesibilitas" class="w-9 h-9 rounded-xl bg-[#9E5A28] hover:bg-[#B96C34] flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-universal-access text-xs"></i></button>
+    </div>
+
+    {{-- Live Caption / Transcribe Banner --}}
+    <div id="ulin-live-caption-bar"
+         aria-live="polite"
+         class="pointer-events-auto hidden w-full max-w-lg rounded-2xl bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-4 py-2.5 shadow-2xl text-xs flex items-start gap-2.5">
+        <i class="fa-solid fa-closed-captioning text-[#D4AD7A] mt-0.5 shrink-0"></i>
+        <p id="ulin-live-caption-text" class="flex-1 max-h-20 overflow-y-auto leading-relaxed break-words">Teks otomatis aktif · Siap menampilkan transkripsi suara &amp; pesan sistem secara utuh.</p>
+        <button type="button" id="ulin-live-caption-clear" title="Bersihkan teks transkripsi" aria-label="Bersihkan teks transkripsi"
+                class="text-[#FAF6F0]/70 hover:text-[#FAF6F0] px-1 shrink-0 cursor-pointer">
+            <i class="fa-solid fa-eraser text-[11px]"></i>
+        </button>
+    </div>
+
+    {{-- Audio Mono & Amplifier Visual Indicator --}}
+    <div id="ulin-audio-mono-indicator"
+         role="status"
+         aria-live="off"
+         class="pointer-events-auto hidden max-w-full rounded-full bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-3 py-1.5 shadow-xl text-[11px] font-semibold items-center gap-2">
+        <span id="ulin-audio-mono-waves" class="inline-flex items-end gap-0.5 h-3 opacity-45 shrink-0">
+            <span class="ulin-audio-wave-bar"></span>
+            <span class="ulin-audio-wave-bar"></span>
+            <span class="ulin-audio-wave-bar"></span>
+        </span>
+        <span id="ulin-audio-mono-label" class="truncate">Mono + Amplifier Siaga</span>
+    </div>
 </div>
 
 <script src="{{ asset('js/ulin-avatar.js') }}?v={{ filemtime(public_path('js/ulin-avatar.js')) }}" defer></script>
-
-{{-- Live Caption / Transcribe Banner (shown when Live Caption enabled; sits above bottom row on mobile so it never collides with Peralatan Ulin or Audio Mono) --}}
-<div id="ulin-live-caption-bar"
-     aria-live="polite"
-     class="hidden fixed bottom-[4.75rem] left-3 right-3 sm:bottom-5 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-[9987] sm:w-[min(28rem,calc(100vw-26rem))] rounded-2xl bg-[#1E140E]/95 text-[#FAF6F0] border border-[#D4AD7A]/40 px-4 py-2.5 shadow-2xl text-xs flex items-start gap-2.5">
-    <i class="fa-solid fa-closed-captioning text-[#D4AD7A] mt-0.5 shrink-0"></i>
-    <p id="ulin-live-caption-text" class="flex-1 max-h-20 overflow-y-auto leading-relaxed break-words">Teks otomatis aktif · Siap menampilkan transkripsi suara &amp; pesan sistem secara utuh.</p>
-    <button type="button" id="ulin-live-caption-clear" title="Bersihkan teks transkripsi" aria-label="Bersihkan teks transkripsi"
-            class="text-[#FAF6F0]/70 hover:text-[#FAF6F0] px-1 shrink-0 cursor-pointer">
-        <i class="fa-solid fa-eraser text-[11px]"></i>
-    </button>
-</div>
