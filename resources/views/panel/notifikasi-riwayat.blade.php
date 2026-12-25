@@ -126,13 +126,21 @@
                                 <span class="w-2 h-2 rounded-full bg-ulin-amber shrink-0" title="Belum dibaca"></span>
                             @endif
                             <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($n->priority ?? 'MEDIUM') }}">{{ \App\Support\UlinPrdService::humanUrgency($n->priority ?? 'MEDIUM') }}</span>
-                            <span class="rounded bg-ulin-sand px-2 py-0.5 text-[10px] font-semibold text-ulin-muted">{{ $n->scope ?? 'PERSONAL' }}</span>
+                            @php
+                                $scopeLabel = match (strtoupper((string) ($n->scope ?? 'PERSONAL'))) {
+                                    'UNIT' => 'Unit Kerja',
+                                    'ROLE' => 'Peran',
+                                    'BROADCAST' => 'Siaran Umum',
+                                    default => 'Pribadi',
+                                };
+                            @endphp
+                            <span class="rounded bg-ulin-sand px-2 py-0.5 text-[10px] font-semibold text-ulin-muted">{{ $scopeLabel }}</span>
                             <span class="text-[11px] tabular-nums text-ulin-muted">
                                 {{ $n->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y · H:i') }} WIB ({{ $n->created_at?->diffForHumans() }})
                             </span>
                         </div>
-                        <p class="text-sm font-bold text-ulin-espresso">{{ $n->title }}</p>
-                        <p class="text-xs text-ulin-muted">{{ $n->message }}</p>
+                        <p class="text-sm font-bold text-ulin-espresso">{{ \App\Support\UlinPrdService::sanitizeInformativeText($n->title) }}</p>
+                        <p class="text-xs text-ulin-muted">{{ \App\Support\UlinPrdService::sanitizeInformativeText($n->message) }}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         @if ($targetUrl)

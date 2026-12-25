@@ -772,7 +772,7 @@ class AssistantController extends Controller
             ->orderByDesc('id')
             ->limit(4)
             ->get()
-            ->map(fn (Incident $i): string => ($i->code ?: "INC-{$i->id}").": {$i->title} (Siaga {$i->severity_level}, Wilayah: ".($i->affected_area ?: 'Samarinda').')')
+            ->map(fn (Incident $i): string => ($i->code ?: "INC-{$i->id}").": {$i->title} (Siaga ".UlinPrdService::humanUrgency((string) $i->severity_level).', Wilayah: '.($i->affected_area ?: 'Samarinda').')')
             ->implode('; ');
 
         $taskContext = $this->taskSummaryForRole($user, $canonical);
@@ -1123,7 +1123,7 @@ class AssistantController extends Controller
                 ];
             }
 
-            $summary = $activeIncidents->map(fn (Incident $i): string => "{$i->title} (Siaga {$i->severity_level})")->implode('; ');
+            $summary = $activeIncidents->map(fn (Incident $i): string => "{$i->title} (Siaga ".UlinPrdService::humanUrgency((string) $i->severity_level).')')->implode('; ');
             $rows = [
                 '| Kode | Kejadian Aktif | Siaga | Wilayah |',
                 '| :--- | :--- | :--- | :--- |',

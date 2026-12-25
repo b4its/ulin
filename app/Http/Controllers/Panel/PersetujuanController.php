@@ -130,8 +130,10 @@ class PersetujuanController extends Controller
             ]);
         }
 
+        $urgencyLabel = UlinPrdService::humanUrgency((string) $updated->urgency_level);
+
         return redirect()->route('panel.persetujuan', ['kode' => $updated->ticket_code])
-            ->with('status', "Triase {$updated->ticket_code} diperbarui (Urgensi: {$updated->urgency_level}, Unit: {$updated->assignedUnit?->name}).");
+            ->with('status', "Triase {$updated->ticket_code} diperbarui (Urgensi: {$urgencyLabel}, Unit: {$updated->assignedUnit?->name}).");
     }
 
     public function decide(Request $request): RedirectResponse|JsonResponse

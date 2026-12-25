@@ -8,6 +8,7 @@ use App\Models\UlinNotification;
 use App\Services\AuditService;
 use App\Services\NotificationService;
 use App\Support\UlinAuthService;
+use App\Support\UlinPrdService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,8 +75,8 @@ class NotifikasiController extends Controller
                         'id' => $n->id,
                         'role_key' => $rKey,
                         'role_label' => $roles[$rKey]['label'] ?? ucfirst(str_replace('_', ' ', $rKey)),
-                        'title' => $n->title,
-                        'detail' => $n->message,
+                        'title' => UlinPrdService::sanitizeInformativeText($n->title),
+                        'detail' => UlinPrdService::sanitizeInformativeText($n->message),
                         'priority' => $n->priority ?? 'MEDIUM',
                         'date_label' => $dt?->translatedFormat('d M Y') ?? '-',
                         'time_label' => $dt ? $dt->format('H:i').' WIB' : '-',
