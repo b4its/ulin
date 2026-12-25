@@ -1,144 +1,202 @@
 # ULin — Unit Layanan Insiden dan Notifikasi
 
-> AXIS 2026 | Frontend Development Competition | GALAKSI 2026
+> **AXIS 2026 | Frontend Development Competition | GALAKSI 2026**  
+> **Kategori:** B (Organizational Management & Governance) · **Tim:** Oryphem · **Perguruan Tinggi:** Politeknik Negeri Samarinda  
+> **Website Produksi:** https://ulin.b4its.cloud · **Repository:** https://github.com/b4its/ulin
 
-**Kategori:** B (Organizational Management & Governance)
-
-**Tim:** Oryphem
-
-**Perguruan Tinggi:** Politeknik Negeri Samarinda
-
-**Status proyek:** Siap dinilai
+---
 
 ## 1. Ringkasan Proyek
 
-**ULin (Unit Layanan Insiden dan Notifikasi)** adalah pusat kendali administrasi dan koordinasi layanan untuk membantu **masyarakat terdampak bencana atau insiden darurat** beserta unit layanan terkait—seperti banjir, kabut asap, gempa bumi, gangguan fasilitas, hingga kebutuhan bantuan logistik dan dukungan administratif/akademik. Pada situasi darurat, masyarakat dan pengelola posko sering menghadapi pelaporan kejadian ganda yang tidak terverifikasi, permohonan bantuan yang lambat terarah ke unit penanggung jawab, persetujuan berjenjang yang tidak terlacak, serta tidak adanya verifikasi apakah bantuan benar-benar telah diterima oleh pemohon. ULin hadir sebagai platform koordinasi layanan darurat (bukan pengganti pertolongan medis/evakuasi fisik) agar setiap permohonan masyarakat ditangani cepat, terukur, dan akuntabel.
+**ULin (Unit Layanan Insiden dan Notifikasi)** adalah pusat kendali koordinasi layanan darurat dan manajemen insiden untuk wilayah **Kota Samarinda, Kalimantan Timur**. ULin membantu masyarakat terdampak bencana atau insiden darurat (seperti banjir, kabut asap, pohon tumbang, gangguan listrik/jaringan, kebutuhan bantuan logistik, hingga dukungan layanan darurat) serta unit penanganan teknis bekerja secara cepat, terstruktur, dan akuntabel.
 
-ULin memisahkan secara tegas laporan kejadian yang masih menunggu verifikasi (`IncidentReport`), insiden/bencana resmi terverifikasi (`Incident`), dan permohonan layanan individual (`Ticket`) untuk **enam peran utama**: Pemohon (Masyarakat), Operator Posko, Kepala Unit (Tahap 1), Pimpinan (Tahap 2), Petugas Lapangan, dan Admin Sistem. Dengan alur terstruktur mulai dari pengajuan multi-langkah, ruang kerja **Verifikasi & Triase**, matriks persetujuan dan SLA dinamis, papan Kanban tindak lanjut, bukti penyelesaian berversi, hingga verifikasi hasil oleh pemohon, ULin mendukung tata kelola layanan darurat bagi masyarakat yang transparan dan selaras dengan **SDG 4, SDG 11, SDG 13, dan SDG 16**.
+ULin memisahkan secara tegas **Laporan Kejadian Baru** yang menunggu verifikasi (`IncidentReport`), **Insiden Resmi Aktif** (`Incident`), dan **Permohonan Layanan** (`Ticket`) across **6 peran utama**:
+1. **Pemohon** (Masyarakat umum atau pelapor terdaftar)
+2. **Operator Posko** (`dispatcher` — verifikasi insiden baru, audit kelengkapan, penetapan urgensi & routing unit)
+3. **Kepala Unit — Tahap 1** (`approver_l1` — evaluasi teknis unit & penugasan petugas)
+4. **Pimpinan — Tahap 2** (`approver_l2` — persetujuan strategis lintas unit untuk urgensi Tinggi/Kritis)
+5. **Petugas Lapangan** (`executor` — eksekusi papan Kanban 5 kolom & unggah bukti berversi)
+6. **Admin Sistem** (`super_admin` — tata kelola pengguna, hak akses peran, kategori/unit, siaran notifikasi, kebijakan AI Sari, dan pengaturan global)
+
+Seluruh tata kelola ULin mendukung transparansi, keterlacakan SLA/batas waktu layanan, dan akuntabilitas publik sejalan dengan **SDG 4, SDG 11, SDG 13, dan SDG 16**.
+
+---
 
 ## 2. Kategori Studi Kasus
 
-- **A. Business & Enterprise Digitalization:** digitalisasi proses bisnis, produk, transaksi, dan persediaan.
-- **B. Organizational Management & Governance:** pengajuan layanan, persetujuan, dan pemantauan administrasi organisasi.
-- **C. Collaborative Digital Enterprise Platform:** manajemen proyek, kolaborasi, pembagian tugas, dan ringkasan aktivitas.
+- **A. Business & Enterprise Digitalization**
+- **B. Organizational Management & Governance** *(Kategori Terpilih)*
+- **C. Collaborative Digital Enterprise Platform**
 
-**Kategori terpilih:** **B. Organizational Management & Governance** — ULin secara langsung menangani siklus pengajuan layanan darurat oleh pemohon, verifikasi dan triase kejadian oleh Operator Posko, persetujuan berjenjang (Kepala Unit L1 dan Pimpinan L2) berdasarkan matriks kewenangan yang dapat dikonfigurasi, penugasan petugas lapangan lintas unit, pemantauan batas waktu layanan (SLA) otomatis, hingga jejak audit (*audit trail*) menyeluruh di lingkungan organisasi/institusi.
+**Alasan Kategori B:** ULin mendigitalisasi dan menata kelola alur layanan insiden dari hulu ke hilir: pelaporan publik maupun terautentikasi, deteksi duplikasi & audit insiden oleh Operator Posko, matriks persetujuan berjenjang (Tahap 1 & Tahap 2), evaluasi batas waktu layanan otomatis (`ulin:process-sla`), hingga jejak audit (*audit trail*) dan notifikasi tersegmentasi per peran.
+
+---
 
 ## 3. Fitur Utama
 
-| No. | Fitur | Peran pengguna | Keterangan |
+| No. | Fitur | Cakupan Peran | Keterangan |
 | --- | --- | --- | --- |
-| 1 | Navigasi berbasis peran & Dashboard | Seluruh peran | Sidebar ekspreso (*Warm Institutional Command Center*) yang dikelompokkan per kebutuhan peran serta dashboard KPI dari database aktual |
-| 2 | Pengajuan multi-step & simpan draf | Pemohon, Kepala Unit, Petugas | Formulir 3 langkah (pilih insiden aktif/lapor kejadian baru, form dinamis per kategori & peta lokasi, ringkasan & lampiran) dengan draf tersimpan di database |
-| 3 | Ruang kerja Verifikasi & Triase | Operator Posko | Verifikasi awal laporan kejadian (buat insiden baru, tautkan ke insiden aktif guna cegah duplikasi, minta kelengkapan info, atau nyatakan tidak valid), tetapkan urgensi final, dan routing unit |
-| 4 | Persetujuan berjenjang & penugasan | Kepala Unit, Pimpinan, Operator Posko | Matriks persetujuan L1/L2 dinamis per kategori, urgensi, dan unit; aksi Setujui, Minta Revisi (mempertahankan riwayat lama), atau Tolak wajib alasan; serta penugasan petugas unit |
-| 5 | Papan Kanban Tindak Lanjut & bukti | Petugas Lapangan | Kanban 5 kolom (*Menunggu Penugasan, Siap Dikerjakan, Sedang Dikerjakan, Menunggu Konfirmasi, Perlu Perbaikan*) dengan klaim atomik, laporan kendala, ajuan pengalihan unit, dan unggah bukti berversi |
-| 6 | Pelacakan 7 tahap & konfirmasi akhir | Pemohon & pihak berwenang | Pelacakan progres real-time, komunikasi tiket, pratinjau lampiran/bukti privat terotorisasi, serta konfirmasi selesai atau sanggahan hasil oleh pemohon |
-| 7 | Peta Respons interaktif | Seluruh peran sesuai cakupan | Peta Leaflet/OpenStreetMap yang membedakan titik insiden dan permohonan dengan filter insiden, urgensi, status, unit, dan mode layar penuh |
-| 8 | Laporan, Audit Trail, Notifikasi & SLA | Seluruh peran sesuai izin | Laporan terfilter & ekspor CSV aman, log audit lengkap, riwayat notifikasi + polling hemat daya, dan penjadwal SLA otomatis (`ulin:process-sla`) |
-| 9 | Peralatan ULin: Asisten, Avatar Sari & Aksesibilitas | Seluruh pengguna | Asisten ULin terhubung ke API backend untuk status tiket aktual (terotorisasi), Avatar Sari (Live2D), TTS dengan tombol berhenti, pembesaran teks, kontras, dan navigasi keyboard |
+| 1 | **Beranda Publik (`/`), Cara Kerja & Pelaporan Publik (`/darurat`)** | Publik & Tamu | Modal interaktif **Cara Kerja ULin di Samarinda** berbasis animasi *step-by-step*, tombol **Laporkan** (slide-right drawer + pratinjau lampiran & peta), pembuatan akun Pemohon otomatis bagi pelapor baru dengan kartu kredensial interaktif yang dapat disalin atau diunduh sebagai **PNG** |
+| 2 | **Navigasi Berbasis Peran & Dashboard KPI** | Seluruh peran | Sidebar ekspreso adaptif dengan badge siaga aktif, skeleton anti-FOUC sebelum CSS siap, serta dashboard metrik aktual, beban unit, filter insiden, dan ekspor CSV |
+| 3 | **Pengajuan Multi-Langkah & Simpan Draf (`/panel/pengajuan`)** | Pemohon & peran berwenang | Formulir pengajuan untuk insiden aktif maupun laporan kejadian baru dengan *searchable select*, *coordinate picker* Kota Samarinda, pratinjau lampiran, serta pemeriksaan kelengkapan dokumen otomatis oleh AI Sari |
+| 4 | **Verifikasi & Triase (`/panel/verifikasi-triase`)** | Operator Posko, Pimpinan, Admin | Audit laporan kejadian baru (termasuk pratinjau file bukti), pencegahan duplikasi ke insiden aktif, penerimaan/penolakan saran urgensi awal AI Sari, serta routing ke unit teknis |
+| 5 | **Persetujuan Berjenjang (`/panel/persetujuan`)** | Kepala Unit (Tahap 1), Pimpinan (Tahap 2), Admin | Matriks persetujuan dinamis berdasarkan kategori, tingkat urgensi, dan unit; mendukung aksi Setujui, Minta Revisi (mempertahankan riwayat), Tolak dengan alasan wajib, dan penugasan petugas unit |
+| 6 | **Papan Kanban Tindak Lanjut (`/panel/tindak-lanjut`)** | Petugas Lapangan & pengawas | Kanban 5 kolom dengan klaim atomik, pelaporan progres/kendala, pengajuan pengalihan unit, audit insiden baru, serta unggah bukti penyelesaian berversi ke *private storage* |
+| 7 | **Pelacakan 7 Tahap & Konfirmasi Akhir (`/panel/pelacakan`)** | Pemohon & pihak terkait | Linimasa status 7 tahap, komentar diskusi, pratinjau berkas privat terotorisasi (`PrivateFileController`), serta konfirmasi selesai atau sanggahan hasil oleh Pemohon |
+| 8 | **Peta Respons Interaktif Kota Samarinda (`/panel/peta-respons`)** | Peran operasional & Admin | Terintegrasi **Google Maps API** (Maps JS, Places, Geocoding) dengan **fallback otomatis ke Leaflet & OpenStreetMap** apabila API Google tidak merespons; pembatasan viewport ke Kota Samarinda, filter urgensi/status, pencarian alamat, dan layar penuh |
+| 9 | **Asisten Chat Sari & Pertimbangan AI Sari (`/panel/asisten-sari`)** | Seluruh peran (Tab *Pertimbangan* khusus pemeriksa & Admin) | Asisten AI terhubung **Holver AI (`agnes-3.0-flash`)** dengan batas konteks ketat seputar ULin, sesi chat privat terisolasi per akun (`assistant_chat_messages`), streaming SSE + riwayat multi-turn aman, dukungan Markdown + HTML terstruktur tersanitasi, tombol aksi & pratinjau dokumen/peta. Tab **Pertimbangan & Kebijakan AI Sari** dipisahkan khusus untuk Operator Posko, Kepala Unit, Pimpinan, dan Admin Sistem |
+| 10 | **Peralatan ULin, Aksesibilitas & Panduan Interaktif (`/panel/panduan`)** | Seluruh pengguna | Avatar Live2D **Sari**, **Text-to-Speech (Edge TTS)** ber-chunk dengan pre-fetching & kontrol putar/henti per pesan, personalisasi aksesibilitas per akun (skala font, kontras, suara, keyboard), serta tur interaktif **Driver.js** sesuai peran masing-masing |
+| 11 | **Laporan, Audit Trail, Notifikasi & Administrasi CRUD** | Sesuai matriks izin | Notifikasi tersegmentasi per peran dengan slide-right form & modal konfirmasi hapus, pencarian & pagination tabel, manajemen pengguna & hak akses dinamis (`/panel/manajemen-akses`), serta pengaturan tampilan global & AI Sari (`/panel/pengaturan`) |
+
+---
 
 ## 4. Teknologi yang Digunakan
 
-- **Teknologi frontend:** Laravel Blade Templates, Tailwind CSS 4 (`@tailwindcss/vite` `^4.0.0`), Vanilla JavaScript, Vite (`^8.0.0`), Leaflet (`^1.9.4`) / OpenStreetMap, Font Awesome Free (`^7.3.1`), tipografi **Plus Jakarta Sans** & **DM Serif Display**.
-- **Teknologi backend & database:** PHP (`^8.3`, dijalankan pada PHP `8.4.29`), Laravel Framework (`^13.17`), MySQL (basis data operasional), Redis (sesi/cache sesuai konfigurasi environment), Laravel Policies & Scheduler, Pest PHP (`^5.5`), dan Laravel Pint (`^1.27`).
-- **Sumber data:** Database relasional MySQL aktual via Eloquent ORM serta seeder simulasi khusus (`UlinDemoSeeder`) untuk lingkungan pengembangan/demo yang terisolasi dari production (`ULIN_DEMO_MODE`, `ULIN_AUTO_SEED`).
-- **Hosting / Deployment:** Shared hosting (deployment SSH/`rsync`) dengan lingkungan container Docker untuk pengembangan lokal.
+- **Frontend:** Laravel Blade, Tailwind CSS 4 (`@tailwindcss/vite` `^4.0.0`), Vanilla JavaScript ES Modules, Vite (`^8.0.0`), Google Maps JavaScript API + Leaflet (`^1.9.4`) / OpenStreetMap fallback, Driver.js (`^1.14.0`), Font Awesome Free (`^7.3.1`), font **Plus Jakarta Sans** & **DM Serif Display**.
+- **Backend & Database:** PHP (`^8.3`, dijalankan pada PHP `8.4`), Laravel Framework `^13.17` (`v13.49.0`), MySQL / SQLite (testing), Redis (sesi & cache), Laravel Policies, Rate Limiter, dan Scheduler (`ulin:process-sla`).
+- **Kecerdasan Buatan & Suara:** Holver AI (`agnes-3.0-flash`) untuk Asisten Chat Sari & penilaian kesesuaian dokumen (`AiDocumentReviewService`), serta Edge TTS (`EdgeTtsService`) dengan caching per potongan kalimat.
+- **Kualitas & Pengujian:** Pest PHP (`^5.5`) + `pest-plugin-laravel`, Laravel Pint (`^1.27`).
+- **Deployment:** Docker Compose (`app`, `db`, `redis`, `phpmyadmin`) untuk pengembangan lokal serta shared hosting (`https://ulin.b4its.cloud`, PHP `8.4`) untuk produksi.
 
-## 5. Alur Pengguna
+---
 
-1. **Masuk Sistem:** Pengguna masuk melalui `/panel/login` menggunakan autentikasi Laravel berbasis sesi dengan proteksi *rate limiting* dan pemeriksaan status aktif pengguna.
-2. **Pengajuan Layanan (`/panel/pengajuan`):** Pemohon memilih keterkaitan dengan insiden aktif atau melaporkan kejadian baru (status `PENDING_VERIFICATION`), mengisi kebutuhan layanan dan lokasi (manual atau pin peta), mengunggah lampiran pendukung, meninjau ringkasan, lalu mengirim (atau menyimpan draf).
-3. **Verifikasi Awal & Triase (`/panel/verifikasi-triase`):** Operator Posko memeriksa laporan baru, mendeteksi potensi duplikasi, lalu memvalidasi menjadi `Incident` aktif atau mengaitkannya ke insiden yang sudah berjalan serta menetapkan urgensi final dan unit tujuan.
-4. **Persetujuan Berjenjang (`/panel/persetujuan`):** Kepala Unit (Tahap 1) menilai kelayakan/kapasitas unit dan menugaskan petugas; Pimpinan (Tahap 2) memberikan persetujuan lanjutan apabila diwajibkan matriks.
-5. **Pelaksanaan & Unggah Bukti (`/panel/tindak-lanjut`):** Petugas Lapangan mengklaim/memulai tugas pada papan Kanban, memperbarui progres atau kendala, lalu mengunggah bukti penyelesaian ke private storage (`VERIFICATION`).
-6. **Verifikasi Akhir & Penutupan (`/panel/pelacakan/{code}`):** Pemohon memeriksa bukti penyelesaian dan memilih **Konfirmasi Selesai** (`CLOSED`) atau **Belum Sesuai / Sanggah** agar petugas melakukan perbaikan berversi.
+## 5. Alur Pengguna End-to-End
 
-Dokumentasi teknis lebih rinci tersedia pada [docs/business-workflow.md](docs/business-workflow.md), [docs/role-permissions.md](docs/role-permissions.md), [docs/database-design.md](docs/database-design.md), dan [docs/shared-hosting-notes.md](docs/shared-hosting-notes.md).
+1. **Masuk / Pelaporan Publik:**
+   - Masyarakat tanpa akun dapat langsung menekan **Laporkan** di beranda `/` (`/darurat`) untuk mengajukan bantuan atau melaporkan insiden baru di Samarinda; sistem otomatis membuatkan akun **Pemohon** beserta kartu kredensial yang bisa disalin atau diunduh sebagai PNG.
+   - Pengguna terdaftar masuk melalui `/panel/login`.
+2. **Pengajuan Layanan (`/panel/pengajuan`):**
+   - Pemohon memilih insiden aktif atau melaporkan kejadian baru, menentukan koordinat pada peta Kota Samarinda, melampirkan bukti, lalu mengirim. AI Sari meninjau kelengkapan berkas/uraian untuk memberi catatan pertimbangan dan saran urgensi awal.
+3. **Verifikasi & Triase (`/panel/verifikasi-triase`):**
+   - Operator Posko mengaudit laporan kejadian baru (validasi jadi insiden resmi atau kaitkan ke insiden aktif guna mencegah duplikasi) dan menyetujui/menyesuaikan saran urgensi AI Sari sebelum merouting tiket ke unit teknis.
+4. **Persetujuan Berjenjang (`/panel/persetujuan`):**
+   - **Kepala Unit (Tahap 1)** meninjau kesiapan unit dan menugaskan petugas. Untuk urgensi Tinggi/Kritis sesuai matriks, tiket diteruskan ke **Pimpinan (Tahap 2)**.
+5. **Tindak Lanjut Lapangan (`/panel/tindak-lanjut`):**
+   - Petugas Lapangan mengklaim tugas di papan Kanban, memperbarui progres, dan mengunggah bukti penyelesaian ke private storage (`VERIFICATION`).
+6. **Konfirmasi & Penutupan (`/panel/pelacakan/{code}`):**
+   - Pemohon memverifikasi bukti penanganan lalu memilih **Konfirmasi Selesai** (`CLOSED`) atau mengajukan sanggahan/perbaikan.
 
-## 6. Menjalankan Karya
+Dokumentasi teknis tambahan tersedia di:
+- [docs/business-workflow.md](docs/business-workflow.md)
+- [docs/role-permissions.md](docs/role-permissions.md)
+- [docs/database-design.md](docs/database-design.md)
+- [docs/shared-hosting-notes.md](docs/shared-hosting-notes.md)
+- [docs/testing-report.md](docs/testing-report.md)
 
-### Prasyarat Runtime
-- **PHP:** `^8.3` (teruji pada `PHP 8.4.29`) dan Composer
-- **Node.js & npm:** Node `v26.x` (untuk kompilasi aset Vite & Tailwind CSS 4)
-- **Database:** MySQL (atau Docker Compose yang telah tersedia di repository)
+---
 
-### Langkah Instalasi & Menjalankan Secara Lokal
+## 6. Menjalankan Karya Secara Lokal
 
-1. **Kloning repository dan masuk ke direktori proyek:**
+### Prasyarat
+- **PHP:** `^8.3` (disarankan PHP `8.4`) + Composer
+- **Node.js & npm:** untuk build aset Vite & Tailwind CSS 4
+- **Database:** MySQL & Redis (atau Docker & Docker Compose)
+
+### A. Menggunakan Docker Compose (Disarankan)
+
+1. Kloning repository dan salin konfigurasi environment:
    ```sh
    git clone https://github.com/b4its/ulin.git
    cd ulin
-   ```
-2. **Pasang dependensi PHP & JavaScript serta siapkan konfigurasi:**
-   ```sh
-   composer install
-   npm install
    cp .env.example .env
-   php artisan key:generate
    ```
-3. **Jalankan migrasi database, seeder simulasi demo, dan build aset:**
+2. Lengkapi kunci environment pada `.env` (jangan pernah meng-commit `.env`):
+   - `APP_KEY` (`php artisan key:generate`)
+   - `GOOGLE_MAPS_API_KEY` *(opsional; bila kosong atau tidak merespons, peta otomatis memakai Leaflet + OpenStreetMap)*
+   - `HOLVERAI_API_KEY` & `HOLVERAI_MODEL=agnes-3.0-flash` *(opsional; bila kosong, Asisten ULin memakai respons deterministik berbasis database)*
+3. Jalankan container, migrasi, dan build aset:
    ```sh
-   php artisan migrate
-   php artisan db:seed --class=UlinDemoSeeder
-   npm run build
+   docker compose up -d
+   docker exec -u root ulin-app composer install
+   docker exec -u root ulin-app php artisan key:generate
+   docker exec -u root ulin-app php artisan migrate --seed
+   npm install && npm run build
    ```
-4. **Jalankan aplikasi dan scheduler (pengembangan lokal):**
-   ```sh
-   php artisan serve
-   # Opsional untuk uji scheduler SLA lokal:
-   php artisan ulin:process-sla
-   ```
-   *(Apabila menggunakan Docker lokal pada repository ini, jalankan kontainer lalu akses panel melalui port aplikasi yang terkonfigurasi.)*
-5. **Menjalankan pengujian otomatis:**
-   ```sh
-   php artisan test
-   ```
+4. Akses aplikasi lokal sesuai `APP_PORT` pada `.env` (default `.env.example`: `http://localhost:46636`).
 
-## 7. Pengujian Fungsional
+### B. Tanpa Docker (PHP Lokal)
 
-Ringkasan verifikasi fungsional, keamanan P0, serta pengujian browser pada 9 ukuran viewport (`360px` s.d. `1920px`)—detail lengkap tercatat di [docs/testing-report.md](docs/testing-report.md):
+```sh
+git clone https://github.com/b4its/ulin.git
+cd ulin
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=UlinDemoSeeder
+npm run build
+php artisan serve
+```
 
-| Skenario | Hasil yang diharapkan | Hasil aktual | Status |
-| --- | --- | --- | --- |
-| Buka menu utama & beranda | Beranda publik tampil; seluruh menu & API privat wajib autentikasi dan mengikuti izin role | Seluruh halaman privat mengarah ke `/panel/login` saat belum masuk; API mengembalikan `401` JSON; 6 menu role tampil sesuai izin | Lulus |
-| Coba fitur utama end-to-end | Pengajuan multi-step, Verifikasi & Triase, Persetujuan L1/L2, Kanban Tindak Lanjut, bukti privat, konfirmasi/sanggah, Asisten ULin & SLA berjalan konsisten | **74/74 automated Pest tests (757 assertions)** lulus; alur pengajuan mobile hingga detail tiket `ULIN-2026-0004` berhasil pada browser nyata | Lulus |
-| Navigasi papan ketik & aksesibilitas | Skip link, focus indicator, modal focus trap, TTS dengan tombol berhenti, dan kontrol ukuran teks bekerja | Kontrol aksesibilitas Peralatan ULin teruji pada test suite (11 skenario konfigurasi & A11y) dan berfungsi di antarmuka tanpa error konsol | Lulus |
-| Tampilan mobile & tablet | Antarmuka responsif tanpa horizontal scroll pada ponsel dan tablet landscape | **47/47 checks** pada Chromium Headless across 9 viewport (`360x800` s.d. `1920x1080`) mencatat 0 horizontal overflow, 0 page error, dan 0 console error | Lulus |
+Untuk menjalankan evaluasi SLA secara manual di lokal:
+```sh
+php artisan ulin:process-sla
+```
+
+---
+
+## 7. Pengujian & Kualitas Kode
+
+Jalankan pemeriksaan gaya kode dan seluruh suite pengujian otomatis:
+
+```sh
+# Format & lint kode PHP (Laravel Pint)
+./vendor/bin/pint --test
+
+# Build aset frontend produksi
+npm run build
+
+# Seluruh feature & unit test (Pest)
+APP_ENV=testing php artisan test
+```
+
+Ringkasan cakupan pengujian terbaru pada repository:
+- **Laravel Pint:** `110 files` — **PASS**
+- **Pest Automated Suite:** **103 passed (1.576 assertions)** mencakup:
+  - Keamanan P0: proteksi rute privat, `401` JSON API, isolasi unit kerja L1/eksekutor, pencegahan *self-approval*, otorisasi *private file streaming*, dan *login rate limiting*.
+  - Alur bisnis penuh end-to-end: pelaporan tamu `/darurat` & pembuatan akun Pemohon otomatis, audit insiden baru, verifikasi & triase Posko, saran AI Sari & tab **Pertimbangan & Kebijakan AI Sari** tersegmentasi peran, persetujuan L1/L2, Kanban Petugas, konfirmasi/sanggahan Pemohon, serta SLA scheduler `ulin:process-sla`.
+  - Asisten Chat Sari: isolasi sesi per user, riwayat percakapan multi-turn panjang (>1.000 karakter) pada SSE streaming & JSON, sanitasi Markdown/HTML terstruktur, kontrol out-of-scope/jailbreak, serta caching chunk Edge TTS.
+  - Uji responsivitas & aksesibilitas antarmuka: zero-FOUC skeleton, validasi form tanpa simpan data parsial, serta dukungan navigasi & TTS.
+
+*(Laporan pengujian browser historis lintas 9 viewport juga terdokumentasi di [docs/testing-report.md](docs/testing-report.md).)*
+
+---
 
 ## 8. Tautan Karya
 
-- **Website yang sudah di-deploy:** [Isi URL deploy produksi/demo jika tersedia]
-- **Repository source code:** https://github.com/b4its/ulin
-- **Video demo (maksimal 3 menit):** [Isi tautan video demo maksimal 3 menit]
-- **Dokumen ringkasan PDF (3 sampai 5 halaman):** [Isi tautan atau nama berkas PDF ringkasan]
+- **Website Produksi:** https://ulin.b4its.cloud
+- **Repository Source Code:** https://github.com/b4its/ulin
+- **Video Demo (maksimal 3 menit):** *[Isi tautan video demo saat pengumpulan final]*
+- **Dokumen Ringkasan PDF:** *[Isi tautan/berkas ringkasan saat pengumpulan final]*
 
-Pastikan seluruh tautan dapat diakses oleh dewan juri selama penjurian.
+---
 
 ## 9. Akun Demonstrasi untuk Juri
 
-ULin menerapkan autentikasi berbasis peran penuh untuk enam profil pengguna (**Pemohon**, **Operator Posko**, **Kepala Unit (Tahap 1)**, **Pimpinan (Tahap 2)**, **Petugas Lapangan**, dan **Admin Sistem**) yang diisolasi ke mode demo melalui konfigurasi `ULIN_DEMO_MODE` (`ULIN_DEMO_MODE=false` pada production).
+ULin menerapkan autentikasi berbasis peran penuh untuk 6 peran (**Pemohon**, **Operator Posko**, **Kepala Unit**, **Pimpinan**, **Petugas Lapangan**, dan **Admin Sistem**) yang dapat dikontrol lewat `ULIN_DEMO_MODE`.
 
-**Sesuai kebijakan keamanan dan ketentuan lomba, kredensial akun demonstrasi dikirimkan melalui kanal pengumpulan resmi atau jalur privat panitia, bukan dicantumkan di README publik ini.**
+> **Catatan Keamanan:** Kredensial demonstrasi dan API key produksi tidak disimpan di repository maupun `README.md` ini, dan diserahkan melalui kanal resmi panitia/juri.
+
+---
 
 ## 10. Tim Pengembang
 
-- **[Nama Anggota 1]** — [Peran di Tim]
-- **[Nama Anggota 2]** — [Peran di Tim]
-- **[Nama Anggota 3]** — [Peran di Tim]
+- **Tim Oryphem** — Politeknik Negeri Samarinda
 
-*(Cantumkan nama anggota yang menyetujui publikasi tanpa menyertakan NIM, nomor telepon, atau data identitas pribadi.)*
+---
 
 ## 11. Lisensi dan Atribusi
 
-- **Lisensi Proyek:** Perangkat lunak ini menggunakan dasar framework berlisensi [MIT License](https://opensource.org/licenses/MIT) sesuai `composer.json`.
+- **Lisensi Proyek:** [MIT License](https://opensource.org/licenses/MIT) sesuai `composer.json`.
 - **Atribusi Library & Sumber Pihak Ketiga:**
-  - [Laravel Framework](https://laravel.com/) (`laravel/framework`, MIT) & [Pest PHP](https://pestphp.com/) (`pestphp/pest`, MIT)
-  - [Tailwind CSS](https://tailwindcss.com/) (`^4.0.0`, MIT) & [Vite](https://vite.dev/) (`^8.0.0`, MIT)
-  - [Leaflet](https://leafletjs.com/) (`^1.9.4`, BSD-2-Clause) & data peta dari kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
-  - [Font Awesome Free](https://fontawesome.com/) (`^7.3.1`, ikon CC BY 4.0 / font SIL OFL 1.1 / kode MIT)
-  - Tipografi **Plus Jakarta Sans** dan **DM Serif Display** (SIL Open Font License 1.1)
-  - Aset avatar Live2D **Sari** yang tersedia pada direktori aset lokal aplikasi.
+  - [Laravel Framework](https://laravel.com/) (`laravel/framework`), [Laravel Pint](https://laravel.com/docs/pint), & [Pest PHP](https://pestphp.com/) (MIT)
+  - [Tailwind CSS](https://tailwindcss.com/) (`^4.0.0`) & [Vite](https://vite.dev/) (`^8.0.0`) (MIT)
+  - [Leaflet](https://leafletjs.com/) (`^1.9.4`, BSD-2-Clause), [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), dan Google Maps JavaScript API
+  - [Driver.js](https://driverjs.com/) (`^1.14.0`, MIT) untuk tur panduan interaktif
+  - [Font Awesome Free](https://fontawesome.com/) (`^7.3.1`, CC BY 4.0 / SIL OFL 1.1 / MIT)
+  - Tipografi **Plus Jakarta Sans** & **DM Serif Display** (SIL Open Font License 1.1)
+  - Aset avatar Live2D **Sari** yang tersedia di direktori aset lokal aplikasi.
 
 ---
 
