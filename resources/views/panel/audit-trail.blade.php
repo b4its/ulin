@@ -182,6 +182,11 @@
                 <p id="audit-modal-note" class="mt-1 leading-relaxed text-ulin-espresso "></p>
             </div>
 
+            <div id="audit-modal-reason-wrap" class="hidden rounded-lg border border-amber-300/80 bg-amber-50/75 p-3.5 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                <p class="text-[10px] font-bold uppercase tracking-wider">Alasan / Keputusan Role Penanggung Jawab</p>
+                <p id="audit-modal-reason" class="mt-1 leading-relaxed font-medium"></p>
+            </div>
+
             <div class="pt-1 flex items-center justify-between border-t border-ulin-border ">
                 <a id="audit-modal-link" href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ulin-amber hover:underline">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Detail Permohonan
@@ -233,7 +238,24 @@
                     : '{{ route('panel.dashboard') }}';
                 document.getElementById('audit-modal-title').textContent = `${row.reference || ''} — ${row.ticket_title || ''}`;
                 document.getElementById('audit-modal-note').textContent = row.note || '-';
-                document.getElementById('audit-modal-link').href = '/panel/pelacakan/' + encodeURIComponent(row.reference || '');
+
+                const reasonWrap = document.getElementById('audit-modal-reason-wrap');
+                const reasonEl = document.getElementById('audit-modal-reason');
+                if (row.reason && String(row.reason).trim() !== '') {
+                    reasonEl.textContent = row.reason;
+                    reasonWrap?.classList.remove('hidden');
+                } else {
+                    reasonWrap?.classList.add('hidden');
+                }
+
+                const detailLink = document.getElementById('audit-modal-link');
+                const refCode = String(row.reference || '').trim().toUpperCase();
+                if (refCode.startsWith('ULIN-') || refCode.startsWith('RPT-')) {
+                    detailLink.href = '/panel/pelacakan/' + encodeURIComponent(refCode);
+                    detailLink.classList.remove('hidden');
+                } else {
+                    detailLink.classList.add('hidden');
+                }
 
                 const transWrap = document.getElementById('audit-modal-transition-wrap');
                 if (row.to_label) {

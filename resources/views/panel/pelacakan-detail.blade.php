@@ -82,6 +82,30 @@
                         <p class="leading-relaxed">{{ $ticket->ai_review_note ?: 'Pemeriksaan awal AI Sari tersedia untuk ditinjau.' }}</p>
                     </div>
                 @endif
+                @if (! empty($statusReason))
+                    @php
+                        $srTone = match ($statusReason['tone'] ?? 'info') {
+                            'danger' => 'border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-500/50 dark:bg-rose-500/15 dark:text-rose-200',
+                            'warning' => 'border-amber-300 bg-amber-50/90 text-amber-900 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-200',
+                            'success' => 'border-emerald-300 bg-emerald-50/80 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200',
+                            default => 'border-ulin-border bg-ulin-cream/70 text-ulin-espresso',
+                        };
+                    @endphp
+                    <div class="mt-2 rounded-xl border px-3.5 py-2.5 text-xs space-y-1 {{ $srTone }}">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold">
+                                <i class="fa-solid {{ ($statusReason['tone'] ?? '') === 'danger' ? 'fa-circle-xmark' : (($statusReason['tone'] ?? '') === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-check') }} mr-1"></i>
+                                {{ $statusReason['headline'] }}
+                            </span>
+                            @if (! empty($statusReason['timestamp']))
+                                <span class="text-[11px] opacity-80">{{ $statusReason['timestamp'] }}</span>
+                            @endif
+                        </div>
+                        <p class="leading-relaxed">
+                            <strong>Penanggung Jawab:</strong> {{ $statusReason['actor_name'] }} ({{ $statusReason['actor_role'] }}) — {{ $statusReason['reason'] }}
+                        </p>
+                    </div>
+                @endif
             </div>
 
             <div class="text-left sm:text-right text-xs">

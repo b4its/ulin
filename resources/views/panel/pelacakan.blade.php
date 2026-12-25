@@ -12,7 +12,7 @@
         </div>
 
         <form method="GET" action="{{ route('panel.pelacakan') }}" class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <input type="text" name="q" value="{{ $query }}" data-ulin-search="pelacakan-grid" placeholder="Cari kode ULIN-2026... atau judul"
+            <input type="text" name="q" value="{{ $query }}" data-ulin-search="pelacakan-grid" placeholder="Cari kode ULIN / RPT... atau judul"
                    class="w-full rounded-xl border border-ulin-border bg-ulin-card px-3.5 py-2 text-xs text-ulin-espresso focus:border-ulin-amber focus:outline-none dark:border-white/15 dark:bg-ulin-sand dark:text-ulin-espresso sm:w-64">
             <button type="submit" class="rounded-xl bg-ulin-amber px-4 py-2 text-xs font-semibold text-white hover:bg-ulin-amber-hover">
                 <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari
@@ -20,11 +20,20 @@
         </form>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-ulin-list="pelacakan-grid" data-per-page="4">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-ulin-list="pelacakan-grid" data-per-page="6">
         @forelse ($tickets as $t)
-            @php $sla = \App\Support\UlinPrdService::slaMeta($t); @endphp
+            @php
+                $sla = \App\Support\UlinPrdService::slaMeta($t);
+                $reasonMeta = $ticketReasons[$t->ticket_code] ?? null;
+                $toneClass = match ($reasonMeta['tone'] ?? 'info') {
+                    'danger' => 'border-rose-300/80 bg-rose-50/80 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200',
+                    'warning' => 'border-amber-300/80 bg-amber-50/80 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200',
+                    'success' => 'border-emerald-300/80 bg-emerald-50/75 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200',
+                    default => 'border-ulin-border bg-ulin-cream/70 text-ulin-espresso',
+                };
+            @endphp
             <div data-ulin-item class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60 space-y-3">
-                <a href="{{ route('panel.pelacakan.detail', $t->ticket_code) }}" class="block">
+                <a href="{{ route('panel.pelacakan.detail', $t->ticket_code) }}" class="block space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $t->ticket_code }}</span>
                         <div class="flex flex-wrap items-center gap-1">
@@ -39,8 +48,14 @@
                             <span class="rounded px-2 py-0.5 text-[10px] font-bold {{ \App\Support\UlinPrdService::urgencyBadgeClass($t->urgency_level) }}">{{ \App\Support\UlinPrdService::humanUrgency($t->urgency_level) }}</span>
                         </div>
                     </div>
-                    <h3 class="mt-2 text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $t->title }}</h3>
-                    <p class="mt-1 text-xs text-ulin-muted dark:text-ulin-espresso/70">{{ $t->assignedUnit?->name }} · {{ $t->location }}</p>
+                    <h3 class="text-sm font-bold text-ulin-espresso dark:text-ulin-espresso">{{ $t->title }}</h3>
+                    <p class="text-xs text-ulin-muted dark:text-ulin-espresso/70">{{ $t->assignedUnit?->name ?? 'Pusat Kendali Posko' }} · {{ $t->location }}</p>
+                    @if ($reasonMeta)
+                        <div class="rounded-xl border px-3 py-2 text-[11px] leading-relaxed {{ $toneClass }}">
+                            <p class="font-bold">{{ $reasonMeta['actor_name'] }} ({{ $reasonMeta['actor_role'] }})</p>
+                            <p class="mt-0.5 line-clamp-2" title="{{ $reasonMeta['reason'] }}">{{ $reasonMeta['reason'] }}</p>
+                        </div>
+                    @endif
                 </a>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ulin-border/60 pt-3 text-[11px] dark:border-white/10">
@@ -80,11 +95,82 @@
                 @endif
             </div>
         @empty
-            <div class="col-span-full rounded-2xl border border-ulin-border bg-ulin-card p-8 text-center text-sm text-ulin-muted dark:border-white/10 dark:bg-ulin-sand/60">
-                Tidak ditemukan tiket yang sesuai dengan filter pencarian.
-            </div>
+            @if (($reports ?? collect())->isEmpty())
+                <div class="col-span-full rounded-2xl border border-ulin-border bg-ulin-card p-8 text-center text-sm text-ulin-muted dark:border-white/10 dark:bg-ulin-sand/60">
+                    Tidak ditemukan permohonan layanan maupun laporan kejadian yang sesuai dengan filter pencarian.
+                </div>
+            @endif
         @endforelse
     </div>
+
+    @if (($reports ?? collect())->isNotEmpty())
+        <div class="space-y-3 pt-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-ulin-amber">Laporan Kejadian Baru</p>
+                    <h2 class="font-editorial text-xl text-ulin-espresso">Pelacakan Laporan Insiden ({{ $reports->count() }})</h2>
+                </div>
+                <span class="text-xs text-ulin-muted">Menampilkan seluruh status laporan: menunggu verifikasi, valid, butuh info, hingga ditolak.</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-ulin-list="pelacakan-reports-grid" data-per-page="6">
+                @foreach ($reports as $rep)
+                    @php
+                        $repEnum = \App\Enums\IncidentReportStatus::tryFrom((string) $rep->status);
+                        $repReason = $reportReasons[$rep->report_code] ?? null;
+                        $repTone = match ($repReason['tone'] ?? 'info') {
+                            'danger' => 'border-rose-300/80 bg-rose-50/80 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200',
+                            'warning' => 'border-amber-300/80 bg-amber-50/80 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200',
+                            'success' => 'border-emerald-300/80 bg-emerald-50/75 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200',
+                            default => 'border-ulin-border bg-ulin-cream/70 text-ulin-espresso',
+                        };
+                    @endphp
+                    <div data-ulin-item class="flex flex-col justify-between rounded-2xl border border-ulin-border bg-ulin-card p-5 shadow-sm transition hover:border-ulin-amber dark:border-white/10 dark:bg-ulin-sand/60 space-y-3">
+                        <a href="{{ route('panel.pelacakan.detail', $rep->report_code) }}" class="block space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-mono text-xs font-bold tabular-nums text-ulin-amber">{{ $rep->report_code }}</span>
+                                <div class="flex flex-wrap items-center gap-1">
+                                    @include('panel.partials.consideration-badge', [
+                                        'needsConsideration' => $rep->needs_consideration,
+                                        'aiReviewStatus' => $rep->ai_review_status,
+                                        'aiReviewNote' => $rep->ai_review_note,
+                                        'workflowStatus' => $rep->status,
+                                        'entityType' => 'report',
+                                        'entityCode' => $rep->report_code,
+                                    ])
+                                    <span class="rounded px-2 py-0.5 text-[10px] font-bold bg-ulin-sand text-ulin-espresso">{{ $rep->incident_type }}</span>
+                                </div>
+                            </div>
+                            <h3 class="text-sm font-bold text-ulin-espresso">{{ $rep->title }}</h3>
+                            <p class="text-xs text-ulin-muted">{{ $rep->affected_location }}</p>
+                            @if ($repReason)
+                                <div class="rounded-xl border px-3 py-2 text-[11px] leading-relaxed {{ $repTone }}">
+                                    <p class="font-bold">{{ $repReason['actor_name'] }} ({{ $repReason['actor_role'] }})</p>
+                                    <p class="mt-0.5 line-clamp-2" title="{{ $repReason['reason'] }}">{{ $repReason['reason'] }}</p>
+                                </div>
+                            @endif
+                        </a>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ulin-border/60 pt-3 text-[11px] dark:border-white/10">
+                            <span class="rounded-md px-2 py-0.5 font-semibold {{ $repEnum ? $repEnum->badgeClass() : 'bg-ulin-sand text-ulin-espresso' }}">
+                                {{ $repEnum ? $repEnum->label() : $rep->status }}
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-sari-audit-fetch="report:{{ $rep->report_code }}"
+                                        class="inline-flex items-center gap-1 rounded-md border border-ulin-border bg-ulin-cream px-2 py-0.5 text-[10px] font-semibold text-ulin-espresso hover:border-ulin-amber cursor-pointer">
+                                    <i class="fa-solid fa-robot text-ulin-amber"></i> Audit Sari
+                                </button>
+                                <a href="{{ route('panel.pelacakan.detail', $rep->report_code) }}"
+                                   class="inline-flex items-center gap-1 rounded-md bg-ulin-amber px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-ulin-amber-hover">
+                                    Detail <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 </div>
 
 @if ($isPimpinan ?? \App\Support\UlinAuthService::isAdmin())
