@@ -115,12 +115,25 @@ class EdgeTtsService
         return $chunks;
     }
 
+    private static function chunkCacheKey(string $chunk, string $voice, string $rate, string $pitch): string
+    {
+        return 'ulin_edge_tts_chunk_v1_'.md5("{$voice}|{$rate}|{$pitch}|{$chunk}");
+    }
+
     private static function synthesizeChunkWithRetry(string $chunk, string $voice, string $rate, string $pitch, ?string $fallbackVoice): ?string
     {
+        $cacheKey = self::chunkCacheKey($chunk, $voice, $rate, $pitch);
+        $cached = Cache::get($cacheKey);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
         for ($attempt = 0; $attempt < 2; $attempt++) {
             try {
                 $mp3 = self::fetchMp3FromEdge($chunk, $voice, $rate, $pitch);
                 if (is_string($mp3) && $mp3 !== '') {
+                    Cache::put($cacheKey, $mp3, now()->addHours(12));
+
                     return $mp3;
                 }
             } catch (\Throwable) {
@@ -132,6 +145,8 @@ class EdgeTtsService
             try {
                 $mp3 = self::fetchMp3FromEdge($chunk, $fallbackVoice, $rate, $pitch);
                 if (is_string($mp3) && $mp3 !== '') {
+                    Cache::put($cacheKey, $mp3, now()->addHours(12));
+
                     return $mp3;
                 }
             } catch (\Throwable) {
@@ -465,28 +480,17 @@ class EdgeTtsService
         return [($swapLast ^ $state) & $mask, ($swapAcc ^ $acc) & $mask];
     }
 
-    private static function fetchMp3FromEdge(string $text, string $voice, string $rate, string $pitch): ?string
+    /**
+     * @param  resource  $fp
+     */
+    private static function sendEdgeHandshakeAndSsml($fp, string $text, string $voice, string $rate, string $pitch, string $gec, string $reqId): bool
     {
-        $gec = self::generateSecMsGec();
-        if (! $gec) {
-            return null;
-        }
-
-        $reqId = bin2hex(random_bytes(16));
         $muid = strtoupper(bin2hex(random_bytes(16)));
         $host = 'speech.platform.bing.com';
         $path = '/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken='.self::TRUSTED_TOKEN
             .'&Sec-MS-GEC='.$gec
             .'&Sec-MS-GEC-Version='.self::GEC_VERSION
             .'&ConnectionId='.$reqId;
-
-        $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-        $fp = @stream_socket_client("ssl://{$host}:443", $errno, $errstr, 5, STREAM_CLIENT_CONNECT, $ctx);
-        if (! $fp) {
-            return null;
-        }
-
-        stream_set_timeout($fp, 9);
 
         $wsKey = base64_encode(random_bytes(16));
         $handshake = "GET {$path} HTTP/1.1\r\n"
@@ -503,9 +507,7 @@ class EdgeTtsService
 
         $statusLine = fgets($fp);
         if (! $statusLine || ! str_contains($statusLine, '101')) {
-            fclose($fp);
-
-            return null;
+            return false;
         }
         while (($line = fgets($fp)) !== false) {
             if ($line === "\r\n") {
@@ -535,6 +537,33 @@ class EdgeTtsService
             .$ssml;
 
         self::sendWsTextFrame($fp, $ssmlMsg);
+
+        return true;
+    }
+
+    private static function fetchMp3FromEdge(string $text, string $voice, string $rate, string $pitch): ?string
+    {
+        $gec = self::generateSecMsGec();
+        if (! $gec) {
+            return null;
+        }
+
+        $reqId = bin2hex(random_bytes(16));
+        $host = 'speech.platform.bing.com';
+        $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+        $fp = @stream_socket_client("ssl://{$host}:443", $errno, $errstr, 5, STREAM_CLIENT_CONNECT, $ctx);
+        if (! $fp) {
+            return null;
+        }
+
+        stream_set_timeout($fp, 9);
+        stream_set_read_buffer($fp, 0);
+
+        if (! self::sendEdgeHandshakeAndSsml($fp, $text, $voice, $rate, $pitch, $gec, $reqId)) {
+            fclose($fp);
+
+            return null;
+        }
 
         $audioData = '';
         $turnEnded = false;
@@ -680,7 +709,7 @@ class EdgeTtsService
                 $read = [$fp];
                 $write = null;
                 $except = null;
-                $ready = @stream_select($read, $write, $except, 2, 0);
+                $ready = @stream_select($read, $write, $except, 0, 250000);
                 if ($ready === false || $ready === 0) {
                     if (feof($fp)) {
                         return null;
