@@ -202,7 +202,7 @@ class TicketWorkflowService
                 NotificationService::sendToRole(
                     'kepala_unit',
                     'APPROVAL_QUEUE',
-                    "Tiket {$ticket->ticket_code} menunggu Persetujuan L1",
+                    "Permohonan {$ticket->ticket_code} menunggu Persetujuan Tahap 1",
                     "{$ticket->title} ({$proposedUrgency}) perlu ditinjau.",
                     $ticket->id,
                     $incident?->id,
@@ -534,7 +534,7 @@ class TicketWorkflowService
 
         if (in_array($action, ['REJECT', 'REQUEST_REVISION', 'ESCALATION_OVERRIDE'], true) && $cleanNote === '') {
             throw ValidationException::withMessages([
-                'note' => 'Catatan atau alasan wajib diisi untuk aksi penolakan, permintaan revisi, atau eskalasi override.',
+                'note' => 'Catatan atau alasan wajib diisi untuk aksi penolakan, permintaan revisi, atau eskalasi darurat.',
             ]);
         }
 
@@ -584,7 +584,7 @@ class TicketWorkflowService
                     'approver_id' => (int) $actor['id'],
                     'unit_id' => $locked->assigned_unit_id,
                     'decision' => 'APPROVED',
-                    'note' => "ESCALATION OVERRIDE: {$cleanNote}",
+                    'note' => "Persetujuan Eskalasi Darurat: {$cleanNote}",
                     'escalation_reason' => $cleanNote,
                     'decided_at' => now(),
                 ]);
@@ -592,8 +592,8 @@ class TicketWorkflowService
                 self::logTicket($locked, (int) $actor['id'], $actor['role'], 'IN_APPROVAL', 'QUEUED', 'ESCALATION_OVERRIDE', $cleanNote, null, null, $cleanNote);
                 AuditService::record($locked->ticket_code, 'Persetujuan Eskalasi Darurat', $cleanNote, 'keputusan', (int) $actor['id'], $actor['name'], $actor['role'], 'ticket', $locked->id, ['status' => 'IN_APPROVAL'], ['status' => 'QUEUED'], $cleanNote);
 
-                NotificationService::sendToRole('petugas', 'EXECUTOR_QUEUE', "{$locked->ticket_code} siap dieksekusi (Eskalasi L2)", $cleanNote, $locked->id, $locked->incident_id, $locked->assigned_unit_id, $locked->urgency_level, route('panel.tindak-lanjut', ['kode' => $locked->ticket_code]));
-                NotificationService::sendPersonal($locked->requester_id, 'STATUS_CHANGED', "{$locked->ticket_code} disetujui via Eskalasi L2", $cleanNote, $locked->id, $locked->incident_id, 'HIGH', route('panel.pelacakan.detail', $locked->ticket_code));
+                NotificationService::sendToRole('petugas', 'EXECUTOR_QUEUE', "{$locked->ticket_code} siap dikerjakan (Eskalasi Darurat Pimpinan)", $cleanNote, $locked->id, $locked->incident_id, $locked->assigned_unit_id, $locked->urgency_level, route('panel.tindak-lanjut', ['kode' => $locked->ticket_code]));
+                NotificationService::sendPersonal($locked->requester_id, 'STATUS_CHANGED', "{$locked->ticket_code} disetujui melalui Eskalasi Darurat Pimpinan", $cleanNote, $locked->id, $locked->incident_id, 'HIGH', route('panel.pelacakan.detail', $locked->ticket_code));
 
                 return $locked->fresh();
             }
@@ -656,7 +656,7 @@ class TicketWorkflowService
                         ['ticket_id' => $locked->id, 'level' => 2, 'round' => $currentRound],
                         ['decision' => 'PENDING', 'unit_id' => $locked->assigned_unit_id]
                     );
-                    self::logTicket($locked, (int) $actor['id'], $actor['role'], 'IN_APPROVAL', 'IN_APPROVAL', 'APPROVE_L1', $cleanNote ?: "Disetujui L1 oleh {$actor['name']}, diteruskan ke L2.");
+                    self::logTicket($locked, (int) $actor['id'], $actor['role'], 'IN_APPROVAL', 'IN_APPROVAL', 'APPROVE_L1', $cleanNote ?: "Disetujui Kepala Unit ({$actor['name']}), diteruskan ke Persetujuan Tahap 2.");
                     AuditService::record($locked->ticket_code, 'Persetujuan Tahap 1', $cleanNote ?: "Disetujui Kepala Unit {$actor['name']}.", 'keputusan', (int) $actor['id'], $actor['name'], $actor['role'], 'ticket', $locked->id, ['approval_step' => 1], ['approval_step' => 2]);
 
                     NotificationService::sendToRole('pimpinan', 'APPROVAL_QUEUE', "{$locked->ticket_code} menunggu Persetujuan Tahap 2", "{$locked->title} ({$locked->urgency_level}).", $locked->id, $locked->incident_id, null, $locked->urgency_level, route('panel.persetujuan', ['kode' => $locked->ticket_code]));

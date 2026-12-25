@@ -257,7 +257,7 @@ class UlinPrdService
                 ['code' => 'AKD', 'name' => 'Unit Akademik / SDM', 'description' => 'Dispensasi akademik, presensi, dan penyesuaian kerja saat darurat.'],
                 ['code' => 'KES', 'name' => 'Unit Kesehatan & Logistik', 'description' => 'Masker N95, P3K, oksigen portabel, dan logistik kesehatan.'],
                 ['code' => 'SAR', 'name' => 'Bagian Sarana & Prasarana', 'description' => 'Ruang aman ber-AC/air purifier, posko darurat, dan fasilitas gedung.'],
-                ['code' => 'POS', 'name' => 'Pusat Kendali & Operasional', 'description' => 'Koordinator triase insiden, pemantauan SLA, dan eskalasi lintas unit.'],
+                ['code' => 'POS', 'name' => 'Pusat Kendali & Operasional', 'description' => 'Koordinator triase insiden, pemantauan batas waktu layanan, dan eskalasi lintas unit.'],
             ];
             foreach ($units as $u) {
                 Unit::query()->create($u);

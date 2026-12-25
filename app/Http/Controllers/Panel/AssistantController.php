@@ -522,7 +522,7 @@ class AssistantController extends Controller
                 "| **Batas Waktu Layanan** | {$sla['label']} |",
             ];
 
-            $replyText = "Tiket {$ticket->ticket_code} ({$ticket->title}): status saat ini \"{$statusLabel}\", penanggung jawab {$pic}, SLA: {$sla['label']}.\n\n"
+            $replyText = "Tiket {$ticket->ticket_code} ({$ticket->title}): status saat ini \"{$statusLabel}\", penanggung jawab {$pic}, batas waktu layanan: {$sla['label']}.\n\n"
                 .implode("\n", $tableRows);
 
             return [
@@ -1506,7 +1506,7 @@ class AssistantController extends Controller
             'fields' => [
                 ['label' => 'Unit / PIC', 'value' => $pic],
                 ['label' => 'Wilayah', 'value' => $ticket->location ?: 'Kota Samarinda'],
-                ['label' => 'Batas Waktu SLA', 'value' => (string) $sla['label']],
+                ['label' => 'Batas Waktu Layanan', 'value' => (string) $sla['label']],
                 ['label' => 'Audit AI Sari', 'value' => $ticket->needs_consideration ? 'Perlu Dipertimbangkan' : 'Sesuai'],
             ],
         ]];

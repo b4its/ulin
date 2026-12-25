@@ -110,7 +110,7 @@ class LaporanController extends Controller
             'Unit',
             'Urgensi',
             'Status',
-            'SLA Terlewati',
+            'Batas Waktu Terlewati',
             'Jumlah Sanggahan',
             'Waktu Pengajuan',
             'Waktu Selesai',

@@ -137,8 +137,8 @@ class DashboardController extends Controller
             'Status',
             'Lokasi',
             'Pemohon',
-            'Tenggat SLA',
-            'Pelanggaran SLA',
+            'Tenggat Waktu Layanan',
+            'Batas Waktu Terlewati',
         ]);
 
         foreach ($tickets as $t) {
@@ -342,7 +342,7 @@ class DashboardController extends Controller
                 $recommendations[] = "{$waitingL2} permohonan menunggu persetujuan Tahap 2 Anda.";
             }
             if ($breached > 0) {
-                $recommendations[] = "{$breached} tiket aktif melewati batas waktu SLA; tinjau kapasitas unit terkait.";
+                $recommendations[] = "{$breached} permohonan aktif melewati batas waktu layanan; tinjau kapasitas unit terkait.";
             }
             if ($bottleneck && $bottleneck['active'] > 0) {
                 $recommendations[] = "Unit dengan beban tertinggi saat ini: {$bottleneck['name']} ({$bottleneck['active']} aktif).";

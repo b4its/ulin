@@ -147,7 +147,7 @@ class UlinAuthService
             'super_admin' => [
                 'label' => 'Admin Sistem',
                 'initials' => 'Ad',
-                'description' => 'Mengelola pengguna, unit organisasi, hak akses, kategori layanan, matriks SLA, dan tampilan.',
+                'description' => 'Mengelola pengguna, unit organisasi, hak akses, kategori layanan, batas waktu layanan, dan tampilan.',
             ],
         ];
     }
