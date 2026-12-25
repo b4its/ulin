@@ -2051,3 +2051,32 @@ test('tts per-chunk cache streaming helpers and asisten page voice controls work
     $combined = EdgeTtsService::synthesize("{$sentenceA} {$sentenceB}", $voice, $rate, $pitch);
     expect($combined)->toBe($fakeAudioA.'AUDIO_B_PAYLOAD');
 });
+
+test('assistant query and stream endpoints accept multi-turn history exceeding 1000 characters without 422', function () {
+    UlinPrdService::ensureSeeded();
+    config()->set('services.holver_ai.api_key', '');
+    $this->post('/panel/login', ['email' => 'dina@ulin.b4its.cloud', 'password' => 'UlinPemohon2026!']);
+
+    $longReply = str_repeat('Informasi panduan layanan ULin Samarinda lengkap dengan tabel markdown. ', 40);
+    expect(strlen($longReply))->toBeGreaterThan(2000);
+
+    $history = [
+        ['role' => 'user', 'content' => 'Cara buat pengajuan?'],
+        ['role' => 'assistant', 'content' => $longReply],
+        ['role' => 'assistant', 'content' => ''],
+    ];
+
+    $this->postJson('/panel/api/assistant', [
+        'message' => 'Info insiden aktif',
+        'history' => $history,
+    ])
+        ->assertOk()
+        ->assertJsonStructure(['reply', 'links']);
+
+    $streamRes = $this->post('/panel/api/assistant/stream', [
+        'message' => 'Apa tugas saya di ULin?',
+        'history' => $history,
+    ]);
+    $streamRes->assertOk();
+    expect($streamRes->streamedContent())->toContain('"done":true');
+});
