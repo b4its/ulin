@@ -681,7 +681,7 @@
                     <span id="preview-val-desc-label" class="sm:col-span-4 font-semibold text-ulin-muted">Deskripsi</span>
                     <span id="preview-val-desc" class="sm:col-span-8 text-ulin-espresso whitespace-pre-line break-words">-</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5">
+                <div id="preview-file-trigger-row" class="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3 items-start border-t border-ulin-border/60 pt-2.5 rounded-lg transition-colors">
                     <span class="sm:col-span-4 font-semibold text-ulin-muted">Lampiran Bukti</span>
                     <div class="sm:col-span-8 flex flex-wrap items-center justify-between gap-2">
                         <span id="preview-val-file" class="text-ulin-espresso break-all">-</span>
@@ -807,6 +807,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const docWrap = document.getElementById('pengajuan-preview-doc-wrap');
         const docBody = document.getElementById('pengajuan-preview-doc-body');
+        const previewFileRow = document.getElementById('preview-file-trigger-row');
+        const previewFileNameEl = document.getElementById('preview-val-file');
         if (previewModalDocUrl) {
             URL.revokeObjectURL(previewModalDocUrl);
             previewModalDocUrl = null;
@@ -828,20 +830,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 img.className = 'w-full max-h-[260px] object-contain bg-black/5 mx-auto';
                 docBody.appendChild(img);
             }
-            docWrap.style.display = 'block';
-            if (previewFileBtn) {
-                previewFileBtn.style.display = 'inline-flex';
-                previewFileBtn.innerHTML = '<i class="fa-solid fa-eye-slash mr-1"></i> Sembunyikan';
-                previewFileBtn.onclick = () => {
-                    const isHidden = docWrap.style.display === 'none';
-                    docWrap.style.display = isHidden ? 'block' : 'none';
+            const togglePengajuanDoc = () => {
+                const isHidden = docWrap.style.display === 'none';
+                docWrap.style.display = isHidden ? 'block' : 'none';
+                if (previewFileBtn) {
                     previewFileBtn.innerHTML = isHidden
                         ? '<i class="fa-solid fa-eye-slash mr-1"></i> Sembunyikan'
                         : '<i class="fa-solid fa-eye mr-1"></i> Lihat Dokumen';
+                }
+            };
+            docWrap.style.display = 'block';
+            previewFileRow?.classList.add('cursor-pointer', 'hover:bg-ulin-sand/40');
+            if (previewFileRow) previewFileRow.onclick = togglePengajuanDoc;
+            previewFileNameEl?.classList.add('cursor-pointer', 'underline', 'decoration-ulin-amber/60');
+            if (previewFileBtn) {
+                previewFileBtn.style.display = 'inline-flex';
+                previewFileBtn.innerHTML = '<i class="fa-solid fa-eye-slash mr-1"></i> Sembunyikan';
+                previewFileBtn.onclick = (evt) => {
+                    evt.stopPropagation();
+                    togglePengajuanDoc();
                 };
             }
         } else {
             if (docWrap) docWrap.style.display = 'none';
+            if (previewFileRow) {
+                previewFileRow.classList.remove('cursor-pointer', 'hover:bg-ulin-sand/40');
+                previewFileRow.onclick = null;
+            }
+            previewFileNameEl?.classList.remove('cursor-pointer', 'underline', 'decoration-ulin-amber/60');
             if (previewFileBtn) previewFileBtn.style.display = 'none';
         }
 
