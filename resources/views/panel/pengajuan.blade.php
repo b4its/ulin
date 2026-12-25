@@ -1047,12 +1047,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const allowedExt = /\.(jpe?g|png|webp|pdf)$/i;
             if (!allowedExt.test(file.name)) {
                 clearFile();
-                window.ulinToast?.('Format file harus Gambar (JPG, PNG, WEBP) atau PDF.');
+                window.ulinToast?.('Lampiran harus berupa foto atau dokumen PDF.');
                 return;
             }
             if (file.size > 5 * 1024 * 1024) {
                 clearFile();
-                window.ulinToast?.('Ukuran file maksimal 5 MB.');
+                window.ulinToast?.('Ukuran lampiran terlalu besar. Maksimal 5 MB.');
                 return;
             }
             if (fileObjUrl) URL.revokeObjectURL(fileObjUrl);
@@ -1074,7 +1074,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         removeBtn?.addEventListener('click', () => {
             clearFile();
-            window.ulinToast?.('Lampiran file dihapus.');
+            window.ulinToast?.('Lampiran dihapus.');
         });
     };
 
@@ -1131,7 +1131,7 @@ document.addEventListener('DOMContentLoaded', () => {
             reportSlot.querySelector('p.text-ulin-muted').textContent = data.review_note || '';
             document.getElementById('pengajuan-report-sari-preview-btn')?.addEventListener('click', openPengajuanSariDrawer);
         }
-        window.ulinToast?.(`AI Sari: ${data.content_valid && !data.needs_consideration ? 'Sesuai' : 'Perlu pertimbangan'} · Saran urgensi: ${data.suggested_urgency_label || 'Sedang'}`);
+        window.ulinToast?.(`Pemeriksaan Sari: ${data.content_valid && !data.needs_consideration ? 'Sesuai' : 'Perlu ditinjau'} · Saran urgensi: ${data.suggested_urgency_label || 'Sedang'}`);
         refreshStep3Summary();
     };
 

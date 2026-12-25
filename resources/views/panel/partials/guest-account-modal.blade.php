@@ -191,7 +191,7 @@
                 var lbl = btn.getAttribute('data-copy-label') || 'Teks';
                 copyText(val).then(function () {
                     hasSaved = true;
-                    window.ulinToast?.(lbl + ' berhasil disalin ke clipboard.');
+                    window.ulinToast?.(lbl + ' berhasil disalin.');
                     var span = btn.querySelector('span');
                     if (span) {
                         var orig = span.textContent;
@@ -224,7 +224,7 @@
                     copyAllLbl.textContent = 'Teks Info Tersalin!';
                     setTimeout(function () { copyAllLbl.textContent = 'Salin Semua Info Akun'; }, 2200);
                 }
-                window.ulinToast?.('Seluruh informasi akun & kode pelacakan disalin.');
+                window.ulinToast?.('Informasi akun dan kode pelacakan berhasil disalin.');
             });
         });
 
@@ -332,13 +332,13 @@
                 dlLbl.textContent = 'PNG Berhasil Diunduh!';
                 setTimeout(function () { dlLbl.textContent = 'Unduh Kartu PNG'; }, 2200);
             }
-            window.ulinToast?.('Kartu informasi akun (PNG) berhasil diunduh.');
+            window.ulinToast?.('Kartu informasi akun berhasil diunduh sebagai gambar.');
         });
 
         function closeModal() {
             modal.classList.add('hidden');
             if (!hasSaved) {
-                window.ulinToast?.('Email login Anda: ' + (cardData.email || '-') + '. Kata sandi dapat diperbarui di Edit Profil.');
+                window.ulinToast?.('Email masuk Anda: ' + (cardData.email || '-') + '. Kata sandi bisa diubah di menu Profil.');
             }
         }
 

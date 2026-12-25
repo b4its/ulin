@@ -723,12 +723,12 @@ export async function createPickerMap({
 
     gpsEl?.addEventListener('click', () => {
         if (!navigator.geolocation) {
-            window.ulinToast?.('Browser tidak mendukung GPS. Silakan isi lokasi secara manual.');
+            window.ulinToast?.('Perangkat ini tidak mendukung deteksi lokasi otomatis. Silakan pilih titik di peta.');
             return;
         }
         navigator.geolocation.getCurrentPosition(
             (pos) => applyCoordinates(pos.coords.latitude, pos.coords.longitude, true),
-            () => window.ulinToast?.('Izin lokasi ditolak. Silakan klik peta atau isi lokasi manual.'),
+            () => window.ulinToast?.('Izin lokasi belum aktif. Silakan tandai titik langsung pada peta.'),
             { enableHighAccuracy: true, timeout: 8000 }
         );
     });
@@ -742,7 +742,7 @@ export async function createPickerMap({
             activeBackend?.setMarker(hit.lat, hit.lng, 16);
             applyCoordinates(hit.lat, hit.lng, false);
         } else {
-            window.ulinToast?.('Lokasi tidak ditemukan di wilayah Kota Samarinda, Kalimantan Timur.');
+            window.ulinToast?.('Alamat tidak ditemukan di Samarinda. Coba nama jalan atau kelurahan terdekat.');
         }
     };
 

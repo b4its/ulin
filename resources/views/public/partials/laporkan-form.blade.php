@@ -583,7 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!file) { clearFile(); return; }
             if (!/\.(jpe?g|png|webp|pdf)$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
                 clearFile();
-                window.ulinToast?.('File harus JPG/PNG/WEBP/PDF maksimal 5 MB.');
+                window.ulinToast?.('Gunakan foto atau dokumen PDF maksimal 5 MB.');
                 return;
             }
             if (objUrl) URL.revokeObjectURL(objUrl);
@@ -593,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         previewBtn?.addEventListener('click', () => { if (objUrl) window.openUlinDocPreview?.(objUrl, fileName?.textContent || ''); });
         changeBtn?.addEventListener('click', () => fileInput?.click());
-        removeBtn?.addEventListener('click', () => { clearFile(); window.ulinToast?.('Lampiran file dihapus.'); });
+        removeBtn?.addEventListener('click', () => { clearFile(); window.ulinToast?.('Lampiran dihapus.'); });
     };
     bindDaruratFilePreview('darurat-file', 'darurat-file-preview', 'darurat-file-name', 'darurat-file-preview-btn', 'darurat-file-change-btn', 'darurat-file-remove-btn');
     bindDaruratFilePreview('darurat-new-file', 'darurat-new-file-preview', 'darurat-new-file-name', 'darurat-new-file-preview-btn', 'darurat-new-file-change-btn', 'darurat-new-file-remove-btn');

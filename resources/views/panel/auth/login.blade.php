@@ -232,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         statusText.textContent = `Akun ${roleLabel} terisi · Pilih Masuk untuk melanjutkan`;
                         statusText.classList.remove('hidden');
                     }
-                    window.ulinToast?.(`Kredensial ${roleLabel} terisi.`);
+                    window.ulinToast?.(`Akun ${roleLabel} siap dipakai. Tekan Masuk untuk melanjutkan.`);
                 }
             });
         });
@@ -319,7 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
             gateEl?.classList.add('hidden');
             panelEl?.classList.remove('hidden');
             if (codeInput) codeInput.value = '';
-            window.ulinToast?.(data.message || 'Akun Peran ULin dibuka.');
+            window.ulinToast?.(data.message || 'Daftar akun peran sudah dibuka.');
         } catch {
             if (errEl) {
                 errEl.textContent = 'Gagal memverifikasi kode akses. Silakan coba lagi.';

@@ -342,7 +342,7 @@ async function claimKanbanTicket(code) {
         window.location.href = '{{ route('panel.tindak-lanjut') }}?kode=' + encodeURIComponent(code);
     } else {
         const data = await res.json().catch(() => ({}));
-        window.ulinToast?.(data.message || 'Gagal mengambil tiket.');
+        window.ulinToast?.(data.message || 'Tugas ini belum dapat diambil saat ini.');
     }
 }
 
@@ -381,7 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ev.preventDefault();
             ev.stopImmediatePropagation();
             const subEl = document.getElementById('proof-gate-subtitle');
-            window.ulinToast?.('Pilih tiket yang sedang dikerjakan terlebih dahulu sebelum mengunggah bukti penyelesaian.');
+            window.ulinToast?.('Pilih tugas yang sedang Anda kerjakan terlebih dahulu sebelum mengunggah bukti selesai.');
             subEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     });

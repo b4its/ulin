@@ -367,11 +367,11 @@
                 renderAuditPayload(data.audit);
             } else {
                 closeDrawer();
-                window.ulinToast?.(data.message || 'Tidak dapat memuat rincian audit AI Sari.');
+                window.ulinToast?.(data.message || 'Rincian pemeriksaan Sari belum dapat dibuka saat ini.');
             }
         } catch {
             closeDrawer();
-            window.ulinToast?.('Gagal memuat pratinjau audit AI Sari.');
+            window.ulinToast?.('Tidak dapat membuka hasil pemeriksaan Sari. Silakan coba lagi.');
         }
     };
 
@@ -410,12 +410,12 @@
                     auditMemoryCache.set(key, data.audit);
                     didReauditMutate = true;
                     renderAuditPayload(data.audit);
-                    window.ulinToast?.(data.message || 'Pemeriksaan ulang AI Sari selesai.');
+                    window.ulinToast?.(data.message || 'Pemeriksaan ulang oleh Sari selesai diperbarui.');
                 } else {
-                    window.ulinToast?.(data.message || 'Tidak dapat menjalankan pemeriksaan ulang AI Sari.');
+                    window.ulinToast?.(data.message || 'Pemeriksaan ulang belum dapat dilakukan saat ini.');
                 }
             } catch {
-                window.ulinToast?.('Terjadi kendala jaringan saat memeriksa ulang dengan AI Sari.');
+                window.ulinToast?.('Koneksi terganggu saat meminta pemeriksaan ulang. Silakan coba lagi.');
             } finally {
                 if (reauditBtn) reauditBtn.disabled = false;
                 reauditIcon?.classList.remove('fa-spin');

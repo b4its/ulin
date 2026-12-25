@@ -39,9 +39,20 @@
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#2E1E16] focus:text-[#FAF6F0] focus:text-xs focus:font-semibold focus:shadow-lg">
         Lewati ke konten utama
     </a>
-    <div id="ulin-toast-container" class="pointer-events-none fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 items-end"></div>
+    <ol id="ulin-toast-container"
+        data-sonner-toaster
+        data-rich-colors="true"
+        data-position="top-right"
+        data-expanded="false"
+        role="region"
+        aria-label="Notifikasi"
+        aria-live="polite"
+        tabindex="-1"></ol>
     @if (session('status'))
         <div id="ulin-flash-message" data-message="{{ session('status') }}" class="hidden"></div>
+    @endif
+    @if (session('error'))
+        <div id="ulin-flash-error" data-message="{{ session('error') }}" class="hidden"></div>
     @endif
 
     <div class="min-h-dvh flex flex-col lg:flex-row">

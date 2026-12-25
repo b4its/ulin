@@ -274,13 +274,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function showToast(msg, isError = false) {
-        const container = document.getElementById('ulin-toast-container');
-        if (!container) return;
-        const el = document.createElement('div');
-        el.className = `pointer-events-auto rounded-lg px-4 py-2.5 text-xs font-semibold shadow-lg transition-opacity ${isError ? 'border border-rose-300/70 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-200' : 'bg-ulin-amber text-[#FAF6F0]'}`;
-        el.textContent = msg;
-        container.appendChild(el);
-        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+        if (isError && window.toast?.error) {
+            window.toast.error(msg);
+            return;
+        }
+        if (!isError && window.toast?.success) {
+            window.toast.success(msg);
+            return;
+        }
+        window.ulinToast?.(msg);
     }
 
     async function postDrawerAction(url, payload) {
@@ -295,7 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-            const errMsg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Aksi gagal.');
+            const errMsg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Permintaan belum dapat diproses. Silakan periksa kembali data Anda.');
             if (data.errors?.note) {
                 const noteEl = document.getElementById('drawer-action-note');
                 if (noteEl) {
@@ -307,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast(errMsg, true);
             return;
         }
-        showToast(data.message || 'Berhasil diperbarui.');
+        showToast(data.message || 'Perubahan berhasil disimpan.');
         await window.openUlinDrawer(payload.ticket_code);
         document.dispatchEvent(new CustomEvent('ulin:ticket-updated', { detail: { ticket_code: payload.ticket_code, status: data.status } }));
     }
