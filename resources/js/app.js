@@ -55,6 +55,9 @@ window.ulinToast = (message, duration = 4000) => {
     };
 
     toast.querySelector('button').addEventListener('click', dismiss);
+    while (container.children.length >= 2) {
+        container.firstElementChild?.remove();
+    }
     container.appendChild(toast);
 
     requestAnimationFrame(() => {
@@ -3170,7 +3173,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     const sharedTtsAudio = typeof Audio !== 'undefined' ? new Audio() : null;
-    let sharedUnlockPrimer = null;
+    let sharedTtsAudioUnlocked = false;
     if (sharedTtsAudio) {
         sharedTtsAudio.preload = 'auto';
     }
@@ -3247,17 +3250,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const unlockSharedTtsAudio = () => {
         if (!sharedTtsAudio) return;
         try {
-            if (!sharedUnlockPrimer) {
-                sharedUnlockPrimer = new Audio(SILENT_WAV_URI);
-                sharedUnlockPrimer.muted = true;
+            if (!sharedTtsAudioUnlocked && !activeTtsAudio) {
+                sharedTtsAudioUnlocked = true;
+                sharedTtsAudio.src = SILENT_WAV_URI;
+                sharedTtsAudio.muted = true;
+                const p = sharedTtsAudio.play();
+                if (p && typeof p.then === 'function') {
+                    p.then(() => {
+                        if (!activeTtsAudio) {
+                            sharedTtsAudio.pause();
+                            sharedTtsAudio.currentTime = 0;
+                            sharedTtsAudio.muted = false;
+                        }
+                    }).catch(() => {
+                        sharedTtsAudioUnlocked = false;
+                    });
+                }
             }
-            sharedUnlockPrimer.play().catch(() => {});
             if (ttsAudioCtx && ttsAudioCtx.state === 'suspended') {
                 ttsAudioCtx.resume().catch(() => {});
             }
         } catch { /* ignore */ }
     };
     window.ulinUnlockTtsAudio = unlockSharedTtsAudio;
+    document.addEventListener('pointerdown', unlockSharedTtsAudio, { once: true, passive: true });
+    document.addEventListener('keydown', unlockSharedTtsAudio, { once: true, passive: true });
 
     const splitTtsChunks = (text, maxChars = 400, firstMaxChars = 0) => {
         const clean = String(text || '').replace(/\s+/g, ' ').trim();
@@ -4120,7 +4137,9 @@ document.addEventListener('DOMContentLoaded', () => {
         root.classList.toggle('a11y-tts-active', Boolean(a11yPrefs.tts_enabled));
 
         syncCursorGuideListener(Boolean(a11yPrefs.cursor_guide));
-        syncWebAudioMonoGraph();
+        if (ttsAudioCtx) {
+            syncWebAudioMonoGraph();
+        }
 
         assistiveBar?.classList.toggle('hidden', !a11yPrefs.assistive_touch);
         if (a11yPrefs.assistive_touch) {
@@ -4179,29 +4198,22 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        document.querySelectorAll('[data-a11y-scale]').forEach((btn) => {
-            const active = String(a11yPrefs.scale || '100') === btn.getAttribute('data-a11y-scale');
-            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-            btn.classList.toggle('border-ulin-amber', active);
-            btn.classList.toggle('bg-ulin-amber', active);
-            btn.classList.toggle('text-[#FAF6F0]', active);
-        });
+        const syncPillChoiceGroup = (selector, attr, currentVal) => {
+            document.querySelectorAll(selector).forEach((btn) => {
+                const active = String(currentVal) === btn.getAttribute(attr);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                btn.classList.toggle('border-ulin-amber', active);
+                btn.classList.toggle('bg-ulin-amber', active);
+                btn.classList.toggle('text-[#FAF6F0]', active);
+                btn.classList.toggle('border-ulin-border', !active);
+                btn.classList.toggle('bg-ulin-cream/60', !active);
+                btn.classList.toggle('text-ulin-espresso', !active);
+            });
+        };
 
-        document.querySelectorAll('[data-a11y-tts-rate]').forEach((btn) => {
-            const active = String(a11yPrefs.tts_rate || '1.0') === btn.getAttribute('data-a11y-tts-rate');
-            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-            btn.classList.toggle('border-ulin-amber', active);
-            btn.classList.toggle('bg-ulin-amber', active);
-            btn.classList.toggle('text-[#FAF6F0]', active);
-        });
-
-        document.querySelectorAll('[data-a11y-timeout]').forEach((btn) => {
-            const active = String(a11yPrefs.timeout || '4000') === btn.getAttribute('data-a11y-timeout');
-            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-            btn.classList.toggle('border-ulin-amber', active);
-            btn.classList.toggle('bg-ulin-amber', active);
-            btn.classList.toggle('text-[#FAF6F0]', active);
-        });
+        syncPillChoiceGroup('[data-a11y-scale]', 'data-a11y-scale', a11yPrefs.scale || '100');
+        syncPillChoiceGroup('[data-a11y-tts-rate]', 'data-a11y-tts-rate', a11yPrefs.tts_rate || '1.0');
+        syncPillChoiceGroup('[data-a11y-timeout]', 'data-a11y-timeout', a11yPrefs.timeout || '4000');
     };
 
     applyA11y();
@@ -4249,6 +4261,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 stopAllTts();
             } else if (key === 'tts_enabled' && a11yPrefs.tts_enabled) {
                 speakText('Suara otomatis halaman aktif.', null, { force: true });
+            } else if (key === 'focus' && a11yPrefs.focus) {
+                window.ulinToast?.('Switch Access aktif · Gunakan Tab atau Alt+N untuk sorot elemen berikutnya.');
             }
         });
     });
@@ -4348,6 +4362,48 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, { passive: true });
 
+    // Click-to-read content blocks when Suara Otomatis Halaman (tts_enabled) is active
+    document.addEventListener('click', (e) => {
+        if (!a11yPrefs.tts_enabled || isPageReading) return;
+        const target = e.target;
+        if (!(target instanceof HTMLElement)) return;
+        if (target.closest('a, button, input, select, textarea, label, summary, [role="button"], [role="tab"], [role="menuitem"], #peralatan-ulin-root, #ulin-assistive-touch, #ulin-voice-access-bar')) {
+            return;
+        }
+        const sel = window.getSelection?.();
+        if (sel && !sel.isCollapsed && sel.toString().trim().length > 2) return;
+
+        const block = target.closest('h1, h2, h3, h4, p, li, td, th, blockquote');
+        if (block instanceof HTMLElement && block.closest('#main-content')) {
+            const text = (block.textContent || '').replace(/\s+/g, ' ').trim();
+            if (text.length >= 4 && text.length <= 600) {
+                speakText(text);
+            }
+        }
+    });
+
+    const stepSwitchAccessFocus = (dir = 1) => {
+        const focusables = Array.from(
+            document.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => {
+            if (!(el instanceof HTMLElement)) return false;
+            if (el.closest('#ulin-assistive-touch, .hidden, [aria-hidden="true"]')) return false;
+            const st = window.getComputedStyle(el);
+            return st.display !== 'none' && st.visibility !== 'hidden' && (el.offsetWidth > 0 || el.offsetHeight > 0);
+        });
+        if (!focusables.length) return;
+        if (!a11yPrefs.focus) {
+            a11yPrefs.focus = true;
+            saveA11yPrefs();
+            applyA11y();
+        }
+        const currentIdx = focusables.indexOf(document.activeElement);
+        const nextIdx = currentIdx === -1 ? 0 : (currentIdx + dir + focusables.length) % focusables.length;
+        const nextEl = focusables[nextIdx];
+        nextEl.focus({ preventScroll: true });
+        nextEl.scrollIntoView({ block: 'center', behavior: a11yPrefs.motion ? 'auto' : 'smooth' });
+    };
+
     // AssistiveTouch quick actions
     document.querySelectorAll('[data-assist-action]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4355,6 +4411,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const behavior = a11yPrefs.motion ? 'auto' : 'smooth';
             if (act === 'top') window.scrollTo({ top: 0, behavior });
             else if (act === 'bottom') window.scrollTo({ top: document.body.scrollHeight, behavior });
+            else if (act === 'next-focus') stepSwitchAccessFocus(1);
             else if (act === 'back') window.history.back();
             else if (act === 'home') window.location.href = assistiveBar?.getAttribute('data-home-url') || '/';
             else if (act === 'speak') a11ySpeak?.click();
@@ -4365,8 +4422,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Quick Tap shortcut: Alt + U (cross-OS via e.code === 'KeyU') + 2x Tap on background
+    // Quick Tap shortcut: Alt + U (cross-OS via e.code === 'KeyU') & Switch Access shortcut: Alt + N
     document.addEventListener('keydown', (e) => {
+        if (a11yPrefs.focus && e.altKey && (e.code === 'KeyN' || e.key?.toLowerCase() === 'n')) {
+            e.preventDefault();
+            stepSwitchAccessFocus(e.shiftKey ? -1 : 1);
+            return;
+        }
         if (a11yPrefs.quick_tap && e.altKey && (e.code === 'KeyU' || e.key?.toLowerCase() === 'u')) {
             e.preventDefault();
             const anyOpen = !a11yPanel?.classList.contains('hidden') || !toolsMenu?.classList.contains('hidden');
