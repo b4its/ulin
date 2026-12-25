@@ -83,7 +83,7 @@ class DashboardController extends Controller
             ];
         })->all();
 
-        $priorityQueue = UlinPrdService::sortPriorityQueue($tickets->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED']))->take(8);
+        $priorityQueue = UlinPrdService::sortPriorityQueue($tickets->whereNotIn('status', ['CLOSED', 'REJECTED', 'CANCELLED']))->take(24);
 
         // Role-specific metrics
         $roleData = $this->buildRoleSpecificData($user, $canonical, $tickets, $unitWorkload, $slaComplianceRate);
@@ -290,7 +290,7 @@ class DashboardController extends Controller
                 'in_process' => $tickets->whereIn('status', ['IN_APPROVAL', 'QUEUED', 'IN_PROGRESS'])->count(),
                 'waiting_confirm' => $tickets->where('status', 'VERIFICATION')->count(),
                 'completed' => $tickets->where('status', 'CLOSED')->count(),
-                'recent_tickets' => $tickets->take(5),
+                'recent_tickets' => $tickets->take(20),
             ];
         }
 

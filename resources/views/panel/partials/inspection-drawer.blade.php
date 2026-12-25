@@ -114,11 +114,11 @@
 
         <div id="drawer-tab-evidences" class="drawer-tab-panel hidden space-y-3">
             <div id="drawer-attachment-box"></div>
-            <div id="drawer-evidences-list" class="space-y-2.5"></div>
+            <div id="drawer-evidences-list" class="space-y-2.5" data-ulin-list="drawer-evidences" data-per-page="4"></div>
         </div>
 
         <div id="drawer-tab-timeline" class="drawer-tab-panel hidden space-y-3">
-            <div id="drawer-timeline-list" class="space-y-3"></div>
+            <div id="drawer-timeline-list" class="space-y-3" data-ulin-list="drawer-timeline" data-per-page="4"></div>
         </div>
     </div>
 </aside>
@@ -269,7 +269,11 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.classList.add('border-slate-900', 'dark:border-slate-100', 'text-ulin-espresso');
             btn.classList.remove('border-transparent', 'text-ulin-muted');
             document.querySelectorAll('.drawer-tab-panel').forEach((p) => p.classList.add('hidden'));
-            document.getElementById('drawer-tab-' + tab)?.classList.remove('hidden');
+            const activePane = document.getElementById('drawer-tab-' + tab);
+            activePane?.classList.remove('hidden');
+            activePane?.querySelectorAll('[data-ulin-list]').forEach((listEl) => {
+                listEl.dispatchEvent(new CustomEvent('ulin:list-refresh', { detail: { keepPage: true } }));
+            });
         });
     });
 
@@ -535,6 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ticket.evidences.forEach((e) => {
                 const card = document.createElement('div');
                 card.className = 'rounded-lg border border-ulin-border p-3 space-y-2';
+                card.setAttribute('data-ulin-item', '');
                 const topRow = document.createElement('div');
                 topRow.className = 'flex items-center justify-between font-semibold';
                 const fnSpan = document.createElement('span');
@@ -569,6 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 evWrap.appendChild(card);
             });
         }
+        window.ulinBindPagination?.(evWrap, { resetPage: true });
 
         // Timeline Tab (Safe DOM rendering)
         const tlWrap = document.getElementById('drawer-timeline-list');
@@ -576,6 +582,7 @@ document.addEventListener('DOMContentLoaded', () => {
         (ticket.logs || []).forEach((l) => {
             const item = document.createElement('div');
             item.className = 'border-l-2 border-ulin-border pl-3';
+            item.setAttribute('data-ulin-item', '');
             const top = document.createElement('div');
             top.className = 'flex items-center justify-between text-[11px]';
             const actSpan = document.createElement('span');
@@ -608,6 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
             item.append(top, badges, noteP, actorP);
             tlWrap.appendChild(item);
         });
+        window.ulinBindPagination?.(tlWrap, { resetPage: true });
     };
 })();
 </script>

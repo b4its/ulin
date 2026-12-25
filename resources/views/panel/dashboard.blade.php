@@ -316,9 +316,9 @@
                         <i class="fa-solid fa-compass text-ulin-amber"></i> Rekomendasi Tindakan Aktual
                     </h2>
                     @if (! empty($roleData['recommendations']))
-                        <ul class="space-y-2 text-xs">
+                        <ul class="space-y-2 text-xs" data-ulin-list="dashboard-recommendations" data-per-page="4">
                             @foreach ($roleData['recommendations'] as $rec)
-                                <li class="rounded-lg border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-ulin-espresso flex items-start gap-2">
+                                <li data-ulin-item class="rounded-lg border border-ulin-border bg-ulin-cream/70 px-3 py-2 text-ulin-espresso flex items-start gap-2">
                                     <i class="fa-solid fa-circle-info text-ulin-amber mt-0.5 shrink-0"></i>
                                     <span>{{ $rec }}</span>
                                 </li>
@@ -365,9 +365,9 @@
                 <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ulin-espresso">
                     <i class="fa-solid fa-building-shield text-[#175CD3]"></i> Beban &amp; Hambatan Unit
                 </h2>
-                <div class="mt-3 divide-y divide-ulin-border/70">
+                <div class="mt-3 divide-y divide-ulin-border/70" data-ulin-list="dashboard-unit-workload" data-per-page="4">
                     @foreach ($unitWorkload as $uw)
-                        <div class="py-2.5 flex items-center justify-between text-xs">
+                        <div data-ulin-item class="py-2.5 flex items-center justify-between text-xs">
                             <div>
                                 <p class="font-semibold text-ulin-espresso">{{ $uw['name'] }}</p>
                                 @if ($uw['breached'] > 0)

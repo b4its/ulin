@@ -175,8 +175,9 @@
             @endif
         </div>
 
+        <div class="space-y-3" data-ulin-list="report-audit-logs" data-per-page="4">
         @forelse ($auditLogs as $log)
-            <div class="rounded-xl border border-ulin-border bg-ulin-cream/50 p-3.5 space-y-1">
+            <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/50 p-3.5 space-y-1">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-bold text-ulin-espresso">{{ \App\Support\UlinPrdService::sanitizeInformativeText((string) $log->activity) }}</span>
                     <span class="text-[11px] text-ulin-muted tabular-nums">
@@ -196,6 +197,7 @@
         @empty
             <p class="text-ulin-muted">Belum ada catatan log tambahan untuk laporan ini.</p>
         @endforelse
+        </div>
     </div>
 </div>
 @endsection

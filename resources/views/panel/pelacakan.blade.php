@@ -20,7 +20,7 @@
         </form>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-ulin-list="pelacakan-grid" data-per-page="6">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-ulin-list="pelacakan-grid" data-per-page="4">
         @forelse ($tickets as $t)
             @php
                 $sla = \App\Support\UlinPrdService::slaMeta($t);
@@ -113,7 +113,7 @@
                 <span class="text-xs text-ulin-muted">Menampilkan seluruh status laporan: menunggu verifikasi, valid, butuh info, hingga ditolak.</span>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-ulin-list="pelacakan-reports-grid" data-per-page="6">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-ulin-list="pelacakan-reports-grid" data-per-page="4">
                 @foreach ($reports as $rep)
                     @php
                         $repEnum = \App\Enums\IncidentReportStatus::tryFrom((string) $rep->status);

@@ -186,9 +186,11 @@
                     @if ($repDups->isNotEmpty())
                         <div class="rounded-xl border border-amber-300 bg-amber-50/80 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 space-y-1">
                             <p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Kemungkinan Insiden / Laporan Terkait</p>
+                            <div class="space-y-1" data-ulin-list="verif-report-dups" data-per-page="4">
                             @foreach ($repDups as $dup)
-                                <p>• [{{ $dup['kind'] }}] <strong>{{ $dup['code'] }}</strong> — {{ $dup['title'] }} ({{ $dup['status'] }})</p>
+                                <p data-ulin-item>• [{{ $dup['kind'] }}] <strong>{{ $dup['code'] }}</strong> — {{ $dup['title'] }} ({{ $dup['status'] }})</p>
                             @endforeach
+                            </div>
                         </div>
                     @endif
 

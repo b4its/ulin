@@ -303,8 +303,9 @@
 
             {{-- Tab 2: Riwayat Proses --}}
             <div data-detail-pane="riwayat" class="hidden space-y-3">
+                <div class="space-y-3" data-ulin-list="detail-logs" data-per-page="4">
                 @foreach ($ticket->logs as $log)
-                    <div class="border-l-2 border-ulin-border pl-3.5">
+                    <div data-ulin-item class="border-l-2 border-ulin-border pl-3.5">
                         <div class="flex items-center justify-between text-[11px]">
                             <span class="font-bold text-ulin-espresso">{{ \App\Support\UlinPrdService::humanAction($log->action) }}</span>
                             <span class="tabular-nums text-ulin-muted">{{ $log->created_at?->format('d M Y H:i') }}</span>
@@ -318,12 +319,14 @@
                         <p class="text-[10px] text-ulin-muted">Oleh: {{ $log->actor?->name ?? 'Sistem' }} ({{ $log->actor_role ?: 'Sistem' }})</p>
                     </div>
                 @endforeach
+                </div>
             </div>
 
             {{-- Tab 3: Persetujuan --}}
             <div data-detail-pane="persetujuan" class="hidden space-y-2.5">
+                <div class="space-y-2.5" data-ulin-list="detail-approvals" data-per-page="4">
                 @forelse ($ticket->approvals as $ap)
-                    <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3.5 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <p class="font-bold text-ulin-espresso">Tahap {{ $ap->level }} (Putaran {{ $ap->round ?? 1 }}) — {{ $ap->decision }}</p>
                             <p class="text-ulin-muted">{{ $ap->note ?: 'Menunggu keputusan' }}</p>
@@ -333,6 +336,7 @@
                 @empty
                     <p class="text-ulin-muted">Belum ada catatan persetujuan pada tiket ini.</p>
                 @endforelse
+                </div>
             </div>
 
             {{-- Tab 4: Lampiran & Bukti --}}
@@ -354,12 +358,13 @@
                     </div>
                 @endif
 
+                <div class="space-y-3" data-ulin-list="detail-evidences" data-per-page="4">
                 @forelse ($ticket->evidences as $ev)
                     @php
                         $evUrl = \App\Services\FileStorageService::evidenceUrl($ev, $ticket);
                         $evName = $ev->original_name ?: basename($ev->file_path);
                     @endphp
-                    <div class="flex flex-col gap-2 rounded-xl border border-ulin-border bg-ulin-cream/80 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div data-ulin-item class="flex flex-col gap-2 rounded-xl border border-ulin-border bg-ulin-cream/80 p-3.5 sm:flex-row sm:items-center sm:justify-between">
                         <div class="space-y-1">
                             <p class="font-bold text-ulin-espresso">Bukti v{{ $ev->version ?? 1 }} · {{ $evName }}</p>
                             <p class="text-ulin-muted">{{ $ev->notes }}</p>
@@ -373,6 +378,7 @@
                 @empty
                     <p class="text-ulin-muted">Belum ada bukti penyelesaian yang diunggah.</p>
                 @endforelse
+                </div>
             </div>
 
             {{-- Tab 5: Komunikasi --}}
@@ -384,9 +390,9 @@
                     <button type="submit" class="rounded-lg bg-ulin-amber px-4 py-2 text-xs font-semibold text-white cursor-pointer">Kirim Pesan</button>
                 </form>
 
-                <div class="space-y-2.5 pt-2 border-t border-ulin-border">
+                <div class="space-y-2.5 pt-2 border-t border-ulin-border" data-ulin-list="detail-comms" data-per-page="4">
                     @forelse ($ticket->logs->where('action', 'COMMUNICATION') as $comm)
-                        <div class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3">
+                        <div data-ulin-item class="rounded-xl border border-ulin-border bg-ulin-cream/60 p-3">
                             <div class="flex items-center justify-between text-[11px]">
                                 <span class="font-bold">{{ $comm->actor?->name ?? 'Pengguna' }} ({{ $comm->actor_role }})</span>
                                 <span class="text-ulin-muted">{{ $comm->created_at?->format('d M Y H:i') }}</span>
@@ -417,7 +423,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 b.classList.toggle('border-transparent', !active);
                 b.classList.toggle('text-ulin-muted', !active);
             });
-            tabPanes.forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-detail-pane') !== target));
+            tabPanes.forEach((p) => {
+                const isShow = p.getAttribute('data-detail-pane') === target;
+                p.classList.toggle('hidden', !isShow);
+                if (isShow) {
+                    p.querySelectorAll('[data-ulin-list]').forEach((listEl) => {
+                        listEl.dispatchEvent(new CustomEvent('ulin:list-refresh', { detail: { keepPage: true } }));
+                    });
+                }
+            });
         });
     });
 });
